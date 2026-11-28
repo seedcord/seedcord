@@ -35,7 +35,7 @@ Nine checks.
 
 1. The argument this page is responsible for.
 
-   This page is responsible for the argument about: <name it, or write "none">
+   This page is responsible for the argument about: <write the argument, or "none">
 
    If it has one, report whether the page carries it and where. An argument has
    four beats: the rule, the mechanical reason, the consequence, and the cost or
@@ -57,7 +57,7 @@ Nine checks.
 
    Where a section needs one, write the problem it solves as one or two plain
    sentences of fact, from the declarations and from what the platform
-   requires. Name the file and line, or the platform rule. Report the ones you
+   requires. Give the file and line, or the platform rule. Report the ones you
    cannot source rather than reasoning one out. The emoji section needed this:
    Discord takes a custom emoji as <:name:id>, so without the map those ids
    spread through the message code and go stale on a re-upload.
@@ -69,7 +69,7 @@ Nine checks.
    Then, for each section, ask what call the surface hands the reader once they
    have it. Where the code goes, which of two shapes fits, what today's choice
    costs them later. Report a section that teaches a surface carrying a real
-   decision and says nothing about it, and name the decision, sourced from the
+   decision and says nothing about it, and say which decision, sourced from the
    declarations. Two things disqualify one: advice that would read the same
    about any library, and a section whose surface genuinely offers no choice.
    A reference table, a flag list, and a troubleshooting page are all exempt.
@@ -88,7 +88,7 @@ Nine checks.
    a per-member map, a legality table, a flag list, or a state machine, some
    sentence further down sums it up in a clause, and the summary is where the
    overclaim lands. Check each summarizing sentence against the map entry by
-   entry and name the members it gets wrong. "They throw when the state is
+   entry and list the members it gets wrong. "They throw when the state is
    something else" covered two methods at once, where one of them has a single
    illegal state out of four. The table three sections above it was right the
    whole time, which is why reading the page alone does not catch this.
@@ -102,7 +102,7 @@ Nine checks.
    every fence passes a single name is this finding. So is a generic accepting a
    union where every fence passes one member.
 
-   Report the form that is missing and name the file and line of the declaration
+   Report the form that is missing and give the file and line of the declaration
    that offers it.
 
 5. Optional markers.
@@ -139,7 +139,7 @@ Nine checks.
    Report any symbol the page mentions that is reachable only through the package's
    ./internal entry. Read the exports map in the package's package.json to tell.
    That split exists because JavaScript does not have package-private, which
-   makes it a packaging detail. Name the public surface that replaces it.
+   makes it a packaging detail. Say which public surface replaces it.
 
 8. The page mechanics.
 
@@ -171,7 +171,7 @@ Nine checks.
    get() against the keys a bot declared, an emoji lookup against EmojiMap, a
    custom-id field name, and the cases of this.match. A `^|` fence needs
    `// @noErrors`, since the sample is a partial expression by construction.
-   Name the fence and the line.
+   Give the fence and the line.
 
    Check the cut markers on every fence that carries one, since two failures
    here render without an error and nothing else catches them.

@@ -124,7 +124,7 @@ A setup is different from a scene. A scene narrates the reader's own past, like 
 
 **When you cut a connector, vary the repair:** fold one clause into the other, open the second half with `because`, use a relative clause, or end the sentence. Cutting every `, so` to a period leaves a page of stubs. Read the paragraph after each fix.
 
-**Put a condition first.** "`ArraySource` opens the last page for a number past the end" makes the reader meet the result before learning when it happens. "If the number is higher than the last page, `ArraySource` opens the last page" reads once. Swap a position word like above, inside, or nested for what the code does, using the names in the sample.
+**Write a condition with `if` or `when`, after the main fact.** "`ArraySource` opens the last page for a number past the end" hides the condition in a trailing phrase. "`ArraySource` opens the last page if the number is higher than the last page" reads once. Open with the condition only when the reader would misread the result without it. Opening sentence after sentence with "If X," or "When X," turns a page into a list of rules. Swap a position word like above, inside, or nested for what the code does, using the names in the sample.
 
 **`where` points at a place.** For a condition, write `if` or `when`.
 

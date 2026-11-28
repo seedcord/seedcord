@@ -1,0 +1,7 @@
+extends: existence
+link: https://github.com/seedcord/seedcord/blob/next/.agents/skills/writing-voice/SKILL.md
+message: "'%s' uses a verb as a noun and hides who acts. Put the actor and the verb back, like 'after you save the file' or 'after seedcord dev reloads it'."
+level: suggestion
+ignorecase: true
+tokens:
+  - '(?:a|the|each|every) (?:hot reload|reload|save|read)(?![-\w])'

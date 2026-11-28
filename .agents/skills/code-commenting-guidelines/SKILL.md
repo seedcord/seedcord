@@ -39,7 +39,7 @@ if (hostnameDiesWithProcess(kind)) await endpoint.clear();
 
 The comment became the predicate name. Now it shows up at every call site and the compiler keeps it honest.
 
-### Name the number
+### Give the number a name
 
 ```ts
 // bad
@@ -142,7 +142,7 @@ const FIELD = 'interactions_endpoint_url';
 if (piece === '') throw new InvalidCustomId('empty integer token');
 ```
 
-Notice the range. Four words to fifteen. Some name a cause. Some name a fact and stop. One admits it does not know why.
+Notice the range. Four words to fifteen. Some give a cause. Some state a fact and stop. One admits it does not know why.
 
 ### You are allowed to not know
 

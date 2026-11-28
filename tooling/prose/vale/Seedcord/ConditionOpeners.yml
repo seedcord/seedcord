@@ -1,0 +1,8 @@
+extends: occurrence
+link: https://github.com/seedcord/seedcord/blob/next/.agents/skills/writing-voice/SKILL.md
+message: "Three or more sentences in this paragraph open with 'If' or 'When'. Put the main fact first and the condition after it in some of them."
+level: suggestion
+scope: paragraph
+# two side by side often contrast two cases, which reads fine
+max: 2
+token: '(?:^|[.!?]\s+)(?:If|When)\b'

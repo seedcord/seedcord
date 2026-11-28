@@ -44,7 +44,7 @@ Why: the reader matches the entry against their own code. "Several" makes them d
 
 ---
 
-## 4. Name the mechanism once
+## 4. Describe the mechanism once
 
 Never list the fields it touched.
 
