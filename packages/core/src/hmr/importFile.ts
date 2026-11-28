@@ -1,5 +1,7 @@
 import { fileUrl } from '@seedcord/utils/internal';
 
+import { asIfBeforeStartup } from '#src/miscellaneous/guarded';
+
 let testImports = 0;
 
 export async function importFile(file: string, query = ''): Promise<Record<string, unknown>> {
@@ -10,5 +12,7 @@ export async function importFile(file: string, query = ''): Promise<Record<strin
 
 // vitest keeps a saved file in its module graph. the query makes it import the file again
 export function importSaved(file: string): Promise<Record<string, unknown>> {
-    return importFile(file, process.env.VITEST === 'true' ? `?update=${String(++testImports)}` : '');
+    return asIfBeforeStartup(() =>
+        importFile(file, process.env.VITEST === 'true' ? `?update=${String(++testImports)}` : '')
+    );
 }

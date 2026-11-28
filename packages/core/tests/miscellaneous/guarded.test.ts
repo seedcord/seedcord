@@ -1,7 +1,8 @@
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { accessorStore, clearStore, guardedAccessor } from '#src/miscellaneous/guarded';
+import { accessorStore, asIfBeforeStartup, clearStore, guardedAccessor } from '#src/miscellaneous/guarded';
+import { requestScope } from '#src/requestScope';
 
 const emptyStore = (): Record<string, string> => accessorStore<string>();
 
@@ -20,6 +21,23 @@ describe('guardedAccessor', () => {
         const accessor = guardedAccessor('Emojis', store);
         store.Confirm = 'yes';
 
+        expect(accessor.Confirm).toBe('yes');
+    });
+
+    it('throws for a filled key inside asIfBeforeStartup unless a request reads it, and returns it again outside', async () => {
+        const store = emptyStore();
+        const accessor = guardedAccessor('Emojis', store);
+        store.Confirm = 'yes';
+        const request = { waitUntil: (): void => undefined };
+
+        const [topLevel, fromRequest] = await asIfBeforeStartup(() =>
+            Promise.resolve([
+                unresolved(() => accessor.Confirm),
+                requestScope.run(request, () => unresolved(() => accessor.Confirm))
+            ])
+        );
+
+        expect([topLevel, fromRequest]).toEqual([true, false]);
         expect(accessor.Confirm).toBe('yes');
     });
 
