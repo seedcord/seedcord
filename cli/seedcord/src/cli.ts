@@ -13,6 +13,7 @@ import { cliLogger } from '#core/cliLogger';
 import { renderError } from '#core/output/renderError';
 import { widthOf } from '#core/output/terminal';
 import { assertProjectInstall } from '#core/project/assertProjectInstall';
+import { warnOnCoreCopies } from '#core/project/warnOnCoreCopies';
 import { addVerboseOption, isVerbose } from '#core/verbose';
 import { version } from '#core/version';
 
@@ -36,6 +37,7 @@ async function main(): Promise<void> {
         if (command.needsProject) {
             registered.hook('preAction', () => {
                 assertProjectInstall(process.cwd(), import.meta.dirname);
+                warnOnCoreCopies(process.cwd());
             });
         }
     }
