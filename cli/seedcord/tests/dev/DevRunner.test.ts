@@ -545,6 +545,26 @@ describe('runPlain, without a terminal to answer prompts', () => {
         await running;
     });
 
+    it('keeps running after a restart fails, and starts the bot again on a restart line', async () => {
+        const store = new DevStore();
+        const brokenBot = fakeBot({ start: () => Promise.reject(new Error('a half-edited save')) });
+        let sessions = 0;
+        const runtime = (): DevRuntime => fakeRuntime({ default: ++sessions === 2 ? brokenBot : readyBot });
+        const runner = makeRunner({ store, runtime });
+        const input = new PassThrough();
+
+        const running = runPlain(store, runner, input);
+        await vi.waitFor(() => expect(store.getState().phase).toBe('running'));
+        input.write('{"do":"restart"}\n');
+        await vi.waitFor(() => expect(store.getState().phase).toBe('error'));
+        input.write('{"do":"restart"}\n');
+        await vi.waitFor(() => expect(store.getState().phase).toBe('running'));
+
+        expect(sessions).toBe(3);
+        await runner.quit();
+        await running;
+    });
+
     it('rejects with the error of a session that fails to start', async () => {
         const store = new DevStore();
         const runner = makeRunner({ store, runtime: () => new ServerDevRuntime() });

@@ -127,7 +127,7 @@ When stdin or stdout is a pipe, or `CI` is set to any value, `seedcord dev` skip
 
 - A save that needs a restart restarts the bot.
 - A change to your command files refreshes your commands 2 seconds after your last save, the same as pressing `y`.
-- A bot that fails to start stops `seedcord dev` with exit code 1.
+- A bot that fails to start stops `seedcord dev` with exit code 1. If it fails after a restart, `seedcord dev` logs the error and waits for `{"do":"restart"}`.
 
 Ctrl-C or `SIGTERM` stops it.
 

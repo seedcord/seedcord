@@ -15,6 +15,8 @@ const logger = cliLogger('Dev');
 
 const COMMAND_SAVES_QUIET_MS = 2000;
 
+const RESTART_LINE = JSON.stringify({ do: 'restart' });
+
 const COMMANDS = new Map<unknown, Command>([
     ['restart', (runner) => runner.restart()],
     ['codegen', (runner) => runner.writeTypes()],
@@ -39,6 +41,8 @@ export async function runPlain(store: DevStore, runner: DevRunner, input: Readab
     const refreshCommands = debounce(() => runner.refreshCommands(true), COMMAND_SAVES_QUIET_MS);
     let promptedFiles: string[] | null = null;
     let failure: Error | undefined;
+    let shownError: Error | null = null;
+    let started = false;
 
     const answer = (): void => {
         const { phase, commandUpdatePrompt, error } = store.getState();
@@ -47,12 +51,19 @@ export async function runPlain(store: DevStore, runner: DevRunner, input: Readab
             if (promptedFiles) refreshCommands();
             else refreshCommands.cancel();
         }
+        if (phase === 'running') started = true;
         if (phase === 'restart-required') {
             logger.info('Restarting to pick up the change');
             leaveToRun(runner.restart());
         } else if (phase === 'error' && error !== null) {
-            failure ??= error;
-            leaveToRun(runner.quit());
+            // scripts and CI read the exit code of a bot that failed startup
+            if (!started) {
+                failure ??= error;
+                leaveToRun(runner.quit());
+            } else if (error !== shownError) {
+                shownError = error;
+                logger.warn(`The bot failed to restart. Fix the error, then send ${RESTART_LINE}`, error);
+            }
         }
     };
 
