@@ -1,0 +1,77 @@
+---
+title: Loading other plugins' classes
+description: Define a kind of class in your plugin and load it from a folder the bot passes and from what other plugins list in their contributes field.
+---
+
+Your plugin can define its own kind of class, and other plugins can [contribute](/writing-plugins/contributing) classes of that kind.
+
+## Loading the classes
+
+Say a tag's text can hold placeholders like `{server}`, and a bot or another plugin can add more. To collect them, build a [`FolderExports`](ref:core/FolderExports) and pass it `host: this.core`:
+
+```ts twoslash title="src/Tags.ts"
+import { FolderExports, Plugin } from '@seedcord/gateway';
+
+import type { CoreBase, HmrUpdateEvent } from '@seedcord/gateway';
+
+export abstract class Placeholder {
+    public abstract readonly name: string;
+    public abstract fill(guildId: string): string;
+}
+type PlaceholderClass = new () => Placeholder;
+
+const isPlaceholder = (value: unknown): value is PlaceholderClass =>
+    typeof value === 'function' &&
+    value.prototype instanceof Placeholder;
+
+export class Tags extends Plugin {
+    private readonly placeholders = new Map<string, Placeholder>();
+    private readonly placeholderFiles: FolderExports<PlaceholderClass>;
+
+    public constructor(
+        host: CoreBase,
+        options: { placeholders?: string }
+    ) {
+        super(host);
+        this.placeholderFiles = new FolderExports({
+            dir: options.placeholders,
+            is: isPlaceholder,
+            register: (P) => {
+                const placeholder = new P();
+                this.placeholders.set(
+                    placeholder.name,
+                    placeholder
+                );
+            },
+            unregister: (P) =>
+                this.placeholders.delete(new P().name),
+            logger: this.logger,
+            host: this.core
+        });
+    }
+
+    public override async init(): Promise<void> {
+        await this.placeholderFiles.load();
+    }
+
+    public override async onHmr(
+        event: HmrUpdateEvent
+    ): Promise<void> {
+        await this.placeholderFiles.handle(event);
+    }
+}
+```
+
+`load()` imports the files under `options.placeholders`, then calls `isPlaceholder` with every class in each attached plugin's `contributes`. Your `register` callback stores each `Placeholder` subclass in `placeholders`, whether it came from the bot's folder or from another plugin. If the bot doesn't pass a `placeholders` option, `dir` is `undefined`. `load()` then collects only what plugins contribute.
+
+## Accepting only your kind
+
+`isPlaceholder` also gets every class that other plugins contribute, like their commands and handlers.
+
+<Callout type="warning">
+
+Check the base class in your `is` check, like `isPlaceholder` does with `instanceof Placeholder`. A check that only looks for a function accepts another plugin's command, and your `register` callback then calls `new P()` on it.
+
+</Callout>
+
+[Reloading in dev](/writing-plugins/hot-reload#reloading-files-the-plugin-loaded) covers `register`, `unregister`, and `handle()`.

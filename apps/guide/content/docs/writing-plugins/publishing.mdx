@@ -68,6 +68,12 @@ In `exports`, list `types` first, pointing at the declaration file that `tsdown`
 
 `moduleResolution: "bundler"` lets TypeScript follow the `exports` maps of the `@seedcord` packages. `noEmit` is there because `tsdown` writes the output. Add `experimentalDecorators` only if your plugin uses decorators. Build, check what you ship, then publish.
 
+<Callout type="warning">
+
+If your plugin [contributes](/writing-plugins/contributing) a handler like `SlashHandler<'tag'>`, it only compiles with the command types that a [dev bot](/writing-plugins/dev-bot) in the package generates. For the dev bot, you need to add `seedcord` to `devDependencies` and `"dev"` to `include`. npm only packs what the `files` list above names, so the tarball doesn't include the dev bot.
+
+</Callout>
+
 <Shell run="build" pack="" publish="" />
 
 The pack command lists the files in the tarball. `tsdown` leaves the packages in `dependencies` and `peerDependencies` as imports, so the built `dist/index.mjs` imports `@seedcord/core/plugin` and `@seedcord/utils` from the install. A scoped name needs `--access public` on the publish command. If you install this package from its tarball in a bot, it passes `seedcord codegen` and `seedcord build`, and the built bot reads its `files` folder through the plugin's `readFiles` call.

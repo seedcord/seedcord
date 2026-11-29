@@ -1,0 +1,72 @@
+---
+title: Types for contributed classes
+description: Set up a dev bot in your plugin's package so seedcord codegen writes the command types that your contributed handlers need to compile.
+---
+
+A contributed handler like `TagHandler` from [Adding commands and handlers](/writing-plugins/contributing) extends `SlashHandler<'tag'>`. That type needs a `tag` entry in [`SlashRegistry`](ref:core/SlashRegistry), the types that `seedcord codegen` writes for each command. Codegen only writes them from a bot, so without one `TagHandler` fails to compile in your package. Keep a small dev bot in the package, only for codegen:
+
+```txt plain
+tags-plugin/
+├── dev/
+│   ├── bot.ts
+│   └── seedcord-gen.ts
+├── src/
+│   ├── index.ts
+│   ├── TagAutocomplete.ts
+│   ├── TagCommand.ts
+│   ├── TagHandler.ts
+│   └── Tags.ts
+├── package.json
+└── seedcord.config.ts
+```
+
+In `seedcord.config.ts`, set `root` to `dev` and `instance` to the dev bot's file inside it:
+
+```ts twoslash title="seedcord.config.ts"
+import { defineConfig } from 'seedcord';
+
+export default defineConfig({
+    root: './dev',
+    instance: './bot.ts'
+});
+```
+
+In the dev bot, attach your plugin, and pass it options if it takes any. Set every folder to `null`, since the dev bot doesn't have files of its own:
+
+```ts twoslash title="dev/bot.ts"
+// ---cut-start---
+// @filename: src/Tags.ts
+import { Plugin } from '@seedcord/gateway';
+
+export class Tags extends Plugin {}
+
+// @filename: dev/bot.ts
+// ---cut-end---
+import { Seedcord } from '@seedcord/gateway';
+
+import { Tags } from '../src/Tags';
+
+export default new Seedcord({
+    bot: {
+        clientOptions: { intents: [] },
+        interactions: { path: null },
+        commands: { path: null },
+        events: { path: null }
+    },
+    subscribers: { path: null }
+}).attach('tags', Tags);
+```
+
+For an http plugin, import `Seedcord` from `@seedcord/http` in the dev bot and leave out `clientOptions` and `events`, since only a gateway bot takes those.
+
+## Running codegen
+
+Add `seedcord` to your `devDependencies` for the CLI, and add `"dev"` to `include` in your tsconfig so TypeScript reads the generated file. Then run `seedcord codegen`. Codegen writes `dev/seedcord-gen.ts` with the `tag` entry, so `TagHandler` compiles. Run it again each time you add a command or change a command's options, or your handlers' types no longer match your commands.
+
+Don't import `dev` from `src`, or the build pulls the dev bot into `dist`. Set the `files` list from [Publishing](/writing-plugins/publishing#a-minimal-package) to `dist` too, so npm only publishes the build. Your users don't need your generated types either, because their own `seedcord codegen` reads `contributes` and writes the same entries into their bot's file.
+
+<Callout type="warning">
+
+Codegen also writes a type for `this.core.tags` into `dev/seedcord-gen.ts`, so TypeScript accepts it in a handler in your package. In a bot that attaches your plugin under another key, `this.core.tags` is `undefined`. Reach your plugin through [`Plugin.of()`](/writing-plugins/contributing#calling-your-plugin-from-a-contributed-class).
+
+</Callout>
