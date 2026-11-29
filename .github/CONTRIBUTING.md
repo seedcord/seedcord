@@ -194,6 +194,7 @@ Have it load the others only for these tasks:
 - [`release-version`](../.agents/skills/release-version/SKILL.md) for prepping a release, a maintainer-only job
 - [`release-docs`](../.agents/skills/release-docs/SKILL.md) for bringing the changesets, READMEs, home page and guide up to date before a release, a maintainer-only job
 - [`test-performance`](../.agents/skills/test-performance/SKILL.md) when writing a test, a test helper, or a vitest config, or when a test is slow or fails only in the full suite
+- [`pre-handover`](../.agents/skills/pre-handover/SKILL.md) before handing a chunk of code over for review or commit
 
 Before every push, type [`/branch-audit`](../.agents/skills/branch-audit/SKILL.md) yourself (`$branch-audit` in Codex) since agents can't start it on their own. It audits everything your branch changes against `next`, and then it works through the findings with you, one decision at a time. Run it again after the fixes until a round finds only nits. The skill has the full loop.
 
