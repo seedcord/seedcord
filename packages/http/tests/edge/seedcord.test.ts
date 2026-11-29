@@ -1,8 +1,10 @@
 import {
+    BuilderComponent,
     Commands,
     ContextMenus,
     InteractionKind,
     MemoryDriver,
+    RegisterCommand,
     StartupPhase,
     Subscribe,
     Subscriber
@@ -11,6 +13,7 @@ import { PublishDefault, storeInteractionRoute } from '@seedcord/core/internal';
 import { Plugin } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { Logger, LoggerChannelRegistry } from '@seedcord/logger';
+import { captureLogs } from '@seedcord/logger/internal';
 import { Envapter, PortableSource } from 'envapt';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -117,6 +120,26 @@ describe('the edge Seedcord', () => {
 
         expect(response.status).toBe(202);
         expect(ran).toEqual(['ping']);
+    });
+
+    it('loads the commands that a plugin contributes', async () => {
+        @RegisterCommand('global')
+        class Poll extends BuilderComponent<'command'> {
+            constructor() {
+                super('command');
+                this.instance.setName('poll').setDescription('Starts a poll');
+            }
+        }
+        class Polls extends Plugin {
+            public override readonly contributes = [Poll];
+        }
+        using signer = await signedEnv();
+        using logs = captureLogs();
+
+        using seedcord = new EdgeBot(config()).attach('polls', Polls);
+        await seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx());
+
+        expect(logs.at('warn').filter((line) => line.includes('nothing on this bot loaded'))).toEqual([]);
     });
 
     it('answers a GET with 404 before reading env or starting plugins', async () => {

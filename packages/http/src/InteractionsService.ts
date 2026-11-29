@@ -1,4 +1,4 @@
-import { readBotToken, SubscriberLoader } from '@seedcord/core/internal';
+import { CommandRegistry, readBotToken, SubscriberLoader } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 
@@ -15,6 +15,7 @@ export class InteractionsService {
     public readonly rest: REST;
     public readonly subscribers: SubscriberLoader;
     public readonly interactions: InteractionDispatcher;
+    public readonly commands: CommandRegistry;
 
     private token?: BotToken;
     private builtEngine?: InteractionEngine;
@@ -32,6 +33,7 @@ export class InteractionsService {
         const folder = interactions.path === null ? undefined : interactions;
         this.interactions = new InteractionDispatcher(host, folder?.path, folder?.middlewares);
         this.unhandled = folder?.unhandled;
+        this.commands = new CommandRegistry(host);
     }
 
     public get applicationId(): string {
