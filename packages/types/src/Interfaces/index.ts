@@ -1,4 +1,5 @@
 export type * from './Config';
+export type * from './Contributions';
 export type * from './CustomId';
 export type * from './Dispatch';
 export type * from './EmojiMap';

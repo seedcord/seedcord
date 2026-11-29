@@ -103,7 +103,7 @@ export async function fakeProject({
         default: {
             [SeedcordBrand]: true,
             [HostContract]: HOST_CONTRACT,
-            [HostPlugins]: { prepareCommands: () => Promise.resolve() },
+            [HostPlugins]: { prepareCommands: () => Promise.resolve(), contributions: [] },
             rest,
             config: { bot: { commands: { path: commandsPath, guilds } } }
         }

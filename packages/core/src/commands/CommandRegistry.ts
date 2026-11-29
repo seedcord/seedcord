@@ -179,15 +179,21 @@ export class CommandRegistry implements Initializeable, HmrAware {
 
     /** @internal */
     public async onHmr(event: HmrUpdateEvent): Promise<void> {
+        const prompted = this.commandFiles.changedContributions();
         if (botFolder(this.dir).holds(event.file) || this.core[HostPlugins].readsCommandFile(event.file)) {
-            this.pendingEvents.delete(event.file);
-            this.pendingEvents.set(event.file, event);
-            getDevChannel()?.send('seedcord:commands-update-prompt', {
-                files: [...this.pendingEvents.keys()].map((f) => formatFilePath(f))
-            });
-        } else {
-            await this.commandFiles.handle(event);
+            prompted.push(event.file);
         }
+        if (prompted.length === 0) {
+            await this.commandFiles.handle(event);
+            return;
+        }
+        for (const source of prompted) {
+            this.pendingEvents.delete(source);
+            this.pendingEvents.set(source, event);
+        }
+        getDevChannel()?.send('seedcord:commands-update-prompt', {
+            files: [...this.pendingEvents.keys()].map((f) => formatFilePath(f))
+        });
     }
 
     private registerCommand(Ctor: CommandCtor, from: string): void {

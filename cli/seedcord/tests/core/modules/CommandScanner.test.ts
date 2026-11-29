@@ -20,7 +20,18 @@ function filesAt(root: RealPath): ProjectFiles {
     return new ProjectFiles(resolvedConfigOf(root, { root }));
 }
 
-const UNCHANGED = { prepareCommands: () => Promise.resolve() };
+const UNCHANGED = { prepareCommands: () => Promise.resolve(), contributions: [] };
+
+function pollCommand(): new () => BuilderComponent<'command'> {
+    class PollCommand extends BuilderComponent<'command'> {
+        public constructor() {
+            super('command');
+            this.instance.setName('poll').setDescription('Starts a poll');
+        }
+    }
+    RegisterCommand('global')(PollCommand);
+    return PollCommand;
+}
 
 function recordingLoader(imported: string[]): ModuleLoader {
     return {
@@ -116,11 +127,45 @@ describe('CommandScanner', () => {
             prepareCommands: (bodies: readonly RESTPostAPIApplicationCommandsJSONBody[]) => {
                 for (const body of bodies) body.name_localizations = { pl: 'zbanuj' };
                 return Promise.resolve();
-            }
+            },
+            contributions: []
         };
 
         const [found] = await new CommandScanner(modules, filesAt(root), localizing).scan('.');
 
         expect(found?.json.name_localizations).toEqual({ pl: 'zbanuj' });
+    });
+
+    it("finds a plugin's contributed commands, from that plugin", async () => {
+        await using commands = await mkdtempDisposable(join(tmpdir(), 'scan-contributed-'));
+        const PollCommand = pollCommand();
+        const plugins = { ...UNCHANGED, contributions: [{ key: 'polls', classes: [PollCommand] }] };
+
+        const found = await new CommandScanner(recordingLoader([]), filesAt(realPath(commands.path)), plugins).scan(
+            '.'
+        );
+
+        expect(found.map(({ className, sourceFile }) => [className, sourceFile])).toEqual([
+            ['PollCommand', 'polls plugin']
+        ]);
+    });
+
+    it("lists a command once when the bot's folder also exports what a plugin contributes", async () => {
+        await using commands = await mkdtempDisposable(join(tmpdir(), 'scan-both-'));
+        const root = realPath(commands.path);
+        const file = join(root, 'poll.ts');
+        await writeFile(file, 'export {};\n');
+        const PollCommand = pollCommand();
+        const modules: ModuleLoader = {
+            ...emptyModuleGraph,
+            // justified: the file exports only the class
+            importModule: <TModule>() => Promise.resolve({ PollCommand } as TModule),
+            evaluated: () => [{ id: file, file, exports: { PollCommand }, imports: new Set() }]
+        };
+        const plugins = { ...UNCHANGED, contributions: [{ key: 'polls', classes: [PollCommand] }] };
+
+        const found = await new CommandScanner(modules, filesAt(root), plugins).scan('.');
+
+        expect(found.map(({ sourceFile }) => sourceFile)).toEqual([file]);
     });
 });

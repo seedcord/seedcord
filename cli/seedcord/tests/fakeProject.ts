@@ -49,6 +49,7 @@ export function brandedInstance(commandsPath: string | null = null, plugins: Rec
         [HostPlugins]: {
             keys: Object.keys(plugins),
             members: claimedMembers(plugins),
+            contributions: [],
             prepareCommands: () => Promise.resolve()
         },
         config: { bot: { commands: { path: commandsPath } } },

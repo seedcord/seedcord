@@ -3,17 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
-import { HostPlugins } from '@seedcord/types/internal';
 import { setDevFiles } from '@seedcord/utils/internal';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vite-plus/test';
 
 import { FolderExports } from '#hmr/FolderExports';
-import { Plugin } from '#src/plugin/Plugin';
-import { rebuildAttachment, replaceAttachment } from '#src/plugin/PluginHost';
+import { contributing, replaceFirstPlugin } from '#tests/utils/contributing';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
-import type { CoreBase } from '#interfaces/CoreBase';
-import type { ContributedClass } from '#src/plugin/contributedTypes';
 import type { Logger } from '@seedcord/logger';
 
 const host = new TestPluginHost();
@@ -559,10 +555,6 @@ describe('FolderExports with contributions', () => {
         public readonly count = 0;
     }
 
-    const contributing = (...classes: ContributedClass[]): new (core: CoreBase) => Plugin =>
-        class extends Plugin {
-            public override readonly contributes = classes;
-        };
     const sources = (): [string, string][] => register.mock.calls.map(([unit, from]) => [unit.name, from]);
 
     function folderOn(bot: TestPluginHost, folderDir: string | undefined = unitsDir): FolderExports<TestUnit> {
@@ -621,9 +613,7 @@ describe('FolderExports with contributions', () => {
         await contributed.load();
         register.mockClear();
 
-        const [old] = bot[HostPlugins].attachments;
-        // justified: attach() above added it
-        replaceAttachment(bot, rebuildAttachment(bot, old!, contributing(VoteCounter)));
+        replaceFirstPlugin(bot, contributing(VoteCounter));
         await contributed.handle({ file: join(dir, 'Polls.mjs'), type: 'update' });
 
         expect(unregistered()).toEqual(['PollButton']);

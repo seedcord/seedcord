@@ -4,11 +4,13 @@ import { HostPlugins } from '@seedcord/types/internal';
 import { formatFilePath, importFiles } from '@seedcord/utils';
 import { botFolder, vitePluginThrew } from '@seedcord/utils/internal';
 
+import { contributionOf } from '#src/plugin/PluginRegistry';
+
 import { importSaved } from './importFile';
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { PluginLike } from '#src/plugin/Plugin';
-import type { Attachment, PluginRegistry } from '#src/plugin/PluginRegistry';
+import type { Attachment, Contribution, PluginRegistry } from '#src/plugin/PluginRegistry';
 import type { Logger } from '@seedcord/logger';
 import type { HmrUpdateEvent } from '@seedcord/types';
 
@@ -33,8 +35,14 @@ interface FolderExportsOptions<TUnit> {
     host: ContributionHost;
 }
 
-// #fileToUnits keeps this label next to real file paths. it can't clash with one because file paths are absolute
-const contributionSource = (key: string): string => `${key} plugin`;
+// the CLI's command scan calls this too. a contributed command gets the same label in the CLI and the bot
+export function contributedUnits<TUnit>(
+    { key, classes }: Contribution,
+    is: (value: unknown) => value is TUnit
+): { source: string; units: TUnit[] } {
+    // #fileToUnits keeps this label next to real file paths. it can't clash with one because file paths are absolute
+    return { source: `${key} plugin`, units: classes.flatMap((Class) => (is(Class) ? [Class] : [])) };
+}
 
 const displayName = (unit: unknown): string => (typeof unit === 'function' ? unit.name : 'export');
 
@@ -113,11 +121,29 @@ export class FolderExports<TUnit> {
         }
 
         // include units contributed by attached plugins
-        for (const { instance } of this.#attachments) {
-            for (const unit of this.#contributedBy(instance)) units.add(unit);
+        for (const attachment of this.#attachments) {
+            for (const unit of this.#contributedBy(attachment).units) units.add(unit);
         }
 
         return [...units];
+    }
+
+    /**
+     * The plugins that `seedcord dev` reloaded with different classes for this folder, by their label,
+     * like `polls plugin`. It skips a plugin that reloaded with the same classes because
+     * Discord already has those commands.
+     *
+     * `CommandRegistry` calls this before `handle()` because `seedcord dev` has to show the refresh prompt
+     * for a changed command before it deploys again. The next `handle()` swaps the new classes in.
+     *
+     * @internal
+     */
+    public changedContributions(): string[] {
+        return this.#replaced.flatMap((attachment) => {
+            const { source, units } = this.#contributedBy(attachment);
+            const held = this.#fileToUnits.get(source) ?? new Set<TUnit>();
+            return new Set(units).symmetricDifference(held).size > 0 ? [source] : [];
+        });
     }
 
     /**
@@ -167,24 +193,30 @@ export class FolderExports<TUnit> {
         return this.#plugins.attachments;
     }
 
-    #contributedBy(instance: PluginLike): TUnit[] {
-        return instance.contributes.flatMap((Class) => (this.#options.is(Class) ? [Class] : []));
+    #contributedBy(attachment: Attachment): { source: string; units: TUnit[] } {
+        return contributedUnits(contributionOf(attachment), this.#options.is);
     }
 
-    #registerContributed({ key, instance }: Attachment): void {
+    #registerContributed(attachment: Attachment): void {
+        const { key, instance } = attachment;
         this.#loadedPlugins.set(key, instance);
-        const units = new Set<unknown>(this.#register(contributionSource(key), this.#contributedBy(instance)));
-        this.#plugins.recordLoaded(instance.contributes.filter((Class) => units.has(Class)));
+        const { source, units } = this.#contributedBy(attachment);
+        const registered = new Set<unknown>(this.#register(source, units));
+        this.#plugins.recordLoaded(instance.contributes.filter((Class) => registered.has(Class)));
+    }
+
+    // the attachments that seedcord dev replaced since this folder last registered their classes
+    get #replaced(): Attachment[] {
+        return this.#attachments.filter(({ key, instance }) => {
+            // every key is here after load() because attach() throws once the bot starts
+            const loaded = this.#loadedPlugins.get(key);
+            return loaded !== undefined && loaded !== instance;
+        });
     }
 
     #swapReplacedPlugins(): void {
-        for (const attachment of this.#attachments) {
-            const { key, instance } = attachment;
-            // every key is here after load() because attach() throws once the bot starts
-            const loaded = this.#loadedPlugins.get(key);
-            if (loaded === undefined || loaded === instance) continue;
-
-            const source = contributionSource(key);
+        for (const attachment of this.#replaced) {
+            const { source } = this.#contributedBy(attachment);
             const lastGood = this.#unload(source).held;
             try {
                 this.#registerContributed(attachment);

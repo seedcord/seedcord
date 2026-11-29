@@ -9,10 +9,11 @@ import { INTERNAL_SERVER_ERROR } from '#src/webConstants';
 
 import type { DispatchContext } from '#src/dispatch/DispatchContext';
 import type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
-import type { ContributedClass } from './contributedTypes';
 import type { ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { PluginLike } from './Plugin';
 import type { SeedcordErrorArguments } from '@seedcord/errors/internal';
+import type { ContributedClass } from '@seedcord/types';
+import type { HostPlugins, SeedcordInstance } from '@seedcord/types/internal';
 import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord-api-types/v10';
 import type { LastArrayElement, Tagged } from 'type-fest';
 
@@ -22,6 +23,12 @@ export interface Attachment {
     readonly spec: ResolvedPluginLifecycleSpec;
     // the arguments attach() got after the plugin class. seedcord dev constructs the saved class with them
     readonly args: readonly unknown[];
+}
+
+export type Contribution = SeedcordInstance[typeof HostPlugins]['contributions'][number];
+
+export function contributionOf({ key, instance }: Attachment): Contribution {
+    return { key, classes: instance.contributes };
 }
 
 // only prepareReplace() makes one. it checks the new plugin's members first
@@ -172,6 +179,10 @@ export class PluginRegistry {
         ]);
     }
 
+    public get contributions(): readonly Contribution[] {
+        return this.list.map(contributionOf);
+    }
+
     public recordLoaded(classes: readonly ContributedClass[]): void {
         for (const Class of classes) this.loaded.add(Class);
     }
@@ -179,8 +190,8 @@ export class PluginRegistry {
     // each plugin's contributed classes that every registry skipped, by attach key
     public get unloadedContributions(): ReadonlyMap<string, readonly string[]> {
         const unloaded = new Map<string, string[]>();
-        for (const { key, instance } of this.list) {
-            const names = instance.contributes.filter((Class) => !this.loaded.has(Class)).map(({ name }) => name);
+        for (const { key, classes } of this.contributions) {
+            const names = classes.filter((Class) => !this.loaded.has(Class)).map(({ name }) => name);
             if (names.length > 0) unloaded.set(key, names);
         }
         return unloaded;

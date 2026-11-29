@@ -11,12 +11,11 @@ import { commandFilesSlot, loggerSlot, resolvedSpecSlot, scopeSlot, takeAttachin
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { Kv } from '#src/kv/Kv';
-import type { ContributedClass, ContributedInstance } from './contributedTypes';
-import type { ResolvedPluginLifecycleSpec, PluginLifecycleSpec } from './lifecycle';
-import type { DeclaredScope, TransportOf, PluginOptions, PluginSpecArgs, RuntimeOf, ScopeAxis } from './options';
+import type { PluginLifecycleSpec, ResolvedPluginLifecycleSpec } from './lifecycle';
+import type { DeclaredScope, PluginOptions, PluginSpecArgs, RuntimeOf, ScopeAxis, TransportOf } from './options';
 import type { DispatchMemberFunctions } from './PluginRegistry';
 import type { PluginSlots } from './pluginSlots';
-import type { HmrAware, HmrUpdateEvent } from '@seedcord/types';
+import type { ContributedClass, HmrAware, HmrUpdateEvent } from '@seedcord/types';
 import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord-api-types/v10';
 import type { AbstractConstructor, Constructor, Promisable } from 'type-fest';
 
@@ -316,6 +315,12 @@ export type PluginLike = Pick<Plugin, SeedcordOnlyMember | keyof PluginSlots>;
 // `InstanceType<Ctor>` to `PluginLike` at every attach call. CoreParamAssert checks it instead.
 /** @internal */
 export type PluginCtor<TPlugin extends PluginLike = PluginLike> = Constructor<TPlugin>;
+
+// Plugin.of() reads the bot from core. a class in TPlugin's contributes counts only when its instances have a public core
+type ContributedInstance<TPlugin extends PluginLike> = Extract<
+    InstanceType<TPlugin['contributes'][number]>,
+    { readonly core: CoreBase }
+>;
 
 /**
  * A plugin as `this.core.<key>` types it, without the members that only seedcord calls.

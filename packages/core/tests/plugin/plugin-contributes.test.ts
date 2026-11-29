@@ -3,7 +3,7 @@ import { HostPlugins } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Plugin } from '#src/plugin/Plugin';
-import { rebuildAttachment, replaceAttachment } from '#src/plugin/PluginHost';
+import { replaceFirstPlugin } from '#tests/utils/contributing';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
 import type { CoreBase } from '#interfaces/CoreBase';
@@ -89,10 +89,8 @@ describe('Plugin.of()', () => {
     it('returns the new instance after seedcord dev replaces the plugin', () => {
         const host = new TestPluginHost().attach('polls', Polls);
         const before = instanceAt(host, 'polls');
-        const [old] = host[HostPlugins].attachments;
 
-        // justified: attach() above added it
-        replaceAttachment(host, rebuildAttachment(host, old!, Polls));
+        replaceFirstPlugin(host, Polls);
 
         const after = Plugin.of<Polls>(new PollButton(host));
         expect(after).not.toBe(before);

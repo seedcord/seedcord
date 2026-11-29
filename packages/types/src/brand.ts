@@ -19,5 +19,5 @@ export const HostContract = Symbol.for('seedcord:host:contract');
 // VERY IMPORTANT!!!
 // bump this whenever SeedcordInstance changes
 // the CLI refuses a bot stamped with another number
-export const HOST_CONTRACT = 3;
+export const HOST_CONTRACT = 4;
 // VERY IMPORTANT!!!

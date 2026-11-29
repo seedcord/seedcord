@@ -34,6 +34,7 @@ export { keepRequestOpenFor, requestScope } from '#src/requestScope';
 export { HostHmr, sealAttachments } from '#src/plugin/PluginHost';
 export { addViteClient, transformPage } from '#src/hmr/transformPage';
 export { PluginRegistry } from '#src/plugin/PluginRegistry';
+export { contributedUnits } from '#hmr/FolderExports';
 export { splitPluginKey } from '#src/plugin/splitPluginKey';
 export { CoordinatedStartup, type StartupTasks } from '#src/lifecycle/CoordinatedStartup';
 export { InFlight } from '#src/lifecycle/InFlight';
