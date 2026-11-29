@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import path from 'node:path';
 
+import { captureLogs } from '@seedcord/logger/internal';
 import { HostPlugins } from '@seedcord/types/internal';
 import { Routes } from 'discord-api-types/v10';
 import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
@@ -97,6 +98,23 @@ describe('CommandRegistry with contributed commands', () => {
         await registry.refresh();
 
         expect(globalNames(registry)).toEqual(['bare', 'vote']);
+    });
+
+    it('reloads a saved command file once after a refresh that a plugin change also asked for', async () => {
+        const host = new TestPluginHost().attach('polls', contributing(PollCommand));
+        const registry = registryOn(host);
+        await registry.init();
+        sentToDev();
+        using logs = captureLogs();
+
+        replaceFirstPlugin(host, contributing(VoteCommand));
+        await registry.onHmr({ file: path.join(FIXTURE, 'Bare.ts'), type: 'update' });
+        setDevChannel(undefined);
+        await registry.refresh();
+
+        expect(logs.at('debug').filter((line) => line.includes('Reloaded') && line.includes('Bare.ts'))).toHaveLength(
+            1
+        );
     });
 
     it("doesn't prompt when the reloaded plugin contributes the same commands", async () => {

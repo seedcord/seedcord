@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HostPlugins } from '@seedcord/types/internal';
 import { setDevFiles } from '@seedcord/utils/internal';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vite-plus/test';
 
@@ -598,6 +599,7 @@ describe('FolderExports with contributions', () => {
         await folderOn(bot).load();
 
         expect(sources()).toEqual([['Shared', file]]);
+        expect(bot[HostPlugins].unloadedContributions).toEqual(new Map());
     });
 
     it('returns contributed classes from scan() without registering them', async () => {
@@ -618,6 +620,26 @@ describe('FolderExports with contributions', () => {
 
         expect(unregistered()).toEqual(['PollButton']);
         expect(sources()).toEqual([['VoteCounter', 'polls plugin']]);
+    });
+
+    it('retries the swap on the next save after the new classes fail to register', async () => {
+        const bot = new TestPluginHost().attach('polls', contributing(PollButton));
+        const contributed = folderOn(bot);
+        await contributed.load();
+        register.mockClear();
+        register.mockImplementationOnce(() => {
+            throw new Error('route taken');
+        });
+
+        replaceFirstPlugin(bot, contributing(VoteCounter));
+        await contributed.handle({ file: join(dir, 'Polls.mjs'), type: 'update' });
+        await contributed.handle({ file: join(dir, 'Other.mjs'), type: 'update' });
+
+        expect(sources()).toEqual([
+            ['VoteCounter', 'polls plugin'],
+            ['VoteCounter', 'polls plugin']
+        ]);
+        expect(bot[HostPlugins].unloadedContributions).toEqual(new Map());
     });
 
     it('leaves the classes registered when you save a file that keeps the plugin', async () => {

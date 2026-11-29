@@ -214,10 +214,12 @@ export class FolderExports<TUnit> {
 
     #registerContributed(attachment: Attachment): void {
         const { key, instance } = attachment;
-        this.#loadedPlugins.set(key, instance);
         const { source, units } = this.#contributedBy(attachment);
-        const registered = new Set<unknown>(this.#register(source, units));
-        this.#plugins.recordLoaded(instance.contributes.filter((Class) => registered.has(Class)));
+        this.#register(source, units);
+        // the startup warning must skip a contributed class that the bot's own folder also exports
+        const held = new Set<unknown>(units);
+        this.#plugins.recordLoaded(instance.contributes.filter((Class) => held.has(Class)));
+        this.#loadedPlugins.set(key, instance);
     }
 
     // the attachments that seedcord dev replaced since this folder last registered their classes
@@ -232,12 +234,13 @@ export class FolderExports<TUnit> {
     #swapReplacedPlugins(): void {
         for (const attachment of this.#replaced) {
             const { source } = this.#contributedBy(attachment);
-            const lastGood = this.#unload(source).held;
+            this.#unload(source);
             try {
                 this.#registerContributed(attachment);
             } catch (error) {
+                // no rollback here because Plugin.of() can't reach the replaced plugin from its old classes.
+                // handle() swaps the classes in again after the next save
                 this.#hmrLogger.error(`Failed to register what ${paint.sky(source)} contributes`, error);
-                this.#rollBack(source, lastGood);
                 continue;
             }
             this.#report('Reloaded', [...(this.#fileToUnits.get(source) ?? [])].map(displayName), [source]);

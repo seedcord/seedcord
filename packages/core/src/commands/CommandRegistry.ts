@@ -151,7 +151,8 @@ export class CommandRegistry implements Initializeable, HmrAware {
 
     /** @internal */
     public refresh(shouldRefresh = true): Promise<void> {
-        const answeredEvents = [...this.pendingEvents.values()];
+        // pendingEvents can hold one save twice, under its file and under the plugin it reloaded
+        const answeredEvents = [...new Set(this.pendingEvents.values())];
         this.pendingEvents.clear();
 
         return this.afterRunningDeploy(() => this.applyEvents(answeredEvents, shouldRefresh));
