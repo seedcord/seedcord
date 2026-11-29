@@ -1,6 +1,7 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordTypeError } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
+import { HostPlugins } from '@seedcord/types/internal';
 
 import { getDevChannel } from '#hmr/devChannel';
 
@@ -10,25 +11,14 @@ import { commandFilesSlot, loggerSlot, resolvedSpecSlot, scopeSlot, takeAttachin
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { Kv } from '#src/kv/Kv';
-import type { ScopedSpec } from './brands';
+import type { ContributedClass, ContributedInstance } from './contributedTypes';
 import type { ResolvedPluginLifecycleSpec, PluginLifecycleSpec } from './lifecycle';
-import type {
-    DeclaredScope,
-    TransportOf,
-    PluginOptions,
-    PluginSpecArgs,
-    RuntimeOf,
-    ScopeAxis,
-    Runtime,
-    RuntimeAssert,
-    Transport,
-    TransportAssert
-} from './options';
+import type { DeclaredScope, TransportOf, PluginOptions, PluginSpecArgs, RuntimeOf, ScopeAxis } from './options';
 import type { DispatchMemberFunctions } from './PluginRegistry';
 import type { PluginSlots } from './pluginSlots';
-import type { FrameworkChannel, HmrAware, HmrUpdateEvent } from '@seedcord/types';
+import type { HmrAware, HmrUpdateEvent } from '@seedcord/types';
 import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord-api-types/v10';
-import type { Constructor, Promisable } from 'type-fest';
+import type { AbstractConstructor, Constructor, Promisable } from 'type-fest';
 
 export interface Initializeable {
     init(): Promisable<void>;
@@ -38,7 +28,7 @@ export interface Initializeable {
 export const FixedScope = Symbol('seedcord:plugin:fixed-scope');
 
 /**
- * Base class for a seedcord plugin. Extend it and override the hooks your plugin needs, like `init()`.
+ * Base class for a seedcord plugin. Extend it and override the hooks that your plugin needs, like `init()`.
  * `this.core` is the running bot.
  *
  * Take the host as your constructor's first parameter and pass it to `super()`. Add your own parameters after
@@ -126,6 +116,32 @@ export abstract class Plugin<
     }
 
     /**
+     * Returns the plugin that contributed `instance`'s class. It finds the bot through `instance.core`,
+     * whatever key that bot attached the plugin under. Call it from a handler, middleware, or any other
+     * class in your `contributes` list.
+     *
+     * It returns the new instance after `seedcord dev` reloads the plugin.
+     *
+     * @throws A **SeedcordTypeError** when `instance`'s class is missing from every `contributes` list on that bot.
+     * @example
+     * ```ts
+     * import type { Polls } from './Polls';
+     *
+     * public async execute(): Promise<void> {
+     *     Plugin.of<Polls>(this).record(this.user.id);
+     * }
+     * ```
+     */
+    // the second `this` type lets a handler call Plugin.of<Polls>(this) after `import type`. a value import of its plugin makes a cycle
+    public static of<TPlugin extends PluginLike>(
+        this: AbstractConstructor<TPlugin, never[]> | AbstractConstructor<PluginLike, never[]>,
+        instance: ContributedInstance<TPlugin>
+    ): TPlugin {
+        // justified: the registry stores each class from TPlugin's contributes list with TPlugin's attachment
+        return instance.core[HostPlugins].contributorOf(instance, this.name) as TPlugin;
+    }
+
+    /**
      * This plugin's records in the bot's `config.kv`, stored under its attach key. Two attachments of
      * one plugin class each get their own records. Renaming the attach key leaves the records under
      * the old key behind.
@@ -202,7 +218,7 @@ export abstract class Plugin<
      * Adds values that every handler can read. Each key becomes a member, like `this.tag`, and its
      * function returns the value. Gates and `Notice.render` read the same values on `ctx`.
      *
-     * Seedcord calls each function once per interaction, and once per event that has a handler.
+     * Seedcord calls each function once per interaction and once per event that has a handler.
      *
      * `attach()` throws if seedcord already uses one of these keys, like `reply`, if another plugin on the
      * bot uses it, or if the bot attaches this plugin twice.
@@ -215,6 +231,16 @@ export abstract class Plugin<
      * ```
      */
     declare public readonly dispatchMembers?: DispatchMemberFunctions;
+
+    /**
+     * Classes this plugin adds to the bot, the same as files in the bot's own folders: commands,
+     * interaction and event handlers, middleware, subscribers, and the kinds that other plugins collect.
+     * Set it in a field or the constructor because the CLI reads it without running `init()`.
+     *
+     * `attach()` throws if the bot attaches this plugin twice, or if another plugin on the bot contributes
+     * the same class.
+     */
+    public readonly contributes: readonly ContributedClass[] = [];
 
     /**
      * Changes commands before seedcord sends them to Discord. Write your changes onto these objects,
@@ -278,6 +304,7 @@ type SeedcordOnlyMember =
     | 'codegen'
     | 'onHmr'
     | 'dispatchMembers'
+    | 'contributes'
     | 'prepareCommands';
 
 // a bound of Plugin<{}> rejects every plugin that declares an option since Plugin<A> and Plugin<B>
@@ -290,25 +317,6 @@ export type PluginLike = Pick<Plugin, SeedcordOnlyMember | keyof PluginSlots>;
 /** @internal */
 export type PluginCtor<TPlugin extends PluginLike = PluginLike> = Constructor<TPlugin>;
 
-type Tail<TArgs extends unknown[]> = TArgs extends [unknown, ...infer R] ? R : never;
-
-/** @internal */
-export type PluginArgs<Ctor extends PluginCtor> =
-    InheritsScopedConstructor<Ctor> extends true ? [] : Tail<ConstructorParameters<Ctor>>;
-
-// a narrowed plugin without a constructor of its own inherits the base one, whose spec has ScopedSpec
-type InheritsScopedConstructor<Ctor extends PluginCtor> =
-    Tail<ConstructorParameters<Ctor>> extends [infer Spec, ...unknown[]]
-        ? typeof ScopedSpec extends keyof Spec
-            ? true
-            : false
-        : false;
-
-/** @internal */
-export type Attached<Key extends string, Instance> = Key extends `${infer Group}.${infer Leaf}`
-    ? Record<Group, Record<Leaf, Instance>>
-    : Record<Key, Instance>;
-
 /**
  * A plugin as `this.core.<key>` types it, without the members that only seedcord calls.
  * `seedcord codegen` writes this type into `Core`. For a group, it applies to each plugin in the group.
@@ -316,72 +324,3 @@ export type Attached<Key extends string, Instance> = Key extends `${infer Group}
 export type AttachedPlugin<Value> = Value extends PluginLike
     ? Omit<Value, SeedcordOnlyMember>
     : { [Key in keyof Value]: AttachedPlugin<Value[Key]> };
-
-// Object's keys are here because attach writes the key onto the host, where toString would shadow Object.prototype's
-// eslint-disable-next-line @typescript-eslint/no-wrapper-object-types -- lint:fix swaps this for `keyof object`, which is never
-type HostMember<Host> = keyof Host | keyof Object;
-
-// a string argument against an object type renders only as `string is not assignable`
-/** @internal */
-export type AttachKeyAssert<Key extends string, Host> = Key extends ''
-    ? 'A plugin key needs a name.'
-    : Key extends `${infer Group}.${infer Leaf}`
-      ? Leaf extends `${string}.${string}`
-          ? `'${Key}' has more than one dot. A plugin key takes one dot at most.`
-          : '' extends Group | Leaf
-            ? `'${Key}' has an empty part. Write a group and a plugin name around the dot, like 'services.users'.`
-            : Group extends FrameworkChannel
-              ? `'${Group}' is a channel the framework logs on. Pick another group name.`
-              : Group extends keyof Host
-                ? Host[Group] extends PluginLike
-                    ? `'${Group}' already holds a plugin, so '${Leaf}' cannot nest inside it.`
-                    : Host[Group] extends Record<string, PluginLike>
-                      ? Leaf extends keyof Host[Group]
-                          ? `'${Key}' is already attached.`
-                          : Key
-                      : `'${Group}' is already a member on the bot. Pick another group name.`
-                : Group extends HostMember<Host>
-                  ? `'${Group}' is already a member on the bot. Pick another group name.`
-                  : Key
-      : Key extends FrameworkChannel
-        ? `'${Key}' is a channel the framework logs on. Pick another plugin key.`
-        : Key extends keyof Host
-          ? Host[Key] extends PluginLike
-              ? `'${Key}' is already attached.`
-              : Host[Key] extends Record<string, PluginLike>
-                ? `'${Key}' already holds a group of plugins. Attach this one under a name of its own.`
-                : `'${Key}' is already a member on the bot. Pick another plugin key.`
-          : Key extends HostMember<Host>
-            ? `'${Key}' is already a member on the bot. Pick another plugin key.`
-            : Key;
-
-type CoreParamTooNarrow = Record<
-    'this plugin constructor must take CoreBase as its first parameter and read the transport Core off this.core',
-    never
->;
-
-// a narrowed first parameter fails `CoreBase extends Param`
-type CoreParamAssert<Ctor extends PluginCtor> = CoreBase extends ConstructorParameters<Ctor>[0]
-    ? unknown
-    : CoreParamTooNarrow;
-
-type ConstructorMissing = Record<
-    "this plugin narrows its transport or runtime. Give it a constructor that passes them to super(), like super(host, { runtime: 'server' })",
-    never
->;
-
-type OwnConstructorAssert<Ctor extends PluginCtor> =
-    InheritsScopedConstructor<Ctor> extends true ? ConstructorMissing : unknown;
-
-type AttachAsserts<Ctor extends PluginCtor, BotT extends Transport, BotRt extends Runtime> = TransportAssert<
-    InstanceType<Ctor>,
-    BotT
-> &
-    RuntimeAssert<InstanceType<Ctor>, BotRt> &
-    CoreParamAssert<Ctor> &
-    OwnConstructorAssert<Ctor>;
-
-// typescript can't infer Ctor from a generic class through `Ctor & AttachAsserts`. every assert returns unknown to pass.
-/** @internal */
-export type AttachableCtor<Ctor extends PluginCtor, BotT extends Transport, BotRt extends Runtime> =
-    unknown extends AttachAsserts<Ctor, BotT, BotRt> ? Ctor : AttachAsserts<Ctor, BotT, BotRt>;

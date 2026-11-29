@@ -17,8 +17,9 @@ import { constructAttached, declaredScopeOf, resolvedLifecycleSpecOf } from './p
 import { splitPluginKey } from './splitPluginKey';
 
 import type { CoreBase } from '#interfaces/CoreBase';
+import type { AttachableCtor, Attached, AttachKeyAssert, PluginArgs } from './attachTypes';
 import type { DeclaredScope, Runtime, Transport } from './options';
-import type { AttachableCtor, Attached, AttachKeyAssert, PluginArgs, PluginCtor, PluginLike } from './Plugin';
+import type { PluginCtor, PluginLike } from './Plugin';
 import type { Attachment, Replacement } from './PluginRegistry';
 import type { REST } from '@discordjs/rest';
 import type { Config, IRateLimiter } from '@seedcord/types';

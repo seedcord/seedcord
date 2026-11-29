@@ -11,7 +11,7 @@ import { Plugin } from '#src/plugin/Plugin';
 import { TestServerHost } from '#tests/utils/TestServerHost';
 
 import type { CoreBase } from '#interfaces/CoreBase';
-import type { PluginArgs } from '#src/plugin/Plugin';
+import type { PluginArgs } from '#src/plugin/attachTypes';
 import type { Config } from '@seedcord/types';
 
 function delay(ms: number): Promise<void> {

@@ -34,7 +34,7 @@ import type mongoose from 'mongoose';
 export abstract class MongooseService<Doc extends MongooseDocument = MongooseDocument> {
     public constructor(
         protected readonly db: Mongoose,
-        protected readonly core: CoreBase,
+        public readonly core: CoreBase,
         public readonly model: mongoose.Model<
             Doc,
             {},

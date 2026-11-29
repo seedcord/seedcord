@@ -44,7 +44,7 @@ export enum SeedcordErrorCode {
     /** A shutdown deadline or a plugin's lifecycle timeout is zero, negative, or not finite. */
     LifecycleInvalidTimeout = 1106,
 
-    /** A second Seedcord instance was constructed while one already exists. */
+    /** A process runs one Seedcord at a time. Shut the first one down before you construct another. */
     CoreSingletonViolation = 1201,
     /** A plugin was attached after the bot started. */
     CorePluginAfterInit = 1202,
@@ -92,7 +92,7 @@ export enum SeedcordErrorCode {
     CoreDirectoryRootUnknown = 1223,
     /** Discord refused the global command deploy. */
     CoreCommandGlobalDeployFailed = 1224,
-    /** A built bot read a folder that did not exist under `root` when `seedcord build` ran. */
+    /** A built bot read a folder that was missing from `root` when `seedcord build` ran. */
     CoreDirectoryNotBuilt = 1225,
     /** A webhook sender was constructed with a URL that is not a Discord webhook URL. */
     CoreWebhookUrlInvalid = 1226,
@@ -122,7 +122,7 @@ export enum SeedcordErrorCode {
     CorePluginMemberReserved = 1238,
     /** The handler didn't run because a function in a plugin's `dispatchMembers` threw. */
     CorePluginMemberThrew = 1239,
-    /** A plugin that has `dispatchMembers` is attached twice, and both copies add the same members. */
+    /** A plugin with `dispatchMembers` or `contributes` is attached twice. Both copies would add the same things. */
     CorePluginAttachedTwice = 1240,
     /** A plugin's `fetch` read or locked the request body without answering the request. */
     CorePluginFetchReadBody = 1241,
@@ -130,6 +130,8 @@ export enum SeedcordErrorCode {
     CoreServerUrlUnset = 1242,
     /** `server.url` isn't an http or https address. */
     CoreServerUrlInvalid = 1243,
+    /** `Plugin.of()` can't return a plugin because the object's class isn't in any `contributes` list on its bot. */
+    CorePluginOfNotContributed = 1244,
 
     /** A command class has `@RegisterCommand` twice. */
     DecoratorCommandAlreadyRegistered = 1301,
@@ -435,7 +437,7 @@ export enum SeedcordErrorCode {
     MakeValueUsedTwoWays = 3303,
     /** Handlebars could not parse or render a template file. */
     MakeTemplateFailed = 3304,
-    /** A template calls `lookup` with a key that isn't quoted text. */
+    /** A template calls `lookup` with an unquoted key. */
     MakeLookupDynamicKey = 3305,
     /** `seedcord make` ran without a terminal to ask its questions in. */
     MakeNeedsTerminal = 3306,
