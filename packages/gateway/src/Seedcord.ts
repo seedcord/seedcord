@@ -53,7 +53,7 @@ export class Seedcord extends ServerHost<'gateway'> implements SeedcordInstance 
 
         bindBotColor(() => this.config.botColor);
 
-        this.#subscribers = new SubscriberLoader(this.bus, config.subscribers.path);
+        this.#subscribers = new SubscriberLoader(this.bus, config.subscribers.path, this);
         this.bot = new Bot(this);
         this.rest = this.bot.client.rest;
 

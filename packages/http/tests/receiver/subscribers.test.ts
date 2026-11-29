@@ -6,6 +6,7 @@ import { Envapter, PortableSource } from 'envapt';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { BUILT_ROOT, registerBuiltFiles } from '#tests/helpers/builtFiles';
+import { emptyHost } from '#tests/helpers/emptyHost';
 
 import type { CoreBase, SubscriptionData } from '@seedcord/core';
 
@@ -44,7 +45,7 @@ async function loadInto(bus: Bus, subscriber: abstract new (...args: never[]) =>
     using _builtFiles = registerBuiltFiles({
         [`/subscribers/${subscriber.name}.ts`]: { [subscriber.name]: subscriber }
     });
-    await new SubscriberLoader(bus, `${BUILT_ROOT}/subscribers`).init();
+    await new SubscriberLoader(bus, `${BUILT_ROOT}/subscribers`, emptyHost()).init();
 }
 
 const payload = (): SubscriptionData<'unknownException'> => ({

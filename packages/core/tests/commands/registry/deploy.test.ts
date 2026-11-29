@@ -46,7 +46,7 @@ function coreWith(
         config: { bot: { commands: { path: FIXTURE, guilds } } },
         rest: { put, get, on: vi.fn(), off: vi.fn() },
         applicationId: APP,
-        [HostPlugins]: { prepareCommands }
+        [HostPlugins]: { prepareCommands, attachments: [] }
     } as unknown as { bus: Bus };
     core.bus = new Bus(core as unknown as CoreBase);
     return core as unknown as CoreBase;
@@ -96,7 +96,7 @@ function cliWith(deployed: DeployedHashes | undefined): FakeCli {
     return { sent, listening: () => [...handlers.keys()] };
 }
 
-// a dev channel where nothing answers the read
+// a dev channel where nothing answers when the registry reads the last deploy
 function silentCli(onRead: () => void): Pick<FakeCli, 'listening'> {
     const listening = new Set<string>();
     setDevChannel({

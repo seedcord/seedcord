@@ -1,8 +1,10 @@
 import { displayPath } from '@seedcord/errors/internal';
+import { HostPlugins } from '@seedcord/types/internal';
 
 import { FolderExports } from '#hmr/FolderExports';
 
 import type { AnyMiddlewareCtor } from '#decorators/middleware';
+import type { ContributionHost } from '#hmr/FolderExports';
 import type { PluginRegistry } from '#src/plugin/PluginRegistry';
 import type { MiddlewareRegistry } from './MiddlewareRegistry';
 import type { Logger } from '@seedcord/logger';
@@ -17,7 +19,7 @@ interface HandlerLoaderOptions<Handler, Middleware extends AnyMiddlewareCtor, Ke
     readonly handlersDir: string;
     readonly middlewaresDir: string | undefined;
     readonly middlewares: MiddlewareRegistry<Middleware, Key>;
-    readonly plugins: PluginRegistry;
+    readonly host: ContributionHost;
     readonly logger: Logger;
     isHandler(value: unknown): value is Handler;
     isMiddleware(value: unknown): value is Middleware;
@@ -36,26 +38,32 @@ export class HandlerLoader<
 
     private initialLoad = false;
     private readonly handlerFiles: FolderExports<Handler>;
-    private readonly middlewareFiles?: FolderExports<Middleware>;
+    private readonly middlewareFiles: FolderExports<Middleware>;
 
     constructor(private readonly options: HandlerLoaderOptions<Handler, Middleware, Key>) {
-        const { handlersDir, middlewaresDir, middlewares, logger } = options;
+        const { handlersDir, middlewaresDir, middlewares, logger, host } = options;
         this.handlerFiles = new FolderExports({
             dir: handlersDir,
             exclude: middlewaresDir ? [middlewaresDir] : [],
             is: (value): value is Handler => options.isHandler(value),
-            register: (handler, file) => this.registerHandler(handler, file),
+            register: (handler, from) => this.registerHandler(handler, from),
             unregister: (handler) => options.removeHandler(handler),
-            logger
+            logger,
+            host
         });
-        if (!middlewaresDir) return;
+
         this.middlewareFiles = new FolderExports({
             dir: middlewaresDir,
             is: (value): value is Middleware => options.isMiddleware(value),
-            register: (middleware, file) => this.registerMiddleware(middleware, file),
+            register: (middleware, from) => this.registerMiddleware(middleware, from),
             unregister: (middleware) => middlewares.unregister(middleware),
-            logger
+            logger,
+            host
         });
+    }
+
+    private get plugins(): PluginRegistry {
+        return this.options.host[HostPlugins];
     }
 
     public async load(): Promise<void> {
@@ -63,7 +71,7 @@ export class HandlerLoader<
         this.loadedHandlers.length = 0;
         this.loadedMiddlewares.length = 0;
         try {
-            await this.middlewareFiles?.load();
+            await this.middlewareFiles.load();
             await this.handlerFiles.load();
         } finally {
             this.initialLoad = false;
@@ -71,19 +79,19 @@ export class HandlerLoader<
     }
 
     public async onHmr(event: HmrUpdateEvent): Promise<void> {
-        await this.middlewareFiles?.handle(event);
+        await this.middlewareFiles.handle(event);
         await this.handlerFiles.handle(event);
     }
 
-    private registerHandler(handler: Handler, file: string): void {
-        this.options.plugins.assertFreeOn(handler);
-        const from = displayPath(file);
+    private registerHandler(handler: Handler, source: string): void {
+        this.plugins.assertFreeOn(handler);
+        const from = displayPath(source);
         if (!this.options.storeHandler(handler, from)) return;
         if (this.initialLoad) this.loadedHandlers.push({ name: handler.name, from });
     }
 
-    private registerMiddleware(middleware: Middleware, file: string): void {
-        this.options.plugins.assertFreeOn(middleware);
+    private registerMiddleware(middleware: Middleware, source: string): void {
+        this.plugins.assertFreeOn(middleware);
         const registration = this.options.middlewares.register(middleware);
         if (!registration || !this.initialLoad) return;
 
@@ -93,7 +101,7 @@ export class HandlerLoader<
             : registration.priority;
         this.loadedMiddlewares.push({
             name: `${middleware.name} (${String(scope)})`,
-            from: displayPath(file)
+            from: displayPath(source)
         });
     }
 }

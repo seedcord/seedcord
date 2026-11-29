@@ -83,7 +83,7 @@
         "envapt": "catalog:peer"
     },
     "peerDependencies": {
-        "@seedcord/core": "workspace:>=0.15.0-next.0",
+        "@seedcord/core": "workspace:>=0.15.0-next.2",
         "@seedcord/gateway": "workspace:>=0.12.0-next.0",
         "@seedcord/http": "workspace:>=0.15.0-next.0",
         "typescript": "catalog:consumerTypes"

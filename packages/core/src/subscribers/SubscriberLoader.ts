@@ -13,26 +13,27 @@ import {
     VerifyWebhooks
 } from '#subscribers/slots';
 
+import type { ContributionHost } from '#hmr/FolderExports';
 import type { Initializeable } from '#src/plugin/Plugin';
 import type { StoredSubscriberCtor, Bus } from '#subscribers/index';
 import type { HmrAware, HmrUpdateEvent } from '@seedcord/types';
 
 export class SubscriberLoader implements Initializeable, HmrAware {
     private isInitialized = false;
-    private readonly subscriberFiles?: FolderExports<StoredSubscriberCtor>;
+    private readonly subscriberFiles: FolderExports<StoredSubscriberCtor>;
 
     constructor(
         private readonly bus: Bus,
-        directory: string | null
+        directory: string | null,
+        host: ContributionHost
     ) {
-        if (!directory) return;
-
         this.subscriberFiles = new FolderExports({
-            dir: directory,
+            dir: directory ?? undefined,
             is: this.isSubscriber.bind(this),
             register: (ctor) => this.bus[RegisterSubscriber](ctor),
             unregister: (ctor) => this.bus[UnregisterSubscriber](ctor),
-            logger: busLoggerOf(this.bus)
+            logger: busLoggerOf(this.bus),
+            host
         });
     }
 
@@ -43,21 +44,19 @@ export class SubscriberLoader implements Initializeable, HmrAware {
 
         this.bus[RegisterDefaults]();
 
-        if (this.subscriberFiles) {
-            await this.subscriberFiles.load();
-            busLoggerOf(this.bus).utils.list(
-                [`${paint.iris.bold(this.bus[RegisteredCount])} subscribers`],
-                paint.mint.bold('Loaded'),
-                'debug'
-            );
-        }
+        await this.subscriberFiles.load();
+        busLoggerOf(this.bus).utils.list(
+            [`${paint.iris.bold(this.bus[RegisteredCount])} subscribers`],
+            paint.mint.bold('Loaded'),
+            'debug'
+        );
 
         if (!Envapter.isTest) await this.bus[VerifyWebhooks]();
     }
 
     /** @internal */
     public async onHmr(event: HmrUpdateEvent): Promise<void> {
-        await this.subscriberFiles?.handle(event);
+        await this.subscriberFiles.handle(event);
     }
 
     private isSubscriber(value: unknown): value is StoredSubscriberCtor {

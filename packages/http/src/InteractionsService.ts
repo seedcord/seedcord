@@ -7,7 +7,6 @@ import {
 } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
-import { HostPlugins } from '@seedcord/types/internal';
 
 import { InteractionDispatcher } from '#src/dispatch/InteractionDispatcher';
 import { routesOf } from '#src/dispatch/resolve';
@@ -34,12 +33,12 @@ export class InteractionsService {
         rest: REST
     ) {
         this.rest = rest;
-        this.subscribers = new SubscriberLoader(host.bus, config.subscribers.path);
+        this.subscribers = new SubscriberLoader(host.bus, config.subscribers.path, host);
 
         const interactions = config.bot.interactions;
         if (!interactions.path) return;
 
-        this.interactions = new InteractionDispatcher(host[HostPlugins], interactions.path, interactions.middlewares);
+        this.interactions = new InteractionDispatcher(host, interactions.path, interactions.middlewares);
         this.unhandled = interactions.unhandled;
     }
 

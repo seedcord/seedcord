@@ -3,12 +3,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HostPlugins } from '@seedcord/types/internal';
 import { setDevFiles } from '@seedcord/utils/internal';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vite-plus/test';
 
 import { FolderExports } from '#hmr/FolderExports';
+import { Plugin } from '#src/plugin/Plugin';
+import { rebuildAttachment, replaceAttachment } from '#src/plugin/PluginHost';
+import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
+import type { CoreBase } from '#interfaces/CoreBase';
+import type { ContributedClass } from '#src/plugin/contributedTypes';
 import type { Logger } from '@seedcord/logger';
+
+const host = new TestPluginHost();
 
 type TestUnit = new () => unknown;
 
@@ -63,7 +71,14 @@ describe('FolderExports', () => {
         unregister = vi.fn<(unit: TestUnit) => void>();
         const fake = fakeLogger();
         spies = fake.spies;
-        folder = new FolderExports<TestUnit>({ dir: unitsDir, is: isUnit, register, unregister, logger: fake.logger });
+        folder = new FolderExports<TestUnit>({
+            dir: unitsDir,
+            is: isUnit,
+            register,
+            unregister,
+            logger: fake.logger,
+            host
+        });
     });
 
     afterEach(() => {
@@ -122,7 +137,8 @@ describe('FolderExports', () => {
                 is: isUnit,
                 register,
                 unregister,
-                logger
+                logger,
+                host
             });
             mkdirSync(join(unitsDir, 'middlewares'));
             const file = write(join('middlewares', 'Broken.mjs'), "throw new Error('typo');\n");
@@ -193,7 +209,8 @@ describe('FolderExports', () => {
             is: isUnit,
             register,
             unregister,
-            logger: fakeLogger().logger
+            logger: fakeLogger().logger,
+            host
         });
         const file = write('Ping.mjs', 'export class Ping {}\n');
 
@@ -507,5 +524,121 @@ describe('FolderExports', () => {
                 message: expect.stringContaining('shop-loader') as string
             });
         });
+    });
+});
+
+describe('FolderExports with contributions', () => {
+    let dir: string;
+    let unitsDir: string;
+    let register: ReturnType<typeof vi.fn<(unit: TestUnit, from: string) => void>>;
+    let unregister: ReturnType<typeof vi.fn<(unit: TestUnit) => void>>;
+
+    beforeEach(() => {
+        dir = realpathSync(mkdtempSync(join(tmpdir(), 'folder-contributions-')));
+        unitsDir = join(dir, 'handlers');
+        mkdirSync(unitsDir);
+        register = vi.fn<(unit: TestUnit, from: string) => void>();
+        unregister = vi.fn<(unit: TestUnit) => void>();
+    });
+
+    afterEach(() => {
+        rmSync(dir, { recursive: true, force: true });
+    });
+
+    const write = (name: string, source: string): string => {
+        const file = join(unitsDir, name);
+        writeFileSync(file, source);
+        return file;
+    };
+    const unregistered = (): string[] => unregister.mock.calls.map(([unit]) => unit.name);
+
+    class PollButton {
+        public readonly route = 'poll';
+    }
+    class VoteCounter {
+        public readonly count = 0;
+    }
+
+    const contributing = (...classes: ContributedClass[]): new (core: CoreBase) => Plugin =>
+        class extends Plugin {
+            public override readonly contributes = classes;
+        };
+    const sources = (): [string, string][] => register.mock.calls.map(([unit, from]) => [unit.name, from]);
+
+    function folderOn(bot: TestPluginHost, folderDir: string | undefined = unitsDir): FolderExports<TestUnit> {
+        return new FolderExports<TestUnit>({
+            dir: folderDir,
+            is: isUnit,
+            register,
+            unregister,
+            logger: fakeLogger().logger,
+            host: bot
+        });
+    }
+
+    it("registers each plugin's classes after the folder's, from that plugin", async () => {
+        const file = write('Ping.mjs', 'export class Ping {}\n');
+        const bot = new TestPluginHost().attach('polls', contributing(PollButton));
+
+        await folderOn(bot).load();
+
+        expect(sources()).toEqual([
+            ['Ping', file],
+            ['PollButton', 'polls plugin']
+        ]);
+    });
+
+    it('loads only the contributed classes without a folder', async () => {
+        const bot = new TestPluginHost().attach('polls', contributing(PollButton));
+
+        await folderOn(bot, undefined).load();
+
+        expect(sources()).toEqual([['PollButton', 'polls plugin']]);
+    });
+
+    it('registers a class once when the bot also re-exports it from its folder', async () => {
+        const shared = join(dir, 'shared.mjs');
+        writeFileSync(shared, 'export class Shared {}\n');
+        const imported = (await import(shared)) as { Shared: TestUnit };
+        const file = write('reexport.mjs', `export { Shared } from ${JSON.stringify(shared)};\n`);
+        const bot = new TestPluginHost().attach('polls', contributing(imported.Shared));
+
+        await folderOn(bot).load();
+
+        expect(sources()).toEqual([['Shared', file]]);
+    });
+
+    it('returns contributed classes from scan() without registering them', async () => {
+        const bot = new TestPluginHost().attach('polls', contributing(PollButton));
+
+        expect(await folderOn(bot).scan()).toEqual([PollButton]);
+        expect(register).not.toHaveBeenCalled();
+    });
+
+    it('swaps the classes after seedcord dev replaces the plugin', async () => {
+        const bot = new TestPluginHost().attach('polls', contributing(PollButton));
+        const contributed = folderOn(bot);
+        await contributed.load();
+        register.mockClear();
+
+        const [old] = bot[HostPlugins].attachments;
+        // justified: attach() above added it
+        replaceAttachment(bot, rebuildAttachment(bot, old!, contributing(VoteCounter)));
+        await contributed.handle({ file: join(dir, 'Polls.mjs'), type: 'update' });
+
+        expect(unregistered()).toEqual(['PollButton']);
+        expect(sources()).toEqual([['VoteCounter', 'polls plugin']]);
+    });
+
+    it('leaves the classes registered when you save a file that keeps the plugin', async () => {
+        const bot = new TestPluginHost().attach('polls', contributing(PollButton));
+        const contributed = folderOn(bot);
+        await contributed.load();
+        register.mockClear();
+
+        await contributed.handle({ file: join(dir, 'Other.mjs'), type: 'update' });
+
+        expect(register).not.toHaveBeenCalled();
+        expect(unregister).not.toHaveBeenCalled();
     });
 });

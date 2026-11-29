@@ -1,5 +1,6 @@
 import path from 'node:path';
 
+import { HostPlugins } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { CommandRegistry } from '#src/commands/CommandRegistry';
@@ -10,8 +11,11 @@ import type { CoreBase } from '#interfaces/CoreBase';
 const FIXTURE = path.join(import.meta.dirname, 'fixtures', 'commands');
 
 function registryWith(guilds?: string[]): CommandRegistry {
-    // justified: init reads only the commands config off core
-    const core = { config: { bot: { commands: { path: FIXTURE, guilds } } } } as unknown as CoreBase;
+    // justified: init reads only the commands config and the attached plugins off core
+    const core = {
+        config: { bot: { commands: { path: FIXTURE, guilds } } },
+        [HostPlugins]: { attachments: [] }
+    } as unknown as CoreBase;
 
     return new CommandRegistry(core);
 }

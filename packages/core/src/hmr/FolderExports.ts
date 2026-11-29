@@ -1,23 +1,40 @@
 import { paint } from '@seedcord/errors';
 import { displayPath } from '@seedcord/errors/internal';
+import { HostPlugins } from '@seedcord/types/internal';
 import { formatFilePath, importFiles } from '@seedcord/utils';
 import { botFolder, vitePluginThrew } from '@seedcord/utils/internal';
 
 import { importSaved } from './importFile';
 
+import type { CoreBase } from '#interfaces/CoreBase';
+import type { PluginLike } from '#src/plugin/Plugin';
+import type { Attachment, PluginRegistry } from '#src/plugin/PluginRegistry';
 import type { Logger } from '@seedcord/logger';
 import type { HmrUpdateEvent } from '@seedcord/types';
 
+/** A plugin passes `this.core`. `FolderExports` reads each attached plugin's `contributes` through it. */
+export type ContributionHost = Pick<CoreBase, typeof HostPlugins>;
+
 interface FolderExportsOptions<TUnit> {
-    dir: string;
+    /** The folder to load. Leave it out to load only what attached plugins contribute. */
+    dir?: string | undefined;
     /** Folders inside `dir` to skip, like a middlewares folder that a second `FolderExports` loads. */
     exclude?: readonly string[];
-    /** Receives every value that a file exports. The ones that it accepts are the folder's "units". */
+    /**
+     * Receives every value that a file exports. It also receives every class in each attached plugin's
+     * `contributes`. The ones that it accepts are the folder's "units".
+     */
     is: (value: unknown) => value is TUnit;
-    register: (unit: TUnit, file: string) => void;
+    /** `from` is the unit's file, or the plugin that contributes it, like `polls plugin`. */
+    register: (unit: TUnit, from: string) => void;
     unregister: (unit: TUnit) => void;
     logger: Logger;
+    /** The bot. A plugin passes `this.core`. */
+    host: ContributionHost;
 }
+
+// #fileToUnits keeps this label next to real file paths. it can't clash with one because file paths are absolute
+const contributionSource = (key: string): string => `${key} plugin`;
 
 const displayName = (unit: unknown): string => (typeof unit === 'function' ? unit.name : 'export');
 
@@ -37,7 +54,8 @@ const displayName = (unit: unknown): string => (typeof unit === 'function' ? uni
  *     is: isJob,
  *     register: (job) => this.registry.set(job.name, job),
  *     unregister: (job) => this.registry.delete(job.name),
- *     logger: this.logger
+ *     logger: this.logger,
+ *     host: this.core
  * });
  * ```
  */
@@ -48,6 +66,8 @@ export class FolderExports<TUnit> {
     readonly #fileToUnits = new Map<string, Set<TUnit>>();
     // a moved unit's new file can load before its old file unloads
     readonly #blockedFiles = new Set<string>();
+    // the plugin instance each attach key had at the last load. a different one means seedcord dev replaced it
+    readonly #loadedPlugins = new Map<string, PluginLike>();
 
     constructor(options: FolderExportsOptions<TUnit>) {
         this.#options = options;
@@ -55,7 +75,8 @@ export class FolderExports<TUnit> {
     }
 
     /**
-     * Imports every file in the folder and registers each unit once.
+     * Imports every file in the folder and registers each unit once, then registers what each attached
+     * plugin contributes.
      *
      * @throws A **SeedcordError** when a file throws while it imports.
      * @throws Whatever `register` throws.
@@ -64,10 +85,11 @@ export class FolderExports<TUnit> {
         // a plugin that disconnects and inits again registers the whole folder again
         this.#fileToUnits.clear();
         this.#blockedFiles.clear();
-        this.#options.logger.debug(paint.mute(this.#options.dir));
-        for await (const { fullPath, imported } of importFiles(this.#options.dir)) {
+        this.#loadedPlugins.clear();
+        for await (const { fullPath, imported } of this.#folderFiles()) {
             if (this.#holds(fullPath)) this.#register(fullPath, this.#unitsIn(imported));
         }
+        for (const attachment of this.#attachments) this.#registerContributed(attachment);
     }
 
     /**
@@ -85,10 +107,16 @@ export class FolderExports<TUnit> {
      */
     public async scan(): Promise<TUnit[]> {
         const units = new Set<TUnit>();
-        for await (const { fullPath, imported } of importFiles(this.#options.dir)) {
+        for await (const { fullPath, imported } of this.#folderFiles()) {
             if (!this.#holds(fullPath)) continue;
             for (const unit of this.#unitsIn(imported)) units.add(unit);
         }
+
+        // include units contributed by attached plugins
+        for (const { instance } of this.#attachments) {
+            for (const unit of this.#contributedBy(instance)) units.add(unit);
+        }
+
         return [...units];
     }
 
@@ -97,6 +125,8 @@ export class FolderExports<TUnit> {
      * unloads something, it also retries every file whose `register` threw earlier.
      */
     public async handle(event: HmrUpdateEvent): Promise<void> {
+        // seedcord dev replaces a reloaded plugin before any onHmr runs
+        this.#swapReplacedPlugins();
         const { file, affectedModules, type } = event;
 
         // a directory is never importable. its files arrive as their own create events
@@ -118,7 +148,53 @@ export class FolderExports<TUnit> {
 
     #holds(file: string): boolean {
         const { dir, exclude = [] } = this.#options;
+        if (dir === undefined) return false;
         return botFolder(dir).holdsModule(file) && !exclude.some((skipped) => botFolder(skipped).holds(file));
+    }
+
+    #folderFiles(): ReturnType<typeof importFiles> | [] {
+        const { dir, logger } = this.#options;
+        if (dir === undefined) return [];
+        logger.debug(paint.mute(dir));
+        return importFiles(dir);
+    }
+
+    get #plugins(): PluginRegistry {
+        return this.#options.host[HostPlugins];
+    }
+
+    get #attachments(): readonly Attachment[] {
+        return this.#plugins.attachments;
+    }
+
+    #contributedBy(instance: PluginLike): TUnit[] {
+        return instance.contributes.flatMap((Class) => (this.#options.is(Class) ? [Class] : []));
+    }
+
+    #registerContributed({ key, instance }: Attachment): void {
+        this.#loadedPlugins.set(key, instance);
+        const units = new Set<unknown>(this.#register(contributionSource(key), this.#contributedBy(instance)));
+        this.#plugins.recordLoaded(instance.contributes.filter((Class) => units.has(Class)));
+    }
+
+    #swapReplacedPlugins(): void {
+        for (const attachment of this.#attachments) {
+            const { key, instance } = attachment;
+            // every key is here after load() because attach() throws once the bot starts
+            const loaded = this.#loadedPlugins.get(key);
+            if (loaded === undefined || loaded === instance) continue;
+
+            const source = contributionSource(key);
+            const lastGood = this.#unload(source).held;
+            try {
+                this.#registerContributed(attachment);
+            } catch (error) {
+                this.#hmrLogger.error(`Failed to register what ${paint.sky(source)} contributes`, error);
+                this.#rollBack(source, lastGood);
+                continue;
+            }
+            this.#report('Reloaded', [...(this.#fileToUnits.get(source) ?? [])].map(displayName), [source]);
+        }
     }
 
     #isTracked(unit: TUnit): boolean {

@@ -309,7 +309,8 @@ export class Arcade extends Plugin {
             is: isGameClass,
             register: (Game) => this.games.set(Game.name, Game),
             unregister: (Game) => this.games.delete(Game.name),
-            logger: this.logger
+            logger: this.logger,
+            host: this.core
         });
     }
 

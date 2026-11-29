@@ -34,7 +34,7 @@ function coreWith(
         config: { bot: { commands: { path: 'commands' } } },
         rest: Object.assign(new EventEmitter(), { put }),
         applicationId: APP,
-        [HostPlugins]: { prepareCommands }
+        [HostPlugins]: { prepareCommands, attachments: [] }
     } as unknown as { bus: Bus };
     core.bus = new Bus(core as unknown as CoreBase);
     return core as unknown as CoreBase;

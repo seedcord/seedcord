@@ -140,6 +140,8 @@ export class PluginRegistry {
     private readonly list: Attachment[] = [];
     // attach throws on a second plugin for one class. that keeps Plugin.of() down to one answer
     private readonly contributors = new Map<ContributedClass, Attachment>();
+    // shared by every FolderExports on the bot. the warning after startup reads it
+    private readonly loaded = new WeakSet<ContributedClass>();
 
     public get attachments(): readonly Attachment[] {
         return this.list;
@@ -168,6 +170,20 @@ export class PluginRegistry {
             pluginName,
             instance.constructor.name
         ]);
+    }
+
+    public recordLoaded(classes: readonly ContributedClass[]): void {
+        for (const Class of classes) this.loaded.add(Class);
+    }
+
+    // each plugin's contributed classes that every registry skipped, by attach key
+    public get unloadedContributions(): ReadonlyMap<string, readonly string[]> {
+        const unloaded = new Map<string, string[]>();
+        for (const { key, instance } of this.list) {
+            const names = instance.contributes.filter((Class) => !this.loaded.has(Class)).map(({ name }) => name);
+            if (names.length > 0) unloaded.set(key, names);
+        }
+        return unloaded;
     }
 
     public add(attachment: Attachment): void {

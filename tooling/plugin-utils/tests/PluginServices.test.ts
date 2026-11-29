@@ -5,7 +5,7 @@ import { Logger } from '@seedcord/logger';
 import { describe, expect, vi } from 'vite-plus/test';
 
 import { PluginServices } from '#src/PluginServices';
-import { it } from '#src/testing';
+import { core, it } from '#src/testing';
 
 import { Service, ServiceKey } from './fixtures/services';
 
@@ -27,6 +27,7 @@ function servicesIn(
         pluginName: 'Test',
         path: folder,
         logger: new Logger('PluginServices'),
+        host: core,
         base: Service,
         metadataKey: ServiceKey,
         decorator: '@RegisterService',
@@ -58,7 +59,7 @@ describe('PluginServices', () => {
             `
         );
         await services.handle({ file, type: 'update' });
-        // remove() also runs for the first class when the save unregisters it
+        // remove() also runs for the first class when handle() unregisters it
         const removedThrowingClass = remove.mock.calls.some(([Ctor]) => Ctor !== first);
         await testEnv.createFile('services/Users.ts', serviceSource('users'));
         await services.handle({ file, type: 'update' });

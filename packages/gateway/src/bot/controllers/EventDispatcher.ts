@@ -88,7 +88,7 @@ export class EventDispatcher implements Initializeable, HmrAware {
                 ? this.core.config.bot.events.middlewares
                 : undefined,
             middlewares: this.middlewares,
-            plugins: this.core[HostPlugins],
+            host: this.core,
             logger: this.logger,
             isHandler: (value): value is EventHandlerConstructor => this.isEventHandlerClass(value),
             isMiddleware: (value): value is EventMiddlewareConstructor => this.isMiddlewareClass(value),

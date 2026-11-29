@@ -70,7 +70,7 @@ export class CommandRegistry implements Initializeable, HmrAware {
 
     private readonly ctorToCommand = new Map<CommandCtor, RegisteredCommand>();
 
-    // batched during bulk load. A reload reports on the hmr channel instead
+    // startup logs these as one list. FolderExports logs each reloaded file on the hmr channel
     private loading = false;
     private readonly loadedCommands: { name: string; from: string; kind: 'slash command' | 'context menu' }[] = [];
 
@@ -96,7 +96,8 @@ export class CommandRegistry implements Initializeable, HmrAware {
             is: isCommandClass,
             register: this.registerCommand.bind(this),
             unregister: this.unregisterCommand.bind(this),
-            logger: this.logger
+            logger: this.logger,
+            host: core
         });
     }
 
@@ -189,7 +190,7 @@ export class CommandRegistry implements Initializeable, HmrAware {
         }
     }
 
-    private registerCommand(Ctor: CommandCtor, file: string): void {
+    private registerCommand(Ctor: CommandCtor, from: string): void {
         const meta = Reflect.getMetadata(CommandMetadataKey, Ctor) as CommandMeta | undefined;
 
         if (!meta) return;
@@ -209,7 +210,7 @@ export class CommandRegistry implements Initializeable, HmrAware {
         this.ctorToCommand.set(Ctor, { name: comp.name, ...target });
 
         if (this.loading) {
-            this.loadedCommands.push({ name: comp.name, from: displayPath(file), kind });
+            this.loadedCommands.push({ name: comp.name, from: displayPath(from), kind });
         }
     }
 

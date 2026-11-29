@@ -15,7 +15,6 @@ import { prefixOf } from '@seedcord/custom-id';
 import { SeedcordErrorCode, paint } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
-import { HostPlugins } from '@seedcord/types/internal';
 import { asError } from '@seedcord/utils/internal';
 import { Events } from 'discord.js';
 
@@ -78,7 +77,7 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
             handlersDir: interactions.path,
             middlewaresDir: interactions.middlewares,
             middlewares: this.middlewares,
-            plugins: this.core[HostPlugins],
+            host: this.core,
             logger: this.logger,
             isHandler: (value): value is HandlerConstructor => this.isHandlerClass(value),
             isMiddleware: (value): value is InteractionMiddlewareConstructor => this.isMiddlewareClass(value),
