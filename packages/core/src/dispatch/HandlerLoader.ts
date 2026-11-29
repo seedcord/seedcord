@@ -16,7 +16,7 @@ interface LoadedUnit {
 }
 
 interface HandlerLoaderOptions<Handler, Middleware extends AnyMiddlewareCtor, Key extends string> {
-    readonly handlersDir: string;
+    readonly handlersDir: string | undefined;
     readonly middlewaresDir: string | undefined;
     readonly middlewares: MiddlewareRegistry<Middleware, Key>;
     readonly host: ContributionHost;
@@ -60,6 +60,11 @@ export class HandlerLoader<
             logger,
             host
         });
+    }
+
+    // middlewares alone don't count since they only run around a handler
+    public get inUse(): boolean {
+        return this.handlerFiles.inUse;
     }
 
     private get plugins(): PluginRegistry {

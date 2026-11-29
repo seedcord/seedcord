@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { CommandMetadataKey, contributedUnits, isCommandClass } from '@seedcord/core/internal';
+import { CommandMetadataKey, contributedUnits, folderInUse, isCommandClass } from '@seedcord/core/internal';
 import { SeedcordErrorCode, isSeedcordError } from '@seedcord/errors';
 import { SeedcordError, SeedcordTypeError, throwSingleOrAggregate } from '@seedcord/errors/internal';
 import { asError } from '@seedcord/utils/internal';
@@ -65,18 +65,23 @@ export class CommandScanner {
         private readonly plugins: Pick<SeedcordInstance[typeof HostPlugins], 'prepareCommands' | 'contributions'>
     ) {}
 
-    public async scan(commandsPath: string): Promise<FoundCommand[]> {
+    // undefined for a bot without a commands folder or a contributed command
+    public scan(commandsPath: string): Promise<FoundCommand[]>;
+    public scan(commandsPath: string | null): Promise<FoundCommand[] | undefined>;
+    public async scan(commandsPath: string | null): Promise<FoundCommand[] | undefined> {
         const found: CommandClassFile[] = [];
         const importFailures: unknown[] = [];
         // a barrel re-exports the same class object. a bot can also re-export what a plugin contributes
         const seen = new Set<unknown>();
-        try {
-            for await (const commandClass of this.commandClasses(this.files.layout.resolve(commandsPath), seen)) {
-                found.push(commandClass);
+        if (commandsPath !== null) {
+            try {
+                for await (const commandClass of this.commandClasses(this.files.layout.resolve(commandsPath), seen)) {
+                    found.push(commandClass);
+                }
+            } catch (error: unknown) {
+                // the first import that throws ends the walk because one generator yields every file. throwSingleOrAggregate reports it with the commands that failed to build
+                importFailures.push(error);
             }
-        } catch (error: unknown) {
-            // the walk stops at the first file that fails to import
-            importFailures.push(error);
         }
         for (const contribution of this.plugins.contributions) {
             const { source, units } = contributedUnits(contribution, isCommandClass);
@@ -86,6 +91,7 @@ export class CommandScanner {
                 found.push({ sourceFile: source, Command });
             }
         }
+        if (!folderInUse(commandsPath, found.length)) return undefined;
 
         const exports = new ModuleExports(this.modules.evaluated());
         const commands: FoundCommand[] = [];

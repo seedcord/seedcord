@@ -72,8 +72,6 @@ const messages = {
         `A plugin is already attached at ${paint.sky(key)}. Attach this one under another key.`,
     [SeedcordErrorCode.CoreBotRoleMissing]: (guildId?: string) =>
         `The role cache of ${guildId ? `guild ${paint.sky(guildId)}` : 'this guild'} doesn't have a role for the bot. discord.js fills that cache through the Guilds intent, so check that clientOptions.intents includes GatewayIntentBits.Guilds.`,
-    [SeedcordErrorCode.CoreControllerPathMissing]: (controllerName: string, pathKind: string) =>
-        `${paint.sky(controllerName)} was constructed without a ${pathKind} path. This is a bug in seedcord.`,
     [SeedcordErrorCode.CoreImportFailed]: (file: string, reason: string) =>
         `Could not import ${paint.path(file)}. ${sentence(reason)}`,
     [SeedcordErrorCode.CoreVitePluginThrew]: (
@@ -377,7 +375,7 @@ const messages = {
     [SeedcordErrorCode.CliDevRuntimeNotRunning]: (method: string) =>
         `${paint.bold('seedcord dev')} called ${paint.bold(method)} while the dev runtime was not running. This is a bug in seedcord.`,
     [SeedcordErrorCode.CliDeployNoCommandsFolder]: (instance: string) =>
-        `${paint.path(instance)} sets ${paint.bold('bot.commands.path')} to ${paint.bold('null')}. Point it at the folder that holds your commands to deploy them.`,
+        `${paint.path(instance)} sets ${paint.bold('bot.commands.path')} to ${paint.bold('null')}, and none of its plugins contribute a command. Point it at the folder that holds your commands to deploy them.`,
     [SeedcordErrorCode.CliNeedsYes]: (command: string, action: string) =>
         `${paint.bold(command)} asks before it ${action}, but it can only ask in a terminal with ${paint.bold('CI')} unset. Pass ${paint.bold('--yes')} to skip the question.`,
     [SeedcordErrorCode.CliNoScopeGiven]: (flags: readonly string[], note?: string) =>

@@ -48,6 +48,7 @@ type CommandClass = new () => BuilderComponent<'command'>;
 interface BotOptions {
     commands?: CommandClass[];
     commandsPath?: string | null;
+    contributed?: CommandClass[];
     guilds?: string[];
     edge?: boolean;
     rest?: REST;
@@ -82,6 +83,7 @@ function deployedFrom(command: CommandBody): APIApplicationCommand {
 export async function fakeProject({
     commands = [Ping, Config],
     commandsPath = './commands',
+    contributed = [],
     guilds = [],
     edge = false,
     rest = new REST()
@@ -103,7 +105,10 @@ export async function fakeProject({
         default: {
             [SeedcordBrand]: true,
             [HostContract]: HOST_CONTRACT,
-            [HostPlugins]: { prepareCommands: () => Promise.resolve(), contributions: [] },
+            [HostPlugins]: {
+                prepareCommands: () => Promise.resolve(),
+                contributions: [{ key: 'extras', classes: contributed }]
+            },
             rest,
             config: { bot: { commands: { path: commandsPath, guilds } } }
         }

@@ -56,6 +56,7 @@ interface EngineOptions {
     readonly unhandled?: UnhandledHandler;
     readonly env?: Readonly<Record<string, string>>;
     readonly attach?: (bot: Seedcord) => void;
+    readonly interactionsFolder?: false;
 }
 
 interface ReadyEngine extends Disposable {
@@ -75,11 +76,14 @@ export async function readyEngine(classes: BotClasses, options: EngineOptions = 
     const seedcord = new Seedcord({
         ...options.settings,
         bot: {
-            interactions: {
-                path: `${BUILT_ROOT}/${FOLDERS.handlers}`,
-                middlewares: `${BUILT_ROOT}/${FOLDERS.middleware}`,
-                ...(options.unhandled && { unhandled: options.unhandled })
-            },
+            interactions:
+                options.interactionsFolder === false
+                    ? { path: null }
+                    : {
+                          path: `${BUILT_ROOT}/${FOLDERS.handlers}`,
+                          middlewares: `${BUILT_ROOT}/${FOLDERS.middleware}`,
+                          ...(options.unhandled && { unhandled: options.unhandled })
+                      },
             commands: { path: null }
         },
         subscribers: { path: `${BUILT_ROOT}/${FOLDERS.subscribers}` }

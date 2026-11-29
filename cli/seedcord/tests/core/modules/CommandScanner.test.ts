@@ -136,18 +136,24 @@ describe('CommandScanner', () => {
         expect(found?.json.name_localizations).toEqual({ pl: 'zbanuj' });
     });
 
-    it("finds a plugin's contributed commands, from that plugin", async () => {
-        await using commands = await mkdtempDisposable(join(tmpdir(), 'scan-contributed-'));
+    it("finds a plugin's contributed commands, from that plugin, without a commands folder", async () => {
+        await using root = await mkdtempDisposable(join(tmpdir(), 'scan-contributed-'));
         const PollCommand = pollCommand();
         const plugins = { ...UNCHANGED, contributions: [{ key: 'polls', classes: [PollCommand] }] };
 
-        const found = await new CommandScanner(recordingLoader([]), filesAt(realPath(commands.path)), plugins).scan(
-            '.'
-        );
+        const found = await new CommandScanner(recordingLoader([]), filesAt(realPath(root.path)), plugins).scan(null);
 
-        expect(found.map(({ className, sourceFile }) => [className, sourceFile])).toEqual([
+        expect(found?.map(({ className, sourceFile }) => [className, sourceFile])).toEqual([
             ['PollCommand', 'polls plugin']
         ]);
+    });
+
+    it('returns undefined without a commands folder or a contributed command', async () => {
+        await using root = await mkdtempDisposable(join(tmpdir(), 'scan-nothing-'));
+
+        const found = await new CommandScanner(recordingLoader([]), filesAt(realPath(root.path)), UNCHANGED).scan(null);
+
+        expect(found).toBeUndefined();
     });
 
     it("lists a command once when the bot's folder also exports what a plugin contributes", async () => {

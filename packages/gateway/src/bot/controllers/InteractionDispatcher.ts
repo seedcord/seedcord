@@ -12,8 +12,7 @@ import {
     unhandledSlots
 } from '@seedcord/core/internal';
 import { prefixOf } from '@seedcord/custom-id';
-import { SeedcordErrorCode, paint } from '@seedcord/errors';
-import { SeedcordError } from '@seedcord/errors/internal';
+import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
 import { asError } from '@seedcord/utils/internal';
 import { Events } from 'discord.js';
@@ -59,23 +58,18 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
         protected core: Core,
         private readonly inFlight: InFlight
     ) {
-        const interactions = this.core.config.bot.interactions;
-        if (!interactions.path) {
-            throw new SeedcordError(SeedcordErrorCode.CoreControllerPathMissing, [
-                'InteractionDispatcher',
-                'interactions'
-            ]);
-        }
+        const { interactions } = this.core.config.bot;
+        const folder = interactions.path === null ? undefined : interactions;
 
-        for (const ignoredKey of interactions.ignoreCustomIds ?? []) this.keysToIgnore.add(ignoredKey);
+        for (const ignoredKey of folder?.ignoreCustomIds ?? []) this.keysToIgnore.add(ignoredKey);
         // the global router would double-ack these clicks because the in-process getConfirmation() collector consumes them
         this.keysToIgnore.add(CONFIRM_DEF);
 
-        this.unhandled = unhandledSlots(interactions.unhandled ?? UnhandledRepliable, UnhandledAutocomplete);
+        this.unhandled = unhandledSlots(folder?.unhandled ?? UnhandledRepliable, UnhandledAutocomplete);
 
         this.loader = new HandlerLoader({
-            handlersDir: interactions.path,
-            middlewaresDir: interactions.middlewares,
+            handlersDir: folder?.path,
+            middlewaresDir: folder?.middlewares,
             middlewares: this.middlewares,
             host: this.core,
             logger: this.logger,
@@ -161,6 +155,8 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
 
     private attachToClient(): void {
         this.core.bot.client.on(Events.InteractionCreate, (interaction) => {
+            // with interactions.path set to null, the bot may answer interactions with its own listener
+            if (!this.loader.inUse) return;
             void this.inFlight.admit(() => {
                 this.core.bus[PublishDefault]('anyInteraction', { interaction });
                 return this.handleInteraction(interaction).catch((caught: unknown) => {

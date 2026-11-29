@@ -17,9 +17,7 @@ import type { CommandInfo } from '@seedcord/core';
 import type { CommandRegistry } from '@seedcord/core/internal';
 
 function registryOf(instance: Seedcord): CommandRegistry {
-    const registry = commandRegistryOf(instance.bot);
-    if (!registry) throw new Error('this test config declares no commands path');
-    return registry;
+    return commandRegistryOf(instance.bot);
 }
 
 // @discordjs/rest rejects an aborted request with an AbortError before it reaches discord

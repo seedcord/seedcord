@@ -44,6 +44,11 @@ export function contributedUnits<TUnit>(
     return { source: `${key} plugin`, units: classes.flatMap((Class) => (is(Class) ? [Class] : [])) };
 }
 
+// the CLI's CommandScanner calls this too. the CLI and the bot then deploy for the same bots
+export function folderInUse(folder: string | null | undefined, unitCount: number): boolean {
+    return typeof folder === 'string' || unitCount > 0;
+}
+
 const displayName = (unit: unknown): string => (typeof unit === 'function' ? unit.name : 'export');
 
 /**
@@ -144,6 +149,16 @@ export class FolderExports<TUnit> {
             const held = this.#fileToUnits.get(source) ?? new Set<TUnit>();
             return new Set(units).symmetricDifference(held).size > 0 ? [source] : [];
         });
+    }
+
+    /**
+     * Whether the bot set this folder or a plugin contributed a class to it. A registry with neither
+     * doesn't listen or deploy because the bot may do that job itself.
+     *
+     * @internal
+     */
+    public get inUse(): boolean {
+        return folderInUse(this.#options.dir, this.#fileToUnits.size);
     }
 
     /**

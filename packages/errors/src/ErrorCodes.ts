@@ -52,8 +52,6 @@ export enum SeedcordErrorCode {
     CorePluginKeyExists = 1203,
     /** The bot's own role is missing from the guild's role cache. */
     CoreBotRoleMissing = 1204,
-    /** A bot controller was constructed without the folder that holds its handlers. */
-    CoreControllerPathMissing = 1205,
     /** seedcord could not import a file in the bot or in the CLI. */
     CoreImportFailed = 1206,
     /** A file or folder that seedcord reads could not be read. */
@@ -363,7 +361,7 @@ export enum SeedcordErrorCode {
     CliEdgeCommandsNotDeployed = 3130,
     /** Something called the dev runtime before `start()` finished or after `stop()`. This is a bug in seedcord. */
     CliDevRuntimeNotRunning = 3131,
-    /** `seedcord commands deploy` ran on a bot whose `commands.path` is `null`. */
+    /** `seedcord commands deploy` can't find a command to send because `commands.path` is `null` and the plugins don't contribute any. */
     CliDeployNoCommandsFolder = 3132,
     /** A command that asks first ran without `--yes`, outside a terminal or with `CI` set. */
     CliNeedsYes = 3133,

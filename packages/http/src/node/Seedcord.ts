@@ -85,14 +85,12 @@ export class Seedcord extends ServerHost<'http'> implements SeedcordInstance {
             busLoggerOf(this.bus).utils.initialization('Subscribers', 'end');
         });
 
-        const interactions = this.#service.interactions;
-        if (interactions) {
-            this.startup.addTask(StartupPhase.Configuration, 'interactions-initialization', async () => {
-                interactions.logger.utils.initialization('Interactions', 'start');
-                await interactions.init();
-                interactions.logger.utils.initialization('Interactions', 'end');
-            });
-        }
+        const { interactions } = this.#service;
+        this.startup.addTask(StartupPhase.Configuration, 'interactions-initialization', async () => {
+            interactions.logger.utils.initialization('Interactions', 'start');
+            await interactions.init();
+            interactions.logger.utils.initialization('Interactions', 'end');
+        });
 
         this.startup.addTask(StartupPhase.Configuration, 'authenticate', () => {
             this.#service.authenticate();

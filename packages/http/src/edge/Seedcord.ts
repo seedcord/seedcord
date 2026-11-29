@@ -236,7 +236,7 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
         const ids = this.#underDev ? undefined : bakedIds();
         this.#service.authenticate();
         await this.#service.subscribers.init();
-        await this.#service.interactions?.init();
+        await this.#service.interactions.init();
         if (!ids) return;
         installLinks(ids);
         installEmojis(ids.emojis);

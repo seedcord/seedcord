@@ -240,6 +240,14 @@ describe('DeployRunner', () => {
         expect(puts).toEqual([]);
     });
 
+    it("puts a plugin's commands when the bot doesn't have a commands folder", async () => {
+        const { rest, puts } = fakeDiscord();
+
+        await deploy(await fakeProject({ commandsPath: null, commands: [], contributed: [Ping] }), rest);
+
+        expect(puts).toEqual([{ route: Routes.applicationCommands(APP_ID), names: ['ping'] }]);
+    });
+
     it('fails the read discord step when the token is missing', async () => {
         const stdout = fakeTerminal();
         const printer = new StepPrinter({

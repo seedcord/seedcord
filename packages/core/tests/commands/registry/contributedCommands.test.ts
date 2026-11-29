@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import path from 'node:path';
 
 import { HostPlugins } from '@seedcord/types/internal';
+import { Routes } from 'discord-api-types/v10';
 import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
 import { BuilderComponent } from '#components/Component';
@@ -15,7 +16,9 @@ import { fakeCliChannel } from '#tests/utils/fakeCliChannel';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
 import type { CoreBase } from '#interfaces/CoreBase';
+import type { CommandBody } from '#src/commands/putCommands';
 import type { FakeCliChannel } from '#tests/utils/fakeCliChannel';
+import type { Mock } from 'vite-plus/test';
 
 const FIXTURE = path.join(import.meta.dirname, 'fixtures', 'commands');
 
@@ -35,16 +38,27 @@ class VoteCommand extends BuilderComponent<'command'> {
     }
 }
 
-function registryOn(host: TestPluginHost): CommandRegistry {
+interface RegistryBot {
+    registry: CommandRegistry;
+    put: Mock;
+    bus: Bus;
+}
+
+function botOn(host: TestPluginHost, path: string | null = FIXTURE): RegistryBot {
+    const put = vi.fn().mockResolvedValue([]);
     // justified: the registry reads only these members off core
     const core = {
-        config: { bot: { commands: { path: FIXTURE } } },
-        rest: Object.assign(new EventEmitter(), { put: vi.fn().mockResolvedValue([]) }),
+        config: { bot: { commands: { path } } },
+        rest: Object.assign(new EventEmitter(), { put }),
         applicationId: 'app-1',
         [HostPlugins]: host[HostPlugins]
     } as unknown as { bus: Bus };
     core.bus = new Bus(core as unknown as CoreBase);
-    return new CommandRegistry(core as unknown as CoreBase);
+    return { registry: new CommandRegistry(core as unknown as CoreBase), put, bus: core.bus };
+}
+
+function registryOn(host: TestPluginHost): CommandRegistry {
+    return botOn(host).registry;
 }
 
 function globalNames(registry: CommandRegistry): string[] {
@@ -96,5 +110,29 @@ describe('CommandRegistry with contributed commands', () => {
 
         expect(sent).toEqual([]);
         expect(globalNames(registry)).toEqual(['bare', 'poll']);
+    });
+});
+
+describe('CommandRegistry without a commands folder', () => {
+    it("deploys a plugin's commands", async () => {
+        const { registry, put } = botOn(new TestPluginHost().attach('polls', contributing(PollCommand)), null);
+
+        await registry.deploy(new AbortController().signal, {});
+
+        expect(put.mock.calls.map(([route]: unknown[]) => route)).toEqual([Routes.applicationCommands('app-1')]);
+        expect(put.mock.calls.map(([, options]) => (options as { body: CommandBody[] }).body[0]?.name)).toEqual([
+            'poll'
+        ]);
+    });
+
+    it("doesn't deploy without a contributed command", async () => {
+        const { registry, put, bus } = botOn(new TestPluginHost(), null);
+        const deployed = vi.fn();
+        bus.on('commandsDeployed', deployed);
+
+        await registry.deploy(new AbortController().signal, {});
+
+        expect(put).not.toHaveBeenCalled();
+        expect(deployed).not.toHaveBeenCalled();
     });
 });

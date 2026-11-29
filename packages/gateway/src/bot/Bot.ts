@@ -29,9 +29,9 @@ const loggerSlot = Symbol('seedcord:bot:logger');
 const controllersSlot = Symbol('seedcord:bot:controllers');
 
 interface Controllers {
-    readonly interactions?: InteractionDispatcher | undefined;
-    readonly events?: EventDispatcher | undefined;
-    readonly commandRegistry?: CommandRegistry | undefined;
+    readonly interactions: InteractionDispatcher;
+    readonly events: EventDispatcher;
+    readonly commandRegistry: CommandRegistry;
 }
 
 /**
@@ -53,15 +53,15 @@ export class Bot implements HmrAware {
     readonly #intents: BitFieldResolvable<GatewayIntentsString, number>;
     readonly #client: Client;
     readonly #emojiInjector: EmojiInjector;
-    readonly #interactions?: InteractionDispatcher;
-    readonly #events?: EventDispatcher;
-    readonly #commandRegistry?: CommandRegistry;
+    readonly #interactions: InteractionDispatcher;
+    readonly #events: EventDispatcher;
+    readonly #commandRegistry: CommandRegistry;
 
     /** @internal */
     public async onHmr(event: HmrUpdateEvent): Promise<void> {
-        if (this.#interactions) await this.#interactions.onHmr(event);
-        if (this.#events) await this.#events.onHmr(event);
-        if (this.#commandRegistry) await this.#commandRegistry.onHmr(event);
+        await this.#interactions.onHmr(event);
+        await this.#events.onHmr(event);
+        await this.#commandRegistry.onHmr(event);
     }
 
     /** @internal */
@@ -74,14 +74,9 @@ export class Bot implements HmrAware {
         this.#intents = core.config.bot.clientOptions.intents;
         this.#client = new Client(core.config.bot.clientOptions);
 
-        if (core.config.bot.interactions.path) {
-            this.#interactions = new InteractionDispatcher(core, this.#inFlight);
-        }
-        if (core.config.bot.events.path) {
-            this.#events = new EventDispatcher(core, this.#inFlight);
-        }
-
-        if (core.config.bot.commands.path) this.#commandRegistry = new CommandRegistry(core);
+        this.#interactions = new InteractionDispatcher(core, this.#inFlight);
+        this.#events = new EventDispatcher(core, this.#inFlight);
+        this.#commandRegistry = new CommandRegistry(core);
 
         this.#emojiInjector = new EmojiInjector(core);
 
@@ -102,12 +97,10 @@ export class Bot implements HmrAware {
     }
 
     #registerStartupTasks(core: Core): void {
-        const interactions = this.#interactions;
-        if (interactions) {
-            core.startup.addTask(StartupPhase.Configuration, 'interactions-initialization', () => interactions.init());
-        }
-        const events = this.#events;
-        if (events) core.startup.addTask(StartupPhase.Configuration, 'events-initialization', () => events.init());
+        core.startup.addTask(StartupPhase.Configuration, 'interactions-initialization', () =>
+            this.#interactions.init()
+        );
+        core.startup.addTask(StartupPhase.Configuration, 'events-initialization', () => this.#events.init());
 
         core.startup.addTask(StartupPhase.Login, 'bot-initialization', async (signal) => {
             this.#logger.utils.initialization('Bot', 'start');
@@ -115,15 +108,12 @@ export class Bot implements HmrAware {
             this.#logger.utils.initialization('Bot', 'end');
         });
 
-        const registry = this.#commandRegistry;
-        if (registry) {
-            core.startup.addTask(
-                StartupPhase.Login,
-                'command-deploy',
-                (signal) => this.#deployCommands(registry, signal),
-                COMMAND_DEPLOY_TIMEOUT_MS
-            );
-        }
+        core.startup.addTask(
+            StartupPhase.Login,
+            'command-deploy',
+            (signal) => this.#deployCommands(signal),
+            COMMAND_DEPLOY_TIMEOUT_MS
+        );
 
         core.startup.addTask(StartupPhase.Ready, 'start-dispatch', () => {
             this.#inFlight.open();
@@ -167,11 +157,11 @@ export class Bot implements HmrAware {
         this.#readyToDeploy.resolve(true);
     }
 
-    async #deployCommands(registry: CommandRegistry, signal: AbortSignal): Promise<void> {
+    async #deployCommands(signal: AbortSignal): Promise<void> {
         // bot-initialization reports why it failed
         if (!(await this.#readyToDeploy.promise)) return;
 
-        await registry.deploy(signal, {
+        await this.#commandRegistry.deploy(signal, {
             routes: this.#interactions,
             check: (commands) => assertGuildsIntent(this.#intents, commands)
         });
@@ -206,14 +196,14 @@ export function botLoggerOf(bot: Bot): Logger {
     return bot[loggerSlot];
 }
 
-export function interactionsOf(bot: Bot): InteractionDispatcher | undefined {
+export function interactionsOf(bot: Bot): InteractionDispatcher {
     return bot[controllersSlot].interactions;
 }
 
-export function eventsOf(bot: Bot): EventDispatcher | undefined {
+export function eventsOf(bot: Bot): EventDispatcher {
     return bot[controllersSlot].events;
 }
 
-export function commandRegistryOf(bot: Bot): CommandRegistry | undefined {
+export function commandRegistryOf(bot: Bot): CommandRegistry {
     return bot[controllersSlot].commandRegistry;
 }

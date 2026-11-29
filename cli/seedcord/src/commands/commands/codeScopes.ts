@@ -1,4 +1,4 @@
-import { resolveDeployTarget, scopeIdsOf } from '@seedcord/core/internal';
+import { configuredGuilds, resolveDeployTarget, scopeIdsOf } from '@seedcord/core/internal';
 import { paint } from '@seedcord/errors';
 import { HostPlugins } from '@seedcord/types/internal';
 
@@ -21,7 +21,7 @@ interface CodeScopes {
     target: ResolvedTarget['kind'];
     instancePath: string;
     instance: SeedcordInstance;
-    // undefined when the bot sets commands.path to null
+    // undefined for a bot without a commands folder or a contributed command
     scopes: CommandScopes | undefined;
 }
 
@@ -49,16 +49,14 @@ export async function loadCodeScopes(
     const instance = await importBot(steps, project);
     const loaded = { target: config.target.kind, instancePath: config.instance, instance };
     const { commands } = instance.config.bot;
-    if (commands.path === null) return { ...loaded, scopes: undefined };
-
-    const { path, guilds = [] } = commands;
-    steps.detail('commands', paint.path(project.files.layout.resolve(path)));
+    const guilds = configuredGuilds(commands);
+    if (commands.path !== null) steps.detail('commands', paint.path(project.files.layout.resolve(commands.path)));
     if (guilds.length > 0) steps.detail('guilds', guilds.map((id) => paint.mute(id)).join(', '));
 
     const found = await steps.step(
         'scan',
-        () => new CommandScanner(modules, project.files, instance[HostPlugins]).scan(path),
-        (commands) => plural(commands.length, 'command')
+        () => new CommandScanner(modules, project.files, instance[HostPlugins]).scan(commands.path),
+        (scanned) => plural(scanned?.length ?? 0, 'command')
     );
-    return { ...loaded, scopes: scopesInCode(found, guilds) };
+    return { ...loaded, scopes: found && scopesInCode(found, guilds) };
 }

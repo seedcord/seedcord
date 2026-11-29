@@ -12,7 +12,7 @@ import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
 import { InteractionMiddleware } from '#handlers/interaction/InteractionMiddleware';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
 import { pluginWithMembers } from '#tests/helpers/pluginWithMembers';
-import { restClients } from '#tests/helpers/restClients';
+import { repliedText, restClients } from '#tests/helpers/restClients';
 
 import { capturingCtx, noClasses, readyEngine, routedHandler, signedRequest, slashPayload } from './harness';
 
@@ -63,10 +63,6 @@ class Refusal extends Notice {
     public override render(_ctx: RenderContext): ReplyResponse {
         return { components: [new TextDisplayBuilder().setContent('refused')] };
     }
-}
-
-function repliedText(): string {
-    return JSON.stringify(restClients()[0]?.post.mock.calls[0]);
 }
 
 beforeEach(() => {

@@ -11,11 +11,9 @@ import {
     runAfter,
     runHandlerGates
 } from '@seedcord/core/internal';
-import { SeedcordErrorCode, paint } from '@seedcord/errors';
-import { SeedcordError } from '@seedcord/errors/internal';
+import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
 import { HostPlugins } from '@seedcord/types/internal';
-import { hasKeys } from '@seedcord/utils';
 import { asError } from '@seedcord/utils/internal';
 
 import { eventMiddlewareMetaOf } from '#bDecorators/Middlewares';
@@ -76,17 +74,12 @@ export class EventDispatcher implements Initializeable, HmrAware {
         protected core: Core,
         private readonly inFlight: InFlight
     ) {
-        const eventsDir = this.core.config.bot.events.path;
-        if (!eventsDir) {
-            // unreachable today, guards against a path regression
-            throw new SeedcordError(SeedcordErrorCode.CoreControllerPathMissing, ['EventDispatcher', 'events']);
-        }
+        const { events } = this.core.config.bot;
+        const folder = events.path === null ? undefined : events;
 
         this.loader = new HandlerLoader({
-            handlersDir: eventsDir,
-            middlewaresDir: hasKeys(this.core.config.bot.events, ['middlewares'])
-                ? this.core.config.bot.events.middlewares
-                : undefined,
+            handlersDir: folder?.path,
+            middlewaresDir: folder?.middlewares,
             middlewares: this.middlewares,
             host: this.core,
             logger: this.logger,

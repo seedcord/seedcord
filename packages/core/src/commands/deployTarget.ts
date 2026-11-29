@@ -4,9 +4,14 @@ import { SeedcordTypeError } from '@seedcord/errors/internal';
 import { ConfigGuilds } from '#decorators/Command';
 
 import type { CommandMeta } from '#decorators/Command';
+import type { CommandsConfig } from '@seedcord/types';
 import type { ExcludeStrict } from 'type-fest';
 
 export type DeployTarget = ExcludeStrict<CommandMeta, { scope: 'config' }>;
+
+export function configuredGuilds(commands: CommandsConfig): readonly string[] {
+    return commands.path === null ? [] : (commands.guilds ?? []);
+}
 
 export function resolveDeployTarget(
     meta: CommandMeta,
