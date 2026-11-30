@@ -6,6 +6,8 @@ export type { HandlerLens, SharedLens } from '#src/handlers/HandlerLens';
 
 export { EventHandler } from '#src/handlers/event/EventHandler';
 export { EventMiddleware } from '#src/handlers/event/EventMiddleware';
+export type { EventSpec, RegisterEventOptions } from '#decorators/registerEvent';
+export type { EventMiddlewareOptions } from '#decorators/registerEventMiddleware';
 
 export { AutocompleteHandler } from '#src/handlers/interaction/AutocompleteHandler';
 export { MessageContextMenuHandler, UserContextMenuHandler } from '#src/handlers/interaction/ContextMenuHandler';

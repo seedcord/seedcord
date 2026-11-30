@@ -38,8 +38,6 @@ export type { MiddlewareKind } from '#src/metadataKeys';
 
 export { RegisterInteractionMiddleware } from '#decorators/middleware';
 export type { InteractionMiddlewareOptions } from '#decorators/middleware';
-export type { EventSpec, RegisterEventOptions } from '#decorators/registerEvent';
-export type { EventMiddlewareOptions } from '#decorators/registerEventMiddleware';
 
 export type { DispatchContext } from '#src/dispatch/DispatchContext';
 export type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';

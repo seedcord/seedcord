@@ -16,15 +16,15 @@ import type {
 
 /** @internal */
 export interface Payloads {
-    [InteractionKind.Autocomplete]: APIApplicationCommandAutocompleteInteraction;
-    [InteractionKind.Slash]: APIChatInputApplicationCommandInteraction;
-    [InteractionKind.Button]: APIMessageComponentButtonInteraction;
-    [InteractionKind.Modal]: APIModalSubmitInteraction;
-    [InteractionKind.StringMenu]: SelectInteraction<APIMessageStringSelectInteractionData>;
-    [InteractionKind.UserMenu]: SelectInteraction<APIMessageUserSelectInteractionData>;
-    [InteractionKind.RoleMenu]: SelectInteraction<APIMessageRoleSelectInteractionData>;
-    [InteractionKind.ChannelMenu]: SelectInteraction<APIMessageChannelSelectInteractionData>;
-    [InteractionKind.MentionableMenu]: SelectInteraction<APIMessageMentionableSelectInteractionData>;
-    [InteractionKind.MessageContextMenu]: APIMessageApplicationCommandInteraction;
-    [InteractionKind.UserContextMenu]: APIUserApplicationCommandInteraction;
+    readonly [InteractionKind.Autocomplete]: APIApplicationCommandAutocompleteInteraction;
+    readonly [InteractionKind.Slash]: APIChatInputApplicationCommandInteraction;
+    readonly [InteractionKind.Button]: APIMessageComponentButtonInteraction;
+    readonly [InteractionKind.Modal]: APIModalSubmitInteraction;
+    readonly [InteractionKind.StringMenu]: SelectInteraction<APIMessageStringSelectInteractionData>;
+    readonly [InteractionKind.UserMenu]: SelectInteraction<APIMessageUserSelectInteractionData>;
+    readonly [InteractionKind.RoleMenu]: SelectInteraction<APIMessageRoleSelectInteractionData>;
+    readonly [InteractionKind.ChannelMenu]: SelectInteraction<APIMessageChannelSelectInteractionData>;
+    readonly [InteractionKind.MentionableMenu]: SelectInteraction<APIMessageMentionableSelectInteractionData>;
+    readonly [InteractionKind.MessageContextMenu]: APIMessageApplicationCommandInteraction;
+    readonly [InteractionKind.UserContextMenu]: APIUserApplicationCommandInteraction;
 }

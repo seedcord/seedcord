@@ -2,7 +2,7 @@ import { registerEventMiddleware } from '@seedcord/core/internal';
 
 import type { GatewayLens } from '#handlers/GatewayLens';
 import type { ValidNonInteractionKeys } from '#src/handlers/interactionTypes';
-import type { EventMiddlewareOptions } from '@seedcord/core';
+import type { EventMiddlewareOptions } from '@seedcord/core/handlers';
 import type { NonEmptyTuple } from 'type-fest';
 
 /**

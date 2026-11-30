@@ -14,6 +14,5 @@ export {
     UserMenuHandler
 } from './interaction';
 export { EventHandler, EventMiddleware } from './event';
-export { BaseHandler } from './BaseHandler';
 export type { RepliableHandler } from './RepliableHandler';
 export type { Repliables, ValidEventTypes, ValidInteractionTypes, ValidNonInteractionKeys } from './interactionTypes';

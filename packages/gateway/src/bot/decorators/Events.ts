@@ -2,7 +2,7 @@ import { registerEvent } from '@seedcord/core/internal';
 
 import type { GatewayLens } from '#handlers/GatewayLens';
 import type { ValidNonInteractionKeys } from '#src/handlers/interactionTypes';
-import type { EventSpec } from '@seedcord/core';
+import type { EventSpec } from '@seedcord/core/handlers';
 
 /**
  * Registers an event handler class with one or more Discord.js events.
