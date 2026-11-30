@@ -122,6 +122,7 @@ export abstract class Plugin<
      * It returns the new instance after `seedcord dev` reloads the plugin.
      *
      * @throws A **SeedcordTypeError** when `instance`'s class is missing from every `contributes` list on that bot.
+     * @throws A **SeedcordTypeError** when you call it on your own plugin class, like `Polls.of(this)`, and a different plugin lists `instance`'s class.
      * @example
      * ```ts
      * import type { Polls } from './Polls';
@@ -136,8 +137,18 @@ export abstract class Plugin<
         this: AbstractConstructor<TPlugin, never[]> | AbstractConstructor<PluginLike, never[]>,
         instance: ContributedInstance<TPlugin>
     ): TPlugin {
+        const contributor = instance.core[HostPlugins].contributorOf(instance, this.name);
+        // only the Plugin bases set their own FixedScope. Plugin.of() skips the check since a core-based plugin isn't an instance of gateway's Plugin
+        const isBase = Object.hasOwn(this, FixedScope);
+        if (!isBase && !(contributor instanceof this)) {
+            throw new SeedcordTypeError(SeedcordErrorCode.CorePluginOfOtherPlugin, [
+                this.name,
+                instance.constructor.name,
+                contributor.constructor.name
+            ]);
+        }
         // justified: the registry stores each class from TPlugin's contributes list with TPlugin's attachment
-        return instance.core[HostPlugins].contributorOf(instance, this.name) as TPlugin;
+        return contributor as TPlugin;
     }
 
     /**

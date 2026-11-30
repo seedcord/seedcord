@@ -18,8 +18,8 @@ import type { HmrUpdateEvent } from '@seedcord/types';
 export type ContributionHost = Pick<CoreBase, typeof HostPlugins>;
 
 interface FolderExportsOptions<TUnit> {
-    /** The folder to load. Leave it out to load only what attached plugins contribute. */
-    dir?: string | undefined;
+    /** The folder to load. Leave it out, or pass `null`, to load only what attached plugins contribute. */
+    dir?: string | null | undefined;
     /** Folders inside `dir` to skip, like a middlewares folder that a second `FolderExports` loads. */
     exclude?: readonly string[];
     /**
@@ -45,7 +45,7 @@ export function contributedUnits<TUnit>(
 }
 
 // the CLI's CommandScanner calls this too. the CLI and the bot then deploy for the same bots
-export function folderInUse(folder: string | null | undefined, unitCount: number): boolean {
+export function folderInUse(folder: string | null, unitCount: number): boolean {
     return typeof folder === 'string' || unitCount > 0;
 }
 
@@ -74,6 +74,8 @@ const displayName = (unit: unknown): string => (typeof unit === 'function' ? uni
  */
 export class FolderExports<TUnit> {
     readonly #options: FolderExportsOptions<TUnit>;
+    // null because a bot config's folder path is null when it's unset
+    readonly #dir: string | null;
     readonly #hmrLogger: Logger;
     // no import.meta.hot.data stash needed because a leaf reload never reconstructs the singleton holding these
     readonly #fileToUnits = new Map<string, Set<TUnit>>();
@@ -84,6 +86,7 @@ export class FolderExports<TUnit> {
 
     constructor(options: FolderExportsOptions<TUnit>) {
         this.#options = options;
+        this.#dir = options.dir ?? null;
         this.#hmrLogger = options.logger.withChannel('hmr');
     }
 
@@ -158,7 +161,7 @@ export class FolderExports<TUnit> {
      * @internal
      */
     public get inUse(): boolean {
-        return folderInUse(this.#options.dir, this.#fileToUnits.size);
+        return folderInUse(this.#dir, this.#fileToUnits.size);
     }
 
     /**
@@ -188,16 +191,15 @@ export class FolderExports<TUnit> {
     }
 
     #holds(file: string): boolean {
-        const { dir, exclude = [] } = this.#options;
-        if (dir === undefined) return false;
-        return botFolder(dir).holdsModule(file) && !exclude.some((skipped) => botFolder(skipped).holds(file));
+        if (this.#dir === null) return false;
+        const { exclude = [] } = this.#options;
+        return botFolder(this.#dir).holdsModule(file) && !exclude.some((skipped) => botFolder(skipped).holds(file));
     }
 
     #folderFiles(): ReturnType<typeof importFiles> | [] {
-        const { dir, logger } = this.#options;
-        if (dir === undefined) return [];
-        logger.debug(paint.mute(dir));
-        return importFiles(dir);
+        if (this.#dir === null) return [];
+        this.#options.logger.debug(paint.mute(this.#dir));
+        return importFiles(this.#dir);
     }
 
     get #plugins(): PluginRegistry {

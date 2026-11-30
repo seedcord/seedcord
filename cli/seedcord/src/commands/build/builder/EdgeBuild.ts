@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path';
 
-import { configuredGuilds, warnLinks } from '@seedcord/core/internal';
+import { warnLinks } from '@seedcord/core/internal';
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { HostPlugins } from '@seedcord/types/internal';
@@ -173,7 +173,7 @@ export class EdgeBuild extends TargetBuild {
     ): Promise<CommandsInCode | undefined> {
         const scanner = new CommandScanner(this.project.modules, this.project.files, instance[HostPlugins]);
         const found = await scanner.scan(commands.path);
-        return found && { found, configuredGuilds: configuredGuilds(commands) };
+        return found && { found, configuredGuilds: commands.guilds ?? [] };
     }
 
     private worker(): Promise<CloudflareWorker> {

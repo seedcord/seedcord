@@ -31,7 +31,7 @@ export default defineConfig({
 });
 ```
 
-In the dev bot, attach your plugin, and pass it options if it takes any. Set every folder to `null`, since the dev bot doesn't have files of its own:
+In the dev bot, attach your plugin, and pass it options if it takes any. Set every folder to `null` since the dev bot doesn't have files of its own:
 
 ```ts twoslash title="dev/bot.ts"
 // ---cut-start---
@@ -57,13 +57,13 @@ export default new Seedcord({
 }).attach('tags', Tags);
 ```
 
-For an http plugin, import `Seedcord` from `@seedcord/http` in the dev bot and leave out `clientOptions` and `events`, since only a gateway bot takes those.
+For an http plugin, import `Seedcord` from `@seedcord/http` in the dev bot and leave out `clientOptions` and `events` since only a gateway bot takes those.
 
 ## Running codegen
 
 Add `seedcord` to your `devDependencies` for the CLI, and add `"dev"` to `include` in your tsconfig so TypeScript reads the generated file. Then run `seedcord codegen`. Codegen writes `dev/seedcord-gen.ts` with the `tag` entry, so `TagHandler` compiles. Run it again each time you add a command or change a command's options, or your handlers' types no longer match your commands.
 
-Don't import `dev` from `src`, or the build pulls the dev bot into `dist`. Set the `files` list from [Publishing](/writing-plugins/publishing#a-minimal-package) to `dist` too, so npm only publishes the build. Your users don't need your generated types either, because their own `seedcord codegen` reads `contributes` and writes the same entries into their bot's file.
+Don't import `dev` from `src`, or the build pulls the dev bot into `dist`. Set the `files` list from [Publishing](/writing-plugins/publishing#a-minimal-package) to `dist` too, so npm only publishes the build. Your users don't need your generated types either because their own `seedcord codegen` reads `contributes` and writes the same entries into their bot's file.
 
 <Callout type="warning">
 

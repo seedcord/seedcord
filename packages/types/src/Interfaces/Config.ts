@@ -50,28 +50,24 @@ export type InteractionsConfig<Unhandled = unknown> =
 /**
  * Slash commands and context menu commands
  */
-export type CommandsConfig =
-    | {
-          /**
-           * Path to dir containing commands and context menus to register.
-           */
-          path: string;
-          /**
-           * Guilds that every `@RegisterCommand()` command deploys to. An empty list, or no key at
-           * all, sends those commands to every server your bot is in.
-           *
-           * @example
-           * ```ts
-           * // one guild while you develop, global once you ship
-           * guilds: Envapter.isDevelopment ? ['613425648685547541'] : []
-           * ```
-           */
-          guilds?: string[];
-      }
-    | {
-          /** No commands configured */
-          path: null;
-      };
+export interface CommandsConfig {
+    /**
+     * Path to dir containing commands and context menus to register. Pass `null` if the bot only
+     * deploys the commands that its plugins contribute.
+     */
+    path: string | null;
+    /**
+     * Guilds that every `@RegisterCommand()` command deploys to. An empty list, or no key at
+     * all, sends those commands to every server your bot is in.
+     *
+     * @example
+     * ```ts
+     * // one guild while you develop, global once you ship
+     * guilds: Envapter.isDevelopment ? ['613425648685547541'] : []
+     * ```
+     */
+    guilds?: string[];
+}
 
 /**
  * Application subscribers configuration

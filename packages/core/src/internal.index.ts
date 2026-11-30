@@ -63,7 +63,7 @@ export type { ExpectedEmoji } from '#src/miscellaneous/expectedEmojis';
 export { BAKED_IDS_KEY, type BakedIds } from '#src/bakedIds';
 export { installLinks, warnLinks } from '#src/commands/CommandInjector';
 export { COMMAND_DEPLOY_TIMEOUT_MS, CommandRegistry } from '#src/commands/CommandRegistry';
-export { configuredGuilds, resolveDeployTarget } from '#src/commands/deployTarget';
+export { resolveDeployTarget } from '#src/commands/deployTarget';
 export { putCommands, type CommandBody, type CommandScopes } from '#src/commands/putCommands';
 export { readCommands, readCommandsAt } from '#src/commands/readCommands';
 export { planDeploy } from '#src/commands/planDeploy';

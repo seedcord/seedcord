@@ -28,7 +28,7 @@ export class SubscriberLoader implements Initializeable, HmrAware {
         host: ContributionHost
     ) {
         this.subscriberFiles = new FolderExports({
-            dir: directory ?? undefined,
+            dir: directory,
             is: this.isSubscriber.bind(this),
             register: (ctor) => this.bus[RegisterSubscriber](ctor),
             unregister: (ctor) => this.bus[UnregisterSubscriber](ctor),

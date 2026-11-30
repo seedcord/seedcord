@@ -19,6 +19,7 @@ import { TestPluginHost } from '#tests/utils/TestPluginHost';
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { CommandBody } from '#src/commands/putCommands';
 import type { FakeCliChannel } from '#tests/utils/fakeCliChannel';
+import type { CommandsConfig } from '@seedcord/types';
 import type { Mock } from 'vite-plus/test';
 
 const FIXTURE = path.join(import.meta.dirname, 'fixtures', 'commands');
@@ -45,11 +46,11 @@ interface RegistryBot {
     bus: Bus;
 }
 
-function botOn(host: TestPluginHost, path: string | null = FIXTURE): RegistryBot {
+function botOn(host: TestPluginHost, commands: CommandsConfig = { path: FIXTURE }): RegistryBot {
     const put = vi.fn().mockResolvedValue([]);
     // justified: the registry reads only these members off core
     const core = {
-        config: { bot: { commands: { path } } },
+        config: { bot: { commands } },
         rest: Object.assign(new EventEmitter(), { put }),
         applicationId: 'app-1',
         [HostPlugins]: host[HostPlugins]
@@ -133,7 +134,9 @@ describe('CommandRegistry with contributed commands', () => {
 
 describe('CommandRegistry without a commands folder', () => {
     it("deploys a plugin's commands", async () => {
-        const { registry, put } = botOn(new TestPluginHost().attach('polls', contributing(PollCommand)), null);
+        const { registry, put } = botOn(new TestPluginHost().attach('polls', contributing(PollCommand)), {
+            path: null
+        });
 
         await registry.deploy(new AbortController().signal, {});
 
@@ -143,8 +146,26 @@ describe('CommandRegistry without a commands folder', () => {
         ]);
     });
 
+    it("deploys a plugin's bare command to the bot's guilds", async () => {
+        @RegisterCommand()
+        class TagCommand extends BuilderComponent<'command'> {
+            constructor() {
+                super('command');
+                this.instance.setName('tag').setDescription('Shows a tag');
+            }
+        }
+        const host = new TestPluginHost().attach('tags', contributing(TagCommand));
+        const { registry, put } = botOn(host, { path: null, guilds: ['111'] });
+
+        await registry.deploy(new AbortController().signal, {});
+
+        expect(put.mock.calls.map(([route]: unknown[]) => route)).toContain(
+            Routes.applicationGuildCommands('app-1', '111')
+        );
+    });
+
     it("doesn't deploy without a contributed command", async () => {
-        const { registry, put, bus } = botOn(new TestPluginHost(), null);
+        const { registry, put, bus } = botOn(new TestPluginHost(), { path: null });
         const deployed = vi.fn();
         bus.on('commandsDeployed', deployed);
 

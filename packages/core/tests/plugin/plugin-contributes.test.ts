@@ -2,7 +2,7 @@ import { SeedcordErrorCode } from '@seedcord/errors';
 import { HostPlugins } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { Plugin } from '#src/plugin/Plugin';
+import { FixedScope, Plugin } from '#src/plugin/Plugin';
 import { replaceFirstPlugin } from '#tests/utils/contributing';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
@@ -84,6 +84,28 @@ describe('Plugin.of()', () => {
         expect(() => Plugin.of<Polls>(counter)).toThrow(
             expect.objectContaining({ code: SeedcordErrorCode.CorePluginOfNotContributed })
         );
+    });
+
+    it('throws when Tags.of() gets a class that Polls lists', () => {
+        class Tags extends Plugin {
+            public override readonly contributes = [VoteCounter];
+        }
+        const host = new TestPluginHost().attach('polls', Polls).attach('tags', Tags);
+
+        expect(Polls.of(new PollButton(host))).toBe(instanceAt(host, 'polls'));
+        expect(() => Tags.of(new PollButton(host))).toThrow(
+            expect.objectContaining({ code: SeedcordErrorCode.CorePluginOfOtherPlugin })
+        );
+    });
+
+    it("returns a plugin built on core's Plugin when you call it on a transport's Plugin", () => {
+        // stands in for gateway's Plugin because core's tests can't import a transport
+        abstract class GatewayPlugin extends Plugin {
+            protected static override readonly [FixedScope] = { transport: 'gateway' } as const;
+        }
+        const host = new TestPluginHost().attach('polls', Polls);
+
+        expect(GatewayPlugin.of<Polls>(new PollButton(host))).toBe(instanceAt(host, 'polls'));
     });
 
     it('returns the new instance after seedcord dev replaces the plugin', () => {

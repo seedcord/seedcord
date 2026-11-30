@@ -6,4 +6,4 @@ export type { ContributionHost } from '#hmr/FolderExports';
 export type { AttachedPlugin, PluginLifecycleSpec, PluginOptions } from '#src/plugin/Plugin';
 export type { Generated, PluginTypes } from '#src/plugin/Generated';
 
-export type { ContributedClass, HmrAware, HmrUpdateEvent } from '@seedcord/types';
+export type { HmrAware, HmrUpdateEvent } from '@seedcord/types';

@@ -208,17 +208,17 @@ export class TagHandler extends SlashHandler<'tag'> {
 
 <Callout type="warning">
 
-If you annotate `contributes`, build the type from the classes themselves, like the `typeof CLASSES` in the [constructor option sample](#letting-a-bot-turn-a-class-off). With a broad annotation like `(new () => unknown)[]`, TypeScript no longer knows which classes the list holds, so every `Plugin.of<Tags>(this)` call fails to compile.
+If you annotate `contributes`, build the type from the classes themselves, like the `typeof CLASSES` in the [constructor option sample](#letting-a-bot-turn-a-class-off). With a broad annotation like `(new () => unknown)[]`, the type of `contributes` isn't able to infer that it lists the classes. Then every `Plugin.of<Tags>(this)` call fails to compile.
 
 </Callout>
 
-The `Plugin.of<Tags>` type check matches by shape, so a class still compiles if it's missing from `contributes` but has the same members. `of()` throws `CorePluginOfNotContributed` for it at run time. `of()` also accepts an instance of a subclass of `TagHandler` that the bot's author writes, since it checks each parent class until it finds one in `contributes`.
+The `Plugin.of<Tags>` type check matches by shape, so a class still compiles if it's missing from `contributes` but has the same members. `of()` throws `CorePluginOfNotContributed` for it at run time.
 
 Call `of()` each time you need the plugin. After you [save the plugin](/writing-plugins/hot-reload#saving-the-plugins-own-source) under `seedcord dev`, a new instance replaces it. `of()` returns the new one, but if your handler stored the old one in a field, that field still holds it.
 
 ## Where contributed commands deploy
 
-You don't know which servers a bot sends its commands to, so leave `@RegisterCommand()` bare, as `TagCommand` does. seedcord deploys a bare command to the servers in the bot's [`commands.guilds`](/commands#one-list-of-servers-for-every-command), or to every server if that list is empty. A bot that sets `commands.path` to `null` doesn't have the list, so seedcord deploys a bare command to every server there too.
+You don't know which servers a bot sends its commands to, so leave `@RegisterCommand()` bare, as `TagCommand` does. seedcord deploys a bare command to the servers in the bot's [`commands.guilds`](/commands#one-list-of-servers-for-every-command), or to every server if that list is empty.
 
 If you pass `'global'`, seedcord deploys the command to every server, even while the bot's author tests on a few. `@RegisterCommand('guild', ids)` takes server ids, and you can't know them for someone else's bot.
 
@@ -250,7 +250,7 @@ A second copy of your plugin would add the same classes again, so `attach()` ref
 
 ## Letting a bot turn a class off
 
-seedcord loads every class in `contributes`. A bot also can't rename a contributed command, since seedcord builds the route and the handler's types from that name. If a bot might not want a class, take a constructor option and build the list from it. Say staff save tags with a `/tag-save` command, and a bot that gets its tags some other way doesn't need it:
+seedcord loads every class in `contributes`. A bot also can't rename a contributed command since seedcord builds the route and the handler's types from that name. If a bot might not want a class, take a constructor option and build the list from it. Say staff save tags with a `/tag-save` command, and a bot that gets its tags some other way doesn't need it:
 
 ```ts twoslash title="src/Tags.ts"
 import { Plugin } from '@seedcord/gateway';

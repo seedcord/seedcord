@@ -126,6 +126,8 @@ const messages = {
         `${paint.bold('server.url')} is ${paint.path(url)}, which isn't an http or https address. Write the whole address, like ${paint.path('https://your-bot.example.com')}.`,
     [SeedcordErrorCode.CorePluginOfNotContributed]: (plugin: string, className: string) =>
         `${paint.bold(`${plugin}.of()`)} got a ${paint.sky(className)}, but ${paint.sky(className)} isn't in any plugin's ${paint.bold('contributes')} on its bot. Call it from a class in your plugin's ${paint.bold('contributes')}, and attach the plugin to the bot that ${paint.bold('core')} points to.`,
+    [SeedcordErrorCode.CorePluginOfOtherPlugin]: (plugin: string, className: string, contributor: string) =>
+        `${paint.bold(`${plugin}.of()`)} got a ${paint.sky(className)}, but ${paint.sky(contributor)} lists ${paint.sky(className)} in its ${paint.bold('contributes')}. Call ${paint.bold(`${contributor}.of()`)}, or move ${paint.sky(className)} to the ${paint.bold('contributes')} list of ${paint.sky(plugin)}.`,
     [SeedcordErrorCode.CorePluginGroupTaken]: (head: string, key: string) =>
         `${paint.bold(head)} is already taken on this bot, so ${paint.sky(key)} cannot nest under it. Pick another group name.`,
     [SeedcordErrorCode.CorePluginKeyMalformed]: (key: string, reason: string) =>

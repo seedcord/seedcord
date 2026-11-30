@@ -78,7 +78,7 @@ export class EventDispatcher implements Initializeable, HmrAware {
         const folder = events.path === null ? undefined : events;
 
         this.loader = new HandlerLoader({
-            handlersDir: folder?.path,
+            handlersDir: events.path,
             middlewaresDir: folder?.middlewares,
             middlewares: this.middlewares,
             host: this.core,

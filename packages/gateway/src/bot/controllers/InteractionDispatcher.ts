@@ -68,7 +68,7 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
         this.unhandled = unhandledSlots(folder?.unhandled ?? UnhandledRepliable, UnhandledAutocomplete);
 
         this.loader = new HandlerLoader({
-            handlersDir: folder?.path,
+            handlersDir: interactions.path,
             middlewaresDir: folder?.middlewares,
             middlewares: this.middlewares,
             host: this.core,

@@ -31,7 +31,7 @@ export class InteractionsService {
 
         const { interactions } = config.bot;
         const folder = interactions.path === null ? undefined : interactions;
-        this.interactions = new InteractionDispatcher(host, folder?.path, folder?.middlewares);
+        this.interactions = new InteractionDispatcher(host, interactions.path, folder?.middlewares);
         this.unhandled = folder?.unhandled;
         this.commands = new CommandRegistry(host);
     }

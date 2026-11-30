@@ -1,4 +1,4 @@
-import { configuredGuilds, resolveDeployTarget, scopeIdsOf } from '@seedcord/core/internal';
+import { resolveDeployTarget, scopeIdsOf } from '@seedcord/core/internal';
 import { paint } from '@seedcord/errors';
 import { HostPlugins } from '@seedcord/types/internal';
 
@@ -49,7 +49,7 @@ export async function loadCodeScopes(
     const instance = await importBot(steps, project);
     const loaded = { target: config.target.kind, instancePath: config.instance, instance };
     const { commands } = instance.config.bot;
-    const guilds = configuredGuilds(commands);
+    const guilds = commands.guilds ?? [];
     if (commands.path !== null) steps.detail('commands', paint.path(project.files.layout.resolve(commands.path)));
     if (guilds.length > 0) steps.detail('guilds', guilds.map((id) => paint.mute(id)).join(', '));
 

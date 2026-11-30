@@ -16,7 +16,7 @@ interface LoadedUnit {
 }
 
 interface HandlerLoaderOptions<Handler, Middleware extends AnyMiddlewareCtor, Key extends string> {
-    readonly handlersDir: string | undefined;
+    readonly handlersDir: string | null;
     readonly middlewaresDir: string | undefined;
     readonly middlewares: MiddlewareRegistry<Middleware, Key>;
     readonly host: ContributionHost;
@@ -88,14 +88,14 @@ export class HandlerLoader<
         await this.handlerFiles.handle(event);
     }
 
-    private registerHandler(handler: Handler, source: string): void {
+    private registerHandler(handler: Handler, from: string): void {
         this.plugins.assertFreeOn(handler);
-        const from = displayPath(source);
-        if (!this.options.storeHandler(handler, from)) return;
-        if (this.initialLoad) this.loadedHandlers.push({ name: handler.name, from });
+        const shown = displayPath(from);
+        if (!this.options.storeHandler(handler, shown)) return;
+        if (this.initialLoad) this.loadedHandlers.push({ name: handler.name, from: shown });
     }
 
-    private registerMiddleware(middleware: Middleware, source: string): void {
+    private registerMiddleware(middleware: Middleware, from: string): void {
         this.plugins.assertFreeOn(middleware);
         const registration = this.options.middlewares.register(middleware);
         if (!registration || !this.initialLoad) return;
@@ -106,7 +106,7 @@ export class HandlerLoader<
             : registration.priority;
         this.loadedMiddlewares.push({
             name: `${middleware.name} (${String(scope)})`,
-            from: displayPath(source)
+            from: displayPath(from)
         });
     }
 }
