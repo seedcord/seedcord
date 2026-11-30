@@ -1,22 +1,52 @@
 import { paint } from '@seedcord/errors';
 import { displayPath } from '@seedcord/errors/internal';
+import { HostPlugins } from '@seedcord/types/internal';
 import { formatFilePath, importFiles } from '@seedcord/utils';
 import { botFolder, vitePluginThrew } from '@seedcord/utils/internal';
 
+import { contributionOf } from '#src/plugin/PluginRegistry';
+
 import { importSaved } from './importFile';
 
+import type { CoreBase } from '#interfaces/CoreBase';
+import type { PluginLike } from '#src/plugin/Plugin';
+import type { Attachment, Contribution, PluginRegistry } from '#src/plugin/PluginRegistry';
 import type { Logger } from '@seedcord/logger';
 import type { HmrUpdateEvent } from '@seedcord/types';
 
+// FolderExports reads each attached plugin's contributes through it
+export type ContributionHost = Pick<CoreBase, typeof HostPlugins>;
+
 interface FolderExportsOptions<TUnit> {
-    dir: string;
+    /** The folder to load. Leave it out, or pass `null`, to load only what attached plugins contribute. */
+    dir?: string | null | undefined;
     /** Folders inside `dir` to skip, like a middlewares folder that a second `FolderExports` loads. */
     exclude?: readonly string[];
-    /** Receives every value that a file exports. The ones that it accepts are the folder's "units". */
+    /**
+     * Receives every value that a file exports. It also receives every class in each attached plugin's
+     * `contributes`. The ones that it accepts are the folder's "units".
+     */
     is: (value: unknown) => value is TUnit;
-    register: (unit: TUnit, file: string) => void;
+    /** `from` is the unit's file, or the plugin that contributes it, like `polls plugin`. */
+    register: (unit: TUnit, from: string) => void;
     unregister: (unit: TUnit) => void;
     logger: Logger;
+    /** The bot. Plugins should pass `this.core`. */
+    host: ContributionHost;
+}
+
+// the CLI's command scan calls this too
+export function contributedUnits<TUnit>(
+    { key, classes }: Contribution,
+    is: (value: unknown) => value is TUnit
+): { source: string; units: TUnit[] } {
+    // #fileToUnits keeps this label next to real file paths. it can't clash with one because file paths are absolute
+    return { source: `${key} plugin`, units: classes.flatMap((Class) => (is(Class) ? [Class] : [])) };
+}
+
+// CommandScanner calls this too because the CLI has to deploy for a bot exactly when the bot would
+export function folderInUse(folder: string | null, unitCount: number): boolean {
+    return typeof folder === 'string' || unitCount > 0;
 }
 
 const displayName = (unit: unknown): string => (typeof unit === 'function' ? unit.name : 'export');
@@ -37,25 +67,31 @@ const displayName = (unit: unknown): string => (typeof unit === 'function' ? uni
  *     is: isJob,
  *     register: (job) => this.registry.set(job.name, job),
  *     unregister: (job) => this.registry.delete(job.name),
- *     logger: this.logger
+ *     logger: this.logger,
+ *     host: this.core
  * });
  * ```
  */
 export class FolderExports<TUnit> {
     readonly #options: FolderExportsOptions<TUnit>;
+    readonly #dir: string | null;
     readonly #hmrLogger: Logger;
     // no import.meta.hot.data stash needed because a leaf reload never reconstructs the singleton holding these
     readonly #fileToUnits = new Map<string, Set<TUnit>>();
     // a moved unit's new file can load before its old file unloads
     readonly #blockedFiles = new Set<string>();
+    // the plugin instance each attach key had at the last load. a different one means seedcord dev replaced it
+    readonly #loadedPlugins = new Map<string, PluginLike>();
 
     constructor(options: FolderExportsOptions<TUnit>) {
         this.#options = options;
+        this.#dir = options.dir ?? null;
         this.#hmrLogger = options.logger.withChannel('hmr');
     }
 
     /**
-     * Imports every file in the folder and registers each unit once.
+     * Imports every file in the folder and registers each unit once, then registers what each attached
+     * plugin contributes.
      *
      * @throws A **SeedcordError** when a file throws while it imports.
      * @throws Whatever `register` throws.
@@ -64,10 +100,11 @@ export class FolderExports<TUnit> {
         // a plugin that disconnects and inits again registers the whole folder again
         this.#fileToUnits.clear();
         this.#blockedFiles.clear();
-        this.#options.logger.debug(paint.mute(this.#options.dir));
-        for await (const { fullPath, imported } of importFiles(this.#options.dir)) {
+        this.#loadedPlugins.clear();
+        for await (const { fullPath, imported } of this.#folderFiles()) {
             if (this.#holds(fullPath)) this.#register(fullPath, this.#unitsIn(imported));
         }
+        for (const attachment of this.#attachments) this.#registerContributed(attachment);
     }
 
     /**
@@ -85,11 +122,33 @@ export class FolderExports<TUnit> {
      */
     public async scan(): Promise<TUnit[]> {
         const units = new Set<TUnit>();
-        for await (const { fullPath, imported } of importFiles(this.#options.dir)) {
+        for await (const { fullPath, imported } of this.#folderFiles()) {
             if (!this.#holds(fullPath)) continue;
             for (const unit of this.#unitsIn(imported)) units.add(unit);
         }
+
+        for (const attachment of this.#attachments) {
+            for (const unit of this.#contributedBy(attachment).units) units.add(unit);
+        }
+
         return [...units];
+    }
+
+    // labels like `polls plugin` for each plugin that seedcord dev reloaded with different classes.
+    // CommandRegistry reads them before handle() swaps the classes in because dev asks before it deploys
+    /** @internal */
+    public changedContributions(): string[] {
+        return this.#replaced.flatMap((attachment) => {
+            const { source, units } = this.#contributedBy(attachment);
+            const held = this.#fileToUnits.get(source) ?? new Set<TUnit>();
+            return new Set(units).symmetricDifference(held).size > 0 ? [source] : [];
+        });
+    }
+
+    // false means the registry skips listening and deploying because the bot may do that job itself
+    /** @internal */
+    public get inUse(): boolean {
+        return folderInUse(this.#dir, this.#fileToUnits.size);
     }
 
     /**
@@ -97,6 +156,16 @@ export class FolderExports<TUnit> {
      * unloads something, it also retries every file whose `register` threw earlier.
      */
     public async handle(event: HmrUpdateEvent): Promise<void> {
+        // seedcord dev replaces a reloaded plugin before any onHmr runs.
+        // unload all of it before registering any of it because a route can move between plugins and files
+        const lastGood = new Map(
+            this.#replaced.map((attachment) => [attachment, this.#unload(this.#contributedBy(attachment).source).held])
+        );
+        await this.#reloadFiles(event);
+        this.#registerReplaced(lastGood, event);
+    }
+
+    async #reloadFiles(event: HmrUpdateEvent): Promise<void> {
         const { file, affectedModules, type } = event;
 
         // a directory is never importable. its files arrive as their own create events
@@ -117,8 +186,61 @@ export class FolderExports<TUnit> {
     }
 
     #holds(file: string): boolean {
-        const { dir, exclude = [] } = this.#options;
-        return botFolder(dir).holdsModule(file) && !exclude.some((skipped) => botFolder(skipped).holds(file));
+        if (this.#dir === null) return false;
+        const { exclude = [] } = this.#options;
+        return botFolder(this.#dir).holdsModule(file) && !exclude.some((skipped) => botFolder(skipped).holds(file));
+    }
+
+    #folderFiles(): ReturnType<typeof importFiles> | [] {
+        if (this.#dir === null) return [];
+        this.#options.logger.debug(paint.mute(this.#dir));
+        return importFiles(this.#dir);
+    }
+
+    get #plugins(): PluginRegistry {
+        return this.#options.host[HostPlugins];
+    }
+
+    get #attachments(): readonly Attachment[] {
+        return this.#plugins.attachments;
+    }
+
+    #contributedBy(attachment: Attachment): { source: string; units: TUnit[] } {
+        return contributedUnits(contributionOf(attachment), this.#options.is);
+    }
+
+    #registerContributed(attachment: Attachment): void {
+        const { key, instance } = attachment;
+        const { source, units } = this.#contributedBy(attachment);
+        this.#register(source, units);
+        // the startup warning must skip a contributed class that the bot's own folder also exports
+        const held = new Set<unknown>(units);
+        this.#plugins.recordLoaded(instance.contributes.filter((Class) => held.has(Class)));
+        this.#loadedPlugins.set(key, instance);
+    }
+
+    // the attachments that seedcord dev replaced since this folder last registered their classes
+    get #replaced(): Attachment[] {
+        return this.#attachments.filter(({ key, instance }) => {
+            // every key is here after load() because attach() throws once the bot starts
+            const loaded = this.#loadedPlugins.get(key);
+            return loaded !== undefined && loaded !== instance;
+        });
+    }
+
+    #registerReplaced(lastGood: ReadonlyMap<Attachment, TUnit[]>, event: HmrUpdateEvent): void {
+        for (const [attachment, units] of lastGood) {
+            const { source } = this.#contributedBy(attachment);
+            try {
+                this.#registerContributed(attachment);
+            } catch (error) {
+                // the next save tries the new classes again because #loadedPlugins still holds the old plugin
+                this.#hmrLogger.error(`Failed to register what ${paint.sky(source)} contributes`, error);
+                this.#rollBack(source, units, event);
+                continue;
+            }
+            this.#report('Reloaded', [...(this.#fileToUnits.get(source) ?? [])].map(displayName), [source]);
+        }
     }
 
     #isTracked(unit: TUnit): boolean {
@@ -131,7 +253,7 @@ export class FolderExports<TUnit> {
 
     async #reload(
         candidates: Iterable<string>,
-        { type, rollback = true }: HmrUpdateEvent,
+        event: HmrUpdateEvent,
         deleted: ReadonlySet<TUnit> = new Set()
     ): Promise<void> {
         const files = [...new Set(candidates)].filter((file) => this.#holds(file));
@@ -149,14 +271,14 @@ export class FolderExports<TUnit> {
         const touched: string[] = [];
 
         for (const [file, units] of lastGood) {
-            const loaded = await this.#load(file, units, rollback);
+            const loaded = await this.#load(file, units, event);
             if (loaded.length === 0) continue;
 
             names.push(...loaded);
             touched.push(file);
         }
 
-        this.#report(type === 'create' ? 'Registered' : 'Reloaded', names, touched, Date.now() - startedAt);
+        this.#report(event.type === 'create' ? 'Registered' : 'Reloaded', names, touched, Date.now() - startedAt);
     }
 
     // one line per save since one edit can reload every module that imports the file
@@ -179,7 +301,7 @@ export class FolderExports<TUnit> {
         return { held, released };
     }
 
-    async #load(file: string, lastGood: TUnit[], rollback: boolean): Promise<string[]> {
+    async #load(file: string, lastGood: TUnit[], event: HmrUpdateEvent): Promise<string[]> {
         try {
             const units = this.#unitsIn(await importSaved(file));
             const registered = this.#register(file, units);
@@ -191,7 +313,7 @@ export class FolderExports<TUnit> {
             this.#hmrLogger.error(`Failed to reload file: ${path}`, vitePluginThrew(error) ?? error);
         }
 
-        if (rollback && lastGood.length > 0) this.#rollBack(file, lastGood);
+        this.#rollBack(file, lastGood, event);
         return [];
     }
 
@@ -227,7 +349,8 @@ export class FolderExports<TUnit> {
 
     // the old classes go back because a typo shouldn't knock a handler out until the next good save
     // a db connection that a plugin opened for one is still open because they're the same objects
-    #rollBack(file: string, lastGood: TUnit[]): void {
+    #rollBack(file: string, lastGood: TUnit[], { rollback = true }: HmrUpdateEvent): void {
+        if (!rollback || lastGood.length === 0) return;
         const path = paint.mute(formatFilePath(file));
 
         try {

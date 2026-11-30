@@ -171,10 +171,9 @@ export class EdgeBuild extends TargetBuild {
         commands: CommandsConfig,
         instance: SeedcordInstance
     ): Promise<CommandsInCode | undefined> {
-        if (commands.path === null) return undefined;
         const scanner = new CommandScanner(this.project.modules, this.project.files, instance[HostPlugins]);
         const found = await scanner.scan(commands.path);
-        return { found, configuredGuilds: commands.guilds ?? [] };
+        return found && { found, configuredGuilds: commands.guilds ?? [] };
     }
 
     private worker(): Promise<CloudflareWorker> {

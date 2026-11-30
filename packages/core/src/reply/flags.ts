@@ -1,11 +1,10 @@
-import { hasKeys } from '@seedcord/utils';
 import { MessageFlags } from 'discord-api-types/v10';
 
 import type { InteractionsConfig, SendOpts } from '@seedcord/types';
 import type { Except } from 'type-fest';
 
 export function isEphemeralByDefault(interactions: InteractionsConfig): boolean {
-    return hasKeys(interactions, ['ephemeral']) ? interactions.ephemeral : true;
+    return interactions.ephemeral ?? true;
 }
 
 // IsComponentsV2 is unconditional since every framework reply is v2

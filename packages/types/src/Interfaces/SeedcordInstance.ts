@@ -10,6 +10,7 @@ import type {
     HostVersion
 } from '#src/brand';
 import type { Config } from './Config';
+import type { ContributedClass } from './Contributions';
 import type { REST } from '@discordjs/rest';
 import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord-api-types/v10';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -45,6 +46,11 @@ export interface SeedcordInstance {
         readonly keys: readonly string[];
         // every dispatch member, with the key of the plugin that adds it
         readonly members: readonly { readonly key: string; readonly member: string }[];
+        // each attached plugin's contributes list. codegen and the deploy commands read the command classes in it
+        readonly contributions: readonly {
+            readonly key: string;
+            readonly classes: readonly ContributedClass[];
+        }[];
         prepareCommands(commands: readonly RESTPostAPIApplicationCommandsJSONBody[]): Promise<void>;
     };
     readonly [HostShutdown]: { run(exitCode?: number, exitProcess?: boolean): Promise<void> };

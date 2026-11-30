@@ -1,4 +1,4 @@
-import { FixedScope } from '@seedcord/core/internal';
+import { FixedScope, PluginBase } from '@seedcord/core/internal';
 import { Plugin as CorePlugin } from '@seedcord/core/plugin';
 
 import type { Core } from '#interfaces/Core';
@@ -25,6 +25,8 @@ export abstract class Plugin<Opts extends HttpPluginOptions = { transport: 'http
 > {
     /** @internal */
     protected static override readonly [FixedScope] = HTTP_SCOPE;
+    /** @internal */
+    protected static override readonly [PluginBase] = true;
 }
 
 export type { PluginLifecycleSpec, PluginOptions } from '@seedcord/core/plugin';

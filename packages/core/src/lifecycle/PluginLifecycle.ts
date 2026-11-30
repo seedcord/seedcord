@@ -39,7 +39,7 @@ export class PluginLifecycle {
         return this.host[HostPlugins].attachments;
     }
 
-    // the longest a save can take when it replaces every plugin
+    // the longest seedcord dev can take to replace every plugin after you save a file
     public get replaceTimeout(): number {
         return sumBy(this.attachments, ({ spec }) => spec.dispose.timeout + spec.init.timeout + spec.ready.timeout);
     }
@@ -129,7 +129,8 @@ export class PluginLifecycle {
 
     private registerReadyTask(readyInits: readonly Attachment[], hmr: HmrManager | undefined): void {
         const withReady = this.attachments.filter(({ instance }) => instance.ready);
-        if (readyInits.length === 0 && withReady.length === 0 && !hmr) return;
+        const contributes = this.attachments.some(({ instance }) => instance.contributes.length > 0);
+        if (readyInits.length === 0 && withReady.length === 0 && !hmr && !contributes) return;
         const budget =
             sumBy(readyInits, ({ spec }) => spec.init.timeout) +
             sumBy(withReady, ({ spec }) => spec.ready.timeout) +
@@ -141,9 +142,19 @@ export class PluginLifecycle {
                 await this.runInits(readyInits);
                 for (const attachment of withReady) await this.ready(attachment);
                 await hmr?.reloadPlugins(this);
+                this.warnUnloadedContributions();
             },
             budget
         );
+    }
+
+    // runs last in Ready. a plugin can build its registry in an init that it moved to Ready
+    private warnUnloadedContributions(): void {
+        for (const [key, names] of this.host[HostPlugins].unloadedContributions) {
+            this.logger.warn(
+                `${paint.sky.bold(key)} contributes ${paint.bold(names.join(', '))}, but nothing on this bot loaded them. Attach the plugin that loads them, or check that this transport supports them. Two copies of a seedcord package also cause this.`
+            );
+        }
     }
 
     private async ready({ key, instance, spec }: Attachment): Promise<void> {

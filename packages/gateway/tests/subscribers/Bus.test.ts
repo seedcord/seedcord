@@ -16,7 +16,7 @@ const RUNS_SLOT = '__seedcordBusTestRuns';
 
 // Seedcord builds the same loader from its config
 function loaderOf(instance: Seedcord): SubscriberLoader {
-    return new SubscriberLoader(instance.bus, instance.config.subscribers.path);
+    return new SubscriberLoader(instance.bus, instance.config.subscribers.path, instance);
 }
 
 function fixtureRecording(label: string): string {

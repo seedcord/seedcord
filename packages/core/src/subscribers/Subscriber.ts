@@ -28,7 +28,7 @@ export abstract class Subscriber<in out Keys extends SubscriptionKey, TCore exte
 
     constructor(
         payload: AllSubscriptions[Keys],
-        protected readonly core: TCore,
+        public readonly core: TCore,
         protected readonly key: Keys
     ) {
         this.#payload = payload;

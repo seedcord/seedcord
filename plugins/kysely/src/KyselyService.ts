@@ -39,7 +39,7 @@ export abstract class KyselyService<TTable extends LiteralUnion<KyselyTable, str
 
     public constructor(
         protected readonly kysely: Kysely,
-        protected readonly core: CoreBase
+        public readonly core: CoreBase
     ) {
         const ctor = this.constructor;
 

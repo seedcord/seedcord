@@ -1,5 +1,21 @@
 {
     "title": "Writing plugins",
     "root": true,
-    "pages": ["index", "web-requests", "typing", "codegen", "runtimes", "files", "hot-reload", "publishing"]
+    "pages": [
+        "index",
+        "---What a plugin adds---",
+        "web-requests",
+        "contributing",
+        "---Types---",
+        "typing",
+        "codegen",
+        "dev-bot",
+        "---Loading files---",
+        "files",
+        "hot-reload",
+        "collecting",
+        "---Shipping---",
+        "runtimes",
+        "publishing"
+    ]
 }

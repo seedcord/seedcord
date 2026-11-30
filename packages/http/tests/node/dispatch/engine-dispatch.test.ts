@@ -5,9 +5,18 @@ import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
 import { InteractionHandler } from '#handlers/interaction/InteractionHandler';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
-import { restClients } from '#tests/helpers/restClients';
+import { Plugin } from '#src/Plugin';
+import { repliedText, restClients } from '#tests/helpers/restClients';
 
-import { capturingCtx, noClasses, readyEngine, routedHandler, signedRequest, slashPayload } from './harness';
+import {
+    capturingCtx,
+    INTERACTIONS,
+    noClasses,
+    readyEngine,
+    routedHandler,
+    signedRequest,
+    slashPayload
+} from './harness';
 
 import type { Repliables } from '#handlers/interactionTypes';
 import type { Core } from '#interfaces/Core';
@@ -77,6 +86,28 @@ describe('engine dispatch', () => {
         const [route, options] = first?.post.mock.calls[0] as [string, { body: { type: number } }];
         expect(route).toBe('/interactions/int-1/tok/callback');
         expect(options.body.type).toBe(4);
+    });
+
+    it("routes to a plugin's handler when the bot doesn't set an interactions folder", async () => {
+        class Ban extends SlashHandler<never> {
+            async execute(): Promise<void> {
+                await this.reply('banned by the plugin');
+            }
+        }
+        const { handlers } = routedHandler(InteractionKind.Slash, 'ban', Ban);
+        class Moderation extends Plugin {
+            public override readonly contributes = handlers;
+        }
+        using engine = await readyEngine(noClasses(), {
+            interactions: { path: null },
+            attach: (bot) => bot.attach('moderation', Moderation)
+        });
+        const ctx = capturingCtx();
+
+        await engine.handle(await signedRequest(engine.signer, slashPayload('ban')), ctx);
+        await ctx.settled();
+
+        expect(repliedText()).toContain('banned by the plugin');
     });
 
     it('hands waitUntil the execute continuation and returns 202 before the handler finishes', async () => {
@@ -176,7 +207,7 @@ describe('engine dispatch', () => {
                 await this.reply('nothing here yet');
             }
         }
-        using engine = await readyEngine(noClasses(), { unhandled: Unhandled });
+        using engine = await readyEngine(noClasses(), { interactions: { ...INTERACTIONS, unhandled: Unhandled } });
         const { signer, handle } = engine;
         const ctx = capturingCtx();
 

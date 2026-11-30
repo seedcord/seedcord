@@ -49,11 +49,16 @@ function filesOf(classes: BotClasses): Record<string, Record<string, unknown>> {
     return files;
 }
 
-type UnhandledHandler = Extract<HttpEdgeConfig['bot']['interactions'], { path: string }>['unhandled'];
+type InteractionsConfig = HttpEdgeConfig['bot']['interactions'];
+
+export const INTERACTIONS = {
+    path: `${BUILT_ROOT}/${FOLDERS.handlers}`,
+    middlewares: `${BUILT_ROOT}/${FOLDERS.middleware}`
+} satisfies InteractionsConfig;
 
 interface EngineOptions {
     readonly settings?: Except<HttpEdgeConfig, 'bot' | 'subscribers'>;
-    readonly unhandled?: UnhandledHandler;
+    readonly interactions?: InteractionsConfig;
     readonly env?: Readonly<Record<string, string>>;
     readonly attach?: (bot: Seedcord) => void;
 }
@@ -75,11 +80,7 @@ export async function readyEngine(classes: BotClasses, options: EngineOptions = 
     const seedcord = new Seedcord({
         ...options.settings,
         bot: {
-            interactions: {
-                path: `${BUILT_ROOT}/${FOLDERS.handlers}`,
-                middlewares: `${BUILT_ROOT}/${FOLDERS.middleware}`,
-                ...(options.unhandled && { unhandled: options.unhandled })
-            },
+            interactions: options.interactions ?? INTERACTIONS,
             commands: { path: null }
         },
         subscribers: { path: `${BUILT_ROOT}/${FOLDERS.subscribers}` }

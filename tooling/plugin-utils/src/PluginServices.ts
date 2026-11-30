@@ -6,6 +6,7 @@ import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
 
 import { decoratorValue } from './decoratorValue';
 
+import type { ContributionHost } from '@seedcord/core/internal';
 import type { Logger } from '@seedcord/logger';
 import type { HmrUpdateEvent } from '@seedcord/types';
 import type { AbstractConstructor } from 'type-fest';
@@ -24,6 +25,7 @@ interface PluginServicesOptions<TClass extends ServiceClass> {
     readonly pluginName: string;
     readonly path: string;
     readonly logger: Logger;
+    readonly host: ContributionHost;
     readonly base: AbstractConstructor<InstanceType<TClass>, never[]>;
     readonly metadataKey: symbol;
     readonly decorator: string;
@@ -43,9 +45,10 @@ export class PluginServices<TClass extends ServiceClass, TServices extends objec
         this.files = new FolderExports({
             dir: options.path,
             is: (value): value is TClass => this.isService(value),
-            register: (Service, file) => this.register(Service, file),
+            register: (Service, from) => this.register(Service, from),
             unregister: (Service) => this.unregister(Service),
-            logger: options.logger
+            logger: options.logger,
+            host: options.host
         });
     }
 

@@ -71,6 +71,7 @@ export class Mongoose extends Plugin<{ transport: 'any'; runtime: 'server' }> {
             pluginName: this.constructor.name,
             path: options.path,
             logger: this.logger,
+            host: this.core,
             base: MongooseService,
             metadataKey: ServiceMetadataKey,
             decorator: '@RegisterMongooseService',

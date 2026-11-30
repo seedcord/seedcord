@@ -16,9 +16,7 @@ import type { DevChannel, SeedcordCliEvents, SeedcordFrameworkEvents } from '@se
 import type { Mock } from 'vite-plus/test';
 
 function registryOf(instance: Seedcord): CommandRegistry {
-    const registry = commandRegistryOf(instance.bot);
-    if (!registry) throw new Error('this test config declares no commands path');
-    return registry;
+    return commandRegistryOf(instance.bot);
 }
 
 type FrameworkChannel = DevChannel<SeedcordFrameworkEvents, SeedcordCliEvents>;

@@ -16,8 +16,9 @@ export type { MiddlewareRegistration, MiddlewareRegistrationOf } from '#src/disp
 export { bindBotColor } from '#components/botColorHolder';
 export { FaultBoundary, type FaultDetails } from '#src/notices/FaultBoundary';
 
-export { FixedScope } from '#src/plugin/Plugin';
-export type { PluginArgs, PluginCtor } from '#src/plugin/Plugin';
+export { FixedScope, PluginBase } from '#src/plugin/Plugin';
+export type { PluginArgs } from '#src/plugin/attachTypes';
+export type { PluginCtor } from '#src/plugin/Plugin';
 export type { Runtime, Transport } from '#src/plugin/options';
 export {
     DEFAULT_SERVER_PORT,
@@ -33,6 +34,7 @@ export { keepRequestOpenFor, requestScope } from '#src/requestScope';
 export { HostHmr, sealAttachments } from '#src/plugin/PluginHost';
 export { addViteClient, transformPage } from '#src/hmr/transformPage';
 export { PluginRegistry } from '#src/plugin/PluginRegistry';
+export { contributedUnits, folderInUse, type ContributionHost } from '#hmr/FolderExports';
 export { splitPluginKey } from '#src/plugin/splitPluginKey';
 export { CoordinatedStartup, type StartupTasks } from '#src/lifecycle/CoordinatedStartup';
 export { InFlight } from '#src/lifecycle/InFlight';

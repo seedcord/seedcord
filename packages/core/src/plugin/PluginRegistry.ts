@@ -11,8 +11,11 @@ import type { DispatchContext } from '#src/dispatch/DispatchContext';
 import type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
 import type { ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { PluginLike } from './Plugin';
+import type { SeedcordErrorArguments } from '@seedcord/errors/internal';
+import type { ContributedClass } from '@seedcord/types';
+import type { HostPlugins, SeedcordInstance } from '@seedcord/types/internal';
 import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord-api-types/v10';
-import type { Tagged } from 'type-fest';
+import type { LastArrayElement, Tagged } from 'type-fest';
 
 export interface Attachment {
     readonly key: string;
@@ -20,6 +23,12 @@ export interface Attachment {
     readonly spec: ResolvedPluginLifecycleSpec;
     // the arguments attach() got after the plugin class. seedcord dev constructs the saved class with them
     readonly args: readonly unknown[];
+}
+
+export type Contribution = SeedcordInstance[typeof HostPlugins]['contributions'][number];
+
+export function contributionOf({ key, instance }: Attachment): Contribution {
+    return { key, classes: instance.contributes };
 }
 
 // only prepareReplace() makes one. it checks the new plugin's members first
@@ -104,6 +113,14 @@ function throwTaken(member: string, first: string, second: string, note?: string
     ]);
 }
 
+type SharedByCopies = LastArrayElement<SeedcordErrorArguments<SeedcordErrorCode.CorePluginAttachedTwice>>;
+
+function sharedByCopies(instance: PluginLike): SharedByCopies | undefined {
+    if (Object.keys(instance.dispatchMembers ?? {}).length > 0) return 'dispatchMembers';
+    if (instance.contributes.length > 0) return 'contributes';
+    return undefined;
+}
+
 function labelOf({ key, instance }: Attachment): string {
     return `${paint.sky(instance.constructor.name)} at ${paint.sky(key)}`;
 }
@@ -128,6 +145,11 @@ interface ClaimedMember {
 export class PluginRegistry {
     private readonly claimed = new Map<string, ClaimedMember>();
     private readonly list: Attachment[] = [];
+    // attach throws on a second plugin for one class. that keeps Plugin.of() down to one answer
+    // by attach key because seedcord dev swaps the attachment and keeps the key
+    private readonly contributors = new WeakMap<object, string>();
+    // every FolderExports on the bot writes here. the warning at the end of Ready reads it
+    private readonly loaded = new WeakSet<ContributedClass>();
 
     public get attachments(): readonly Attachment[] {
         return this.list;
@@ -145,15 +167,54 @@ export class PluginRegistry {
         return this.list.some(({ instance }) => readsCommandFile(instance, file));
     }
 
+    // a bot's subclass of a contributed class finds the plugin through its base
+    public contributorOf(instance: object): PluginLike | undefined {
+        for (let ctor: unknown = instance.constructor; typeof ctor === 'function'; ctor = Object.getPrototypeOf(ctor)) {
+            const key = this.contributors.get(ctor);
+            if (key !== undefined) return this.attachedAt(key).instance;
+        }
+        return undefined;
+    }
+
+    private attachedAt(key: string): Attachment {
+        const attachment = this.list.find((candidate) => candidate.key === key);
+        // unreachable while nothing detaches a plugin
+        if (!attachment) throw new SeedcordError(SeedcordErrorCode.CorePluginKeyUnattached, [key]);
+        return attachment;
+    }
+
+    public get contributions(): readonly Contribution[] {
+        return this.list.map(contributionOf);
+    }
+
+    public recordLoaded(classes: readonly ContributedClass[]): void {
+        for (const Class of classes) this.loaded.add(Class);
+    }
+
+    // each plugin's contributed classes that every registry skipped, by attach key
+    public get unloadedContributions(): ReadonlyMap<string, readonly string[]> {
+        const unloaded = new Map<string, string[]>();
+        for (const { key, classes } of this.contributions) {
+            const names = classes.filter((Class) => !this.loaded.has(Class)).map(({ name }) => name);
+            if (names.length > 0) unloaded.set(key, names);
+        }
+        return unloaded;
+    }
+
     public add(attachment: Attachment): void {
+        this.assertSingleCopy(attachment);
         this.assertClaimable(attachment);
+        this.assertContributable(attachment);
         this.claim(attachment);
+        this.contribute(attachment);
         this.list.push(attachment);
     }
 
     // throws on a clash before anything changes
     public prepareReplace(old: Attachment, next: Attachment): Replacement {
+        this.assertSingleCopy(next, old);
         this.assertClaimable(next, old);
+        this.assertContributable(next);
         // justified: Tagged needs one cast where the checked value is made
         return { old, next } as Replacement;
     }
@@ -163,16 +224,51 @@ export class PluginRegistry {
             if (owner.instance === old.instance) this.claimed.delete(member);
         }
         this.claim(next);
+        this.contribute(next);
         // init, dispose and fetch run in list order
         this.list[this.list.indexOf(old)] = next;
     }
 
+    // two copies of one plugin would add the same members, commands, and routes twice
+    private assertSingleCopy({ key, instance }: Attachment, replaced?: Attachment): void {
+        const shared = sharedByCopies(instance);
+        if (!shared) return;
+        const copy = this.list.find(
+            (attached) => attached !== replaced && attached.instance.constructor === instance.constructor
+        );
+        if (!copy) return;
+        throw new SeedcordTypeError(SeedcordErrorCode.CorePluginAttachedTwice, [
+            instance.constructor.name,
+            copy.key,
+            key,
+            shared
+        ]);
+    }
+
+    private assertContributable(attachment: Attachment): void {
+        for (const Class of attachment.instance.contributes) {
+            const otherKey = this.contributors.get(Class);
+            if (otherKey === undefined || otherKey === attachment.key) continue;
+            const other = this.attachedAt(otherKey);
+            // seedcord dev can reload the other plugin without the class. the class can then move here
+            if (!other.instance.contributes.includes(Class)) continue;
+            throw new SeedcordTypeError(SeedcordErrorCode.CoreDuplicateName, [
+                'contributed class',
+                Class.name,
+                [labelOf(other), labelOf(attachment)]
+            ]);
+        }
+    }
+
+    private contribute(attachment: Attachment): void {
+        for (const Class of attachment.instance.contributes) this.contributors.set(Class, attachment.key);
+    }
+
     // replaced's own members don't count as a clash
     private assertClaimable(attachment: Attachment, replaced?: Attachment): void {
-        const { key, instance } = attachment;
         const plugin = labelOf(attachment);
-        for (const member of Object.keys(instance.dispatchMembers ?? {})) {
-            this.assertFree(member, key, plugin, instance, replaced?.instance);
+        for (const member of Object.keys(attachment.instance.dispatchMembers ?? {})) {
+            this.assertFree(member, plugin, replaced?.instance);
         }
     }
 
@@ -184,19 +280,12 @@ export class PluginRegistry {
         }
     }
 
-    private assertFree(member: string, key: string, plugin: string, instance: PluginLike, replaced?: PluginLike): void {
+    private assertFree(member: string, plugin: string, replaced?: PluginLike): void {
         if (isReservedMember(member)) {
             throw new SeedcordTypeError(SeedcordErrorCode.CorePluginMemberReserved, [member, plugin]);
         }
         const owner = this.claimed.get(member);
         if (!owner || owner.instance === replaced) return;
-        if (owner.instance.constructor === instance.constructor) {
-            throw new SeedcordTypeError(SeedcordErrorCode.CorePluginAttachedTwice, [
-                instance.constructor.name,
-                owner.key,
-                key
-            ]);
-        }
         throwTaken(member, owner.plugin, plugin);
     }
 

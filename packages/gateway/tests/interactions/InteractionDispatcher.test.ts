@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- one integration suite per dispatcher, splitting fragments the shared test env */
 
 import { CustomId, InteractionKind } from '@seedcord/core';
+import { storeInteractionRoute } from '@seedcord/core/internal';
 import { shutdownOf } from '@seedcord/core/node/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
@@ -9,6 +10,8 @@ import { describe, expect, beforeEach, afterEach, vi } from 'vite-plus/test';
 import { botLoggerOf, interactionsOf } from '#bot/Bot';
 import { CONFIRM_DEF } from '#bot/confirm/reserved';
 import { InteractionHandler } from '#handlers/interaction/InteractionHandler';
+import { SlashHandler } from '#handlers/interaction/SlashHandler';
+import { Plugin } from '#src/Plugin';
 import { Seedcord } from '#src/Seedcord';
 import { seedcordPath } from '#tests/utils/source-path';
 import { testConfig } from '#tests/utils/test-config';
@@ -92,10 +95,22 @@ function controllerOf(instance: Seedcord): PrivateInteractionDispatcher {
     return interactionsOf(instance.bot) as unknown as PrivateInteractionDispatcher;
 }
 
+type Fire = (interaction: unknown) => void;
+
+async function listenerOf(controller: PrivateInteractionDispatcher, seedcord: Seedcord): Promise<Fire> {
+    const onSpy = vi.spyOn(seedcord.bot.client, 'on');
+    await controller.init();
+    controller.inFlight.open();
+    const fire = onSpy.mock.calls.find(([event]) => event === 'interactionCreate')?.[1];
+    if (!fire) throw new Error('init() put no interactionCreate listener on the client');
+    // justified: discord.js types this listener against its own Interaction class
+    return fire as Fire;
+}
+
 interface ClientHarness {
     seedcord: Seedcord;
     controller: PrivateInteractionDispatcher;
-    fire: ((i: unknown) => void) | undefined;
+    fire: Fire;
 }
 
 type BootWith = (
@@ -114,16 +129,7 @@ const it = base.extend<{ client: ClientHarness; bootWith: BootWith; dispatchedFo
         await testEnv.createDir('interactions');
         const seedcord = seedcordWith(testConfig({ interactions: testEnv.resolvePath('interactions') }));
         const controller = controllerOf(seedcord);
-
-        const onSpy = vi.spyOn(seedcord.bot.client, 'on');
-        await controller.init();
-        controller.inFlight.open();
-
-        const fire = onSpy.mock.calls.find(([event]) => event === 'interactionCreate')?.[1] as
-            | ((i: unknown) => void)
-            | undefined;
-        expect(fire).toBeDefined();
-        await use({ seedcord, controller, fire });
+        await use({ seedcord, controller, fire: await listenerOf(controller, seedcord) });
     },
     bootWith: async ({ testEnv, seedcordWith }, use) => {
         await use(async (source, middleware) => {
@@ -202,23 +208,13 @@ describe('InteractionDispatcher Integration', () => {
 
         const config = testConfig({ interactions: testEnv.resolvePath(interactionsDir) });
         await using seedcord = new Seedcord(config);
-        const controller = controllerOf(seedcord);
-
-        // capture the interactionCreate handler attachToClient registers on the client
-        const onSpy = vi.spyOn(seedcord.bot.client, 'on');
-        await controller.init();
-        controller.inFlight.open();
+        const fire = await listenerOf(controllerOf(seedcord), seedcord);
 
         seedcord.bus.on('anyInteraction', () => {
             throw new Error('observer boom');
         });
 
-        const fire = onSpy.mock.calls.find(([event]) => event === 'interactionCreate')?.[1] as
-            | ((i: unknown) => void)
-            | undefined;
-
-        expect(fire).toBeDefined();
-        expect(() => fire?.(fakeSlash('ping'))).not.toThrow();
+        expect(() => fire(fakeSlash('ping'))).not.toThrow();
     });
 
     it('throws when two handlers register the same interaction route, listing both', async ({ testEnv }) => {
@@ -1045,7 +1041,7 @@ describe('InteractionDispatcher Integration', () => {
                 reached = true;
             });
 
-            fire?.(fakeSlash('ping'));
+            fire(fakeSlash('ping'));
 
             await vi.waitFor(() => {
                 expect(reached).toBe(true);
@@ -1060,7 +1056,7 @@ describe('InteractionDispatcher Integration', () => {
             const seen: SubscriptionData<'unhandledInteractionError'>[] = [];
             seedcord.bus.on('unhandledInteractionError', (payload) => seen.push(payload));
 
-            fire?.(fakeSlash('ping'));
+            fire(fakeSlash('ping'));
 
             await vi.waitFor(() => {
                 expect(seen).toHaveLength(1);
@@ -1073,11 +1069,11 @@ describe('InteractionDispatcher Integration', () => {
             const { controller, fire } = client;
             const handleSpy = vi.spyOn(controller, 'handleInteraction').mockResolvedValue(undefined);
 
-            fire?.(fakeSlash('ping'));
+            fire(fakeSlash('ping'));
             expect(handleSpy).toHaveBeenCalledTimes(1);
 
             controller.inFlight.close();
-            fire?.(fakeSlash('ping'));
+            fire(fakeSlash('ping'));
             // no new dispatch started while it is draining
             expect(handleSpy).toHaveBeenCalledTimes(1);
 
@@ -1097,7 +1093,7 @@ describe('InteractionDispatcher Integration', () => {
                         }, 20);
                     })
             );
-            fire?.(fakeSlash('ping'));
+            fire(fakeSlash('ping'));
             controller.inFlight.close();
 
             await controller.inFlight.drain(1000);
@@ -1108,7 +1104,7 @@ describe('InteractionDispatcher Integration', () => {
             const { controller, fire } = client;
 
             vi.spyOn(controller, 'handleInteraction').mockReturnValue(new Promise<void>(() => undefined));
-            fire?.(fakeSlash('ping'));
+            fire(fakeSlash('ping'));
             controller.inFlight.close();
 
             await expect(controller.inFlight.drain(30)).resolves.toBeUndefined();
@@ -1117,7 +1113,7 @@ describe('InteractionDispatcher Integration', () => {
         it('clears the drain timer when the in-flight set settles first', async ({ client }) => {
             const { controller, fire } = client;
             vi.spyOn(controller, 'handleInteraction').mockResolvedValue(undefined);
-            fire?.(fakeSlash('ping'));
+            fire(fakeSlash('ping'));
             controller.inFlight.close();
 
             vi.useFakeTimers();
@@ -1131,7 +1127,7 @@ describe('InteractionDispatcher Integration', () => {
 
             // a run that outlives the drain budget forces the dispatcher timer to settle the race
             vi.spyOn(controller, 'handleInteraction').mockReturnValue(new Promise<void>(() => undefined));
-            fire?.(fakeSlash('ping'));
+            fire(fakeSlash('ping'));
 
             vi.useFakeTimers();
             const debugs = vi.spyOn(Logger.prototype, 'debug');
@@ -1821,5 +1817,40 @@ describe('InteractionDispatcher Integration', () => {
             expect(published).toHaveLength(1);
             expect(published[0]).toMatchObject({ routeId: 'slash:rawgate', outcome: 'failed' });
         });
+    });
+});
+
+describe('InteractionDispatcher without an interactions folder', () => {
+    it("doesn't answer an interaction without a contributed handler", async ({ seedcordWith }) => {
+        const seedcord = seedcordWith(testConfig());
+        const fire = await listenerOf(controllerOf(seedcord), seedcord);
+        const published = vi.fn();
+        seedcord.bus.on('anyInteraction', published);
+        const interaction = fakeSlash('ping');
+
+        fire(interaction);
+
+        expect(published).not.toHaveBeenCalled();
+        expect(interaction.reply).not.toHaveBeenCalled();
+    });
+
+    it("runs a plugin's handler", async ({ seedcordWith }) => {
+        class Ping extends SlashHandler<never> {
+            public async execute(): Promise<void> {
+                await this.reply('Pong!');
+            }
+        }
+        storeInteractionRoute(InteractionKind.Slash, 'ping', Ping);
+        class Pings extends Plugin {
+            public override readonly contributes = [Ping];
+        }
+        const seedcord = seedcordWith(testConfig());
+        seedcord.attach('pings', Pings);
+        const fire = await listenerOf(controllerOf(seedcord), seedcord);
+        const interaction = fakeSlash('ping');
+
+        fire(interaction);
+
+        await vi.waitFor(() => expect(interaction.reply).toHaveBeenCalled());
     });
 });

@@ -72,8 +72,6 @@ const messages = {
         `A plugin is already attached at ${paint.sky(key)}. Attach this one under another key.`,
     [SeedcordErrorCode.CoreBotRoleMissing]: (guildId?: string) =>
         `The role cache of ${guildId ? `guild ${paint.sky(guildId)}` : 'this guild'} doesn't have a role for the bot. discord.js fills that cache through the Guilds intent, so check that clientOptions.intents includes GatewayIntentBits.Guilds.`,
-    [SeedcordErrorCode.CoreControllerPathMissing]: (controllerName: string, pathKind: string) =>
-        `${paint.sky(controllerName)} was constructed without a ${pathKind} path. This is a bug in seedcord.`,
     [SeedcordErrorCode.CoreImportFailed]: (file: string, reason: string) =>
         `Could not import ${paint.path(file)}. ${sentence(reason)}`,
     [SeedcordErrorCode.CoreVitePluginThrew]: (
@@ -113,14 +111,25 @@ const messages = {
         `${plugin} uses ${paint.sky(member)} in ${paint.bold('dispatchMembers')}, but seedcord already uses that name on handlers, gates, or error cards. Rename the key in the plugin.`,
     [SeedcordErrorCode.CorePluginMemberThrew]: (member: string, plugin: string, reason: string) =>
         `${plugin} threw from its ${paint.bold('dispatchMembers')} function ${paint.sky(member)}, so the handler didn't run. ${sentence(reason)} Fix ${paint.sky(member)} in the plugin, or catch the error inside it.`,
-    [SeedcordErrorCode.CorePluginAttachedTwice]: (plugin: string, firstKey: string, secondKey: string) =>
-        `${paint.bold(plugin)} is attached at both ${paint.sky(firstKey)} and ${paint.sky(secondKey)}, and each copy adds the same ${paint.bold('dispatchMembers')}. Attach it once.`,
+    [SeedcordErrorCode.CorePluginAttachedTwice]: (
+        plugin: string,
+        firstKey: string,
+        secondKey: string,
+        shared: 'dispatchMembers' | 'contributes'
+    ) =>
+        `${paint.bold(plugin)} is attached at both ${paint.sky(firstKey)} and ${paint.sky(secondKey)}, and both copies would add the same ${paint.bold(shared)} list. Attach it once.`,
     [SeedcordErrorCode.CorePluginFetchReadBody]: (plugin: string, path: string) =>
         `${plugin} read or locked the body of a request to ${paint.path(path)} without answering it. The steps after it can't read that body again. Check the path in ${paint.bold('fetch')} before you touch the body.`,
     [SeedcordErrorCode.CoreServerUrlUnset]: () =>
         `A plugin or your code read ${paint.bold('core.url')}, but ${paint.bold('server.url')} isn't set. Add ${paint.bold("server: { url: 'https://your-bot.example.com' }")} to the config you pass to ${paint.bold('new Seedcord()')}, with the address people reach your bot at.`,
     [SeedcordErrorCode.CoreServerUrlInvalid]: (url: string) =>
         `${paint.bold('server.url')} is ${paint.path(url)}, which isn't an http or https address. Write the whole address, like ${paint.path('https://your-bot.example.com')}.`,
+    [SeedcordErrorCode.CorePluginOfNotContributed]: (plugin: string, className: string) =>
+        `${paint.bold(`${plugin}.of()`)} got a ${paint.sky(className)}, but ${paint.sky(className)} isn't in the ${paint.bold('contributes')} list of any plugin on that bot. Add the class to your plugin's ${paint.bold('contributes')}, and attach the plugin to the bot that ${paint.bold('core')} points to.`,
+    [SeedcordErrorCode.CorePluginOfOtherPlugin]: (plugin: string, className: string, contributor: string) =>
+        `${paint.bold(`${plugin}.of()`)} got a ${paint.sky(className)}, but ${paint.sky(contributor)} lists ${paint.sky(className)} in its ${paint.bold('contributes')}. Call ${paint.bold(`${contributor}.of()`)}, or move ${paint.sky(className)} to the ${paint.bold('contributes')} list of ${paint.sky(plugin)}.`,
+    [SeedcordErrorCode.CorePluginKeyUnattached]: (key: string) =>
+        `A contributed class points at ${paint.sky(key)}, but the bot doesn't have a plugin attached there. This is a bug in seedcord.`,
     [SeedcordErrorCode.CorePluginGroupTaken]: (head: string, key: string) =>
         `${paint.bold(head)} is already taken on this bot, so ${paint.sky(key)} cannot nest under it. Pick another group name.`,
     [SeedcordErrorCode.CorePluginKeyMalformed]: (key: string, reason: string) =>
@@ -370,7 +379,7 @@ const messages = {
     [SeedcordErrorCode.CliDevRuntimeNotRunning]: (method: string) =>
         `${paint.bold('seedcord dev')} called ${paint.bold(method)} while the dev runtime was not running. This is a bug in seedcord.`,
     [SeedcordErrorCode.CliDeployNoCommandsFolder]: (instance: string) =>
-        `${paint.path(instance)} sets ${paint.bold('bot.commands.path')} to ${paint.bold('null')}. Point it at the folder that holds your commands to deploy them.`,
+        `${paint.path(instance)} doesn't have a command to deploy because ${paint.bold('bot.commands.path')} is ${paint.bold('null')} and none of its plugins contribute one. Point ${paint.bold('bot.commands.path')} at your commands folder.`,
     [SeedcordErrorCode.CliNeedsYes]: (command: string, action: string) =>
         `${paint.bold(command)} asks before it ${action}, but it can only ask in a terminal with ${paint.bold('CI')} unset. Pass ${paint.bold('--yes')} to skip the question.`,
     [SeedcordErrorCode.CliNoScopeGiven]: (flags: readonly string[], note?: string) =>

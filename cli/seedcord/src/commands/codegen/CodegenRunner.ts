@@ -97,13 +97,10 @@ export class CodegenRunner {
 
     private async generate({ config, files, instance, modules }: LoadedBot, check: boolean): Promise<CodegenResult> {
         const { steps } = this.deps;
-        const commandsPath = instance.config.bot.commands.path;
+        const scanner = new CommandScanner(modules, files, instance[HostPlugins]);
         const commands = await steps.step(
             'scan commands',
-            () =>
-                commandsPath
-                    ? new CommandScanner(modules, files, instance[HostPlugins]).scan(commandsPath)
-                    : Promise.resolve([]),
+            async () => (await scanner.scan(instance.config.bot.commands.path)) ?? [],
             (found) => paint.mute(plural(found.length, 'command'))
         );
 

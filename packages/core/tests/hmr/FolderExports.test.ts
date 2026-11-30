@@ -7,26 +7,15 @@ import { setDevFiles } from '@seedcord/utils/internal';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vite-plus/test';
 
 import { FolderExports } from '#hmr/FolderExports';
+import { fakeLogger, isUnit } from '#tests/utils/folderExports';
+import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
-import type { Logger } from '@seedcord/logger';
+import type { LoggerSpy, TestUnit } from '#tests/utils/folderExports';
 
-type TestUnit = new () => unknown;
-
-type LoggerSpy = Record<'debug' | 'info' | 'warn' | 'error', ReturnType<typeof vi.fn>>;
-
-function fakeLogger(): { logger: Logger; spies: LoggerSpy } {
-    const spies = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    const logger = { ...spies, utils: { registration: vi.fn() }, withChannel: (): unknown => logger };
-    // justified: FolderExports reads only these levels, utils.registration, and withChannel
-    return { logger: logger as unknown as Logger, spies };
-}
+const host = new TestPluginHost();
 
 function debugLines(spies: LoggerSpy): string[] {
     return spies.debug.mock.calls.map(([message]) => String(message));
-}
-
-function isUnit(val: unknown): val is TestUnit {
-    return typeof val === 'function';
 }
 
 describe('FolderExports', () => {
@@ -63,7 +52,14 @@ describe('FolderExports', () => {
         unregister = vi.fn<(unit: TestUnit) => void>();
         const fake = fakeLogger();
         spies = fake.spies;
-        folder = new FolderExports<TestUnit>({ dir: unitsDir, is: isUnit, register, unregister, logger: fake.logger });
+        folder = new FolderExports<TestUnit>({
+            dir: unitsDir,
+            is: isUnit,
+            register,
+            unregister,
+            logger: fake.logger,
+            host
+        });
     });
 
     afterEach(() => {
@@ -122,7 +118,8 @@ describe('FolderExports', () => {
                 is: isUnit,
                 register,
                 unregister,
-                logger
+                logger,
+                host
             });
             mkdirSync(join(unitsDir, 'middlewares'));
             const file = write(join('middlewares', 'Broken.mjs'), "throw new Error('typo');\n");
@@ -193,7 +190,8 @@ describe('FolderExports', () => {
             is: isUnit,
             register,
             unregister,
-            logger: fakeLogger().logger
+            logger: fakeLogger().logger,
+            host
         });
         const file = write('Ping.mjs', 'export class Ping {}\n');
 

@@ -24,7 +24,7 @@ import type { Logger } from '@seedcord/logger';
 export abstract class Task<TData = void, TCore extends CoreBase = CoreBase> {
     /** The task's key, from `@RegisterTask` or the class name. */
     public readonly key: string;
-    protected readonly core: TCore;
+    public readonly core: TCore;
     /** Logs under the task's key, on the channel of the plugin's attach key. */
     protected readonly logger: Logger;
     /** The scheduled payload after its trip through the store. */

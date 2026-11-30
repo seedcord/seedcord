@@ -24,7 +24,7 @@ The default `onHmr` is empty, and seedcord only calls it under `seedcord dev` in
 
 ## Reloading files the plugin loaded
 
-With [`FolderExports`](ref:core/FolderExports), you register what a folder's files export at startup and reload a file's exports each time you save it. Import it from your transport package, or from `@seedcord/core/plugin` if your plugin works on both transports. You give it the folder, a check for which exports count, how to register and unregister one, and the logger that it reports reloads on.
+With [`FolderExports`](ref:core/FolderExports), you register what a folder's files export at startup and reload a file's exports each time you save it. Import it from your transport package, or from `@seedcord/core/plugin` if your plugin works on both transports. You have to give it a check for which exports count, how to register and unregister one, a logger for its reload messages, and `this.core`. Pass the folder as `dir`. Without one, it loads only what other plugins [contribute](/writing-plugins/collecting), and it calls your check with their classes too.
 
 Say your bot answers a few keywords in chat, and you keep one class per keyword in a `responders` folder:
 
@@ -57,7 +57,8 @@ export class Responders extends Plugin {
             is: isResponder,
             register: (r) => this.responders.set(r, new r()),
             unregister: (r) => this.responders.delete(r),
-            logger: this.logger
+            logger: this.logger,
+            host: this.core
         });
     }
 

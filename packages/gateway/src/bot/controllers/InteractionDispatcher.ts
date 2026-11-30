@@ -12,10 +12,8 @@ import {
     unhandledSlots
 } from '@seedcord/core/internal';
 import { prefixOf } from '@seedcord/custom-id';
-import { SeedcordErrorCode, paint } from '@seedcord/errors';
-import { SeedcordError } from '@seedcord/errors/internal';
+import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
-import { HostPlugins } from '@seedcord/types/internal';
 import { asError } from '@seedcord/utils/internal';
 import { Events } from 'discord.js';
 
@@ -60,14 +58,7 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
         protected core: Core,
         private readonly inFlight: InFlight
     ) {
-        const interactions = this.core.config.bot.interactions;
-        if (!interactions.path) {
-            throw new SeedcordError(SeedcordErrorCode.CoreControllerPathMissing, [
-                'InteractionDispatcher',
-                'interactions'
-            ]);
-        }
-
+        const { interactions } = this.core.config.bot;
         for (const ignoredKey of interactions.ignoreCustomIds ?? []) this.keysToIgnore.add(ignoredKey);
         // the global router would double-ack these clicks because the in-process getConfirmation() collector consumes them
         this.keysToIgnore.add(CONFIRM_DEF);
@@ -78,7 +69,7 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
             handlersDir: interactions.path,
             middlewaresDir: interactions.middlewares,
             middlewares: this.middlewares,
-            plugins: this.core[HostPlugins],
+            host: this.core,
             logger: this.logger,
             isHandler: (value): value is HandlerConstructor => this.isHandlerClass(value),
             isMiddleware: (value): value is InteractionMiddlewareConstructor => this.isMiddlewareClass(value),
@@ -162,6 +153,8 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
 
     private attachToClient(): void {
         this.core.bot.client.on(Events.InteractionCreate, (interaction) => {
+            // with interactions.path set to null, the bot may answer interactions with its own listener
+            if (!this.loader.inUse) return;
             void this.inFlight.admit(() => {
                 this.core.bus[PublishDefault]('anyInteraction', { interaction });
                 return this.handleInteraction(interaction).catch((caught: unknown) => {

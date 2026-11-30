@@ -33,7 +33,7 @@ interface TargetedCommand {
 
 interface DiscordReadOptions {
     rest: Pick<REST, 'get'>;
-    // undefined when the bot config's commands.path is null
+    // undefined for a bot without a commands folder or a contributed command
     commands: CommandsInCode | undefined;
     emojis: EmojiConfig | undefined;
 }

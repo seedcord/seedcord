@@ -49,7 +49,7 @@ The `+` row holds commands Discord doesn't have yet. The `-` row holds commands 
 
 If everything was skipped, a terminal asks "Deploy them anyway?". With `--yes` and no `--force`, `deploy` prints "Nothing to deploy." and exits `0`.
 
-`deploy` throws `CliDeployNoCommandsFolder` when the bot's `bot.commands.path` is `null` since the bot doesn't point at a folder. For an edge bot, a deploy that adds a command also prints a reminder to run `seedcord build` again because the Worker holds the ids it read at build time. [Workers](/build/workers) has the order.
+`deploy` throws `CliDeployNoCommandsFolder` if it can't find a command to send. That happens when `bot.commands.path` is `null` and your plugins don't contribute any commands. For an edge bot, a deploy that adds a command also prints a reminder to run `seedcord build` again because the Worker holds the ids it read at build time. [Workers](/build/workers) has the order.
 
 ## List what Discord holds
 

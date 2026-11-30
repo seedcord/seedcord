@@ -44,7 +44,7 @@ export enum SeedcordErrorCode {
     /** A shutdown deadline or a plugin's lifecycle timeout is zero, negative, or not finite. */
     LifecycleInvalidTimeout = 1106,
 
-    /** A second Seedcord instance was constructed while one already exists. */
+    /** A process runs one Seedcord at a time. Shut the first one down before you construct another. */
     CoreSingletonViolation = 1201,
     /** A plugin was attached after the bot started. */
     CorePluginAfterInit = 1202,
@@ -52,8 +52,6 @@ export enum SeedcordErrorCode {
     CorePluginKeyExists = 1203,
     /** The bot's own role is missing from the guild's role cache. */
     CoreBotRoleMissing = 1204,
-    /** A bot controller was constructed without the folder that holds its handlers. */
-    CoreControllerPathMissing = 1205,
     /** seedcord could not import a file in the bot or in the CLI. */
     CoreImportFailed = 1206,
     /** A file or folder that seedcord reads could not be read. */
@@ -92,7 +90,7 @@ export enum SeedcordErrorCode {
     CoreDirectoryRootUnknown = 1223,
     /** Discord refused the global command deploy. */
     CoreCommandGlobalDeployFailed = 1224,
-    /** A built bot read a folder that did not exist under `root` when `seedcord build` ran. */
+    /** A built bot read a folder that was missing from `root` when `seedcord build` ran. */
     CoreDirectoryNotBuilt = 1225,
     /** A webhook sender was constructed with a URL that is not a Discord webhook URL. */
     CoreWebhookUrlInvalid = 1226,
@@ -122,7 +120,7 @@ export enum SeedcordErrorCode {
     CorePluginMemberReserved = 1238,
     /** The handler didn't run because a function in a plugin's `dispatchMembers` threw. */
     CorePluginMemberThrew = 1239,
-    /** A plugin that has `dispatchMembers` is attached twice, and both copies add the same members. */
+    /** A plugin with `dispatchMembers` or `contributes` is attached twice. Both copies would add the same things. */
     CorePluginAttachedTwice = 1240,
     /** A plugin's `fetch` read or locked the request body without answering the request. */
     CorePluginFetchReadBody = 1241,
@@ -130,6 +128,12 @@ export enum SeedcordErrorCode {
     CoreServerUrlUnset = 1242,
     /** `server.url` isn't an http or https address. */
     CoreServerUrlInvalid = 1243,
+    /** `Plugin.of()` can't return a plugin because the object's class isn't in any `contributes` list on its bot. */
+    CorePluginOfNotContributed = 1244,
+    /** `SomePlugin.of()` got an object whose class another plugin lists in `contributes`. */
+    CorePluginOfOtherPlugin = 1245,
+    /** A contributed class points at an attach key, but the bot doesn't have a plugin there. This is a bug in seedcord. */
+    CorePluginKeyUnattached = 1246,
 
     /** A command class has `@RegisterCommand` twice. */
     DecoratorCommandAlreadyRegistered = 1301,
@@ -361,7 +365,7 @@ export enum SeedcordErrorCode {
     CliEdgeCommandsNotDeployed = 3130,
     /** Something called the dev runtime before `start()` finished or after `stop()`. This is a bug in seedcord. */
     CliDevRuntimeNotRunning = 3131,
-    /** `seedcord commands deploy` ran on a bot whose `commands.path` is `null`. */
+    /** `seedcord commands deploy` didn't find a command because `commands.path` is `null` and the plugins don't contribute one. */
     CliDeployNoCommandsFolder = 3132,
     /** A command that asks first ran without `--yes`, outside a terminal or with `CI` set. */
     CliNeedsYes = 3133,
@@ -435,7 +439,7 @@ export enum SeedcordErrorCode {
     MakeValueUsedTwoWays = 3303,
     /** Handlebars could not parse or render a template file. */
     MakeTemplateFailed = 3304,
-    /** A template calls `lookup` with a key that isn't quoted text. */
+    /** A template calls `lookup` with an unquoted key. */
     MakeLookupDynamicKey = 3305,
     /** `seedcord make` ran without a terminal to ask its questions in. */
     MakeNeedsTerminal = 3306,

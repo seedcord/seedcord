@@ -1,7 +1,7 @@
 import type { GatewayConfig } from '#interfaces/Config';
 import type { CustomIdMatcher, ServerConfig } from '@seedcord/types';
 
-type UnhandledHandler = Extract<GatewayConfig['bot']['interactions'], { path: string }>['unhandled'];
+type UnhandledHandler = GatewayConfig['bot']['interactions']['unhandled'];
 
 interface TestConfigOverrides {
     interactions?: string;

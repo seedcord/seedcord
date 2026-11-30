@@ -80,9 +80,10 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
         this.#reloader = new FolderExports({
             dir: options.path,
             is: isTaskClass,
-            register: (Task, file) => this.#register(Task, file),
+            register: (Task, from) => this.#register(Task, from),
             unregister: (Task) => this.#unregister(Task),
-            logger: this.logger
+            logger: this.logger,
+            host: this.core
         });
     }
 
@@ -208,7 +209,7 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
 
     /**
      * Stops a cron job's schedule until {@link Tasks.resume}. Scheduled tasks and `trigger()` still
-     * run the task. The task is still paused after a save reloads it. After a restart, it
+     * run the task. The task is still paused after `seedcord dev` reloads it. After a restart, it
      * follows its `paused` option again.
      *
      * @throws A **SeedcordError** with `PluginTasksNotLoaded` when the plugin did not load `Task`.

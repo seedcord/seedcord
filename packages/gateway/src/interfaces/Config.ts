@@ -8,21 +8,18 @@ type UnhandledHandler = TypedConstructor<typeof InteractionHandler<Repliables>>;
 /**
  * Djs Events handlers
  */
-export type EventsConfig =
-    | {
-          /**
-           * Path to dir containing event handlers.
-           */
-          path: string;
-          /**
-           * Optional path to event middleware directory
-           */
-          middlewares?: string;
-      }
-    | {
-          /** No events configured */
-          path: null;
-      };
+export interface EventsConfig {
+    /**
+     * Path to dir containing event handlers. Pass `null` if the bot only runs the event handlers that
+     * its plugins contribute.
+     */
+    path: string | null;
+    /**
+     * Path to your event middleware folder. It can be a folder inside `path`. seedcord loads its files
+     * as middleware only.
+     */
+    middlewares?: string;
+}
 
 /**
  * The gateway transport's bot configuration, the shared {@link BotConfig} plus the pieces only a

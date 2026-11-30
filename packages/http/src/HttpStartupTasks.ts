@@ -1,5 +1,5 @@
 import { StartupPhase } from '@seedcord/core';
-import { COMMAND_DEPLOY_TIMEOUT_MS, CommandRegistry } from '@seedcord/core/internal';
+import { COMMAND_DEPLOY_TIMEOUT_MS } from '@seedcord/core/internal';
 
 import { EmojiInjector } from '#src/emojis/EmojiInjector';
 import { publicKeyOf } from '#src/publicKey';
@@ -10,21 +10,19 @@ import type { HmrManager } from '@seedcord/core/internal';
 
 // the startup tasks the node bot and the edge bot under seedcord dev share
 export class HttpStartupTasks {
-    private readonly commands: CommandRegistry | undefined;
     private readonly emojis: EmojiInjector;
 
     public constructor(
         private readonly host: Core,
         private readonly service: InteractionsService
     ) {
-        this.commands = host.config.bot.commands.path ? new CommandRegistry(host) : undefined;
         this.emojis = new EmojiInjector(host);
     }
 
     public registerHmr(hmr: HmrManager): void {
         this.host.startup.addTask(StartupPhase.Configuration, 'hmr-registration', () => {
-            if (this.service.interactions) hmr.register(this.service.interactions);
-            if (this.commands) hmr.register(this.commands);
+            hmr.register(this.service.interactions);
+            hmr.register(this.service.commands);
             hmr.register(this.service.subscribers);
             return Promise.resolve();
         });
@@ -37,17 +35,12 @@ export class HttpStartupTasks {
             this.service.prepareEngine(await publicKeyOf(this.service.rest));
         });
 
-        const { commands } = this;
-        if (!commands) {
-            startup.addTask(StartupPhase.Login, 'emoji-injection', () => this.emojis.init());
-            return;
-        }
         startup.addTask(
             StartupPhase.Login,
             'command-deploy',
             async (signal) => {
                 await this.emojis.init();
-                await commands.deploy(signal, { routes: this.service.interactions });
+                await this.service.commands.deploy(signal, { routes: this.service.interactions });
             },
             COMMAND_DEPLOY_TIMEOUT_MS
         );

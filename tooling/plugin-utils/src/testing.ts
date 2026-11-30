@@ -1,12 +1,14 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+import { PluginRegistry } from '@seedcord/core/internal';
+import { HostPlugins } from '@seedcord/types/internal';
 import { it as base } from 'vite-plus/test';
 
 import type { CoreBase } from '@seedcord/core';
 
-// the plugins never read core in their tests. this only satisfies the constructor
-export const core = {} as CoreBase;
+// justified: the plugins' tests read only the plugin registry off core, where a FolderExports finds contributions
+export const core = { [HostPlugins]: new PluginRegistry() } as CoreBase;
 
 // a temporary folder for one test, removed when the test disposes it
 class TestEnvironment {

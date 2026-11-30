@@ -52,8 +52,9 @@ const READ_DOT = `globalThis[${EMOJIS_SLOT}].Dot`;
 
 // a FolderExports imports the cards folder the way it imports a handler folder. Emojis already has Dot before the first save
 const CARDS_ENTRY = `import { FolderExports } from '@seedcord/core/plugin';
-import { accessorStore, guardedAccessor } from '@seedcord/core/internal';
+import { accessorStore, guardedAccessor, PluginRegistry } from '@seedcord/core/internal';
 import { Logger } from '@seedcord/logger';
+import { HostPlugins } from '@seedcord/types/internal';
 
 const store = accessorStore();
 store.Dot = 'dot';
@@ -65,7 +66,8 @@ export const folder = new FolderExports({
     is: (value) => typeof value === 'function',
     register: (card) => loaded.set('card', card),
     unregister: () => loaded.delete('card'),
-    logger: new Logger('Cards')
+    logger: new Logger('Cards'),
+    host: { [HostPlugins]: new PluginRegistry() }
 });
 await folder.load();
 `;
@@ -93,8 +95,8 @@ describe('dev runtime on a node bot', () => {
             await writeFile(join(project.path, 'seedcord.config.ts'), 'export default {};\n');
             await writeFile(join(src, 'bot.ts'), botFile(loadsWeb));
             await writeFile(join(src, 'Web.ts'), webPlugin('before'));
-            // macOS reports a write late to a watcher that starts within about 50ms of it, when idle. dev reads
-            // that late event as a save while the bot starts. PluginReloader.learn() can't recover from that.
+            // macOS reports a write late to a watcher that starts within about 50ms of it when the machine is idle.
+            // dev takes that late event for a file you saved while the bot starts. PluginReloader.learn() can't recover from that.
             // the extra margin covers a busy CI machine
             await setTimeout(FIXTURE_SETTLE_MS);
 
