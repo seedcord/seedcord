@@ -1,5 +1,27 @@
 # @seedcord/http
 
+## 0.15.0-next.1
+
+### ✨ Minor
+
+- Plugins have a new `contributes` field for the commands, handlers, and other classes the plugin ships, and every bot that attaches the plugin loads the ones its transport supports. Inside one of those classes, call `Plugin.of(this)` to get the plugin instance, whatever key the bot attached it under. `Subscriber` now has a public `core` so a subscriber can call `Plugin.of(this)` too. ([#484](https://github.com/seedcord/seedcord/pull/484))
+- A plugin for both transports can now ship one `SlashHandler` for its command. Gateway and http bots both load a handler that extends a base from the new `@seedcord/core/handlers` entry. `@Gated` now comes from `@seedcord/core` and works on those handlers too. ([#485](https://github.com/seedcord/seedcord/pull/485))
+
+### 🩹 Patch
+
+- Bump the license copyright year to 2027. Also add creds to READMEs ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
+- Fixed `@Gated` on interaction middleware, which compiled even though dispatch never ran those gates. It's a compile error now, the same as on gateway. ([#485](https://github.com/seedcord/seedcord/pull/485))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.17.0-next.0 → 0.17.0-next.1
+- `@seedcord/core` 0.15.0-next.1 → 0.15.0-next.2
+- `@seedcord/custom-id` 0.3.3-next.0 → 0.3.3-next.1
+- `@seedcord/event-emitter` 0.2.2 → 0.2.3-next.0
+- `@seedcord/logger` 0.8.0-next.0 → 0.8.0-next.1
+- `@seedcord/types` 0.18.0-next.0 → 0.18.0-next.1
+- `@seedcord/utils` 0.10.1-next.1 → 0.10.1-next.2
+
 ## 0.15.0-next.0
 
 ### 💥 Breaking
