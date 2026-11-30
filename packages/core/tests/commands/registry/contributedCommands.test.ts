@@ -1,23 +1,21 @@
-import { EventEmitter } from 'node:events';
 import path from 'node:path';
 
 import { captureLogs } from '@seedcord/logger/internal';
-import { HostPlugins } from '@seedcord/types/internal';
 import { Routes } from 'discord-api-types/v10';
-import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { BuilderComponent } from '#components/Component';
 import { RegisterCommand } from '#decorators/Command';
 import { setDevChannel } from '#hmr/devChannel';
 import { CommandRegistry } from '#src/commands/CommandRegistry';
 import { GLOBAL_ID } from '#src/commands/scopes';
-import { Bus } from '#subscribers/Bus';
 import { contributing, replaceFirstPlugin } from '#tests/utils/contributing';
 import { fakeCliChannel } from '#tests/utils/fakeCliChannel';
+import { registryCore } from '#tests/utils/registryCore';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
-import type { CoreBase } from '#interfaces/CoreBase';
 import type { CommandBody } from '#src/commands/putCommands';
+import type { Bus } from '#subscribers/Bus';
 import type { FakeCliChannel } from '#tests/utils/fakeCliChannel';
 import type { CommandsConfig } from '@seedcord/types';
 import type { Mock } from 'vite-plus/test';
@@ -48,15 +46,8 @@ interface RegistryBot {
 
 function botOn(host: TestPluginHost, commands: CommandsConfig = { path: FIXTURE }): RegistryBot {
     const put = vi.fn().mockResolvedValue([]);
-    // justified: the registry reads only these members off core
-    const core = {
-        config: { bot: { commands } },
-        rest: Object.assign(new EventEmitter(), { put }),
-        applicationId: 'app-1',
-        [HostPlugins]: host[HostPlugins]
-    } as unknown as { bus: Bus };
-    core.bus = new Bus(core as unknown as CoreBase);
-    return { registry: new CommandRegistry(core as unknown as CoreBase), put, bus: core.bus };
+    const core = registryCore({ commands, put, host });
+    return { registry: new CommandRegistry(core), put, bus: core.bus };
 }
 
 function registryOn(host: TestPluginHost): CommandRegistry {
@@ -67,10 +58,14 @@ function globalNames(registry: CommandRegistry): string[] {
     return (registry.scopedCommands.get(GLOBAL_ID) ?? []).map(({ name }) => name).toSorted();
 }
 
-function sentToDev(): FakeCliChannel['sent'] {
+const SAVED_PLUGIN = path.join(FIXTURE, '..', 'Polls.ts');
+
+// the channel closes before refresh() because a deploy waits for the CLI to answer read-deployed
+async function saveUnderDev(registry: CommandRegistry, file: string): Promise<FakeCliChannel['sent']> {
     const cli = fakeCliChannel();
     setDevChannel(cli.channel);
-    onTestFinished(() => setDevChannel(undefined));
+    using _open = { [Symbol.dispose]: () => setDevChannel(undefined) };
+    await registry.onHmr({ file, type: 'update' });
     return cli.sent;
 }
 
@@ -87,30 +82,39 @@ describe('CommandRegistry with contributed commands', () => {
         const host = new TestPluginHost().attach('polls', contributing(PollCommand));
         const registry = registryOn(host);
         await registry.init();
-        const sent = sentToDev();
 
         replaceFirstPlugin(host, contributing(VoteCommand));
-        await registry.onHmr({ file: path.join(FIXTURE, '..', 'Polls.ts'), type: 'update' });
+        const sent = await saveUnderDev(registry, SAVED_PLUGIN);
 
         expect(sent).toEqual([['seedcord:commands-update-prompt', { files: ['polls plugin'] }]]);
         expect(globalNames(registry)).toEqual(['bare', 'poll']);
 
-        setDevChannel(undefined);
         await registry.refresh();
 
         expect(globalNames(registry)).toEqual(['bare', 'vote']);
+    });
+
+    it('keeps the old commands and skips the deploy when you decline the refresh', async () => {
+        const host = new TestPluginHost().attach('polls', contributing(PollCommand));
+        const { registry, put } = botOn(host);
+        await registry.init();
+
+        replaceFirstPlugin(host, contributing(VoteCommand));
+        await saveUnderDev(registry, SAVED_PLUGIN);
+        await registry.refresh(false);
+
+        expect(globalNames(registry)).toEqual(['bare', 'poll']);
+        expect(put).not.toHaveBeenCalled();
     });
 
     it('reloads a saved command file once after a refresh that a plugin change also asked for', async () => {
         const host = new TestPluginHost().attach('polls', contributing(PollCommand));
         const registry = registryOn(host);
         await registry.init();
-        sentToDev();
         using logs = captureLogs();
 
         replaceFirstPlugin(host, contributing(VoteCommand));
-        await registry.onHmr({ file: path.join(FIXTURE, 'Bare.ts'), type: 'update' });
-        setDevChannel(undefined);
+        await saveUnderDev(registry, path.join(FIXTURE, 'Bare.ts'));
         await registry.refresh();
 
         expect(logs.at('debug').filter((line) => line.includes('Reloaded') && line.includes('Bare.ts'))).toHaveLength(
@@ -122,10 +126,9 @@ describe('CommandRegistry with contributed commands', () => {
         const host = new TestPluginHost().attach('polls', contributing(PollCommand));
         const registry = registryOn(host);
         await registry.init();
-        const sent = sentToDev();
 
         replaceFirstPlugin(host, contributing(PollCommand));
-        await registry.onHmr({ file: path.join(FIXTURE, '..', 'Polls.ts'), type: 'update' });
+        const sent = await saveUnderDev(registry, SAVED_PLUGIN);
 
         expect(sent).toEqual([]);
         expect(globalNames(registry)).toEqual(['bare', 'poll']);

@@ -1,21 +1,18 @@
-import { EventEmitter } from 'node:events';
-
 import { SlashCommandBuilder } from '@discordjs/builders';
-import { HostPlugins } from '@seedcord/types/internal';
 import { ApplicationCommandType, Routes } from 'discord-api-types/v10';
 import { describe, it, expect, vi } from 'vite-plus/test';
 
 import { Commands } from '#src/commands/CommandInjector';
 import { CommandRegistry } from '#src/commands/CommandRegistry';
 import { GLOBAL_ID } from '#src/commands/scopes';
-import { Bus } from '#subscribers/Bus';
+import { APP_ID, preparing, registryCore } from '#tests/utils/registryCore';
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { CommandInfo } from '#src/commands/CommandInjector';
 import type { CommandBody } from '#src/commands/putCommands';
+import type { TestPluginHost } from '#tests/utils/TestPluginHost';
 import type { APIApplicationCommand } from 'discord-api-types/v10';
-
-const APP = 'app-1';
+import type { Mock } from 'vite-plus/test';
 
 // justified: SlashRegistry is empty in tests
 const mentions = Commands as Record<string, CommandInfo>;
@@ -25,22 +22,11 @@ function deployedAs(id: string, name: string): APIApplicationCommand[] {
     return [{ id, name, type: ApplicationCommandType.ChatInput } as APIApplicationCommand];
 }
 
-function coreWith(
-    put: ReturnType<typeof vi.fn>,
-    prepareCommands: (commands: readonly CommandBody[]) => void = () => undefined
-): CoreBase {
-    // justified: the registry reads only these members off core
-    const core = {
-        config: { bot: { commands: { path: 'commands' } } },
-        rest: Object.assign(new EventEmitter(), { put }),
-        applicationId: APP,
-        [HostPlugins]: { prepareCommands, attachments: [] }
-    } as unknown as { bus: Bus };
-    core.bus = new Bus(core as unknown as CoreBase);
-    return core as unknown as CoreBase;
+function coreWith(put: Mock, host?: TestPluginHost): CoreBase {
+    return registryCore({ commands: { path: 'commands' }, put, host });
 }
 
-function registryWith(put: ReturnType<typeof vi.fn>): CommandRegistry {
+function registryWith(put: Mock): CommandRegistry {
     return new CommandRegistry(coreWith(put));
 }
 
@@ -50,7 +36,7 @@ describe('CommandRegistry.setCommands', () => {
         const prepare = vi.fn((commands: readonly CommandBody[]) => {
             for (const command of commands) command.name_localizations = { pl: 'pong' };
         });
-        const registry = new CommandRegistry(coreWith(put, prepare));
+        const registry = new CommandRegistry(coreWith(put, preparing(prepare)));
         const ping = new SlashCommandBuilder().setName('ping').setDescription('Replies with Pong!');
         registry.scopedCommands.set(GLOBAL_ID, [ping]);
         registry.scopedCommands.set('111', [ping]);
@@ -70,7 +56,7 @@ describe('CommandRegistry.setCommands', () => {
         const rename = (commands: readonly CommandBody[]): void => {
             for (const command of commands) command.name = 'pong';
         };
-        const registry = new CommandRegistry(coreWith(put, rename));
+        const registry = new CommandRegistry(coreWith(put, preparing(rename)));
         registry.scopedCommands.set(GLOBAL_ID, [
             new SlashCommandBuilder().setName('ping').setDescription('Replies with Pong!')
         ]);
@@ -148,7 +134,7 @@ describe('CommandRegistry.setCommands', () => {
         await registry.setCommands();
 
         expect(put.mock.calls.map(([route]: unknown[]) => route)).toEqual([
-            Routes.applicationGuildCommands(APP, '111')
+            Routes.applicationGuildCommands(APP_ID, '111')
         ]);
         expect(mentions.config?.mention).toBe('</config:g-1>');
     });

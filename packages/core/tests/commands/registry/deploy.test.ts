@@ -3,18 +3,18 @@ import { stripVTControlCharacters } from 'node:util';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { captureLogs, type CapturedLogs } from '@seedcord/logger/internal';
-import { HostPlugins } from '@seedcord/types/internal';
 import { ApplicationCommandType, Routes } from 'discord-api-types/v10';
 import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
 import { setDevChannel } from '#hmr/devChannel';
 import { Commands } from '#src/commands/CommandInjector';
 import { CommandRegistry } from '#src/commands/CommandRegistry';
-import { Bus } from '#subscribers/Bus';
+import { APP_ID, preparing, registryCore } from '#tests/utils/registryCore';
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { CommandInfo } from '#src/commands/CommandInjector';
 import type { CommandBody } from '#src/commands/putCommands';
+import type { TestPluginHost } from '#tests/utils/TestPluginHost';
 import type { DeployedHashes } from '@seedcord/types/internal';
 import type { APIApplicationCommand } from 'discord-api-types/v10';
 import type { Mock } from 'vite-plus/test';
@@ -24,7 +24,6 @@ const mentions = Commands as Record<string, CommandInfo>;
 
 const FIXTURE = path.join(import.meta.dirname, 'fixtures', 'commands');
 
-const APP = 'app-1';
 const BARE: APIApplicationCommand[] = [
     // justified: the deploy reads only these three fields
     { id: '1', name: 'bare', type: ApplicationCommandType.ChatInput } as APIApplicationCommand
@@ -35,25 +34,18 @@ const BARE_AGAIN: APIApplicationCommand[] = [
     { id: '2', name: 'bare', type: ApplicationCommandType.ChatInput } as APIApplicationCommand
 ];
 
-function coreWith(
-    put: Mock,
-    get: Mock = vi.fn().mockResolvedValue(BARE),
-    guilds?: string[],
-    prepareCommands: (commands: readonly CommandBody[]) => void = () => undefined
-): CoreBase {
-    // justified: deploy reads only these members off core
-    const core = {
-        config: { bot: { commands: { path: FIXTURE, guilds } } },
-        rest: { put, get, on: vi.fn(), off: vi.fn() },
-        applicationId: APP,
-        [HostPlugins]: { prepareCommands, attachments: [] }
-    } as unknown as { bus: Bus };
-    core.bus = new Bus(core as unknown as CoreBase);
-    return core as unknown as CoreBase;
+interface DeployCore {
+    get?: Mock | undefined;
+    guilds?: string[];
+    host?: TestPluginHost;
+}
+
+function coreWith(put: Mock, { get = vi.fn().mockResolvedValue(BARE), guilds, host }: DeployCore = {}): CoreBase {
+    return registryCore({ commands: guilds ? { path: FIXTURE, guilds } : { path: FIXTURE }, put, get, host });
 }
 
 function registryWith(put: Mock, get?: Mock): CommandRegistry {
-    return new CommandRegistry(coreWith(put, get));
+    return new CommandRegistry(coreWith(put, { get }));
 }
 
 // what a first deploy of the fixture sends seedcord dev to save
@@ -129,7 +121,7 @@ describe('CommandRegistry.deploy', () => {
         const routes = { warnUnhandledRoutes: vi.fn(), warnUnhandledContextMenuRoutes: vi.fn() };
         const check = vi.fn((_commands: readonly CommandBody[]) => undefined);
 
-        await new CommandRegistry(coreWith(put, undefined, undefined, rename)).deploy(new AbortController().signal, {
+        await new CommandRegistry(coreWith(put, { host: preparing(rename) })).deploy(new AbortController().signal, {
             routes,
             check
         });
@@ -158,7 +150,7 @@ describe('CommandRegistry.deploy', () => {
         await registryWith(put, get).deploy(new AbortController().signal, {});
 
         expect(put).not.toHaveBeenCalled();
-        expect(get.mock.calls.map(([route]: unknown[]) => route)).toEqual([Routes.applicationCommands(APP)]);
+        expect(get.mock.calls.map(([route]: unknown[]) => route)).toEqual([Routes.applicationCommands(APP_ID)]);
         expect(mentions.bare?.mention).toBe('</bare:2>');
     });
 
@@ -168,7 +160,7 @@ describe('CommandRegistry.deploy', () => {
 
         await registryWith(put, vi.fn().mockResolvedValue([])).deploy(new AbortController().signal, {});
 
-        expect(put.mock.calls.map(([route]: unknown[]) => route)).toEqual([Routes.applicationCommands(APP)]);
+        expect(put.mock.calls.map(([route]: unknown[]) => route)).toEqual([Routes.applicationCommands(APP_ID)]);
         expect(mentions.bare?.mention).toBe('</bare:2>');
     });
 
@@ -176,7 +168,7 @@ describe('CommandRegistry.deploy', () => {
         cliWith(await deployedOnce());
         // justified: the deploy reads only these three fields
         const stray = { id: '9', name: 'stray', type: ApplicationCommandType.ChatInput } as APIApplicationCommand;
-        const core = coreWith(vi.fn().mockResolvedValue(BARE), vi.fn().mockResolvedValue([...BARE, stray]));
+        const core = coreWith(vi.fn().mockResolvedValue(BARE), { get: vi.fn().mockResolvedValue([...BARE, stray]) });
         const heard = vi.fn();
         core.bus.on('commandsDeployed', heard);
 
@@ -204,7 +196,7 @@ describe('CommandRegistry.deploy', () => {
         await expect(deploying).rejects.toMatchObject({ code: SeedcordErrorCode.CoreCommandGlobalDeployFailed });
         expect(sent.findLast(([event]) => event === 'seedcord:commands-deployed')).toEqual([
             'seedcord:commands-deployed',
-            { applicationId: APP, scopes: {} }
+            { applicationId: APP_ID, scopes: {} }
         ]);
     });
 
@@ -215,8 +207,8 @@ describe('CommandRegistry.deploy', () => {
         await registryWith(vi.fn().mockResolvedValue(BARE)).deploy(new AbortController().signal, {});
 
         expect(sent).toEqual([
-            ['seedcord:read-deployed', { applicationId: APP }],
-            ['seedcord:commands-deployed', { applicationId: APP, scopes: {} }],
+            ['seedcord:read-deployed', { applicationId: APP_ID }],
+            ['seedcord:commands-deployed', { applicationId: APP_ID, scopes: {} }],
             ['seedcord:commands-deployed', deployed]
         ]);
     });
@@ -235,7 +227,7 @@ describe('CommandRegistry.deploy', () => {
 
         await registryWith(put).deploy(new AbortController().signal, {});
 
-        expect(put.mock.calls.map(([route]: unknown[]) => route)).toEqual([Routes.applicationCommands(APP)]);
+        expect(put.mock.calls.map(([route]: unknown[]) => route)).toEqual([Routes.applicationCommands(APP_ID)]);
         expect(cli.listening()).not.toContain('seedcord:last-deploy');
     });
 
@@ -259,7 +251,7 @@ describe('CommandRegistry.deploy', () => {
     it('logs a guild by its name under seedcord dev, which it reads from discord once', async () => {
         cliWith(undefined);
         const get = guildNamed('Alpha');
-        const registry = new CommandRegistry(coreWith(vi.fn().mockResolvedValue(BARE), get, ['111']));
+        const registry = new CommandRegistry(coreWith(vi.fn().mockResolvedValue(BARE), { get, guilds: ['111'] }));
         using logs = captureLogs();
 
         await registry.deploy(new AbortController().signal, {});
@@ -279,7 +271,7 @@ describe('CommandRegistry.deploy', () => {
             controller.abort();
             return new Promise(() => undefined);
         });
-        const registry = new CommandRegistry(coreWith(vi.fn().mockResolvedValue(BARE), get, ['111']));
+        const registry = new CommandRegistry(coreWith(vi.fn().mockResolvedValue(BARE), { get, guilds: ['111'] }));
 
         await expect(registry.deploy(controller.signal, {})).rejects.toThrow(
             expect.objectContaining({ name: 'AbortError' })
@@ -288,7 +280,7 @@ describe('CommandRegistry.deploy', () => {
 
     it("logs a guild by its id outside seedcord dev, and doesn't read the guild", async () => {
         const get = guildNamed('Alpha');
-        const registry = new CommandRegistry(coreWith(vi.fn().mockResolvedValue(BARE), get, ['111']));
+        const registry = new CommandRegistry(coreWith(vi.fn().mockResolvedValue(BARE), { get, guilds: ['111'] }));
         using logs = captureLogs();
 
         await registry.deploy(new AbortController().signal, {});

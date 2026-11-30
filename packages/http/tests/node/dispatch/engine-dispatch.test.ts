@@ -8,7 +8,15 @@ import { SlashHandler } from '#handlers/interaction/SlashHandler';
 import { Plugin } from '#src/Plugin';
 import { repliedText, restClients } from '#tests/helpers/restClients';
 
-import { capturingCtx, noClasses, readyEngine, routedHandler, signedRequest, slashPayload } from './harness';
+import {
+    capturingCtx,
+    INTERACTIONS,
+    noClasses,
+    readyEngine,
+    routedHandler,
+    signedRequest,
+    slashPayload
+} from './harness';
 
 import type { Repliables } from '#handlers/interactionTypes';
 import type { Core } from '#interfaces/Core';
@@ -91,7 +99,7 @@ describe('engine dispatch', () => {
             public override readonly contributes = handlers;
         }
         using engine = await readyEngine(noClasses(), {
-            interactionsFolder: false,
+            interactions: { path: null },
             attach: (bot) => bot.attach('moderation', Moderation)
         });
         const ctx = capturingCtx();
@@ -199,7 +207,7 @@ describe('engine dispatch', () => {
                 await this.reply('nothing here yet');
             }
         }
-        using engine = await readyEngine(noClasses(), { unhandled: Unhandled });
+        using engine = await readyEngine(noClasses(), { interactions: { ...INTERACTIONS, unhandled: Unhandled } });
         const { signer, handle } = engine;
         const ctx = capturingCtx();
 
