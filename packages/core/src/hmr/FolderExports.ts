@@ -162,7 +162,7 @@ export class FolderExports<TUnit> {
             this.#replaced.map((attachment) => [attachment, this.#unload(this.#contributedBy(attachment).source).held])
         );
         await this.#reloadFiles(event);
-        this.#registerReplaced(lastGood);
+        this.#registerReplaced(lastGood, event);
     }
 
     async #reloadFiles(event: HmrUpdateEvent): Promise<void> {
@@ -228,7 +228,7 @@ export class FolderExports<TUnit> {
         });
     }
 
-    #registerReplaced(lastGood: ReadonlyMap<Attachment, TUnit[]>): void {
+    #registerReplaced(lastGood: ReadonlyMap<Attachment, TUnit[]>, event: HmrUpdateEvent): void {
         for (const [attachment, units] of lastGood) {
             const { source } = this.#contributedBy(attachment);
             try {
@@ -236,7 +236,7 @@ export class FolderExports<TUnit> {
             } catch (error) {
                 // the next save tries the new classes again because #loadedPlugins still holds the old plugin
                 this.#hmrLogger.error(`Failed to register what ${paint.sky(source)} contributes`, error);
-                this.#rollBack(source, units);
+                this.#rollBack(source, units, event);
                 continue;
             }
             this.#report('Reloaded', [...(this.#fileToUnits.get(source) ?? [])].map(displayName), [source]);
@@ -253,7 +253,7 @@ export class FolderExports<TUnit> {
 
     async #reload(
         candidates: Iterable<string>,
-        { type, rollback = true }: HmrUpdateEvent,
+        event: HmrUpdateEvent,
         deleted: ReadonlySet<TUnit> = new Set()
     ): Promise<void> {
         const files = [...new Set(candidates)].filter((file) => this.#holds(file));
@@ -271,14 +271,14 @@ export class FolderExports<TUnit> {
         const touched: string[] = [];
 
         for (const [file, units] of lastGood) {
-            const loaded = await this.#load(file, units, rollback);
+            const loaded = await this.#load(file, units, event);
             if (loaded.length === 0) continue;
 
             names.push(...loaded);
             touched.push(file);
         }
 
-        this.#report(type === 'create' ? 'Registered' : 'Reloaded', names, touched, Date.now() - startedAt);
+        this.#report(event.type === 'create' ? 'Registered' : 'Reloaded', names, touched, Date.now() - startedAt);
     }
 
     // one line per save since one edit can reload every module that imports the file
@@ -301,7 +301,7 @@ export class FolderExports<TUnit> {
         return { held, released };
     }
 
-    async #load(file: string, lastGood: TUnit[], rollback: boolean): Promise<string[]> {
+    async #load(file: string, lastGood: TUnit[], event: HmrUpdateEvent): Promise<string[]> {
         try {
             const units = this.#unitsIn(await importSaved(file));
             const registered = this.#register(file, units);
@@ -313,7 +313,7 @@ export class FolderExports<TUnit> {
             this.#hmrLogger.error(`Failed to reload file: ${path}`, vitePluginThrew(error) ?? error);
         }
 
-        if (rollback && lastGood.length > 0) this.#rollBack(file, lastGood);
+        this.#rollBack(file, lastGood, event);
         return [];
     }
 
@@ -349,7 +349,8 @@ export class FolderExports<TUnit> {
 
     // the old classes go back because a typo shouldn't knock a handler out until the next good save
     // a db connection that a plugin opened for one is still open because they're the same objects
-    #rollBack(file: string, lastGood: TUnit[]): void {
+    #rollBack(file: string, lastGood: TUnit[], { rollback = true }: HmrUpdateEvent): void {
+        if (!rollback || lastGood.length === 0) return;
         const path = paint.mute(formatFilePath(file));
 
         try {

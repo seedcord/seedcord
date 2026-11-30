@@ -123,7 +123,8 @@ describe('FolderExports with contributions', () => {
         expect(sources()).toEqual([['VoteCounter', 'polls plugin']]);
     });
 
-    it('rolls back to the old classes after the new ones fail to register, then retries on the next save', async () => {
+    // the plugin's new classes fail to register on the next handle(), like a route that another class holds
+    async function swapThatFails(): Promise<{ bot: TestPluginHost; contributed: FolderExports<TestUnit> }> {
         const bot = new TestPluginHost().attach('polls', contributing(PollButton));
         const contributed = folderOn(bot);
         await contributed.load();
@@ -131,8 +132,13 @@ describe('FolderExports with contributions', () => {
         register.mockImplementationOnce(() => {
             throw new Error('route taken');
         });
-
         replacePlugin(bot, 'polls', contributing(VoteCounter));
+        return { bot, contributed };
+    }
+
+    it('rolls back to the old classes after the new ones fail to register, then retries on the next save', async () => {
+        const { bot, contributed } = await swapThatFails();
+
         await contributed.handle({ file: SAVED_PLUGIN, type: 'update' });
         await contributed.handle({ file: '/bot/Other.mjs', type: 'update' });
 
@@ -143,6 +149,14 @@ describe('FolderExports with contributions', () => {
         ]);
         expect(unregistered()).toEqual(['PollButton', 'PollButton']);
         expect(bot[HostPlugins].unloadedContributions).toEqual(new Map());
+    });
+
+    it("doesn't register the old classes again when the new ones fail and the event sets rollback to false", async () => {
+        const { contributed } = await swapThatFails();
+
+        await contributed.handle({ file: SAVED_PLUGIN, type: 'update', rollback: false });
+
+        expect(sources()).toEqual([['VoteCounter', 'polls plugin']]);
     });
 
     it('swaps a route between two plugins that seedcord dev reloads in one save', async () => {
