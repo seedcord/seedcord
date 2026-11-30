@@ -363,7 +363,7 @@ export enum SeedcordErrorCode {
     CliEdgeCommandsNotDeployed = 3130,
     /** Something called the dev runtime before `start()` finished or after `stop()`. This is a bug in seedcord. */
     CliDevRuntimeNotRunning = 3131,
-    /** `seedcord commands deploy` can't find a command to send because `commands.path` is `null` and the plugins don't contribute any. */
+    /** `seedcord commands deploy` didn't find a command because `commands.path` is `null` and the plugins don't contribute one. */
     CliDeployNoCommandsFolder = 3132,
     /** A command that asks first ran without `--yes`, outside a terminal or with `CI` set. */
     CliNeedsYes = 3133,

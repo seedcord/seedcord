@@ -152,7 +152,7 @@ export class PluginLifecycle {
     private warnUnloadedContributions(): void {
         for (const [key, names] of this.host[HostPlugins].unloadedContributions) {
             this.logger.warn(
-                `${paint.sky.bold(key)} contributes ${paint.bold(names.join(', '))}, but nothing on this bot loaded them. Attach the plugin that loads them, or check that this transport supports them. A second copy of a seedcord package also causes this because its classes fail every check.`
+                `${paint.sky.bold(key)} contributes ${paint.bold(names.join(', '))}, but nothing on this bot loaded them. Attach the plugin that loads them, or check that this transport supports them. Two copies of a seedcord package also cause this.`
             );
         }
     }

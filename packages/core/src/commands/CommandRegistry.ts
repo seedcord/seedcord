@@ -234,7 +234,7 @@ export class CommandRegistry implements Initializeable, HmrAware {
     /** @internal */
     public async deploy(signal: AbortSignal, { routes, check }: DeployHooks): Promise<void> {
         await this.init();
-        // a bot without a commands folder may deploy its commands some other way
+        // skipped when the bot doesn't have a commands folder or plugin commands. it may deploy its own way
         if (!this.commandFiles.inUse) return;
         const { linked, commands } = await this.afterRunningDeploy(async () => {
             const prepared = await this.prepare();

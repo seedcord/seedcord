@@ -115,9 +115,8 @@ export abstract class Plugin<
     }
 
     /**
-     * Returns the plugin that contributed `instance`'s class. It finds the bot through `instance.core`,
-     * whatever key that bot attached the plugin under. Call it from a handler, middleware, or any other
-     * class in your `contributes` list.
+     * Returns the plugin that contributed `instance`'s class. The attach key doesn't matter because it
+     * reads the bot from `instance.core`. Call it from any class in your `contributes` list that has a public `core`.
      *
      * It returns the new instance after `seedcord dev` reloads the plugin.
      *
@@ -128,7 +127,7 @@ export abstract class Plugin<
      * import type { Polls } from './Polls';
      *
      * public async execute(): Promise<void> {
-     *     Plugin.of<Polls>(this).record(this.user.id);
+     *     await Plugin.of<Polls>(this).record(this.user.id);
      * }
      * ```
      */

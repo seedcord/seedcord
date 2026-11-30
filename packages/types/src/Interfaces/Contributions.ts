@@ -1,4 +1,4 @@
 import type { Constructor } from 'type-fest';
 
-/** Any class fits because each registry picks the ones it loads with its own `is` check. */
+/** A class that a plugin lists in `contributes`. Each registry's `is` check picks the ones it loads. */
 export type ContributedClass = Constructor<unknown, never[]>;

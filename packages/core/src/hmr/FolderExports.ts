@@ -31,7 +31,6 @@ interface FolderExportsOptions<TUnit> {
     register: (unit: TUnit, from: string) => void;
     unregister: (unit: TUnit) => void;
     logger: Logger;
-    /** The bot. A plugin passes `this.core`. */
     host: ContributionHost;
 }
 
@@ -44,7 +43,7 @@ export function contributedUnits<TUnit>(
     return { source: `${key} plugin`, units: classes.flatMap((Class) => (is(Class) ? [Class] : [])) };
 }
 
-// the CLI's CommandScanner calls this too. the CLI and the bot then deploy for the same bots
+// CommandScanner calls this too because the CLI has to deploy for a bot exactly when the bot would
 export function folderInUse(folder: string | null, unitCount: number): boolean {
     return typeof folder === 'string' || unitCount > 0;
 }
@@ -128,7 +127,6 @@ export class FolderExports<TUnit> {
             for (const unit of this.#unitsIn(imported)) units.add(unit);
         }
 
-        // include units contributed by attached plugins
         for (const attachment of this.#attachments) {
             for (const unit of this.#contributedBy(attachment).units) units.add(unit);
         }
@@ -138,8 +136,8 @@ export class FolderExports<TUnit> {
 
     /**
      * The plugins that `seedcord dev` reloaded with different classes for this folder, by their label,
-     * like `polls plugin`. It skips a plugin that reloaded with the same classes because
-     * Discord already has those commands.
+     * like `polls plugin`. The list skips a plugin with the same classes as before. Discord already has
+     * its commands.
      *
      * `CommandRegistry` calls this before `handle()` because `seedcord dev` has to show the refresh prompt
      * for a changed command before it deploys again. The next `handle()` swaps the new classes in.

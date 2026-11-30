@@ -147,7 +147,7 @@ export class PluginRegistry {
     private readonly list: Attachment[] = [];
     // attach throws on a second plugin for one class. that keeps Plugin.of() down to one answer
     private readonly contributors = new Map<ContributedClass, Attachment>();
-    // shared by every FolderExports on the bot. the warning after startup reads it
+    // every FolderExports on the bot writes here. The warning at the end of Ready reads it
     private readonly loaded = new WeakSet<ContributedClass>();
 
     public get attachments(): readonly Attachment[] {

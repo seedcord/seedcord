@@ -79,7 +79,7 @@ export class CommandScanner {
                     found.push(commandClass);
                 }
             } catch (error: unknown) {
-                // the first import that throws ends the walk because one generator yields every file. throwSingleOrAggregate reports it with the commands that failed to build
+                // the walk stops at the first file that fails to import
                 importFailures.push(error);
             }
         }
