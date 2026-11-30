@@ -11,6 +11,7 @@ declare module '@seedcord/gateway' {
     interface Core {
         db: AttachedPlugin<(typeof Bot)['db']>;
         i18n: AttachedPlugin<(typeof Bot)['i18n']>;
+        tags: AttachedPlugin<(typeof Bot)['tags']>;
     }
     interface SlashRegistry {
         defernotice: { options: {}; cache: 'cached' };
@@ -20,6 +21,8 @@ declare module '@seedcord/gateway' {
         ping: { options: { detailed: { kind: 'boolean'; required: false } }; cache: 'cached' };
         probe: { options: { query: { kind: 'string'; required: true; autocomplete: true }; count: { kind: 'integer'; required: false; autocomplete: true }; ratio: { kind: 'number'; required: false; autocomplete: true }; category: { kind: 'string'; required: false; choices: ['books', 'films'] }; exact: { kind: 'boolean'; required: false } }; cache: 'cached' };
         roster: { options: {}; cache: 'cached' };
+        tag: { options: { name: { kind: 'string'; required: true; autocomplete: true } }; cache: 'cached' };
+        'tag-save': { options: { name: { kind: 'string'; required: true }; text: { kind: 'string'; required: true } }; cache: 'cached' };
         'test/confirmable/v2': { options: {}; cache: 'cached' };
         throw: { options: {}; cache: 'cached' };
     }
