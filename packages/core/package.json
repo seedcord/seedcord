@@ -92,7 +92,7 @@
         "coverage": "vp test run --coverage"
     },
     "dependencies": {
-        "@discordjs/core": "catalog:deps",
+        "@discordjs/core": "^2.7.0",
         "@discordjs/rest": "catalog:deps",
         "@seedcord/custom-id": "workspace:^",
         "@seedcord/errors": "workspace:^",

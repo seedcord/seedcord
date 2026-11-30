@@ -172,9 +172,6 @@ catalogs:
       specifier: ^5.9.3 || ^6.0.0 || ^7.0.0
       version: 6.0.3
   deps:
-    '@discordjs/core':
-      specifier: ^2.7.0
-      version: 2.7.0
     '@discordjs/rest':
       specifier: ^2.6.3
       version: 2.6.3
@@ -1360,7 +1357,7 @@ importers:
   packages/core:
     dependencies:
       '@discordjs/core':
-        specifier: catalog:deps
+        specifier: ^2.7.0
         version: 2.7.0
       '@discordjs/rest':
         specifier: catalog:deps
