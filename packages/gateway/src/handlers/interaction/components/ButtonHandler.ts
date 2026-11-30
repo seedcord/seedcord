@@ -1,10 +1,10 @@
-import { ComponentKindBrand } from '@seedcord/core/internal';
+import { ButtonHandler as CoreButtonHandler } from '@seedcord/core/handlers';
+import { HandlerTransport } from '@seedcord/core/internal';
 
-import { ComponentHandler } from './ComponentHandler';
-
-import type { InteractionKind } from '@seedcord/core';
+import type { GatewayLens } from '#handlers/GatewayLens';
+import type { WithCache } from '@seedcord/core/internal';
 import type { AnyCustomId } from '@seedcord/custom-id';
-import type { ButtonInteraction, CacheType } from 'discord.js';
+import type { CacheType } from 'discord.js';
 
 /**
  * Base class for a button interaction handler.
@@ -31,8 +31,7 @@ import type { ButtonInteraction, CacheType } from 'discord.js';
 export abstract class ButtonHandler<
     Defs extends readonly AnyCustomId[],
     Cache extends CacheType = 'cached'
-> extends ComponentHandler<ButtonInteraction<Cache>, Defs> {
-    // phantom, never set at runtime.
+> extends CoreButtonHandler<Defs, WithCache<GatewayLens, Cache>> {
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.Button;
+    public static override readonly [HandlerTransport] = 'gateway';
 }

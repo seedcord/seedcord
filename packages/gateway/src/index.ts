@@ -18,9 +18,6 @@ export type { ConfirmOptions, DefaultConfirmOptions } from '#bot/confirm';
 export type * from '#interfaces/index';
 
 export * from '#handlers/index';
-// deleting these gives TS2308 because @seedcord/core exports the same two names
-export { BaseHandler } from '#handlers/BaseHandler';
-export { RepliableHandler } from '#handlers/RepliableHandler';
 
 export { ReplySender } from '#bot/ReplySender';
 export type { SentMessage } from '#bot/ReplySender';

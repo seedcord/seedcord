@@ -16,8 +16,8 @@ import {
 import { UserContextMenuHandler, MessageContextMenuHandler } from '#handlers/interaction/ContextMenuHandler';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
 
-import type { AnyHandlerCtor, FitAll } from '#bot/gates/matching';
 import type { EventGateContext, InteractionGateContext } from '#src/bot/gates/Gate';
+import type { AnyHandlerCtor, FitAll } from '@seedcord/core/internal';
 import type { Constructor } from 'type-fest';
 
 declare module '@seedcord/core' {

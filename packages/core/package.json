@@ -40,6 +40,12 @@
                 "default": "./dist/plugin.index.mjs"
             }
         },
+        "./handlers": {
+            "import": {
+                "types": "./dist/handlers.index.d.mts",
+                "default": "./dist/handlers.index.mjs"
+            }
+        },
         "./internal": {
             "import": {
                 "types": "./dist/internal.index.d.mts",
@@ -86,6 +92,7 @@
         "coverage": "vp test run --coverage"
     },
     "dependencies": {
+        "@discordjs/core": "catalog:deps",
         "@discordjs/rest": "catalog:deps",
         "@seedcord/custom-id": "workspace:^",
         "@seedcord/errors": "workspace:^",

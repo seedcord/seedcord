@@ -46,6 +46,7 @@ allowBuilds:
 
 catalogs:
   deps:
+    '@discordjs/core': ^2.7.0
     '@discordjs/rest': ^2.6.3
     '@leeoniya/ufuzzy': ^1.0.19
     '@mdx-js/mdx': ^3.1.1
@@ -78,7 +79,7 @@ catalogs:
     reflect-metadata: ^0.2.2
     takumi-js: 2.14.0
     tailwindcss: ^4.3.3
-    type-fest: ^5.10.0
+    type-fest: ^6.0.3
     unist-util-visit: ^5.1.0
     unstorage: 2.0.0-beta.0
     vfile: ^6.0.3

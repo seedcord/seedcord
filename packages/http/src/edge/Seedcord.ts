@@ -24,8 +24,9 @@ import { PluginHost } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, setColorLevel } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
-import { HostAugmentTarget, HostPlugins, HostVersion, SeedcordBrand } from '@seedcord/types/internal';
+import { HostReader, HostAugmentTarget, HostPlugins, HostVersion, SeedcordBrand } from '@seedcord/types/internal';
 
+import { httpReader } from '#handlers/httpReader';
 import { installEmojis } from '#src/emojis/EmojiInjector';
 import { HttpStartupTasks } from '#src/HttpStartupTasks';
 import { rejectNonPost } from '#src/InteractionEngine';
@@ -82,6 +83,8 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
     public readonly [HostAugmentTarget] = '@seedcord/http';
     /** @internal */
     public readonly [HostVersion]: string = packageVersion;
+    /** @internal */
+    public readonly [HostReader] = httpReader;
 
     /** Discord REST client built from `bot.restOptions`, with both sweepers off. */
     public readonly rest: REST;

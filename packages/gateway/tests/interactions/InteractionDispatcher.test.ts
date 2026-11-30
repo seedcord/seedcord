@@ -13,6 +13,7 @@ import { InteractionHandler } from '#handlers/interaction/InteractionHandler';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
 import { Plugin } from '#src/Plugin';
 import { Seedcord } from '#src/Seedcord';
+import { SharedTags } from '#tests/utils/sharedTags';
 import { seedcordPath } from '#tests/utils/source-path';
 import { testConfig } from '#tests/utils/test-config';
 import { it as base } from '#tests/utils/test-env';
@@ -1852,5 +1853,42 @@ describe('InteractionDispatcher without an interactions folder', () => {
         fire(interaction);
 
         await vi.waitFor(() => expect(interaction.reply).toHaveBeenCalled());
+    });
+
+    it('runs the handler and middleware of a plugin written against @seedcord/core', async ({ seedcordWith }) => {
+        const seedcord = seedcordWith(testConfig()).attach('tags', SharedTags);
+        const fire = await listenerOf(controllerOf(seedcord), seedcord);
+        const interaction = {
+            ...fakeSlash('sharedtag'),
+            user: { id: 'u1', username: 'dhruv' },
+            options: { getSubcommand: () => null, getSubcommandGroup: () => null, getString: () => 'hello' }
+        };
+
+        fire(interaction);
+
+        await vi.waitFor(() => expect(interaction.reply).toHaveBeenCalled());
+        expect(interaction.reply.mock.calls[0]?.[0]).toMatchObject({ components: [{ content: 'dhruv: hi there' }] });
+        expect(seedcord.tags.seen).toEqual(['sharedtag:u1']);
+    });
+
+    it('runs the autocomplete handler of a plugin written against @seedcord/core', async ({ seedcordWith }) => {
+        const seedcord = seedcordWith(testConfig()).attach('tags', SharedTags);
+        const fire = await listenerOf(controllerOf(seedcord), seedcord);
+        const interaction = {
+            ...fakeAutocomplete('sharedtag'),
+            options: {
+                getSubcommand: () => null,
+                getSubcommandGroup: () => null,
+                getFocused: () => ({ name: 'name', value: 'he' })
+            }
+        };
+
+        fire(interaction);
+
+        await vi.waitFor(() => expect(interaction.respond).toHaveBeenCalled());
+        expect(interaction.respond.mock.calls[0]?.[0]).toEqual([
+            { name: 'hello', value: 'hello' },
+            { name: 'help', value: 'help' }
+        ]);
     });
 });

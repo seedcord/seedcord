@@ -8,8 +8,10 @@ import {
     UserMenuRoute
 } from '@seedcord/core';
 import { DispatchContext } from '@seedcord/core/internal';
+import { HostReader } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { gatewayReader } from '#handlers/gatewayReader';
 import {
     ChannelMenuHandler,
     MentionableMenuHandler,
@@ -25,7 +27,7 @@ import type { ModalSubmitInteraction } from 'discord.js';
 
 const dispatch = new DispatchContext('slash', 'probe');
 
-const core = {} as unknown as Core;
+const core = { [HostReader]: gatewayReader } as unknown as Core;
 
 const ConfigId = new CustomId('config').str('guildId');
 const AssignId = new CustomId('assign').str('roleId');

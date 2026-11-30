@@ -1,7 +1,9 @@
 import { DispatchContext, serializeReply } from '@seedcord/core/internal';
+import { HostReader } from '@seedcord/types/internal';
 import { ComponentType, InteractionResponseType, MessageFlags } from 'discord-api-types/v10';
 import { describe, expect, expectTypeOf, it, vi } from 'vite-plus/test';
 
+import { httpReader } from '#handlers/httpReader';
 import { ReplySender } from '#reply/ReplySender';
 import { ButtonRoute } from '#src/index';
 import { Paginator } from '#src/pagination/Paginator';
@@ -56,7 +58,7 @@ function stubHandler(
     interaction = guildPayload(),
     isEphemeralByDefault = true
 ): RepliableHandler<Repliables> {
-    const core = { bus: stubBus() } as Core;
+    const core = { bus: stubBus(), [HostReader]: httpReader } as Core;
     const dispatch = new DispatchContext('slash', 'page');
     // justified: the fixture implements only the REST surface ReplySender reads
     const sender = new ReplySender(ref, { post } as unknown as REST, dispatch, core.bus, isEphemeralByDefault);
@@ -220,7 +222,7 @@ describe('http Paginator nav handler', () => {
         const post = vi.fn().mockResolvedValue({});
         const patch = vi.fn().mockResolvedValue({ id: 'm-1' });
         // justified: the nav handler reads rest and the bus
-        const core = { rest: { post, patch }, bus: stubBus() } as unknown as Core;
+        const core = { rest: { post, patch }, bus: stubBus(), [HostReader]: httpReader } as unknown as Core;
 
         await built(LettersNav, navEvent(pager.cursor.encode({ page: 2, slot: 0 })), core, dispatch).execute();
 

@@ -1,8 +1,10 @@
 import { CustomId, Notice } from '@seedcord/core';
 import { DispatchContext } from '@seedcord/core/internal';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
+import { HostReader } from '@seedcord/types/internal';
 import { describe, expect, expectTypeOf, it } from 'vite-plus/test';
 
+import { httpReader } from '#handlers/httpReader';
 import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
 import { ModalHandler } from '#handlers/interaction/components/ModalHandler';
 import { UserMenuHandler } from '#handlers/interaction/components/SelectMenuHandler';
@@ -60,7 +62,7 @@ function modalEvent(customId: string): APIModalSubmitInteraction {
 }
 
 // justified: the decode path never reaches core
-const core = {} as unknown as Core;
+const core = { [HostReader]: httpReader } as unknown as Core;
 
 // runs fn, asserts it threw a Notice, and returns the concrete notice's constructor name
 function noticeNameFrom(fn: () => unknown): string {

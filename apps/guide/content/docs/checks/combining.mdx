@@ -3,7 +3,7 @@ title: Combining gates
 description: Combine gates with or() and and() to let a command run when any one passes, like the owner or a moderator, or to group checks you reuse.
 ---
 
-[`@Gated`](ref:gateway/Gated) requires every gate you list. A command that a bot owner or a moderator can run needs only one of those two checks to pass.
+[`@Gated`](ref:core/Gated) requires every gate you list. A command that a bot owner or a moderator can run needs only one of those two checks to pass.
 
 [`or`](ref:core/or) combines gates into one that passes when any gate passes. [`and`](ref:core/and) combines them into one that needs every gate. You put the result on a handler like any other gate, or inside another combinator. Both take two gates or more.
 

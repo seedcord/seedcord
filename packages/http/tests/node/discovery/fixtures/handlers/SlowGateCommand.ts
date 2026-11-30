@@ -1,7 +1,6 @@
-import { defineGate, SlashRoute } from '@seedcord/core';
+import { defineGate, SlashRoute, Gated } from '@seedcord/core';
 
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
-import { Gated } from '#src/gates/Gated';
 
 import '#tests/node/discovery/fixtures/registry';
 

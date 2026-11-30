@@ -1,38 +1,16 @@
-import { ComponentKindBrand } from '@seedcord/core/internal';
+import {
+    ChannelMenuHandler as CoreChannelMenuHandler,
+    MentionableMenuHandler as CoreMentionableMenuHandler,
+    RoleMenuHandler as CoreRoleMenuHandler,
+    StringMenuHandler as CoreStringMenuHandler,
+    UserMenuHandler as CoreUserMenuHandler
+} from '@seedcord/core/handlers';
+import { HandlerTransport } from '@seedcord/core/internal';
 
-import { ComponentHandler } from './ComponentHandler';
-
-import type { InteractionKind } from '@seedcord/core';
+import type { GatewayLens } from '#handlers/GatewayLens';
+import type { WithCache } from '@seedcord/core/internal';
 import type { AnyCustomId } from '@seedcord/custom-id';
-import type {
-    AnySelectMenuInteraction,
-    CacheType,
-    ChannelSelectMenuInteraction,
-    MentionableSelectMenuInteraction,
-    RoleSelectMenuInteraction,
-    StringSelectMenuInteraction,
-    UserSelectMenuInteraction
-} from 'discord.js';
-
-/**
- * Shared base the select menu handlers extend.
- *
- * Not a public entry point. Extend {@link StringMenuHandler}, {@link UserMenuHandler},
- * {@link RoleMenuHandler}, {@link ChannelMenuHandler}, or {@link MentionableMenuHandler} instead. This
- * class defines the `values` getter those bases share.
- *
- * @typeParam Event - The select menu interaction type this handler processes
- * @typeParam Defs - The customId route definitions registered on the concrete handler
- */
-export abstract class SelectMenuHandler<
-    Event extends AnySelectMenuInteraction,
-    Defs extends readonly AnyCustomId[]
-> extends ComponentHandler<Event, Defs> {
-    /** The values that this select picked. On every kind but the string menu they are snowflake ids. */
-    protected get values(): string[] {
-        return this.event.values;
-    }
-}
+import type { CacheType } from 'discord.js';
 
 /**
  * Base class for a string select menu handler.
@@ -58,10 +36,9 @@ export abstract class SelectMenuHandler<
 export abstract class StringMenuHandler<
     Defs extends readonly AnyCustomId[],
     Cache extends CacheType = 'cached'
-> extends SelectMenuHandler<StringSelectMenuInteraction<Cache>, Defs> {
-    // phantom, never set at runtime.
+> extends CoreStringMenuHandler<Defs, WithCache<GatewayLens, Cache>> {
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.StringMenu;
+    public static override readonly [HandlerTransport] = 'gateway';
 }
 
 /**
@@ -87,20 +64,9 @@ export abstract class StringMenuHandler<
 export abstract class UserMenuHandler<
     Defs extends readonly AnyCustomId[],
     Cache extends CacheType = 'cached'
-> extends SelectMenuHandler<UserSelectMenuInteraction<Cache>, Defs> {
-    // phantom, never set at runtime.
+> extends CoreUserMenuHandler<Defs, WithCache<GatewayLens, Cache>> {
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.UserMenu;
-
-    /** The users that this select picked. */
-    protected get users(): UserSelectMenuInteraction<Cache>['users'] {
-        return this.event.users;
-    }
-
-    /** The guild members behind the picked users. Discord resolves these only inside a guild. */
-    protected get members(): UserSelectMenuInteraction<Cache>['members'] {
-        return this.event.members;
-    }
+    public static override readonly [HandlerTransport] = 'gateway';
 }
 
 /**
@@ -125,15 +91,9 @@ export abstract class UserMenuHandler<
 export abstract class RoleMenuHandler<
     Defs extends readonly AnyCustomId[],
     Cache extends CacheType = 'cached'
-> extends SelectMenuHandler<RoleSelectMenuInteraction<Cache>, Defs> {
-    // phantom, never set at runtime.
+> extends CoreRoleMenuHandler<Defs, WithCache<GatewayLens, Cache>> {
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.RoleMenu;
-
-    /** The roles that this select picked. */
-    protected get roles(): RoleSelectMenuInteraction<Cache>['roles'] {
-        return this.event.roles;
-    }
+    public static override readonly [HandlerTransport] = 'gateway';
 }
 
 /**
@@ -158,15 +118,9 @@ export abstract class RoleMenuHandler<
 export abstract class ChannelMenuHandler<
     Defs extends readonly AnyCustomId[],
     Cache extends CacheType = 'cached'
-> extends SelectMenuHandler<ChannelSelectMenuInteraction<Cache>, Defs> {
-    // phantom, never set at runtime.
+> extends CoreChannelMenuHandler<Defs, WithCache<GatewayLens, Cache>> {
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.ChannelMenu;
-
-    /** The channels that this select picked. */
-    protected get channels(): ChannelSelectMenuInteraction<Cache>['channels'] {
-        return this.event.channels;
-    }
+    public static override readonly [HandlerTransport] = 'gateway';
 }
 
 /**
@@ -191,23 +145,7 @@ export abstract class ChannelMenuHandler<
 export abstract class MentionableMenuHandler<
     Defs extends readonly AnyCustomId[],
     Cache extends CacheType = 'cached'
-> extends SelectMenuHandler<MentionableSelectMenuInteraction<Cache>, Defs> {
-    // phantom, never set at runtime.
+> extends CoreMentionableMenuHandler<Defs, WithCache<GatewayLens, Cache>> {
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.MentionableMenu;
-
-    /** The users that this select picked. */
-    protected get users(): MentionableSelectMenuInteraction<Cache>['users'] {
-        return this.event.users;
-    }
-
-    /** The guild members behind the picked users. Discord resolves these only inside a guild. */
-    protected get members(): MentionableSelectMenuInteraction<Cache>['members'] {
-        return this.event.members;
-    }
-
-    /** The roles that this select picked. */
-    protected get roles(): MentionableSelectMenuInteraction<Cache>['roles'] {
-        return this.event.roles;
-    }
+    public static override readonly [HandlerTransport] = 'gateway';
 }

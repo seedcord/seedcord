@@ -5,7 +5,7 @@ description: Answer a button click with ButtonHandler, read the values in its cu
 
 Discord hands your bot one string when someone clicks, so which button they pressed and what it was pointed at both have to be inside it.
 
-A click arrives as its own interaction carrying that string, the custom id your component minted. [`ButtonHandler`](ref:gateway/ButtonHandler) decodes that id and puts the values on [`this.params`](ref:gateway/ComponentHandler.params).
+A click arrives as its own interaction carrying that string, the custom id your component minted. [`ButtonHandler`](ref:gateway/ButtonHandler) decodes that id and puts the values on [`this.params`](ref:core/ComponentHandler.params).
 
 ```ts twoslash title="src/handlers/Appeal.ts"
 import {
@@ -42,7 +42,7 @@ A gateway `ButtonHandler` takes a second type argument, discord.js's `CacheType`
 
 A `reply` to a click posts a new message under the old one. The old buttons are still there, so someone can click them again.
 
-[`this.update()`](ref:gateway/ComponentHandler.update) rewrites the message the button came from. It takes the same response shape every reply method takes, so a new `components` list replaces the old buttons.
+[`this.update()`](ref:core/ComponentHandler.update) rewrites the message the button came from. It takes the same response shape every reply method takes, so a new `components` list replaces the old buttons.
 
 ```ts twoslash
 import type { ContainerBuilder } from '@discordjs/builders';
@@ -75,7 +75,7 @@ class Appeal extends ButtonHandler<[typeof AppealId]> {
 }
 ```
 
-Discord shows "This interaction failed" on a click that nobody answers within three seconds. [`this.deferUpdate()`](ref:gateway/ComponentHandler.deferUpdate) answers a click without changing the message.
+Discord shows "This interaction failed" on a click that nobody answers within three seconds. [`this.deferUpdate()`](ref:core/ComponentHandler.deferUpdate) answers a click without changing the message.
 
 <Callout type="transport">
     `update()` resolves to a discord.js `Message` on gateway and an
@@ -84,7 +84,7 @@ Discord shows "This interaction failed" on a click that nobody answers within th
 
 ## One handler, several buttons
 
-Approve and reject sit next to each other on the same message, and one handler can serve both. Pass every id to the decorator, list them in the generic, then branch with [`this.match`](ref:gateway/ComponentHandler.match).
+Approve and reject sit next to each other on the same message, and one handler can serve both. Pass every id to the decorator, list them in the generic, then branch with [`this.match`](ref:core/ComponentHandler.match).
 
 ```ts twoslash hovers title="src/handlers/Review.ts"
 import {
@@ -162,7 +162,7 @@ export class CloseTicket extends ButtonHandler<
 `NotYourTicket` is a [`Notice`](ref:core/Notice), so seedcord [sends its refusal](/replying/throwing) to the person who clicked and doesn't change the message.
 
 <Callout type="transport">
-    [`this.user`](ref:gateway/RepliableHandler.user) is a discord.js
+    [`this.user`](ref:core/RepliableHandler.user) is a discord.js
     `User` on gateway and an `APIUser` on http. Both have `id`.
 </Callout>
 
@@ -217,7 +217,7 @@ export class ClaimReward extends ButtonHandler<
 }
 ```
 
-`charge` counts one click at a time, and `ONE_CLAIM` doesn't set `limit`, which defaults to one use. The second click gets `limited` as `true`, and [`deferUpdate()`](ref:gateway/ComponentHandler.deferUpdate) answers it without changing the message. That click still shows a result because `update()` on the first click replaces the button with `Claimed.` for everyone. [`buildKey`](ref:core/buildKey) includes `rewardId`, so claiming one reward doesn't block the next one. If `rewards.give` throws, `reset` clears the charge so that the next click can try again.
+`charge` counts one click at a time, and `ONE_CLAIM` doesn't set `limit`, which defaults to one use. The second click gets `limited` as `true`, and [`deferUpdate()`](ref:core/ComponentHandler.deferUpdate) answers it without changing the message. That click still shows a result because `update()` on the first click replaces the button with `Claimed.` for everyone. [`buildKey`](ref:core/buildKey) includes `rewardId`, so claiming one reward doesn't block the next one. If `rewards.give` throws, `reset` clears the charge so that the next click can try again.
 
 `ONE_CLAIM` expires after a minute, so it only stops a double click. To stop a second claim for later, keep a record of who claimed in your database, or in [the kv store](/built-ins/) with a driver.
 

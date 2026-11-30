@@ -7,7 +7,8 @@ import {
     ModalRoute,
     RequireBotPermissions,
     RequirePermissions,
-    UserMenuRoute
+    UserMenuRoute,
+    Gated
 } from '@seedcord/core';
 import { PermissionFlagsBits } from 'discord-api-types/v10';
 
@@ -17,7 +18,6 @@ import { ModalHandler } from '#handlers/interaction/components/ModalHandler';
 import { UserMenuHandler } from '#handlers/interaction/components/SelectMenuHandler';
 import { UserContextMenuHandler } from '#handlers/interaction/ContextMenuHandler';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
-import { Gated } from '#src/gates/Gated';
 
 declare module '@seedcord/core' {
     interface SlashRegistry {

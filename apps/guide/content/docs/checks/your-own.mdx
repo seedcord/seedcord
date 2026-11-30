@@ -105,7 +105,7 @@ Discord sends your bot's permissions in the invoked channel only with an interac
 
 ## Narrowing what the gate accepts
 
-Annotating `ctx` with a narrower context changes two things. The check reads the extra fields, and [`@Gated`](ref:gateway/Gated) rejects the gate on any handler that doesn't have them.
+Annotating `ctx` with a narrower context changes two things. The check reads the extra fields, and [`@Gated`](ref:core/Gated) rejects the gate on any handler that doesn't have them.
 
 ```ts twoslash hovers title="src/gates/NoAttachments.ts"
 import { defineGate, Silence } from '@seedcord/gateway';

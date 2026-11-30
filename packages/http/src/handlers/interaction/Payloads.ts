@@ -1,5 +1,5 @@
 import type { SelectInteraction } from './components/SelectMenuHandler';
-import type { InteractionKind, MiddlewareKind } from '@seedcord/core';
+import type { InteractionKind } from '@seedcord/core';
 import type {
     APIApplicationCommandAutocompleteInteraction,
     APIChatInputApplicationCommandInteraction,
@@ -28,9 +28,3 @@ export interface Payloads {
     [InteractionKind.MessageContextMenu]: APIMessageApplicationCommandInteraction;
     [InteractionKind.UserContextMenu]: APIUserApplicationCommandInteraction;
 }
-
-// indexing Payloads by every MiddlewareKind means a kind added to core breaks here until it is mapped
-type InteractionForKind = { [Kind in MiddlewareKind]: Payloads[Kind] };
-
-/** @internal */
-export type InteractionOf<Kind extends MiddlewareKind> = InteractionForKind[Kind];

@@ -109,7 +109,7 @@ Reply through `this.reply()`. seedcord doesn't see a raw `this.event.reply()` ca
 
 <Callout type="transport" only="http">
 
-An http bot doesn't use the discord.js client. `this.event` is Discord's raw payload, like `APIChatInputApplicationCommandInteraction` where gateway has `ChatInputCommandInteraction`. An option getter like `getUser` returns an `APIUser` where gateway returns a `User`. You call Discord's API through [`this.api`](ref:http/RepliableHandler.api).
+An http bot doesn't use the discord.js client. `this.event` is Discord's raw payload, like `APIChatInputApplicationCommandInteraction` where gateway has `ChatInputCommandInteraction`. An option getter like `getUser` returns an `APIUser` where gateway returns a `User`. To call Discord's API, use [`this.api`](ref:core/RepliableHandler.api).
 
 </Callout>
 

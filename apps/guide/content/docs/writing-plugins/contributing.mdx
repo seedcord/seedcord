@@ -129,8 +129,8 @@ Set `contributes` in a field, like `Tags` does, or in the constructor. Don't fil
 | a contributed class | loads on |
 | --- | --- |
 | a command, with [`@RegisterCommand`](ref:core/RegisterCommand) | bots on either transport |
-| an interaction handler, with a route decorator like [`@SlashRoute`](ref:core/SlashRoute) | bots on the transport whose base it extends |
-| interaction middleware, with [`@RegisterInteractionMiddleware`](ref:core/RegisterInteractionMiddleware) | bots on the transport whose base it extends |
+| an interaction handler, with a route decorator like [`@SlashRoute`](ref:core/SlashRoute) | bots on the transport whose base it extends, or on either transport for a base from `@seedcord/core/handlers` |
+| interaction middleware, with [`@RegisterInteractionMiddleware`](ref:core/RegisterInteractionMiddleware) | bots on the transport whose base it extends, or on either transport for a base from `@seedcord/core/handlers` |
 | an event handler with [`@RegisterEvent`](ref:gateway/RegisterEvent), or event middleware with [`@RegisterEventMiddleware`](ref:gateway/RegisterEventMiddleware) | gateway bots |
 | a subscriber, with [`@Subscribe`](ref:core/Subscribe) | bots on either transport |
 | a class that another plugin loads, like [tag placeholders](/writing-plugins/collecting) | bots that attach that plugin |
@@ -139,11 +139,48 @@ Set `contributes` in a field, like `Tags` does, or in the constructor. Don't fil
 
 <Callout type="transport">
 
-`Plugin`, `SlashHandler`, `AutocompleteHandler`, and `InteractionMiddleware` exist in both `@seedcord/gateway` and `@seedcord/http`, and each transport only loads the handlers and middleware that extend its own. Event handlers and `@RegisterEvent` only exist in `@seedcord/gateway`.
+`Plugin`, `SlashHandler`, `AutocompleteHandler`, and `InteractionMiddleware` exist in both `@seedcord/gateway` and `@seedcord/http`, and each transport only loads the handlers and middleware that extend its own. The bases in `@seedcord/core/handlers` belong to neither transport, so both load them. `@RegisterEvent` only exists in `@seedcord/gateway` because only a gateway bot receives events.
 
 </Callout>
 
-So seedcord never routes an http interaction to `TagHandler` from `@seedcord/gateway`. If your plugin has gateway handlers, extend the gateway `Plugin`. An http bot can't attach that plugin at all, for the reasons in the [base table](/writing-plugins#which-base-to-import). A plugin built on `@seedcord/core/plugin` attaches to both, but its handlers only load on the transport they extend. The other bot logs the [unloaded-class warning](#when-a-class-doesnt-load).
+So seedcord never routes an http interaction to `TagHandler` from `@seedcord/gateway`. If your plugin has gateway handlers, extend the gateway `Plugin`. An http bot can't attach that plugin at all, for the reasons in the [base table](/writing-plugins#which-base-to-import). A plugin built on `@seedcord/core/plugin` attaches to both, and its handlers load on both when they extend [the shared bases](#handlers-for-both-transports). If it lists a handler from one transport's package, only that transport loads it, and the other bot logs the [unloaded-class warning](#when-a-class-doesnt-load).
+
+## Handlers for both transports
+
+You can ship one handler class for both transports from a plugin built on `@seedcord/core/plugin`. Extend the base from `@seedcord/core/handlers` in place of the one in `@seedcord/gateway` or `@seedcord/http`:
+
+```ts twoslash title="src/TagHandler.ts"
+import { SlashRoute } from '@seedcord/core';
+import { SlashHandler } from '@seedcord/core/handlers';
+// ---cut-start---
+declare module '@seedcord/core' {
+    interface SlashRegistry {
+        tag: {
+            options: {
+                name: {
+                    kind: 'string';
+                    required: true;
+                    autocomplete: true;
+                };
+            };
+            cache: undefined;
+        };
+    }
+}
+// ---cut-end---
+
+@SlashRoute('tag')
+export class TagHandler extends SlashHandler<'tag'> {
+    public async execute(): Promise<void> {
+        const name = this.options.getString('name');
+        await this.reply(`${this.user.username} asked for ${name}`);
+    }
+}
+```
+
+A gateway bot hands this class a discord.js interaction, and an http bot hands it Discord's raw payload. `this.user` and `this.options` only carry the fields that both shapes have. `this.user` has `id`, `username`, and `avatar`, and the discord.js methods on a `User` aren't on it. [`@Gated`](ref:core/Gated) works on these handlers with any gate that reads only the base context, like [`GuildOnly()`](ref:core/GuildOnly) or [`RequireBotPermissions()`](ref:core/RequireBotPermissions).
+
+If one transport needs a member that the other doesn't have, write that handler against the transport's own package. Only bots on that transport load it.
 
 ## Calling your plugin from a contributed class
 

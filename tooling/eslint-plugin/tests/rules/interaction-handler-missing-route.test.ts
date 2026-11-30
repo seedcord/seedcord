@@ -139,7 +139,7 @@ ruleTester.run('interaction-handler-missing-route', rule, {
         {
             // aliased seedcord import, still flagged when undecorated
             code: dedent`
-                import { ModalHandler as MH } from '@seedcord/core';
+                import { ModalHandler as MH } from '@seedcord/core/handlers';
                 export class Feedback extends MH<[typeof FeedbackId]> {}
             `,
             errors: [{ messageId: 'missingRoute', data: { base: 'ModalHandler', decorator: 'ModalRoute' } }]

@@ -3,7 +3,7 @@ title: Replying
 description: Answer a slash command, button, or other interaction with reply(), defer(), edit(), and followUp(), and build each reply from components.
 ---
 
-Discord gives your bot three seconds to answer an interaction. seedcord puts the methods for answering on the handler. [`this.reply()`](ref:gateway/RepliableHandler.reply) sends the first response. [`this.defer()`](ref:gateway/RepliableHandler.defer) shows a thinking placeholder while you work, then [`this.edit()`](ref:gateway/RepliableHandler.edit) fills it in. [`this.followUp()`](ref:gateway/RepliableHandler.followUp) sends another message after either one.
+Discord gives your bot three seconds to answer an interaction. seedcord puts the methods for answering on the handler. [`this.reply()`](ref:core/RepliableHandler.reply) sends the first response. [`this.defer()`](ref:core/RepliableHandler.defer) shows a thinking placeholder while you work, then [`this.edit()`](ref:core/RepliableHandler.edit) fills it in. [`this.followUp()`](ref:core/RepliableHandler.followUp) sends another message after either one.
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -22,7 +22,7 @@ Passing a string is the short form. seedcord wraps it in one text component.
 
 ## Why answer through the handler?
 
-On gateway, `this.event` is the discord.js interaction, so `this.event.reply()` sends a message too. On http it is Discord's raw payload, and you answer it through [`this.api`](ref:http/RepliableHandler.api). The handler's own methods take the same names on both transports, and each one records what it sent.
+On gateway, `this.event` is the discord.js interaction, so `this.event.reply()` sends a message too. On http it's Discord's raw payload, and you have to answer it through [`this.api`](ref:core/RepliableHandler.api). The handler's own methods take the same names on both transports, and each one records what it sent.
 
 That record is the interaction's ack state. `this.reply()` in the handler above moves it to replied, and every method checks it before calling Discord. A second `reply()` throws at that line.
 
@@ -33,7 +33,7 @@ Use followUp() for a new message or edit() to rewrite the reply. (route slash:ba
 
 discord.js also rejects a second answer, and its error doesn't say what to do next. seedcord's error says which method works from there and which route threw. Its `cause` points at the line that answered first. [When a reply throws](/replying/ack-states) covers every case.
 
-The state matters most when your handler refuses. You refuse by throwing a [`Notice`](ref:core/Notice), and seedcord sends the refusal with [`send()`](ref:gateway/RepliableHandler.send), which picks the method from the state.
+The state matters most when your handler refuses. To refuse, throw a [`Notice`](ref:core/Notice). seedcord sends the refusal with [`send()`](ref:core/RepliableHandler.send), and `send()` picks the method from the state.
 
 {/* prettier-ignore-start */}
 
@@ -206,13 +206,13 @@ class Ban extends SlashHandler<'ban'> {
 <Callout type="transport">
     On gateway you get a discord.js `Message`. On http you get an
     `APIMessage`, which is Discord's raw payload. `followUp()`,
-    `edit()`, and [`update()`](ref:gateway/ComponentHandler.update)
-    all return the same type.
+    `edit()`, and [`update()`](ref:core/ComponentHandler.update) all
+    return the same type.
 </Callout>
 
 ## Who sent the interaction
 
-On http, `this.event.user` is undefined in a server because Discord sends `member.user` there. Use [`this.user`](ref:gateway/RepliableHandler.user) because it reads whichever one Discord sent, on every interaction handler and middleware.
+On http, `this.event.user` is undefined in a server because Discord sends `member.user` there. Use [`this.user`](ref:core/RepliableHandler.user) because it reads whichever one Discord sent, on every interaction handler and middleware.
 
 ```ts twoslash
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';

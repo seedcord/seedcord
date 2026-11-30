@@ -3,9 +3,10 @@ import { bindBotColor, busLoggerOf, HostHmr } from '@seedcord/core/internal';
 import { CoordinatedShutdown, CoordinatedStartup, ServerHost } from '@seedcord/core/node';
 import { StartupPhase } from '@seedcord/core/node/internal';
 import { Logger } from '@seedcord/logger';
-import { HostAugmentTarget, HostVersion, SeedcordBrand } from '@seedcord/types/internal';
+import { HostReader, HostAugmentTarget, HostVersion, SeedcordBrand } from '@seedcord/types/internal';
 import { Envapter } from 'envapt';
 
+import { httpReader } from '#handlers/httpReader';
 import { HttpStartupTasks } from '#src/HttpStartupTasks';
 import { InteractionsService } from '#src/InteractionsService';
 import { usernameOf } from '#src/username';
@@ -30,6 +31,8 @@ export class Seedcord extends ServerHost<'http'> implements SeedcordInstance {
     public readonly [HostAugmentTarget] = '@seedcord/http';
     /** @internal */
     public readonly [HostVersion]: string = packageVersion;
+    /** @internal */
+    public readonly [HostReader] = httpReader;
 
     /** Discord REST client built from `bot.restOptions`. `start()` sets the token. */
     public readonly rest: REST;

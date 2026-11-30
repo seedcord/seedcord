@@ -1,9 +1,10 @@
 import {
     DispatchContext,
     EventMetadataKey,
-    EventMiddlewareMetadataKey,
+    eventMiddlewareMetaOf,
     eventResultFor,
     HandlerLoader,
+    isHandlerFor,
     MiddlewareRegistry,
     OnceTracker,
     PublishDefault,
@@ -16,29 +17,27 @@ import { Logger } from '@seedcord/logger';
 import { HostPlugins } from '@seedcord/types/internal';
 import { asError } from '@seedcord/utils/internal';
 
-import { eventMiddlewareMetaOf } from '#bDecorators/Middlewares';
 import { eventGateContext, eventOrigin } from '#bot/gates/context';
 import { handleEventFault } from '#bot/handleEventFault';
 import { reportEventDispatched, reportEventDispatching } from '#bot/reportEventDispatch';
-import { EventHandler, EventMiddleware } from '#handlers/event';
 import { deriveEventActor } from '#miscellaneous/deriveEventActor';
 
-import type { RegisterEventMetadataEntry } from '#bDecorators/Events';
 import type {
     ConstructableEventHandler,
     EventHandlerConstructor,
     EventMiddlewareConstructor
 } from '#handlers/constructors';
+import type { EventMiddleware } from '#handlers/event';
 import type { ValidNonInteractionKeys } from '#handlers/interactionTypes';
 import type { Core } from '#interfaces/Core';
 import type { HandlerResult } from '@seedcord/core';
-import type { Initializeable, MiddlewareRegistrationOf } from '@seedcord/core/internal';
+import type { Initializeable, MiddlewareRegistrationOf, RegisterEventMetadataEntry } from '@seedcord/core/internal';
 import type { InFlight } from '@seedcord/core/node/internal';
 import type { EventFrequency, HmrAware, HmrUpdateEvent } from '@seedcord/types';
 import type { ClientEvents } from 'discord.js';
 
 const eventMiddleware: MiddlewareRegistrationOf<EventMiddlewareConstructor, ValidNonInteractionKeys> = (ctor) => {
-    const metadata = eventMiddlewareMetaOf(ctor);
+    const metadata = eventMiddlewareMetaOf<ValidNonInteractionKeys>(ctor);
     if (!metadata) return undefined;
     return { priority: metadata.priority, ...(metadata.events && { keys: metadata.events }) };
 };
@@ -172,13 +171,11 @@ export class EventDispatcher implements Initializeable, HmrAware {
     }
 
     private isEventHandlerClass(obj: unknown): obj is EventHandlerConstructor {
-        if (typeof obj !== 'function') return false;
-        return obj.prototype instanceof EventHandler && Reflect.hasMetadata(EventMetadataKey, obj);
+        return isHandlerFor(obj, 'gateway', 'event');
     }
 
     private isMiddlewareClass(obj: unknown): obj is EventMiddlewareConstructor {
-        if (typeof obj !== 'function') return false;
-        return obj.prototype instanceof EventMiddleware && Reflect.hasMetadata(EventMiddlewareMetadataKey, obj);
+        return isHandlerFor(obj, 'gateway', 'eventMiddleware');
     }
 
     private storeHandler(handlerClass: EventHandlerConstructor): true {

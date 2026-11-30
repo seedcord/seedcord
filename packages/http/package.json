@@ -56,7 +56,6 @@
     },
     "dependencies": {
         "@discordjs/collection": "^2.1.1",
-        "@discordjs/core": "^2.6.0",
         "@discordjs/rest": "catalog:deps",
         "@seedcord/core": "workspace:^",
         "@seedcord/custom-id": "workspace:^",
@@ -72,6 +71,7 @@
     "devDependencies": {
         "@cloudflare/vitest-plugin": "^1.7.0",
         "@discordjs/builders": "catalog:peer",
+        "@discordjs/core": "catalog:deps",
         "@seedcord/eslint-config": "workspace:^",
         "@seedcord/prose": "workspace:^",
         "@seedcord/tsconfig": "workspace:^",

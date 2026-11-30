@@ -1,9 +1,11 @@
 import { TextDisplayBuilder } from '@discordjs/builders';
 import { DispatchContext } from '@seedcord/core/internal';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
+import { HostReader } from '@seedcord/types/internal';
 import { MessageFlags } from 'discord.js';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { gatewayReader } from '#handlers/gatewayReader';
 import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
 import { ModalHandler } from '#handlers/interaction/components/ModalHandler';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
@@ -35,7 +37,7 @@ function asModal(mock: ReturnType<typeof mockInteraction>): Modal {
 }
 
 // justified: the bases read the interaction, a Logger name, and the bus
-const core = { bus: stubBus() } as Core;
+const core = { bus: stubBus(), [HostReader]: gatewayReader } as unknown as Core;
 
 const reply = { components: [new TextDisplayBuilder().setContent('hi')] };
 const serialized = reply.components.map((c) => c.toJSON());

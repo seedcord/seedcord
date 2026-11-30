@@ -1,8 +1,10 @@
 import { TextDisplayBuilder } from '@discordjs/builders';
 import { DispatchContext } from '@seedcord/core/internal';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
+import { HostReader } from '@seedcord/types/internal';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
+import { httpReader } from '#handlers/httpReader';
 import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
 import { ModalHandler } from '#handlers/interaction/components/ModalHandler';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
@@ -44,7 +46,7 @@ function restMock(): RestMock {
 
 function coreWith(rest: RestMock): Core {
     // justified: the bases read core.rest and the bus
-    return { rest: rest as unknown as REST, bus: stubBus() } as unknown as Core;
+    return { rest: rest as unknown as REST, bus: stubBus(), [HostReader]: httpReader } as unknown as Core;
 }
 
 function baseEvent(): { application_id: string; id: string; token: string; type: number } {

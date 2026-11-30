@@ -2,7 +2,8 @@ import type { SlashRegistry } from '@seedcord/core';
 import type { CacheFor, SlashOptions as OptionView } from '@seedcord/core/internal';
 import type { CacheType, CommandInteractionOption } from 'discord.js';
 
-interface GatewayLens<Cache extends CacheType> {
+/** @internal */
+export interface GatewayOptionLens<Cache extends CacheType> {
     user: NonNullable<CommandInteractionOption<Cache>['user']>;
     member: NonNullable<CommandInteractionOption<Cache>['member']>;
     channel: NonNullable<CommandInteractionOption<Cache>['channel']>;
@@ -25,5 +26,5 @@ interface GatewayLens<Cache extends CacheType> {
  */
 export type SlashOptions<Route extends keyof SlashRegistry, Cache extends CacheType = CacheFor<Route>> = OptionView<
     Route,
-    GatewayLens<Cache>
+    GatewayOptionLens<Cache>
 >;
