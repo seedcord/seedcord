@@ -23,7 +23,7 @@ const pushTouching = (filename: string): PreviewPlanner =>
         'pulls/442': { head: { sha: SHA } }
     });
 
-type Run = NonNullable<Awaited<ReturnType<GitHubApi['lastPullRequestRun']>>>;
+type Run = Pick<NonNullable<Awaited<ReturnType<GitHubApi['lastPullRequestRun']>>>, 'id' | 'status' | 'conclusion'>;
 
 const BUILT: Run = { id: 77, status: 'completed', conclusion: 'success' };
 
