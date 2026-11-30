@@ -24,6 +24,9 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment:
+      name: ${{ inputs.next && 'staging' || 'production' }}
+      url: https://${{ inputs.next && 'next.' || '' }}seedcord.org${{ inputs.app == 'guide' && '/guide/' || '/' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

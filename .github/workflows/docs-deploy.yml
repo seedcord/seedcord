@@ -52,6 +52,10 @@ jobs:
       github.event_name != 'push' || !(startsWith(github.event.head_commit.message, 'chore(release)') || startsWith(github.event.head_commit.message, 'chore(pre-release)'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment:
+      name: production
+      url: https://seedcord.org/docs
+      deployment: ${{ github.event_name == 'push' || inputs.deploy }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
