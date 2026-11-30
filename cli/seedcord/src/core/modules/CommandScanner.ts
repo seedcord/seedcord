@@ -74,13 +74,9 @@ export class CommandScanner {
         // a barrel re-exports the same class object. a bot can also re-export what a plugin contributes
         const seen = new Set<unknown>();
         if (commandsPath !== null) {
-            try {
-                for await (const commandClass of this.commandClasses(this.files.layout.resolve(commandsPath), seen)) {
-                    found.push(commandClass);
-                }
-            } catch (error: unknown) {
-                // the walk stops at the first file that fails to import
-                importFailures.push(error);
+            const folder = this.files.layout.resolve(commandsPath);
+            for await (const commandClass of this.commandClasses(folder, seen, importFailures)) {
+                found.push(commandClass);
             }
         }
         for (const contribution of this.plugins.contributions) {
@@ -108,9 +104,19 @@ export class CommandScanner {
         return commands;
     }
 
-    private async *commandClasses(folder: string, seen: Set<unknown>): AsyncGenerator<CommandClassFile> {
+    private async *commandClasses(
+        folder: string,
+        seen: Set<unknown>,
+        importFailures: unknown[]
+    ): AsyncGenerator<CommandClassFile> {
         for (const file of await this.files.modulePaths(folder)) {
-            const imported = await this.modules.importModule<Record<string, unknown>>(file);
+            let imported: Record<string, unknown>;
+            try {
+                imported = await this.modules.importModule<Record<string, unknown>>(file);
+            } catch (error: unknown) {
+                importFailures.push(error);
+                continue;
+            }
             for (const exported of Object.values(imported)) {
                 if (seen.has(exported)) continue;
                 seen.add(exported);

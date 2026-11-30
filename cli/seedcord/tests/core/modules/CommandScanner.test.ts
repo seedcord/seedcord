@@ -94,6 +94,23 @@ describe('CommandScanner', () => {
         expect(String(caught)).not.toContain('All.ts');
     });
 
+    it('reports every file that fails to import', async () => {
+        await using commands = await mkdtempDisposable(join(tmpdir(), 'scan-broken-'));
+        const root = realPath(commands.path);
+        for (const name of ['ban.ts', 'kick.ts']) await writeFile(join(root, name), 'export {};\n');
+        const modules: ModuleLoader = {
+            ...emptyModuleGraph,
+            importModule: (entryPath: string) => Promise.reject(new Error(`cannot import ${entryPath}`))
+        };
+
+        const caught: unknown = await new CommandScanner(modules, filesAt(root), UNCHANGED)
+            .scan('.')
+            .catch((error: unknown) => error);
+
+        expect(caught).toBeInstanceOf(AggregateError);
+        expect((caught as AggregateError).errors).toHaveLength(2);
+    });
+
     it('throws CorePathOutsideRoot for a commands folder outside root, the same as the bot', async () => {
         await using root = await mkdtempDisposable(join(tmpdir(), 'scan-root-'));
         await using elsewhere = await mkdtempDisposable(join(tmpdir(), 'scan-elsewhere-'));
