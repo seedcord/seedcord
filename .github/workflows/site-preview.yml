@@ -36,10 +36,12 @@ jobs:
       pull-requests: read
     outputs:
       pr: ${{ steps.plan.outputs.pr }}
-      sha: ${{ steps.plan.outputs.sha }}
       apps: ${{ steps.plan.outputs.apps }}
       artifact_run: ${{ steps.plan.outputs.artifact_run }}
       worker_ref: ${{ steps.plan.outputs.worker_ref }}
+      environment: ${{ steps.plan.outputs.environment }}
+      origin: ${{ steps.plan.outputs.origin }}
+      targets: ${{ steps.plan.outputs.targets }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,7 +91,7 @@ jobs:
         run: vp exec turbo build --filter="@seedcord/$APP..."
         env:
           APP: ${{ matrix.app }}
-          NEXT_PUBLIC_SITE_ORIGIN: https://pr${{ needs.plan.outputs.pr }}.seedcord.org
+          NEXT_PUBLIC_SITE_ORIGIN: ${{ needs.plan.outputs.origin }}
 
       - name: Upload the site
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -113,18 +115,13 @@ jobs:
     permissions:
       actions: read
       contents: read
-      deployments: write
+    environment:
+      name: ${{ needs.plan.outputs.environment }}
+      url: ${{ fromJSON(needs.plan.outputs.targets)[matrix.app].url }}
     strategy:
       matrix:
         app: ${{ fromJSON(needs.plan.outputs.apps) }}
     steps:
-      - name: Start the deployment
-        id: deployment
-        run: echo "id=$(gh api "repos/$GITHUB_REPOSITORY/deployments" -f ref="$SHA" -f environment=preview -F auto_merge=false -f 'required_contexts[]' --jq .id)" >> "$GITHUB_OUTPUT"
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ needs.plan.outputs.sha }}
-
       - name: Check out the worker
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -167,16 +164,7 @@ jobs:
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/${{ matrix.app }}
           packageManager: pnpm
-          command: deploy --env next --name seedcord-${{ matrix.app }}-pr${{ needs.plan.outputs.pr }} --route pr${{ needs.plan.outputs.pr }}.seedcord.org/${{ matrix.app == 'guide' && 'guide*' || '*' }}
-
-      - name: Finish the deployment
-        if: always() && steps.deployment.outputs.id
-        run: gh api "repos/$GITHUB_REPOSITORY/deployments/$ID/statuses" -f state="$STATE" -f environment_url="$URL"
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ID: ${{ steps.deployment.outputs.id }}
-          STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
-          URL: https://pr${{ needs.plan.outputs.pr }}.seedcord.org${{ matrix.app == 'guide' && '/guide/' || '/' }}
+          command: deploy --env next --name ${{ fromJSON(needs.plan.outputs.targets)[matrix.app].worker }} --route ${{ fromJSON(needs.plan.outputs.targets)[matrix.app].route }}
 
   report:
     needs: [acknowledge, plan, deploy]

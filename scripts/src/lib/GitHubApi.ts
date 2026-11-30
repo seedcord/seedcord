@@ -116,6 +116,31 @@ export class GitHubApi {
         await this.octokit.rest.issues.addLabels({ ...this.repoRef, issue_number: issue, labels });
     }
 
+    // each deployment's newest status holds the url from the job's environment block
+    async deploymentUrls(environment: string): Promise<{ id: number; url: string | undefined }[]> {
+        const deployments = await this.octokit.paginate(this.octokit.rest.repos.listDeployments, {
+            ...this.repoRef,
+            environment,
+            per_page: PAGE_SIZE
+        });
+        return Promise.all(
+            deployments.map(async ({ id }) => {
+                const { data } = await this.octokit.rest.repos.listDeploymentStatuses({
+                    ...this.repoRef,
+                    deployment_id: id,
+                    per_page: 1
+                });
+                return { id, url: data[0]?.environment_url };
+            })
+        );
+    }
+
+    async deleteDeployment(id: number): Promise<void> {
+        // github refuses to delete a deployment that is still active
+        await this.octokit.rest.repos.createDeploymentStatus({ ...this.repoRef, deployment_id: id, state: 'inactive' });
+        await this.octokit.rest.repos.deleteDeployment({ ...this.repoRef, deployment_id: id });
+    }
+
     async removeLabel(issue: number, label: string): Promise<void> {
         await this.octokit.rest.issues.removeLabel({ ...this.repoRef, issue_number: issue, name: label });
     }
