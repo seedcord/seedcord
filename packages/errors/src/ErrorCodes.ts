@@ -132,6 +132,8 @@ export enum SeedcordErrorCode {
     CorePluginOfNotContributed = 1244,
     /** `SomePlugin.of()` got an object whose class another plugin lists in `contributes`. */
     CorePluginOfOtherPlugin = 1245,
+    /** A contributed class points at an attach key, but the bot doesn't have a plugin there. This is a bug in seedcord. */
+    CorePluginKeyUnattached = 1246,
 
     /** A command class has `@RegisterCommand` twice. */
     DecoratorCommandAlreadyRegistered = 1301,

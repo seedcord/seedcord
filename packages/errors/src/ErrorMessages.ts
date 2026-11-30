@@ -128,6 +128,8 @@ const messages = {
         `${paint.bold(`${plugin}.of()`)} got a ${paint.sky(className)}, but ${paint.sky(className)} isn't in the ${paint.bold('contributes')} list of any plugin on that bot. Add the class to your plugin's ${paint.bold('contributes')}, and attach the plugin to the bot that ${paint.bold('core')} points to.`,
     [SeedcordErrorCode.CorePluginOfOtherPlugin]: (plugin: string, className: string, contributor: string) =>
         `${paint.bold(`${plugin}.of()`)} got a ${paint.sky(className)}, but ${paint.sky(contributor)} lists ${paint.sky(className)} in its ${paint.bold('contributes')}. Call ${paint.bold(`${contributor}.of()`)}, or move ${paint.sky(className)} to the ${paint.bold('contributes')} list of ${paint.sky(plugin)}.`,
+    [SeedcordErrorCode.CorePluginKeyUnattached]: (key: string) =>
+        `A contributed class points at ${paint.sky(key)}, but the bot doesn't have a plugin attached there. This is a bug in seedcord.`,
     [SeedcordErrorCode.CorePluginGroupTaken]: (head: string, key: string) =>
         `${paint.bold(head)} is already taken on this bot, so ${paint.sky(key)} cannot nest under it. Pick another group name.`,
     [SeedcordErrorCode.CorePluginKeyMalformed]: (key: string, reason: string) =>

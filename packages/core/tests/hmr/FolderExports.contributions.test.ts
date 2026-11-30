@@ -6,7 +6,7 @@ import { HostPlugins } from '@seedcord/types/internal';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { FolderExports } from '#hmr/FolderExports';
-import { contributing, replaceFirstPlugin } from '#tests/utils/contributing';
+import { contributing, replacePlugin } from '#tests/utils/contributing';
 import { fakeLogger, isUnit } from '#tests/utils/folderExports';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
@@ -116,14 +116,14 @@ describe('FolderExports with contributions', () => {
         await contributed.load();
         register.mockClear();
 
-        replaceFirstPlugin(bot, contributing(VoteCounter));
+        replacePlugin(bot, 'polls', contributing(VoteCounter));
         await contributed.handle({ file: SAVED_PLUGIN, type: 'update' });
 
         expect(unregistered()).toEqual(['PollButton']);
         expect(sources()).toEqual([['VoteCounter', 'polls plugin']]);
     });
 
-    it('retries the swap on the next save after the new classes fail to register', async () => {
+    it('rolls back to the old classes after the new ones fail to register, then retries on the next save', async () => {
         const bot = new TestPluginHost().attach('polls', contributing(PollButton));
         const contributed = folderOn(bot);
         await contributed.load();
@@ -132,15 +132,49 @@ describe('FolderExports with contributions', () => {
             throw new Error('route taken');
         });
 
-        replaceFirstPlugin(bot, contributing(VoteCounter));
+        replacePlugin(bot, 'polls', contributing(VoteCounter));
         await contributed.handle({ file: SAVED_PLUGIN, type: 'update' });
         await contributed.handle({ file: '/bot/Other.mjs', type: 'update' });
 
         expect(sources()).toEqual([
             ['VoteCounter', 'polls plugin'],
+            ['PollButton', 'polls plugin'],
             ['VoteCounter', 'polls plugin']
         ]);
+        expect(unregistered()).toEqual(['PollButton', 'PollButton']);
         expect(bot[HostPlugins].unloadedContributions).toEqual(new Map());
+    });
+
+    it('swaps a route between two plugins that seedcord dev reloads in one save', async () => {
+        class OldPoll {
+            public readonly route = 'poll';
+        }
+        class OldVote {
+            public readonly route = 'vote';
+        }
+        class NewPoll {
+            public readonly route = 'vote';
+        }
+        class NewVote {
+            public readonly route = 'poll';
+        }
+        const routeOf = (Unit: TestUnit): string => String(Reflect.get(new Unit() as object, 'route'));
+        const taken = new Map<string, string>();
+        register.mockImplementation((unit) => {
+            const route = routeOf(unit);
+            if (taken.has(route)) throw new Error(`${route} is taken`);
+            taken.set(route, unit.name);
+        });
+        unregister.mockImplementation((unit) => taken.delete(routeOf(unit)));
+        const bot = new TestPluginHost().attach('polls', contributing(OldPoll)).attach('votes', contributing(OldVote));
+        const contributed = folderOn(bot);
+        await contributed.load();
+
+        replacePlugin(bot, 'polls', contributing(NewPoll));
+        replacePlugin(bot, 'votes', contributing(NewVote));
+        await contributed.handle({ file: SAVED_PLUGIN, type: 'update' });
+
+        expect(Object.fromEntries(taken)).toEqual({ poll: 'NewVote', vote: 'NewPoll' });
     });
 
     it('leaves the classes registered when you save a file that keeps the plugin', async () => {

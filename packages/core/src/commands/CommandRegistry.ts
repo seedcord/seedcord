@@ -75,7 +75,8 @@ export class CommandRegistry implements Initializeable, HmrAware {
     private readonly loadedCommands: { name: string; from: string; kind: 'slash command' | 'context menu' }[] = [];
 
     private readonly commandFiles: FolderExports<CommandCtor>;
-    private readonly pendingEvents = new Map<string, HmrUpdateEvent>();
+    private readonly promptedSources = new Set<string>();
+    private readonly pendingSaves = new Map<string, HmrUpdateEvent>();
     private readonly deploys = new KeyedQueue();
     private readonly injector = new CommandInjector();
     private readonly lastDeploy = new LastDeploy();
@@ -151,9 +152,9 @@ export class CommandRegistry implements Initializeable, HmrAware {
 
     /** @internal */
     public refresh(shouldRefresh = true): Promise<void> {
-        // pendingEvents can hold one save twice, under its file and under the plugin it reloaded
-        const answeredEvents = [...new Set(this.pendingEvents.values())];
-        this.pendingEvents.clear();
+        const answeredEvents = [...this.pendingSaves.values()];
+        this.pendingSaves.clear();
+        this.promptedSources.clear();
 
         return this.afterRunningDeploy(() => this.applyEvents(answeredEvents, shouldRefresh));
     }
@@ -187,14 +188,14 @@ export class CommandRegistry implements Initializeable, HmrAware {
             return;
         }
         // each prompt restarts seedcord dev's refresh countdown. An unrelated save would delay the deploy
-        const addsToPrompt = prompted.some((source) => source === event.file || !this.pendingEvents.has(source));
-        for (const source of prompted) {
-            this.pendingEvents.delete(source);
-            this.pendingEvents.set(source, event);
-        }
+        const addsToPrompt = prompted.some((source) => source === event.file || !this.promptedSources.has(source));
+        for (const source of prompted) this.promptedSources.add(source);
+        // refresh() replays saves in this order. a command can move from one saved file to another
+        this.pendingSaves.delete(event.file);
+        this.pendingSaves.set(event.file, event);
         if (!addsToPrompt) return;
         getDevChannel()?.send('seedcord:commands-update-prompt', {
-            files: [...this.pendingEvents.keys()].map((f) => formatFilePath(f))
+            files: [...this.promptedSources].map((f) => formatFilePath(f))
         });
     }
 

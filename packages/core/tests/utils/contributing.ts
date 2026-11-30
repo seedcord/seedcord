@@ -13,8 +13,11 @@ export function contributing(...classes: ContributedClass[]): new (core: CoreBas
     };
 }
 
-export function replaceFirstPlugin(host: PluginHost<'gateway', 'server'>, Next: new (core: CoreBase) => Plugin): void {
-    const [old] = host[HostPlugins].attachments;
-    if (!old) throw new Error('attach a plugin before replacing it');
+type Host = PluginHost<'gateway', 'server'>;
+type PluginClass = new (core: CoreBase) => Plugin;
+
+export function replacePlugin(host: Host, key: string, Next: PluginClass): void {
+    const old = host[HostPlugins].attachments.find((attachment) => attachment.key === key);
+    if (!old) throw new Error(`attach a plugin at ${key} before replacing it`);
     replaceAttachment(host, rebuildAttachment(host, old, Next));
 }

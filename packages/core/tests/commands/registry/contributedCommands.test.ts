@@ -9,7 +9,7 @@ import { RegisterCommand } from '#decorators/Command';
 import { setDevChannel } from '#hmr/devChannel';
 import { CommandRegistry } from '#src/commands/CommandRegistry';
 import { GLOBAL_ID } from '#src/commands/scopes';
-import { contributing, replaceFirstPlugin } from '#tests/utils/contributing';
+import { contributing, replacePlugin } from '#tests/utils/contributing';
 import { fakeCliChannel } from '#tests/utils/fakeCliChannel';
 import { registryCore } from '#tests/utils/registryCore';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
@@ -61,11 +61,15 @@ function globalNames(registry: CommandRegistry): string[] {
 const SAVED_PLUGIN = path.join(FIXTURE, '..', 'Polls.ts');
 
 // the channel closes before refresh() because a deploy waits for the CLI to answer read-deployed
-async function saveUnderDev(registry: CommandRegistry, file: string): Promise<FakeCliChannel['sent']> {
+async function saveUnderDev(
+    registry: CommandRegistry,
+    file: string,
+    affectedModules?: string[]
+): Promise<FakeCliChannel['sent']> {
     const cli = fakeCliChannel();
     setDevChannel(cli.channel);
     using _open = { [Symbol.dispose]: () => setDevChannel(undefined) };
-    await registry.onHmr({ file, type: 'update' });
+    await registry.onHmr({ file, type: 'update', ...(affectedModules && { affectedModules }) });
     return cli.sent;
 }
 
@@ -83,7 +87,7 @@ describe('CommandRegistry with contributed commands', () => {
         const registry = registryOn(host);
         await registry.init();
 
-        replaceFirstPlugin(host, contributing(VoteCommand));
+        replacePlugin(host, 'polls', contributing(VoteCommand));
         const sent = await saveUnderDev(registry, SAVED_PLUGIN);
 
         expect(sent).toEqual([['seedcord:commands-update-prompt', { files: ['polls plugin'] }]]);
@@ -99,11 +103,25 @@ describe('CommandRegistry with contributed commands', () => {
         const registry = registryOn(host);
         await registry.init();
 
-        replaceFirstPlugin(host, contributing(VoteCommand));
+        replacePlugin(host, 'polls', contributing(VoteCommand));
         await saveUnderDev(registry, SAVED_PLUGIN);
         const sent = await saveUnderDev(registry, path.join(FIXTURE, '..', 'handlers', 'Poll.ts'));
 
         expect(sent).toEqual([]);
+    });
+
+    it('reloads a folder command that a plugin save affected after you save an unrelated file', async () => {
+        const host = new TestPluginHost().attach('polls', contributing(PollCommand));
+        const registry = registryOn(host);
+        await registry.init();
+        using logs = captureLogs();
+
+        replacePlugin(host, 'polls', contributing(VoteCommand));
+        await saveUnderDev(registry, SAVED_PLUGIN, [SAVED_PLUGIN, path.join(FIXTURE, 'Bare.ts')]);
+        await saveUnderDev(registry, path.join(FIXTURE, '..', 'handlers', 'Poll.ts'));
+        await registry.refresh();
+
+        expect(logs.at('debug').some((line) => line.includes('Reloaded') && line.includes('Bare.ts'))).toBe(true);
     });
 
     it('keeps the old commands and skips the deploy when you decline the refresh', async () => {
@@ -111,7 +129,7 @@ describe('CommandRegistry with contributed commands', () => {
         const { registry, put } = botOn(host);
         await registry.init();
 
-        replaceFirstPlugin(host, contributing(VoteCommand));
+        replacePlugin(host, 'polls', contributing(VoteCommand));
         await saveUnderDev(registry, SAVED_PLUGIN);
         await registry.refresh(false);
 
@@ -125,7 +143,7 @@ describe('CommandRegistry with contributed commands', () => {
         await registry.init();
         using logs = captureLogs();
 
-        replaceFirstPlugin(host, contributing(VoteCommand));
+        replacePlugin(host, 'polls', contributing(VoteCommand));
         await saveUnderDev(registry, path.join(FIXTURE, 'Bare.ts'));
         await registry.refresh();
 
@@ -139,7 +157,7 @@ describe('CommandRegistry with contributed commands', () => {
         const registry = registryOn(host);
         await registry.init();
 
-        replaceFirstPlugin(host, contributing(PollCommand));
+        replacePlugin(host, 'polls', contributing(PollCommand));
         const sent = await saveUnderDev(registry, SAVED_PLUGIN);
 
         expect(sent).toEqual([]);
@@ -195,7 +213,7 @@ describe('CommandRegistry without a commands folder', () => {
         setDevChannel(cli.channel);
         using _closed = { [Symbol.dispose]: () => setDevChannel(undefined) };
         await registry.init();
-        replaceFirstPlugin(host, contributing(PollCommand));
+        replacePlugin(host, 'polls', contributing(PollCommand));
         await registry.onHmr({ file: SAVED_PLUGIN, type: 'update' });
         // closed so the deploy doesn't wait for this fake CLI to answer read-deployed
         setDevChannel(undefined);

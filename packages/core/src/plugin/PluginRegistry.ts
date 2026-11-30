@@ -146,8 +146,8 @@ export class PluginRegistry {
     private readonly claimed = new Map<string, ClaimedMember>();
     private readonly list: Attachment[] = [];
     // attach throws on a second plugin for one class. that keeps Plugin.of() down to one answer
-    // keyed by object so contributorOf() can look up any class on a prototype chain
-    private readonly contributors = new Map<object, Attachment>();
+    // by attach key because seedcord dev swaps the attachment and keeps the key
+    private readonly contributors = new WeakMap<object, string>();
     // every FolderExports on the bot writes here. the warning at the end of Ready reads it
     private readonly loaded = new WeakSet<ContributedClass>();
 
@@ -170,10 +170,17 @@ export class PluginRegistry {
     // a bot's subclass of a contributed class finds the plugin through its base
     public contributorOf(instance: object): PluginLike | undefined {
         for (let ctor: unknown = instance.constructor; typeof ctor === 'function'; ctor = Object.getPrototypeOf(ctor)) {
-            const attachment = this.contributors.get(ctor);
-            if (attachment) return attachment.instance;
+            const key = this.contributors.get(ctor);
+            if (key !== undefined) return this.attachedAt(key).instance;
         }
         return undefined;
+    }
+
+    private attachedAt(key: string): Attachment {
+        const attachment = this.list.find((candidate) => candidate.key === key);
+        // unreachable while nothing detaches a plugin
+        if (!attachment) throw new SeedcordError(SeedcordErrorCode.CorePluginKeyUnattached, [key]);
+        return attachment;
     }
 
     public get contributions(): readonly Contribution[] {
@@ -207,7 +214,7 @@ export class PluginRegistry {
     public prepareReplace(old: Attachment, next: Attachment): Replacement {
         this.assertSingleCopy(next, old);
         this.assertClaimable(next, old);
-        this.assertContributable(next, old);
+        this.assertContributable(next);
         // justified: Tagged needs one cast where the checked value is made
         return { old, next } as Replacement;
     }
@@ -215,9 +222,6 @@ export class PluginRegistry {
     public replace({ old, next }: Replacement): void {
         for (const [member, owner] of this.claimed) {
             if (owner.instance === old.instance) this.claimed.delete(member);
-        }
-        for (const [Class, attachment] of this.contributors) {
-            if (attachment === old) this.contributors.delete(Class);
         }
         this.claim(next);
         this.contribute(next);
@@ -241,10 +245,13 @@ export class PluginRegistry {
         ]);
     }
 
-    private assertContributable(attachment: Attachment, replaced?: Attachment): void {
+    private assertContributable(attachment: Attachment): void {
         for (const Class of attachment.instance.contributes) {
-            const other = this.contributors.get(Class);
-            if (!other || other === replaced) continue;
+            const otherKey = this.contributors.get(Class);
+            if (otherKey === undefined || otherKey === attachment.key) continue;
+            const other = this.attachedAt(otherKey);
+            // seedcord dev can reload the other plugin without the class. the class can then move here
+            if (!other.instance.contributes.includes(Class)) continue;
             throw new SeedcordTypeError(SeedcordErrorCode.CoreDuplicateName, [
                 'contributed class',
                 Class.name,
@@ -254,7 +261,7 @@ export class PluginRegistry {
     }
 
     private contribute(attachment: Attachment): void {
-        for (const Class of attachment.instance.contributes) this.contributors.set(Class, attachment);
+        for (const Class of attachment.instance.contributes) this.contributors.set(Class, attachment.key);
     }
 
     // replaced's own members don't count as a clash

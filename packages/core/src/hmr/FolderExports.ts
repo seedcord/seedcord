@@ -156,8 +156,16 @@ export class FolderExports<TUnit> {
      * unloads something, it also retries every file whose `register` threw earlier.
      */
     public async handle(event: HmrUpdateEvent): Promise<void> {
-        // seedcord dev replaces a reloaded plugin before any onHmr runs
-        this.#swapReplacedPlugins();
+        // seedcord dev replaces a reloaded plugin before any onHmr runs.
+        // unload all of it before registering any of it because a route can move between plugins and files
+        const lastGood = new Map(
+            this.#replaced.map((attachment) => [attachment, this.#unload(this.#contributedBy(attachment).source).held])
+        );
+        await this.#reloadFiles(event);
+        this.#registerReplaced(lastGood);
+    }
+
+    async #reloadFiles(event: HmrUpdateEvent): Promise<void> {
         const { file, affectedModules, type } = event;
 
         // a directory is never importable. its files arrive as their own create events
@@ -220,16 +228,15 @@ export class FolderExports<TUnit> {
         });
     }
 
-    #swapReplacedPlugins(): void {
-        for (const attachment of this.#replaced) {
+    #registerReplaced(lastGood: ReadonlyMap<Attachment, TUnit[]>): void {
+        for (const [attachment, units] of lastGood) {
             const { source } = this.#contributedBy(attachment);
-            this.#unload(source);
             try {
                 this.#registerContributed(attachment);
             } catch (error) {
-                // no rollback here because Plugin.of() can't reach the replaced plugin from its old classes.
-                // handle() swaps the classes in again after the next save
+                // the next save tries the new classes again because #loadedPlugins still holds the old plugin
                 this.#hmrLogger.error(`Failed to register what ${paint.sky(source)} contributes`, error);
+                this.#rollBack(source, units);
                 continue;
             }
             this.#report('Reloaded', [...(this.#fileToUnits.get(source) ?? [])].map(displayName), [source]);

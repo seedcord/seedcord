@@ -3,7 +3,7 @@ import { HostPlugins } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { FixedScope, Plugin, PluginBase } from '#src/plugin/Plugin';
-import { replaceFirstPlugin } from '#tests/utils/contributing';
+import { replacePlugin } from '#tests/utils/contributing';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
 import type { CoreBase } from '#interfaces/CoreBase';
@@ -109,11 +109,39 @@ describe('Plugin.of()', () => {
         expect(GatewayPlugin.of<Polls>(new PollButton(host))).toBe(instanceAt(host, 'polls'));
     });
 
+    it('returns the new plugin to an instance of a class from before seedcord dev reloaded the plugin', () => {
+        class ReloadedPolls extends Plugin {
+            public override readonly contributes = [VoteCounter];
+        }
+        const host = new TestPluginHost().attach('polls', Polls);
+        const stillRunning = new PollButton(host);
+
+        replacePlugin(host, 'polls', ReloadedPolls);
+
+        expect(Plugin.of<Polls>(stillRunning)).toBe(instanceAt(host, 'polls'));
+    });
+
+    it('lets a class move to another plugin after seedcord dev reloads the plugin that listed it', () => {
+        class Votes extends Plugin {
+            public override readonly contributes = [VoteCounter];
+        }
+        class VotesWithoutCounter extends Plugin {}
+        class PollsWithCounter extends Plugin {
+            public override readonly contributes = [PollButton, VoteCounter];
+        }
+        const host = new TestPluginHost().attach('polls', Polls).attach('votes', Votes);
+
+        replacePlugin(host, 'votes', VotesWithoutCounter);
+        replacePlugin(host, 'polls', PollsWithCounter);
+
+        expect(Plugin.of<PollsWithCounter>(new VoteCounter(host))).toBe(instanceAt(host, 'polls'));
+    });
+
     it('returns the new instance after seedcord dev replaces the plugin', () => {
         const host = new TestPluginHost().attach('polls', Polls);
         const before = instanceAt(host, 'polls');
 
-        replaceFirstPlugin(host, Polls);
+        replacePlugin(host, 'polls', Polls);
 
         const after = Plugin.of<Polls>(new PollButton(host));
         expect(after).not.toBe(before);

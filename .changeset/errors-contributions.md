@@ -2,4 +2,4 @@
 '@seedcord/errors': minor
 ---
 
-Added `CorePluginOfNotContributed` and `CorePluginOfOtherPlugin`. Removed `CoreControllerPathMissing`.
+Added `CorePluginOfNotContributed`, `CorePluginOfOtherPlugin`, and `CorePluginKeyUnattached`. Removed `CoreControllerPathMissing`.
