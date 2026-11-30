@@ -57,5 +57,6 @@ export function eventMiddlewareMetaOf<Name extends string>(
     constructor: object
 ): EventMiddlewareMetadata<Name> | undefined {
     const saved: unknown = Reflect.getMetadata(EventMiddlewareMetadataKey, constructor);
+    // justified: the transport's decorator wrapper checked these names against Name when it stored them
     return saved as EventMiddlewareMetadata<Name> | undefined;
 }

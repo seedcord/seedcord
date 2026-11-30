@@ -1,16 +1,16 @@
 import { pageCursor } from '#pagination/cursor';
 import { renderPage } from '#pagination/render';
-import { ButtonHandler } from '#src/handlers/interaction/components/ButtonHandler';
 import { readerFor } from '#src/handlers/InteractionReader';
 
 import type { PageCursor } from '#pagination/cursor';
 import type { ItemRender, PageRender } from '#pagination/render';
 import type { PageSourceBase } from '#pagination/sources';
 import type { HandlerLens, SharedLens } from '#src/handlers/HandlerLens';
+import type { ButtonHandler } from '#src/handlers/interaction/components/ButtonHandler';
 import type { RepliableHandler } from '#src/handlers/RepliableHandler';
 import type { MiddlewareKind } from '#src/metadataKeys';
 import type { ReplyResponse } from '@seedcord/types';
-import type { Constructor } from 'type-fest';
+import type { AbstractConstructor, Constructor } from 'type-fest';
 
 /**
  * What you pass to `new Paginator(...)`. The fields are the same on both transports. Only the context
@@ -39,10 +39,19 @@ export interface PaginatorConfig<Item, Prefix extends string, Ctx> {
 
 type AnyRepliable<Lens extends HandlerLens> = RepliableHandler<Lens, Lens['interactions'][MiddlewareKind]>;
 
+type NavArgs<Prefix extends string, Lens extends HandlerLens> = ConstructorParameters<
+    typeof ButtonHandler<[PageCursor<Prefix>], Lens>
+>;
+
+type NavBase<Prefix extends string, Lens extends HandlerLens> = AbstractConstructor<
+    ButtonHandler<[PageCursor<Prefix>], Lens>,
+    NavArgs<Prefix, Lens>
+>;
+
 // `& { execute }` makes execute concrete. an empty `extends Bans.Handler {}` hits TS2515 without it.
 type NavHandlerCtor<Prefix extends string, Lens extends HandlerLens> = Constructor<
     ButtonHandler<[PageCursor<Prefix>], Lens> & { execute(): Promise<void> },
-    ConstructorParameters<typeof ButtonHandler<[PageCursor<Prefix>], Lens>>
+    NavArgs<Prefix, Lens>
 >;
 
 /**
@@ -63,18 +72,19 @@ export abstract class PaginatorBase<Item, Prefix extends string, Lens extends Ha
 
     protected readonly config: PaginatorConfig<Item, Prefix, Lens['pageContext']>;
 
-    public constructor(config: PaginatorConfig<Item, Prefix, Lens['pageContext']>) {
+    /**
+     * @param navBase - The transport's own `ButtonHandler`. `Handler` extends it to load only on that transport.
+     */
+    protected constructor(config: PaginatorConfig<Item, Prefix, Lens['pageContext']>, navBase: NavBase<Prefix, Lens>) {
         this.cursor = pageCursor(config.prefix);
         this.config = config;
 
         // an arrow captures the paginator lexically so Nav.execute can reach it without aliasing `this`
         const pageFor = (handler: AnyRepliable<Lens>, n: number): Promise<ReplyResponse> => this.page(handler, n);
-        this.Handler = class Nav extends ButtonHandler<[PageCursor<Prefix>], Lens> {
+        this.Handler = class Nav extends navBase {
             async execute(): Promise<void> {
                 await this.deferUpdate();
-                const response = await pageFor(this, this.params.page);
-                // after deferUpdate, update edits the message that holds the button
-                await this.update(response);
+                await this.update(await pageFor(this, this.params.page));
             }
         };
     }

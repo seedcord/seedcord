@@ -1,9 +1,9 @@
 import { ButtonRoute, InteractionKind } from '@seedcord/core';
-import { InteractionHandler as CoreInteractionHandler } from '@seedcord/core/handlers';
 import {
     DispatchContext,
     ComponentDefsKey,
     InteractionMetadataKey,
+    isHandlerFor,
     InteractionRouteKeys,
     PublishDefault,
     serializeReply
@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vite-plus/te
 
 import { ReplySender } from '#bot/ReplySender';
 import { gatewayReader } from '#handlers/gatewayReader';
+import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
 import { Paginator } from '#pagination/Paginator';
 import { ArraySource } from '#pagination/sources';
 import { built } from '#tests/utils/built';
@@ -239,7 +240,9 @@ describe('Paginator nav handler', () => {
 
 describe('Paginator registration', () => {
     it('registers the .Handler subclass under the cursor prefix', () => {
-        expect(BansNav.prototype).toBeInstanceOf(CoreInteractionHandler);
+        expect(BansNav.prototype).toBeInstanceOf(ButtonHandler);
+        expect(isHandlerFor(BansNav, 'gateway', 'interaction')).toBe(true);
+        expect(isHandlerFor(BansNav, 'http', 'interaction')).toBe(false);
         expect(Reflect.hasMetadata(InteractionMetadataKey, BansNav)).toBe(true);
         const routeKeys = Reflect.getMetadata(InteractionRouteKeys[InteractionKind.Button], BansNav) as string[];
         expect(routeKeys).toContain(pager.cursor.prefix);

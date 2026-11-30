@@ -1,6 +1,9 @@
 import { PaginatorBase } from '@seedcord/core';
 
+import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
+
 import type { HttpLens } from '#handlers/HttpLens';
+import type { PaginatorConfig } from '@seedcord/core';
 
 /**
  * A restart-proof paginator. Clicks are idempotent and still work after a restart because each nav
@@ -21,4 +24,8 @@ import type { HttpLens } from '#handlers/HttpLens';
  * export class BansNav extends Bans.Handler {}
  * ```
  */
-export class Paginator<Item, const Prefix extends string> extends PaginatorBase<Item, Prefix, HttpLens> {}
+export class Paginator<Item, const Prefix extends string> extends PaginatorBase<Item, Prefix, HttpLens> {
+    public constructor(config: PaginatorConfig<Item, Prefix, HttpLens['pageContext']>) {
+        super(config, ButtonHandler);
+    }
+}

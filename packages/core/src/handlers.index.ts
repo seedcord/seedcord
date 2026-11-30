@@ -1,6 +1,7 @@
 // neither transport re-exports this entry. a bot only gets these classes if it imports them from here.
 
 export { BaseHandler } from '#src/handlers/BaseHandler';
+export { InteractionBase } from '#src/handlers/InteractionBase';
 export { RepliableHandler } from '#src/handlers/RepliableHandler';
 export type { HandlerLens, SharedLens } from '#src/handlers/HandlerLens';
 

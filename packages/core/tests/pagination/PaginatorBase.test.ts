@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { PaginatorBase } from '#pagination/PaginatorBase';
 import { ArraySourceBase } from '#pagination/sources';
 import { DispatchContext } from '#src/dispatch/DispatchContext';
+import { ButtonHandler } from '#src/handlers/interaction/components/ButtonHandler';
 import { InteractionHandler } from '#src/handlers/interaction/InteractionHandler';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 import { unusedReader } from '#tests/utils/unusedReader';
@@ -12,6 +13,7 @@ import { unusedReader } from '#tests/utils/unusedReader';
 import { containerOf, textLines } from './pageJson';
 
 import type { CoreBase } from '#interfaces/CoreBase';
+import type { PaginatorConfig } from '#pagination/PaginatorBase';
 import type { HandlerLens } from '#src/handlers/HandlerLens';
 
 interface TestCtx {
@@ -38,7 +40,11 @@ const host = new ReaderHost();
 // justified: page() only reads the handler's event and core, never its sender
 const handler = new Probe({}, host, new DispatchContext('event', 'test'), {} as TestLens['sender']);
 
-class TestPaginator<Item> extends PaginatorBase<Item, 'test', TestLens> {}
+class TestPaginator<Item> extends PaginatorBase<Item, 'test', TestLens> {
+    public constructor(config: PaginatorConfig<Item, 'test', TestCtx>) {
+        super(config, ButtonHandler);
+    }
+}
 
 const letters = ['a', 'b', 'c', 'd', 'e'];
 

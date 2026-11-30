@@ -1665,9 +1665,6 @@ importers:
       '@discordjs/builders':
         specifier: catalog:peer
         version: 1.14.1
-      '@discordjs/core':
-        specifier: catalog:deps
-        version: 2.7.0
       '@seedcord/eslint-config':
         specifier: workspace:^
         version: link:../../tooling/eslint-config

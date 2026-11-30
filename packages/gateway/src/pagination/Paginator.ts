@@ -1,6 +1,11 @@
 import { PaginatorBase } from '@seedcord/core';
 
+import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
+
 import type { GatewayLens } from '#handlers/GatewayLens';
+import type { PaginatorConfig } from '@seedcord/core';
+import type { PageCursor } from '@seedcord/core/internal';
+import type { CacheType } from 'discord.js';
 
 /**
  * A restart-proof paginator. Clicks are idempotent and still work after a restart because each nav
@@ -21,4 +26,9 @@ import type { GatewayLens } from '#handlers/GatewayLens';
  * export class BansNav extends Bans.Handler {}
  * ```
  */
-export class Paginator<Item, const Prefix extends string> extends PaginatorBase<Item, Prefix, GatewayLens> {}
+export class Paginator<Item, const Prefix extends string> extends PaginatorBase<Item, Prefix, GatewayLens> {
+    public constructor(config: PaginatorConfig<Item, Prefix, GatewayLens['pageContext']>) {
+        // CacheType because a click in a DM arrives as an uncached interaction
+        super(config, ButtonHandler<[PageCursor<Prefix>], CacheType>);
+    }
+}

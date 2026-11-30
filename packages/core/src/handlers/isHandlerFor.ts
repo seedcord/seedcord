@@ -31,7 +31,7 @@ export function isHandlerFor(value: unknown, transport: Transport, role: Handler
     if (typeof value !== 'function' || !Reflect.hasMetadata(key, value)) return false;
     const Handler = bases.find((Base) => value.prototype instanceof Base);
     if (!Handler) return false;
-    // safe because the instanceof above proves value extends Handler
+    // justified: the instanceof above proves value extends Handler
     const bound = (value as typeof Handler)[HandlerTransport];
     return bound === undefined || bound === transport;
 }

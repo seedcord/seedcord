@@ -1,12 +1,8 @@
-import { apiFor } from './api';
-import { BaseHandler } from './BaseHandler';
-import { readerFor } from './InteractionReader';
+import { InteractionBase } from './InteractionBase';
 
-import type { LensBrand } from '#decorators/brands';
 import type { DispatchContext } from '#src/dispatch/DispatchContext';
 import type { MiddlewareKind } from '#src/metadataKeys';
 import type { HandlerLens } from './HandlerLens';
-import type { API } from '@discordjs/core/http-only';
 import type { DeferOpts, ReplyResponse, SendOpts } from '@seedcord/types';
 
 /**
@@ -19,11 +15,7 @@ import type { DeferOpts, ReplyResponse, SendOpts } from '@seedcord/types';
 export abstract class RepliableHandler<
     Lens extends HandlerLens,
     Event extends Lens['interactions'][MiddlewareKind]
-> extends BaseHandler<Event, Lens['core']> {
-    // @Gated reads the handler's gate context off the lens
-    /** @internal */
-    declare readonly [LensBrand]?: Lens;
-
+> extends InteractionBase<Lens, Event> {
     /**
      * Sends this interaction's replies and tracks whether it was acknowledged. The handler and each of its
      * middleware share one sender. To reply from outside the class, pass the handler.
@@ -31,22 +23,8 @@ export abstract class RepliableHandler<
     public readonly sender: Lens['sender'];
 
     protected constructor(event: Event, core: Lens['core'], dispatch: DispatchContext, sender: Lens['sender']) {
-        super(event, core, dispatch, 'interactions');
+        super(event, core, dispatch);
         this.sender = sender;
-    }
-
-    /** The user who ran the command, clicked the component, or submitted the modal. */
-    protected get user(): Lens['user'] {
-        return readerFor<Lens>(this.core).user(this.event);
-    }
-
-    /**
-     * Typed Discord REST API (`@discordjs/core/http-only`) over `core.rest`, one instance per core.
-     * The callbacks on `api.interactions` skip {@link sender}. The sender then doesn't know the interaction
-     * was acknowledged. The `no-raw-interaction-acks` rule flags them in handler classes.
-     */
-    protected get api(): API {
-        return apiFor(this.core.rest);
     }
 
     /** Send the initial response, exactly once. */
@@ -72,7 +50,9 @@ export abstract class RepliableHandler<
         maybeResponse?: ReplyResponse<Lens['native']> | string
     ): Promise<Lens['message']> {
         // justified: the overloads narrow targetOrResponse to a response once maybeResponse is absent
-        if (maybeResponse === undefined) return this.sender.edit(targetOrResponse as ReplyResponse<Lens['native']>);
+        if (maybeResponse === undefined) {
+            return this.sender.edit(targetOrResponse as ReplyResponse<Lens['native']> | string);
+        }
         // justified: the overloads narrow targetOrResponse to a target message once maybeResponse is defined
         return this.sender.edit(targetOrResponse as Lens['message'], maybeResponse);
     }

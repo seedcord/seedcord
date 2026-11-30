@@ -62,7 +62,7 @@ export abstract class SlashHandler<
      */
     protected get options(): SlashOptions<Route, Lens['options']> {
         this.#options ??= readerFor<Lens>(this.core).options(this.event);
-        // the transport's reader has every getter. SlashOptions is its registry-typed view.
+        // justified: the transport's reader has every getter. SlashOptions is its registry-typed view.
         return this.#options as SlashOptions<Route, Lens['options']>;
     }
 

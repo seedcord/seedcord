@@ -71,6 +71,7 @@ export abstract class ComponentHandler<
      * @throws An **InvalidCustomId** when the custom ID is corrupt. The dispatcher turns it into a reply.
      */
     protected get params(): SingleParams<Defs> {
+        // justified: with one definition in Defs, the route decodes to that definition's params
         return this.decodedRoute.params as SingleParams<Defs>;
     }
 

@@ -1,6 +1,5 @@
-import { AutocompleteRouteBrand, LensBrand } from '#decorators/brands';
-import { apiFor } from '#src/handlers/api';
-import { BaseHandler } from '#src/handlers/BaseHandler';
+import { AutocompleteRouteBrand } from '#decorators/brands';
+import { InteractionBase } from '#src/handlers/InteractionBase';
 import { readerFor } from '#src/handlers/InteractionReader';
 import { runCase } from '#src/handlers/runCase';
 
@@ -17,7 +16,6 @@ import type { DispatchContext } from '#src/dispatch/DispatchContext';
 import type { HandlerLens, SharedLens } from '#src/handlers/HandlerLens';
 import type { CaseReturn, MatchResult, OnlyCases } from '#src/handlers/runCase';
 import type { InteractionKind } from '#src/metadataKeys';
-import type { API } from '@discordjs/core/http-only';
 import type { Merge } from 'type-fest';
 
 type ChoiceOf<Lens extends HandlerLens, Value> = Merge<Lens['choice'], { value: Value }>;
@@ -43,23 +41,20 @@ type FocusedCases<Route extends keyof SlashRegistry, Lens extends HandlerLens, R
 export abstract class AutocompleteHandler<
     Route extends keyof SlashRegistry,
     Lens extends HandlerLens = SharedLens
-> extends BaseHandler<Lens['interactions'][InteractionKind.Autocomplete], Lens['core']> {
+> extends InteractionBase<Lens, Lens['interactions'][InteractionKind.Autocomplete]> {
     // @AutocompleteRoute checks its routes against this
     /** @internal */
     declare readonly [AutocompleteRouteBrand]?: Route;
-    // @Gated rejects every gate here, and labels the gate's context by this lens
-    /** @internal */
-    declare readonly [LensBrand]?: Lens;
 
-    // public because each transport's dispatcher constructs it. with BaseHandler's protected ctor
-    // inherited, the transport's HandlerConstructor type turns into never.
+    // public because each transport's dispatcher constructs it. if this class inherited the protected
+    // ctor from InteractionBase, the transport's HandlerConstructor type would turn into never.
     constructor(
         event: Lens['interactions'][InteractionKind.Autocomplete],
         core: Lens['core'],
         dispatch: DispatchContext,
         responder: AutocompleteResponder<Lens['choice']>
     ) {
-        super(event, core, dispatch, 'interactions');
+        super(event, core, dispatch);
         this.#responder = responder;
     }
 
@@ -67,16 +62,6 @@ export abstract class AutocompleteHandler<
 
     /** The command's path, such as `search/docs` for the `docs` subcommand of `/search`. */
     declare protected readonly route: Route;
-
-    /** Typed Discord REST API (`@discordjs/core/http-only`) over `core.rest`, one instance per core. */
-    protected get api(): API {
-        return apiFor(this.core.rest);
-    }
-
-    /** The user typing into the focused option. It's never null, in a guild or in a DM. */
-    protected get user(): Lens['user'] {
-        return readerFor<Lens>(this.core).user(this.event);
-    }
 
     #focused?: { name: string; value: string };
 
@@ -86,7 +71,7 @@ export abstract class AutocompleteHandler<
      */
     protected get focused(): FocusedField<Route> {
         this.#focused ??= readerFor<Lens>(this.core).focused(this.event);
-        // the registry constrains the names
+        // justified: the registry constrains the names
         return this.#focused as FocusedField<Route>;
     }
 
@@ -99,7 +84,7 @@ export abstract class AutocompleteHandler<
      */
     protected get options(): AutocompleteOptions<Route> {
         this.#options ??= readerFor<Lens>(this.core).options(this.event);
-        // the reader's object has every getter. the cast narrows their names and results to this route's options.
+        // justified: the reader's object has every getter. the cast narrows their names and results to this route's options.
         return this.#options as AutocompleteOptions<Route>;
     }
 
