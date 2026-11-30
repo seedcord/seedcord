@@ -27,7 +27,7 @@ export interface HttpLens extends HandlerLens {
     readonly user: APIUser;
     readonly options: HttpOptionLens;
     readonly interactions: Payloads;
-    // empty until seedcord maps Discord's webhook events for an http bot
+    // http bots don't receive gateway events
     readonly events: Record<never, never>;
     readonly interactionGate: InteractionGateContext;
     readonly eventGate: never;

@@ -5,11 +5,16 @@ import type { AnyHandlerCtor, FitAll } from './matching';
 import type { NonEmptyTuple } from 'type-fest';
 
 /**
- * Attaches gates to a handler. The gates run before `execute`. If a gate refuses, the handler stops. seedcord
- * replies with the `Notice` the gate threw. A `Silence` stops it without a reply. With several gates, every one has to pass. TypeScript reports an
- * error at this line if a gate needs a context that the handler doesn't provide. The message shows the gate and
- * the handler kind. A button gate on a slash handler, an interaction gate on an event handler, and any gate on
- * an autocomplete handler are all compile errors. Place it above the route decorator.
+ * Attaches gates to a handler. The gates run before `execute`. Every one has to pass.
+ *
+ * If a gate refuses, the handler stops. seedcord replies with the `Notice` the gate threw. A `Silence` stops
+ * it without a reply.
+ *
+ * TypeScript reports an error at this line if a gate needs a context that the handler doesn't provide.
+ * The message shows the gate and the handler kind. A button gate on a slash handler, an interaction gate on an
+ * event handler, and any gate on an autocomplete handler are all compile errors.
+ *
+ * Place it above the route decorator.
  *
  * To let a handler run when any one of several gates passes, combine them with {@link or}. {@link and}
  * groups gates you reuse together.

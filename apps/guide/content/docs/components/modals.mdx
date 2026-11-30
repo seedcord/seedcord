@@ -104,7 +104,7 @@ export class AppealSubmit extends ModalHandler<
 }
 ```
 
-Read the modal id's values from [`this.params`](ref:core/ComponentHandler.params), and the submitted inputs from [`this.fields`](ref:gateway/ModalHandler.fields). Each getter takes the input's own custom id, `'reason'` here, and throws when the modal doesn't have a field with that id.
+Read the modal id's values from [`this.params`](ref:gateway/ModalHandler.params), and the submitted inputs from [`this.fields`](ref:gateway/ModalHandler.fields). Each getter takes the input's own custom id, `'reason'` here, and throws when the modal doesn't have a field with that id.
 
 That string isn't typed, so a typo compiles and throws only when someone submits. Put each input id in a constant beside the modal and import it into the handler. Both sides then read the same value.
 

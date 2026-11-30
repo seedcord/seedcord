@@ -17,12 +17,12 @@ export interface InteractionReader<Lens extends HandlerLens> {
     values(interaction: Interaction<Lens, MenuKind>): string[];
     selected(interaction: Interaction<Lens, MenuKind>): Lens['selected'];
     fields(interaction: Interaction<Lens, InteractionKind.Modal>): Lens['fields'];
-    // false when a command opened the modal. ModalHandler's update and deferUpdate throw then.
+    // false when a command opened the modal. ModalHandler's update and deferUpdate throw in that case.
     fromMessage(interaction: Interaction<Lens, InteractionKind.Modal>): boolean;
     userTarget(interaction: Interaction<Lens, InteractionKind.UserContextMenu>): Lens['targets']['user'];
     memberTarget(interaction: Interaction<Lens, InteractionKind.UserContextMenu>): Lens['targets']['member'];
     messageTarget(interaction: Interaction<Lens, InteractionKind.MessageContextMenu>): Lens['targets']['message'];
-    // takes core to put it on the context, for a loader that calls Discord
+    // the reader copies core onto the context because a page loader can call Discord through it
     pageContext(interaction: Interaction<Lens, MiddlewareKind>, core: Lens['core']): Lens['pageContext'];
 }
 

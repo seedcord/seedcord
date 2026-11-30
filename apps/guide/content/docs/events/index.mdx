@@ -58,7 +58,7 @@ If the content didn't change, `EditLog` returns early. discord.js also emits `me
 
 `EditLog` only writes a log line. To respond in Discord, you use the objects in `this.event`, like `after.reply(...)` on a message. An event handler doesn't have `this.reply` because Discord isn't waiting for a reply to an event.
 
-`EditLog` logs through [`this.logger`](ref:core/BaseHandler.logger), which writes to the `events` log channel. [Tooling](/tooling) lists the channels and the levels.
+`EditLog` logs through [`this.logger`](ref:gateway/EventHandler.logger), which writes to the `events` log channel. [Tooling](/tooling) lists the channels and the levels.
 
 ## Where to put handlers
 

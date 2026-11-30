@@ -15,7 +15,7 @@ import { InteractionMiddleware } from './interaction/InteractionMiddleware';
 import type { Transport } from '#src/plugin/options';
 import type { AbstractConstructor } from 'type-fest';
 
-// both transports load the same classes because every dispatcher checks against this one table
+// every dispatcher checks a class against this table before it loads the class
 const ROLES = {
     interaction: { key: InteractionMetadataKey, bases: [InteractionHandler, AutocompleteHandler] },
     interactionMiddleware: { key: InteractionMiddlewareMetadataKey, bases: [InteractionMiddleware] },

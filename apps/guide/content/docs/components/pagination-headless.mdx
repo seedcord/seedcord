@@ -87,7 +87,7 @@ Both handlers call `renderBoard`, so the first reply and every click build the s
 
 <Callout type="transport">
 
-`this.event` is the discord.js interaction on gateway, which declares `reply` and `update` itself. Http delivers `this.event` as a raw payload that doesn't have ack methods. On http you have to do the same job through [`this.api`](ref:core/RepliableHandler.api). Its `api.interactions` callbacks answer Discord directly.
+`this.event` is the discord.js interaction on gateway, which declares `reply` and `update` itself. Http delivers `this.event` as a raw payload that doesn't have ack methods. On http you have to do the same job through [`this.api`](ref:http/ButtonHandler.api). Its `api.interactions` callbacks answer Discord directly.
 
 [Raw acks](/replying/raw-acks) covers both routes and the lint rule the two handlers above disable.
 

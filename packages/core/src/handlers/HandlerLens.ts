@@ -7,8 +7,8 @@ import type { ChannelType, InteractionType } from 'discord-api-types/v10';
 import type { KeyAsString } from 'type-fest';
 
 /**
- * The types one transport fills in for the handler classes. One handler class serves gateway, http, and
- * {@link SharedLens} because it reads every transport type through its lens.
+ * The types one transport fills in for the handler classes. A core handler class reads every transport type
+ * through its lens, so one class runs on gateway, on http, and with {@link SharedLens}.
  *
  * A member typed with `this['cache']` re-reads it when a handler narrows the cache. That is how a
  * gateway handler gives each `match` case the cache its own command declares.

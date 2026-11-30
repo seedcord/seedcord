@@ -53,8 +53,8 @@ export abstract class BaseHandler<Event, TCore extends CoreBase> {
     }
 
     /**
-     * Holds the main logic of your handler. The dispatcher calls it after the handler's gates pass so a
-     * gate that refuses stops `execute()` from running.
+     * Holds the main logic of your handler. The dispatcher calls it only after the handler's gates pass.
+     * If a gate refuses, `execute()` doesn't run.
      */
     abstract execute(): Promisable<void>;
 }
