@@ -146,7 +146,7 @@ export abstract class Plugin<
                 contributor.constructor.name
             ]);
         }
-        // justified: the registry stores each class from TPlugin's contributes list with TPlugin's attachment
+        // justified: this trusts the caller's TPlugin because ContributedInstance<TPlugin> only checks the instance's shape
         return contributor as TPlugin;
     }
 

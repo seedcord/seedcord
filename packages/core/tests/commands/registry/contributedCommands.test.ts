@@ -94,6 +94,18 @@ describe('CommandRegistry with contributed commands', () => {
         expect(globalNames(registry)).toEqual(['bare', 'vote']);
     });
 
+    it("doesn't send the prompt again when you save an unrelated file while a plugin change waits", async () => {
+        const host = new TestPluginHost().attach('polls', contributing(PollCommand));
+        const registry = registryOn(host);
+        await registry.init();
+
+        replaceFirstPlugin(host, contributing(VoteCommand));
+        await saveUnderDev(registry, SAVED_PLUGIN);
+        const sent = await saveUnderDev(registry, path.join(FIXTURE, '..', 'handlers', 'Poll.ts'));
+
+        expect(sent).toEqual([]);
+    });
+
     it('keeps the old commands and skips the deploy when you decline the refresh', async () => {
         const host = new TestPluginHost().attach('polls', contributing(PollCommand));
         const { registry, put } = botOn(host);

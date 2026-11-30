@@ -293,7 +293,7 @@ If the bot attaches `Tags` with `saving: false`, it never loads `SaveTagCommand`
 Once the bot has started, seedcord logs one warning for each plugin if any of its contributed classes didn't load:
 
 ```txt output
-tags contributes TagHandler, TagAutocomplete, but nothing on this bot loaded them. Attach the plugin that loads them, or check that this transport supports them. A second copy of a seedcord package also causes this because its classes fail every check.
+tags contributes TagHandler, TagAutocomplete, but nothing on this bot loaded them. Attach the plugin that loads them, or check that this transport supports them. Two copies of a seedcord package also cause this.
 ```
 
 This happens if the bot doesn't attach the plugin that loads a class, or if a handler extends the other transport's base. To check for a second copy of a package, see [Publishing](/writing-plugins/publishing#test-it-in-a-bot-first).

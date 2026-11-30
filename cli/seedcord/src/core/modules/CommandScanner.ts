@@ -66,8 +66,6 @@ export class CommandScanner {
     ) {}
 
     // undefined for a bot without a commands folder or a contributed command
-    public scan(commandsPath: string): Promise<FoundCommand[]>;
-    public scan(commandsPath: string | null): Promise<FoundCommand[] | undefined>;
     public async scan(commandsPath: string | null): Promise<FoundCommand[] | undefined> {
         const found: CommandClassFile[] = [];
         const importFailures: unknown[] = [];

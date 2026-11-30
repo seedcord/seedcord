@@ -122,7 +122,7 @@ describe('the edge Seedcord', () => {
         expect(ran).toEqual(['ping']);
     });
 
-    it('loads the commands that a plugin contributes', async () => {
+    it("doesn't warn that a plugin's commands didn't load", async () => {
         @RegisterCommand('global')
         class Poll extends BuilderComponent<'command'> {
             constructor() {

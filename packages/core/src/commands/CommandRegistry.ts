@@ -186,10 +186,13 @@ export class CommandRegistry implements Initializeable, HmrAware {
             await this.commandFiles.handle(event);
             return;
         }
+        // each prompt restarts seedcord dev's refresh countdown. An unrelated save would delay the deploy
+        const addsToPrompt = prompted.some((source) => source === event.file || !this.pendingEvents.has(source));
         for (const source of prompted) {
             this.pendingEvents.delete(source);
             this.pendingEvents.set(source, event);
         }
+        if (!addsToPrompt) return;
         getDevChannel()?.send('seedcord:commands-update-prompt', {
             files: [...this.pendingEvents.keys()].map((f) => formatFilePath(f))
         });

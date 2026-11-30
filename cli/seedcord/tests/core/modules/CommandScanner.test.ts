@@ -148,9 +148,9 @@ describe('CommandScanner', () => {
             contributions: []
         };
 
-        const [found] = await new CommandScanner(modules, filesAt(root), localizing).scan('.');
+        const found = await new CommandScanner(modules, filesAt(root), localizing).scan('.');
 
-        expect(found?.json.name_localizations).toEqual({ pl: 'zbanuj' });
+        expect(found?.[0]?.json.name_localizations).toEqual({ pl: 'zbanuj' });
     });
 
     it("finds a plugin's contributed commands, from that plugin, without a commands folder", async () => {
@@ -189,6 +189,6 @@ describe('CommandScanner', () => {
 
         const found = await new CommandScanner(modules, filesAt(root), plugins).scan('.');
 
-        expect(found.map(({ sourceFile }) => sourceFile)).toEqual([file]);
+        expect(found?.map(({ sourceFile }) => sourceFile)).toEqual([file]);
     });
 });

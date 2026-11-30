@@ -34,7 +34,7 @@ interface FolderExportsOptions<TUnit> {
     host: ContributionHost;
 }
 
-// the CLI's command scan calls this too. a contributed command gets the same label in the CLI and the bot
+// the CLI's command scan calls this too
 export function contributedUnits<TUnit>(
     { key, classes }: Contribution,
     is: (value: unknown) => value is TUnit
