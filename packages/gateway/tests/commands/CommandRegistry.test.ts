@@ -17,9 +17,7 @@ import type { CommandInfo } from '@seedcord/core';
 import type { CommandRegistry } from '@seedcord/core/internal';
 
 function registryOf(instance: Seedcord): CommandRegistry {
-    const registry = commandRegistryOf(instance.bot);
-    if (!registry) throw new Error('this test config declares no commands path');
-    return registry;
+    return commandRegistryOf(instance.bot);
 }
 
 // @discordjs/rest rejects an aborted request with an AbortError before it reaches discord
@@ -182,7 +180,7 @@ describe('CommandRegistry Integration', () => {
             }
             `
         );
-        const config = testConfig({ commands: testEnv.resolvePath('commands'), healthCheck: false });
+        const config = testConfig({ commands: testEnv.resolvePath('commands') });
         config.bot.clientOptions = { intents: [GatewayIntentBits.Guilds] };
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
         try {
@@ -211,7 +209,7 @@ describe('CommandRegistry Integration', () => {
 
     it('fails startup at the login timeout when login hangs', async ({ testEnv }) => {
         await testEnv.createFile('commands/.keep', '');
-        const config = testConfig({ commands: testEnv.resolvePath('commands'), healthCheck: false });
+        const config = testConfig({ commands: testEnv.resolvePath('commands') });
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
         try {
             await using seedcord = new Seedcord(config);
@@ -247,17 +245,13 @@ describe('CommandRegistry Integration', () => {
         class ReadsCommands extends Plugin {
             public mention: string | undefined;
 
-            public init(): Promise<void> {
-                return Promise.resolve();
-            }
-
             public override ready(): Promise<void> {
                 // justified: SlashRegistry is empty in tests
                 this.mention = (Commands as Record<string, CommandInfo>).ping?.mention;
                 return Promise.resolve();
             }
         }
-        const config = testConfig({ commands: testEnv.resolvePath('commands'), healthCheck: false });
+        const config = testConfig({ commands: testEnv.resolvePath('commands') });
         config.bot.clientOptions = { intents: [GatewayIntentBits.Guilds] };
         await using seedcord = new Seedcord(config).attach('reader', ReadsCommands);
         vi.spyOn(seedcord.bot, 'botToken', 'get').mockReturnValue('token');
@@ -289,7 +283,7 @@ describe('CommandRegistry Integration', () => {
         );
         // a cached module keeps the import well inside the 100ms emoji fetch
         await import(commandFile);
-        const config = testConfig({ commands: testEnv.resolvePath('commands'), healthCheck: false });
+        const config = testConfig({ commands: testEnv.resolvePath('commands') });
         config.bot.clientOptions = { intents: [GatewayIntentBits.Guilds] };
         config.bot.emojis = { Wave: 'wave' };
         await using seedcord = new Seedcord(config);

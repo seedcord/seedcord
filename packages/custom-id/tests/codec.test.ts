@@ -80,7 +80,7 @@ describe('nullable fields', () => {
         expect(thrownCode(() => after.decode(wire))).toBe(SeedcordErrorCode.CustomIdWireStale);
     });
 
-    it('leaves a field alone when nullable is false', () => {
+    it("doesn't change a field when nullable is false", () => {
         const Plain = new CustomId('plain').snowflake('userId', { nullable: false });
         const Omitted = new CustomId('plain').snowflake('userId');
 
@@ -151,7 +151,7 @@ describe('CustomId round-trips', () => {
         expect(Big.encode({ n: Number.MAX_SAFE_INTEGER })).not.toBe(Big.encode({ n: Number.MAX_SAFE_INTEGER - 1 }));
     });
 
-    it('round-trips a customId with no fields', () => {
+    it('round-trips a customId without fields', () => {
         const Refresh = new CustomId('refresh');
         expect(Refresh.decode(Refresh.encode({}))).toEqual({});
     });
@@ -528,13 +528,13 @@ describe('CustomId definition guards', () => {
         );
     });
 
-    it('rejects a oneOf with no choices', () => {
+    it('rejects a oneOf without choices', () => {
         expect(thrownCode(() => new CustomId('poll').oneOf('choice', empty))).toBe(
             SeedcordErrorCode.CustomIdEmptyChoices
         );
     });
 
-    it('rejects a someOf with no choices', () => {
+    it('rejects a someOf without choices', () => {
         expect(thrownCode(() => new CustomId('assign').someOf('roles', empty))).toBe(
             SeedcordErrorCode.CustomIdEmptyChoices
         );

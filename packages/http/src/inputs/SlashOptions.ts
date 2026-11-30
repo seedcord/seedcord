@@ -17,7 +17,8 @@ type ResolvedChannelOf<Type extends ChannelType> = APIInteractionDataResolvedCha
 
 type AnyResolvedChannel = { [Type in ChannelType]: ResolvedChannelOf<Type> }[ChannelType];
 
-interface HttpLens {
+/** @internal */
+export interface HttpOptionLens {
     user: APIUser;
     member: APIInteractionDataResolvedGuildMember;
     channel: AnyResolvedChannel;
@@ -37,4 +38,4 @@ interface HttpLens {
  *
  * @typeParam Route - A route key from the generated {@link SlashRegistry}.
  */
-export type SlashOptions<Route extends keyof SlashRegistry> = OptionView<Route, HttpLens>;
+export type SlashOptions<Route extends keyof SlashRegistry> = OptionView<Route, HttpOptionLens>;

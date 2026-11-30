@@ -1,27 +1,36 @@
 import {
     BAKED_IDS_KEY,
     bindBotColor,
-    connectDevChannel,
     CoordinatedStartup,
-    forwardLogsToCli,
-    HmrManager,
+    DEV_URL_HEADER,
+    addViteClient,
+    transformPage,
+    getDevChannel,
+    answerPluginsOrInteractions,
+    HostHmr,
+    InFlight,
     installLinks,
+    keepRequestOpenFor,
     PluginLifecycle,
+    publicUrl,
+    requestScope,
     sealAttachments,
+    SERVICE_UNAVAILABLE,
     settleWithin,
-    toWireError
+    toWireError,
+    WORKER_PROBE
 } from '@seedcord/core/internal';
 import { PluginHost } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, setColorLevel } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
-import { HostAugmentTarget, HostPlugins, HostVersion, SeedcordBrand } from '@seedcord/types/internal';
+import { HostReader, HostAugmentTarget, HostPlugins, HostVersion, SeedcordBrand } from '@seedcord/types/internal';
 
+import { httpReader } from '#handlers/httpReader';
 import { installEmojis } from '#src/emojis/EmojiInjector';
 import { HttpStartupTasks } from '#src/HttpStartupTasks';
 import { rejectNonPost } from '#src/InteractionEngine';
 import { InteractionsService } from '#src/InteractionsService';
-import { keepRequestOpenFor, requestScope } from '#src/requestScope';
 import { usernameOf } from '#src/username';
 import { version as packageVersion } from '#src/version';
 
@@ -29,7 +38,7 @@ import { edgeRestOptions, edgeShutdown } from './defaults';
 import { RequestRest } from './RequestRest';
 
 import type { HttpEdgeConfig } from '#interfaces/Config';
-import type { EngineContext } from '#src/requestScope';
+import type { EngineContext } from '#interfaces/EngineContext';
 import type { REST } from '@discordjs/rest';
 import type { StartupTasks, BakedIds } from '@seedcord/core/internal';
 import type { DevChannel, SeedcordCliEvents, SeedcordFrameworkEvents } from '@seedcord/types/internal';
@@ -44,14 +53,24 @@ function bakedIds(): BakedIds {
     return ids;
 }
 
+// new URL() on a path that starts with // would read it as a host
+function atDevPath(incoming: Request, devUrl: string): Request {
+    const { pathname, search } = new URL(devUrl, incoming.url);
+    const url = new URL(incoming.url);
+    url.pathname = pathname;
+    url.search = search;
+    return new Request(url, incoming);
+}
+
 /**
  * The HTTP-interactions bot on Cloudflare Workers. Default-export it from `bot.ts`. Cloudflare
  * calls `fetch` for every request.
  *
- * The constructor stores the config. The first POST in each isolate reads `DISCORD_BOT_TOKEN`
- * and the public key, command ids, and emoji ids that `seedcord build` wrote into the worker. It
- * loads the handler and subscriber folders, then runs the startup tasks and every plugin's `init()`
- * and `ready()`. Requests that arrive meanwhile wait for it.
+ * The constructor stores the config. The first request that needs the bot in each isolate reads
+ * the bot token, plus the public key, command ids, and emoji ids that `seedcord build` wrote into
+ * the worker. If `DISCORD_BOT_TOKEN` is unset, the token comes from `BOT_TOKEN`. It loads the
+ * handler, subscriber, and command folders, then runs the startup tasks and every plugin's `init()` and
+ * `ready()`. Requests that arrive meanwhile wait for it.
  *
  * Under `seedcord dev` the bot starts when the CLI starts it. It reads the public key and emoji
  * ids from Discord and deploys your commands, the way a node bot does.
@@ -64,6 +83,8 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
     public readonly [HostAugmentTarget] = '@seedcord/http';
     /** @internal */
     public readonly [HostVersion]: string = packageVersion;
+    /** @internal */
+    public readonly [HostReader] = httpReader;
 
     /** Discord REST client built from `bot.restOptions`, with both sweepers off. */
     public readonly rest: REST;
@@ -74,7 +95,7 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
      */
     public readonly shutdown = edgeShutdown;
 
-    /** Add a task that runs during startup, on the first POST. */
+    /** Add a task that runs during startup, on the first request that starts the bot in each isolate. */
     public readonly startup: StartupTasks;
 
     public readonly config: HttpEdgeConfig;
@@ -82,13 +103,14 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
     readonly #service: InteractionsService;
     readonly #startup = new CoordinatedStartup();
     // workerd gives a worker no shutdown hook. dispose() runs only in a rollback.
-    readonly #plugins = new PluginLifecycle(this.#startup, { addTask: () => undefined });
+    readonly #plugins = new PluginLifecycle(this, this.#startup, { addTask: () => undefined });
 
-    readonly #hmr = new HmrManager();
-    readonly #logger = new Logger('Server', { channel: 'bot' });
-    // seedcord dev reads them from Discord in its startup tasks
-    readonly #readsBakedIds: boolean;
+    readonly #logger = new Logger('Bot', { channel: 'bot' });
+    // only seedcord dev reloads plugins
+    readonly #devRequests = this.#gateForReloads();
+    readonly #underDev: boolean;
 
+    #devUrl?: string;
     #prepared?: Promise<void>;
     #started?: Promise<void> | undefined;
 
@@ -106,21 +128,29 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
         this.#service = new InteractionsService(this, config, new RequestRest(edgeRestOptions(config.bot.restOptions)));
         this.rest = this.#service.rest;
 
-        const cli = connectDevChannel();
-        this.#readsBakedIds = !cli;
-        if (cli) {
-            forwardLogsToCli();
-            this.#startWhenAsked(cli);
-        }
-        this.#hmr.init(cli);
+        const cli = getDevChannel();
+        this.#underDev = cli !== undefined;
+        if (cli) this.#startWhenAsked(cli);
+    }
+
+    #gateForReloads(): InFlight | undefined {
+        const hmr = this[HostHmr];
+        if (!hmr) return undefined;
+        const gate = new InFlight(this.#logger, 'Requests');
+        // safe to open now because fetch() waits for startup before it calls admit()
+        gate.open();
+        hmr.pauseDuringReloads(gate);
+        return gate;
     }
 
     #startWhenAsked(cli: DevChannel<SeedcordFrameworkEvents, SeedcordCliEvents>): void {
         const tasks = new HttpStartupTasks(this, this.#service);
-        tasks.registerHmr(this.#hmr);
+        const hmr = this[HostHmr];
+        if (hmr) tasks.registerHmr(hmr);
         tasks.addDiscordTasks();
-        cli.on('seedcord:start', ({ colorLevel }) => {
+        cli.on('seedcord:start', ({ colorLevel, url }) => {
             setColorLevel(colorLevel);
+            this.#devUrl = url;
             void this.#startForCli(cli);
         });
     }
@@ -141,18 +171,45 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
     }
 
     /**
-     * Answers one request to the interactions endpoint. Cloudflare passes `env` and `ctx`, but this
-     * method reads only `ctx`. Import your bindings as `env` from `cloudflare:workers`.
-     * `cf workers types` writes their types. Work that continues after the 202 response runs under `ctx.waitUntil`. Any request
-     * besides a POST gets a 405 before the bot starts.
+     * The address people reach your bot at, from `server.url` in your config. You only need to set
+     * `server.url` if a plugin or your own code reads this.
+     *
+     * @throws A **SeedcordError** when you read it and you haven't set `server.url` unless `seedcord dev` gave the bot an address.
+     * @throws A **SeedcordTypeError** when you read it and `server.url` isn't an http or https address.
      */
-    public async fetch(request: Request, _env: unknown, ctx: EngineContext): Promise<Response> {
-        const notPost = rejectNonPost(request);
-        if (notPost) return notPost;
+    public get url(): URL {
+        return publicUrl(this.config.server?.url, this.#devUrl);
+    }
+
+    /**
+     * Answers one web request. The interactions engine answers every interaction that Discord sends.
+     * seedcord passes anything else to each plugin's `fetch` in attach order. When every plugin
+     * passes, the interactions engine gets a POST and anything else gets a 404.
+     * Until you attach a plugin with `fetch`, that 404 comes back before the bot starts.
+     *
+     * Cloudflare passes `env` and `ctx`, but this method reads only `ctx`. Import your bindings as
+     * `env` from `cloudflare:workers`. `cf workers types` writes their types. Work that continues
+     * after the 202 response runs under `ctx.waitUntil`.
+     */
+    public async fetch(incoming: Request, _env: unknown, ctx: EngineContext): Promise<Response> {
+        if (incoming.headers.has(WORKER_PROBE.header)) return new Response(null, { status: WORKER_PROBE.status });
+
+        // seedcord dev hides the path of a request that vite mustn't serve. it sends the real path in this header
+        const devUrl = this.#underDev ? incoming.headers.get(DEV_URL_HEADER) : null;
+        const request = devUrl === null ? incoming : atDevPath(incoming, devUrl);
+
+        // skips starting the bot when only the engine could answer
+        const early = this[HostPlugins].answersRequests ? undefined : rejectNonPost(request);
+        if (early) return early;
 
         return requestScope.run(ctx, async () => {
             await this.#start();
-            return this.#service.engine.handle(request);
+            const { engine } = this.#service;
+            const answer = (): Promise<Response> =>
+                answerPluginsOrInteractions(request, this[HostPlugins], engine.handle.bind(engine));
+            if (!this.#devRequests) return answer();
+            const underDev = async (): Promise<Response> => transformPage(await answer(), addViteClient);
+            return (await this.#devRequests.admit(underDev)) ?? new Response(null, { status: SERVICE_UNAVAILABLE });
         });
     }
 
@@ -178,10 +235,12 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
         Logger.configure(this.config.logger ?? {});
         // seal before interactions.init(), which checks handlers against plugin members
         sealAttachments(this);
-        const ids = this.#readsBakedIds ? bakedIds() : undefined;
+        // seedcord dev reads the ids from Discord in its startup tasks
+        const ids = this.#underDev ? undefined : bakedIds();
         this.#service.authenticate();
         await this.#service.subscribers.init();
-        await this.#service.interactions?.init();
+        await this.#service.interactions.init();
+        await this.#service.commands.init();
         if (!ids) return;
         installLinks(ids);
         installEmojis(ids.emojis);
@@ -189,7 +248,7 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
     }
 
     async #runStartup(): Promise<void> {
-        this.#plugins.register(this[HostPlugins].attachments);
+        this.#plugins.register();
         try {
             await this.#startup.run();
         } catch (caught) {

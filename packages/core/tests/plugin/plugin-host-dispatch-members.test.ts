@@ -8,15 +8,11 @@ import { Plugin } from '#src/plugin/Plugin';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
 import type { CoreBase } from '#interfaces/CoreBase';
-import type { BaseReplySender } from '#reply/BaseReplySender';
+import type { HandlerLens } from '#src/handlers/HandlerLens';
 
 type TestPlugin = new (host: CoreBase) => Plugin;
 
-class Bare extends Plugin {
-    public init(): Promise<void> {
-        return Promise.resolve();
-    }
-}
+class Bare extends Plugin {}
 
 function pluginAdding(name: string): TestPlugin {
     return class extends Bare {
@@ -24,16 +20,10 @@ function pluginAdding(name: string): TestPlugin {
     };
 }
 
-class Replying extends RepliableHandler<
-    unknown,
-    CoreBase,
-    { id: string },
-    never,
-    BaseReplySender<{ id: string }, never>
-> {
+class Replying extends RepliableHandler<HandlerLens, unknown> {
     // justified: the constructors only store these
     constructor() {
-        super({}, {} as CoreBase, new DispatchContext('event', 'ready'), {} as BaseReplySender<{ id: string }, never>);
+        super({}, {} as CoreBase, new DispatchContext('event', 'ready'), {} as HandlerLens['sender']);
     }
 
     public execute(): void {}
@@ -57,7 +47,7 @@ describe('dispatch members at attach', () => {
         );
     });
 
-    it('claims none of a plugin members when one of them is rejected', () => {
+    it("doesn't claim any of a plugin's members when one of them is rejected", () => {
         class Mixed extends Bare {
             public override readonly dispatchMembers = { tag: (): string => 'a', reply: (): string => 'b' };
         }

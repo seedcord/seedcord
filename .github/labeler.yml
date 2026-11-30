@@ -13,12 +13,21 @@
 '📦 plugin-mongoose':
   - changed-files:
       - any-glob-to-any-file: 'plugins/mongoose/**'
-'📦 plugin-kysely-postgres':
+'📦 plugin-kysely':
   - changed-files:
-      - any-glob-to-any-file: 'plugins/kysely-postgres/**'
+      - any-glob-to-any-file: 'plugins/kysely/**'
 '📦 plugin-tasks':
   - changed-files:
       - any-glob-to-any-file: 'plugins/tasks/**'
+'📦 plugin-i18n':
+  - changed-files:
+      - any-glob-to-any-file: 'plugins/i18n/**'
+'📦 plugin-oauth':
+  - changed-files:
+      - any-glob-to-any-file: 'plugins/oauth/**'
+'📦 plugin-linked-roles':
+  - changed-files:
+      - any-glob-to-any-file: 'plugins/linked-roles/**'
 '📦 custom-id':
   - changed-files:
       - any-glob-to-any-file: 'packages/custom-id/**'
@@ -58,6 +67,9 @@
 '📦 eslint-utils':
   - changed-files:
       - any-glob-to-any-file: 'tooling/eslint-utils/**'
+'📦 plugin-utils':
+  - changed-files:
+      - any-glob-to-any-file: 'tooling/plugin-utils/**'
 '📦 prose':
   - changed-files:
       - any-glob-to-any-file: ['tooling/prose/**', '.vale.ini']

@@ -2,16 +2,14 @@ import { SeedcordRangeError } from '@seedcord/errors/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { ShutdownPhase, StartupPhase } from '#src/lifecycle/phases';
-import { Plugin, resolvedLifecycleSpecOf } from '#src/plugin/Plugin';
+import { Plugin } from '#src/plugin/Plugin';
+import { resolvedLifecycleSpecOf } from '#src/plugin/pluginSlots';
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { PluginLifecycleSpec } from '#src/plugin/Plugin';
 
 class SpecPlugin extends Plugin {
     // justified: never invoked, spec resolution is all these tests read
-    public init(): Promise<void> {
-        return Promise.resolve();
-    }
     constructor(host: CoreBase, spec?: PluginLifecycleSpec) {
         super(host, spec);
     }

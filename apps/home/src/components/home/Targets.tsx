@@ -1,8 +1,7 @@
-import { cn, Icon } from '@seedcord/ui';
+import { cn, Icon, PosterSection, SECTION_HEADING } from '@seedcord/ui';
 import { Binary, Cloud, PackageOpen, Route, Server } from 'lucide-react';
 
 import { CodeCard } from '#components/code/CodeCard';
-import { SECTION_HEADING, Section } from '#components/home/Section';
 import { Code } from '#components/ui/Code';
 import { CODE_MARK_INK, CODE_MARK_LIGHT } from '#lib/code/marks';
 import { packageConsumer } from '#lib/code/samples';
@@ -75,7 +74,7 @@ function TargetCard({ target }: { target: Target }): ReactNode {
     return (
         <div
             className={cn(
-                'rule blk-rind rounded-sm bg-(--seed-dark) p-6 text-(--pith)',
+                'blk-rind rounded-sm bg-(--seed-dark) p-6 text-(--pith) rule',
                 target.sample && 'grid gap-5 sm:col-span-2 md:grid-cols-2'
             )}
         >
@@ -94,7 +93,7 @@ function TargetCard({ target }: { target: Target }): ReactNode {
 
 export function Targets(): ReactNode {
     return (
-        <Section ground="pith">
+        <PosterSection ground="pith">
             <h2 className={cn(SECTION_HEADING)}>
                 One build.
                 <br />
@@ -109,6 +108,6 @@ export function Targets(): ReactNode {
                     <TargetCard key={target.name} target={target} />
                 ))}
             </div>
-        </Section>
+        </PosterSection>
     );
 }

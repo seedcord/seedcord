@@ -1,10 +1,10 @@
 import { SlashCommandBuilder } from '@discordjs/builders';
-import { SeedcordErrorCode, paint } from '@seedcord/errors';
-import { displayPath, SeedcordError } from '@seedcord/errors/internal';
+import { paint } from '@seedcord/errors';
+import { displayPath } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
 import { HostPlugins } from '@seedcord/types/internal';
 import { formatFilePath } from '@seedcord/utils';
-import { botFolder } from '@seedcord/utils/internal';
+import { botFolder, KeyedQueue } from '@seedcord/utils/internal';
 
 import { getDevChannel } from '#hmr/devChannel';
 import { FolderExports } from '#hmr/FolderExports';
@@ -18,7 +18,6 @@ import { planDeploy } from '#src/commands/planDeploy';
 import { putCommands } from '#src/commands/putCommands';
 import { readCommands } from '#src/commands/readCommands';
 import { GLOBAL_ID, scopeIdsOf } from '#src/commands/scopes';
-import { KeyedQueue } from '#src/kv/KeyedQueue';
 import { CommandMetadataKey } from '#src/metadataKeys';
 import { PublishDefault } from '#subscribers/publishDefault';
 
@@ -71,25 +70,23 @@ export class CommandRegistry implements Initializeable, HmrAware {
 
     private readonly ctorToCommand = new Map<CommandCtor, RegisteredCommand>();
 
-    // batched during bulk load. A reload reports on the hmr channel instead
+    // startup logs these as one list. FolderExports logs each reloaded file on the hmr channel
     private loading = false;
     private readonly loadedCommands: { name: string; from: string; kind: 'slash command' | 'context menu' }[] = [];
 
     private readonly commandFiles: FolderExports<CommandCtor>;
-    private readonly pendingEvents = new Map<string, HmrUpdateEvent>();
+    private readonly promptedSources = new Set<string>();
+    private readonly pendingSaves = new Map<string, HmrUpdateEvent>();
     private readonly deploys = new KeyedQueue();
     private readonly injector = new CommandInjector();
     private readonly lastDeploy = new LastDeploy();
     private readonly reporter = new DeployReporter(this.logger);
 
-    private readonly dir: string;
+    private readonly dir: string | null;
     private readonly configuredGuilds: readonly string[];
 
     public constructor(private readonly core: CoreBase) {
         const { commands } = core.config.bot;
-        if (!commands.path) {
-            throw new SeedcordError(SeedcordErrorCode.CoreControllerPathMissing, ['CommandRegistry', 'commands']);
-        }
         this.dir = commands.path;
         this.configuredGuilds = commands.guilds ?? [];
         this.commandFiles = new FolderExports({
@@ -97,7 +94,8 @@ export class CommandRegistry implements Initializeable, HmrAware {
             is: isCommandClass,
             register: this.registerCommand.bind(this),
             unregister: this.unregisterCommand.bind(this),
-            logger: this.logger
+            logger: this.logger,
+            host: core
         });
     }
 
@@ -113,9 +111,9 @@ export class CommandRegistry implements Initializeable, HmrAware {
         } finally {
             this.loading = false;
         }
+        if (this.commandFiles.inUse) this.reportLoad();
 
-        this.reportLoad();
-
+        // a plugin that seedcord dev reloads can add the bot's first command
         getDevChannel()?.on('seedcord:refresh-commands', (data) => {
             this.refresh(data.shouldRefresh).catch((error: unknown) => {
                 this.logger.error('Failed to refresh commands', error);
@@ -154,8 +152,9 @@ export class CommandRegistry implements Initializeable, HmrAware {
 
     /** @internal */
     public refresh(shouldRefresh = true): Promise<void> {
-        const answeredEvents = [...this.pendingEvents.values()];
-        this.pendingEvents.clear();
+        const answeredEvents = [...this.pendingSaves.values()];
+        this.pendingSaves.clear();
+        this.promptedSources.clear();
 
         return this.afterRunningDeploy(() => this.applyEvents(answeredEvents, shouldRefresh));
     }
@@ -179,18 +178,28 @@ export class CommandRegistry implements Initializeable, HmrAware {
 
     /** @internal */
     public async onHmr(event: HmrUpdateEvent): Promise<void> {
-        if (botFolder(this.dir).holds(event.file)) {
-            this.pendingEvents.delete(event.file);
-            this.pendingEvents.set(event.file, event);
-            getDevChannel()?.send('seedcord:commands-update-prompt', {
-                files: [...this.pendingEvents.keys()].map((f) => formatFilePath(f))
-            });
-        } else {
-            await this.commandFiles.handle(event);
+        const prompted = this.commandFiles.changedContributions();
+        const inFolder = this.dir !== null && botFolder(this.dir).holds(event.file);
+        if (inFolder || this.core[HostPlugins].readsCommandFile(event.file)) {
+            prompted.push(event.file);
         }
+        if (prompted.length === 0) {
+            await this.commandFiles.handle(event);
+            return;
+        }
+        // each prompt restarts seedcord dev's refresh countdown. An unrelated save would delay the deploy
+        const addsToPrompt = prompted.some((source) => source === event.file || !this.promptedSources.has(source));
+        for (const source of prompted) this.promptedSources.add(source);
+        // refresh() replays saves in this order. a command can move from one saved file to another
+        this.pendingSaves.delete(event.file);
+        this.pendingSaves.set(event.file, event);
+        if (!addsToPrompt) return;
+        getDevChannel()?.send('seedcord:commands-update-prompt', {
+            files: [...this.promptedSources].map((f) => formatFilePath(f))
+        });
     }
 
-    private registerCommand(Ctor: CommandCtor, file: string): void {
+    private registerCommand(Ctor: CommandCtor, from: string): void {
         const meta = Reflect.getMetadata(CommandMetadataKey, Ctor) as CommandMeta | undefined;
 
         if (!meta) return;
@@ -210,7 +219,7 @@ export class CommandRegistry implements Initializeable, HmrAware {
         this.ctorToCommand.set(Ctor, { name: comp.name, ...target });
 
         if (this.loading) {
-            this.loadedCommands.push({ name: comp.name, from: displayPath(file), kind });
+            this.loadedCommands.push({ name: comp.name, from: displayPath(from), kind });
         }
     }
 
@@ -229,6 +238,8 @@ export class CommandRegistry implements Initializeable, HmrAware {
     /** @internal */
     public async deploy(signal: AbortSignal, { routes, check }: DeployHooks): Promise<void> {
         await this.init();
+        // skipped when the bot doesn't have a commands folder or plugin commands. it may deploy its own way
+        if (!this.commandFiles.inUse) return;
         const { linked, commands } = await this.afterRunningDeploy(async () => {
             const prepared = await this.prepare();
             check?.(prepared.commands);

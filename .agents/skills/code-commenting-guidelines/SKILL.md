@@ -39,7 +39,7 @@ if (hostnameDiesWithProcess(kind)) await endpoint.clear();
 
 The comment became the predicate name. Now it shows up at every call site and the compiler keeps it honest.
 
-### Name the number
+### Give the number a name
 
 ```ts
 // bad
@@ -142,7 +142,7 @@ const FIELD = 'interactions_endpoint_url';
 if (piece === '') throw new InvalidCustomId('empty integer token');
 ```
 
-Notice the range. Four words to fifteen. Some name a cause. Some name a fact and stop. One admits it does not know why.
+Notice the range. Four words to fifteen. Some give a cause. Some state a fact and stop. One admits it does not know why.
 
 ### You are allowed to not know
 
@@ -241,6 +241,7 @@ A TSDoc block needs a caller who would read the signature and still guess wrong.
 ## 7. Delete on sight
 
 - Anything restating the line below it.
+- Anything restating the name of the type, field, or function it sits on. A comment saying `BotImport` is "a file that the bot file imports" adds nothing to the name. Keep only what the name can't carry, like what `'all'` means on its `names` field.
 - `// We do X here because Y`. The next line shows you doing X. Keep the because.
 - A comment explaining a type that sits two lines above. Fix the type name.
 - Per-overload captions. One block on the implementation signature covers the family.

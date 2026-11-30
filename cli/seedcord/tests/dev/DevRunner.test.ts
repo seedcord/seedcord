@@ -465,7 +465,7 @@ describe('DevRunner run', () => {
     }, 60_000);
 });
 
-describe('runPlain, with no terminal to answer prompts', () => {
+describe('runPlain, without a terminal to answer prompts', () => {
     afterEach(() => {
         vi.useRealTimers();
     });
@@ -483,7 +483,7 @@ describe('runPlain, with no terminal to answer prompts', () => {
         await running;
     });
 
-    it('refreshes commands once, after a burst of saves stops', async () => {
+    it('refreshes commands once after a burst of saves stops', async () => {
         const store = new DevStore();
         const runtime = fakeRuntime({ default: readyBot });
         const refresh = vi.spyOn(runtime, 'refreshCommands');
@@ -542,6 +542,26 @@ describe('runPlain, with no terminal to answer prompts', () => {
         input.write('{"do":"disconnect"}\n');
         await vi.waitFor(() => expect(disconnect).toHaveBeenCalledOnce());
         input.write('{"do":"quit"}\n');
+        await running;
+    });
+
+    it('keeps running after a restart fails, and starts the bot again on a restart line', async () => {
+        const store = new DevStore();
+        const brokenBot = fakeBot({ start: () => Promise.reject(new Error('a half-edited save')) });
+        let sessions = 0;
+        const runtime = (): DevRuntime => fakeRuntime({ default: ++sessions === 2 ? brokenBot : readyBot });
+        const runner = makeRunner({ store, runtime });
+        const input = new PassThrough();
+
+        const running = runPlain(store, runner, input);
+        await vi.waitFor(() => expect(store.getState().phase).toBe('running'));
+        input.write('{"do":"restart"}\n');
+        await vi.waitFor(() => expect(store.getState().phase).toBe('error'));
+        input.write('{"do":"restart"}\n');
+        await vi.waitFor(() => expect(store.getState().phase).toBe('running'));
+
+        expect(sessions).toBe(3);
+        await runner.quit();
         await running;
     });
 

@@ -8,13 +8,13 @@ import {
     ModalRoute,
     RequireBotPermissions,
     RequirePermissions,
-    RequireRole
+    RequireRole,
+    Gated
 } from '@seedcord/core';
 import { GatedMetadataKey } from '@seedcord/core/internal';
 import { PermissionFlagsBits } from 'discord.js';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { Gated } from '#bDecorators/Gated';
 import { IgnoreBots, MentionPrefix, Nsfw } from '#bot/gates';
 import { EventHandler } from '#handlers/event';
 import { AutocompleteHandler } from '#handlers/interaction/AutocompleteHandler';

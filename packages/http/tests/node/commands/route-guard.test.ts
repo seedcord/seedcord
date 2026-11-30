@@ -1,12 +1,12 @@
 import path from 'node:path';
 
 import { InteractionKind } from '@seedcord/core';
-import { PluginRegistry } from '@seedcord/core/internal';
 import { Logger } from '@seedcord/logger';
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vite-plus/test';
 
 import { UnhandledRepliable } from '#handlers/defaults/UnhandledRepliable';
 import { InteractionDispatcher } from '#src/dispatch/InteractionDispatcher';
+import { emptyHost } from '#tests/helpers/emptyHost';
 
 import type { HandlerSlots } from '#handlers/constructors';
 import type { MiddlewareKind } from '@seedcord/core';
@@ -23,7 +23,7 @@ function dispatcherWith(seed: (d: InteractionDispatcher) => void): {
     dispatcher: InteractionDispatcher;
     warn: MockInstance<Logger['warn']>;
 } {
-    const dispatcher = new InteractionDispatcher(new PluginRegistry(), HANDLERS_DIR);
+    const dispatcher = new InteractionDispatcher(emptyHost(), HANDLERS_DIR);
     seed(dispatcher);
     return { dispatcher, warn: vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined) };
 }
@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe('warnUnhandledRoutes', () => {
-    it('warns for a deployed route with no registered handler', () => {
+    it('warns for a deployed route without a registered handler', () => {
         const { dispatcher, warn } = dispatcherWith((d) =>
             d.maps[InteractionKind.Slash].set('ping', route(InteractionKind.Slash, 'ping'))
         );

@@ -12,7 +12,7 @@ export enum SeedcordErrorCode {
     ConfigEmojiNotFound = 1003,
     /** Reading the emojis of the application or guild a configured emoji points at failed. */
     ConfigEmojiSourceUnreadable = 1004,
-    /** Discord can't find a webhook at a configured URL, because it was deleted or the id or token is wrong. */
+    /** Discord can't find a webhook at a configured URL because it was deleted or the id or token is wrong. */
     ConfigWebhookNotFound = 1005,
     /** A required environment variable is unset. */
     ConfigMissingEnv = 1006,
@@ -26,6 +26,10 @@ export enum SeedcordErrorCode {
     ConfigEdgeRestSweeper = 1010,
     /** Another process already listens on the port seedcord tries to listen on. */
     PortInUse = 1011,
+    /** A file in the emojis folder can't become an emoji. */
+    ConfigEmojiFileUnusable = 1012,
+    /** The emojis folder has two or more problems, like a file that can't become an emoji or two files with one name. */
+    ConfigEmojiFolderInvalid = 1013,
 
     /** A startup task was added or removed while startup ran, or added after it finished. */
     LifecycleTaskChangeRejected = 1101,
@@ -40,7 +44,7 @@ export enum SeedcordErrorCode {
     /** A shutdown deadline or a plugin's lifecycle timeout is zero, negative, or not finite. */
     LifecycleInvalidTimeout = 1106,
 
-    /** A second Seedcord instance was constructed while one already exists. */
+    /** A process runs one Seedcord at a time. Shut the first one down before you construct another. */
     CoreSingletonViolation = 1201,
     /** A plugin was attached after the bot started. */
     CorePluginAfterInit = 1202,
@@ -48,8 +52,6 @@ export enum SeedcordErrorCode {
     CorePluginKeyExists = 1203,
     /** The bot's own role is missing from the guild's role cache. */
     CoreBotRoleMissing = 1204,
-    /** A bot controller was constructed without the folder that holds its handlers. */
-    CoreControllerPathMissing = 1205,
     /** seedcord could not import a file in the bot or in the CLI. */
     CoreImportFailed = 1206,
     /** A file or folder that seedcord reads could not be read. */
@@ -88,11 +90,11 @@ export enum SeedcordErrorCode {
     CoreDirectoryRootUnknown = 1223,
     /** Discord refused the global command deploy. */
     CoreCommandGlobalDeployFailed = 1224,
-    /** A built bot read a folder that did not exist under `root` when `seedcord build` ran. */
+    /** A built bot read a folder that was missing from `root` when `seedcord build` ran. */
     CoreDirectoryNotBuilt = 1225,
     /** A webhook sender was constructed with a URL that is not a Discord webhook URL. */
     CoreWebhookUrlInvalid = 1226,
-    /** Reading from Discord with `DISCORD_BOT_TOKEN` failed, like the application, its public key, or its commands. */
+    /** Reading from Discord with the bot token failed, like the application, its public key, or its commands. */
     CoreDiscordReadFailed = 1227,
     /** Two routes, commands, migrations, customId fields, or dispatch members have the same name, or two code files build to the same file. */
     CoreDuplicateName = 1228,
@@ -118,8 +120,20 @@ export enum SeedcordErrorCode {
     CorePluginMemberReserved = 1238,
     /** The handler didn't run because a function in a plugin's `dispatchMembers` threw. */
     CorePluginMemberThrew = 1239,
-    /** A plugin that has `dispatchMembers` is attached twice, and both copies add the same members. */
+    /** A plugin with `dispatchMembers` or `contributes` is attached twice. Both copies would add the same things. */
     CorePluginAttachedTwice = 1240,
+    /** A plugin's `fetch` read or locked the request body without answering the request. */
+    CorePluginFetchReadBody = 1241,
+    /** `core.url` was read while `server.url` is unset. */
+    CoreServerUrlUnset = 1242,
+    /** `server.url` isn't an http or https address. */
+    CoreServerUrlInvalid = 1243,
+    /** `Plugin.of()` can't return a plugin because the object's class isn't in any `contributes` list on its bot. */
+    CorePluginOfNotContributed = 1244,
+    /** `SomePlugin.of()` got an object whose class another plugin lists in `contributes`. */
+    CorePluginOfOtherPlugin = 1245,
+    /** A contributed class points at an attach key, but the bot doesn't have a plugin there. This is a bug in seedcord. */
+    CorePluginKeyUnattached = 1246,
 
     /** A command class has `@RegisterCommand` twice. */
     DecoratorCommandAlreadyRegistered = 1301,
@@ -209,8 +223,8 @@ export enum SeedcordErrorCode {
     PluginDisposeFailures = 2002,
     /** A plugin service class is missing the decorator that registers it. */
     PluginServiceDecoratorMissing = 2003,
-    /** A plugin's `services` was read before the plugin finished `init()`. */
-    PluginServicesNotReady = 2004,
+    /** A plugin member, like `services` or `connection`, was read before `init()` finished or after `dispose()`. */
+    PluginNotReady = 2004,
     /** A plugin could not connect to the service it wraps. */
     PluginConnectionFailed = 2005,
     /** A plugin could not close its connection cleanly during shutdown. */
@@ -231,8 +245,6 @@ export enum SeedcordErrorCode {
     PluginKyselyInvalidMigrationModule = 2204,
     /** A migration failed with a thrown value that is not an `Error`. */
     PluginKyselyNonErrorFailure = 2205,
-    /** Creating the target Postgres database failed. */
-    PluginKyselyBootstrapFailed = 2206,
 
     /** A `Tasks` method got a task class that its `path` did not load. */
     PluginTasksNotLoaded = 2301,
@@ -248,6 +260,45 @@ export enum SeedcordErrorCode {
     PluginTasksDurationTooLong = 2306,
     /** A `Tasks` method got a class whose task key belongs to a different loaded class. */
     PluginTasksKeyTaken = 2307,
+    /** A `.ftl` file under the i18n plugin's `dir` has a line Fluent can't parse. */
+    PluginI18nSyntax = 2401,
+    /** A locale file's name under the i18n plugin's `dir` isn't one of Discord's locale codes. */
+    PluginI18nNotALocale = 2402,
+    /** A locale file has a message, variable, or attribute that the base locale's file doesn't have. */
+    PluginI18nNotInBase = 2403,
+    /** The i18n plugin's `dir` doesn't have a file for its base locale. */
+    PluginI18nBaseMissing = 2404,
+    /** A `t()` call has a key that no `.ftl` file has, usually because codegen hasn't run since the files changed. */
+    PluginI18nOutOfDate = 2405,
+    /** A locale's command translations have a name that isn't on any command, option, choice, or menu. */
+    PluginI18nUnknownCommand = 2406,
+    /** A `.ts` file under the i18n plugin's `dir` doesn't export `commandTranslations(...)` as its default. */
+    PluginI18nNotTranslations = 2407,
+    /** A translated command name, description, or choice name breaks one of Discord's rules for it. */
+    PluginI18nDiscordRejects = 2408,
+    /**
+     * A locale's `.ftl` file uses a term like `{ -brand }`, or another message,
+     * without defining it in that file. A definition in another locale's file doesn't count.
+     */
+    PluginI18nMissingReference = 2409,
+    /** Fluent threw while `t()` formatted a message, like for a variable that the call didn't pass. */
+    PluginI18nFormatFailed = 2410,
+    /** Two or more command translation files have problems. Each one is in the error's `errors`. */
+    PluginI18nCommandProblems = 2411,
+
+    /** A call as a user needs that user to log in with Discord again. */
+    PluginOAuthLoginNeeded = 2501,
+    /** Discord didn't return a user for a finished login because its authorize link didn't request `identify`. */
+    PluginOAuthIdentifyMissing = 2502,
+    /** The OAuth plugin started on a bot whose `kv` keeps everything in memory. */
+    PluginOAuthTokensInMemory = 2503,
+    /** Discord refused the client secret on a token call. */
+    PluginOAuthSecretRefused = 2504,
+
+    /** A Linked Roles `values` function returned something that the plugin can't send to Discord. */
+    PluginLinkedRolesValueRejected = 2601,
+    /** `push()` or `clear()` was called on a Linked Roles plugin that doesn't keep tokens. */
+    PluginLinkedRolesTokensNotKept = 2602,
 
     /** Someone pressed Ctrl-C at a prompt in `seedcord` or `create-seedcord`. */
     CliCancelled = 3001,
@@ -302,7 +353,7 @@ export enum SeedcordErrorCode {
     CliTypescriptNotStarted = 3124,
     /** A config file sets a field that this bot can't set, like `entrypoint` in an edge bot's `cloudflare.config.ts`. */
     CliConfigFieldUnused = 3125,
-    /** An edge bot's `compatibilityDate` is older than Cloudflare's Node compat default, and no flag turns it on. */
+    /** An edge bot's `compatibilityDate` is older than Cloudflare's Node compat default, and the config doesn't set a flag that turns it on. */
     CliEdgeCompatDateTooOld = 3126,
     /** An edge bot sets `no_nodejs_compat`. */
     CliEdgeNodeCompatOff = 3127,
@@ -314,14 +365,14 @@ export enum SeedcordErrorCode {
     CliEdgeCommandsNotDeployed = 3130,
     /** Something called the dev runtime before `start()` finished or after `stop()`. This is a bug in seedcord. */
     CliDevRuntimeNotRunning = 3131,
-    /** `seedcord commands deploy` ran on a bot whose `commands.path` is `null`. */
+    /** `seedcord commands deploy` didn't find a command because `commands.path` is `null` and the plugins don't contribute one. */
     CliDeployNoCommandsFolder = 3132,
-    /** `seedcord commands deploy` ran without `--yes` where it cannot ask first. */
-    CliDeployNeedsYes = 3133,
+    /** A command that asks first ran without `--yes`, outside a terminal or with `CI` set. */
+    CliNeedsYes = 3133,
     /** A class carrying `@RegisterCommand` builds a component that is not a command or a context menu. */
     CliCommandNotACommand = 3134,
-    /** `seedcord commands clean` or `purge` could not delete some of the commands it picked. */
-    CliCommandsNotDeleted = 3135,
+    /** A command failed on some of its items and warned about each one. */
+    CliSomeFailed = 3135,
     /** The CLI ran on Bun for an edge bot. */
     CliEdgeOnBun = 3136,
     /** An edge bot's `cloudflare.config.ts` doesn't set `worker`. */
@@ -352,6 +403,22 @@ export enum SeedcordErrorCode {
     CliAskFailed = 3149,
     /** The bot comes from a version of `@seedcord/gateway` or `@seedcord/http` that this CLI can't load. */
     CliHostContractMismatch = 3150,
+    /** `seedcord emojis` got a name that the emojis folder or Discord doesn't have. */
+    CliEmojiNameUnknown = 3151,
+    /** A flag or command that opens a picker ran without a terminal, or with `CI` set. */
+    CliPickerNeedsTerminal = 3152,
+    /** Discord's CDN didn't send an emoji's image to `seedcord emojis pull`. */
+    CliEmojiDownloadFailed = 3153,
+    /** A replace in `seedcord emojis push` failed, and putting the old emoji back failed too. */
+    CliEmojiRollbackFailed = 3154,
+    /** A node bot with pages has a `client` folder of bot code in `root`, which builds into the folder that serves the pages. */
+    CliBuildClientFolderTaken = 3155,
+    /** A bot with pages has `public/assets` or a page under `assets/`, which share a URL path with the hashed files that browsers cache for a year. */
+    CliAssetsPathTaken = 3156,
+    /** A Vite plugin set `base` to something other than `/`, and seedcord serves pages from the bot's root. */
+    CliViteBaseUnsupported = 3157,
+    /** `client.dir` in `seedcord.config.ts` is outside the config's folder, is that folder, or holds `root`. */
+    CliClientDirUnusable = 3158,
 
     /** A flag answers a question that the earlier answers skip. */
     CreateFlagNotApplicable = 3201,
@@ -372,7 +439,7 @@ export enum SeedcordErrorCode {
     MakeValueUsedTwoWays = 3303,
     /** Handlebars could not parse or render a template file. */
     MakeTemplateFailed = 3304,
-    /** A template calls `lookup` with a key that isn't quoted text. */
+    /** A template calls `lookup` with an unquoted key. */
     MakeLookupDynamicKey = 3305,
     /** `seedcord make` ran without a terminal to ask its questions in. */
     MakeNeedsTerminal = 3306,

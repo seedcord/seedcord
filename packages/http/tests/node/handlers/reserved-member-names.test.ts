@@ -1,8 +1,10 @@
 import { DispatchContext } from '@seedcord/core/internal';
 import { PluginHost } from '@seedcord/core/plugin';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
+import { HostReader } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { httpReader } from '#handlers/httpReader';
 import { interactionGateContext } from '#src/gates/context';
 import * as handlers from '#src/handlers/index';
 import { pluginWithMembers } from '#tests/helpers/pluginWithMembers';
@@ -12,10 +14,12 @@ import type { Repliables } from '#src/handlers/interactionTypes';
 import type { Config } from '@seedcord/types';
 
 class Host extends PluginHost<'http', 'server'> {
-    // justified: attach reads nothing off these
+    // justified: attach never reads these
     public readonly config = {} as Config;
     public readonly rest = {} as PluginHost<'http', 'server'>['rest'];
     public readonly applicationId = 'app-1';
+    public readonly url = new URL('https://bot.test/');
+    public readonly [HostReader] = httpReader;
 
     constructor() {
         super('http', 'server', undefined);

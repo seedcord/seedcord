@@ -1,16 +1,16 @@
 import path from 'node:path';
 
 import { InteractionKind } from '@seedcord/core';
-import { PluginRegistry } from '@seedcord/core/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { InteractionDispatcher } from '#src/dispatch/InteractionDispatcher';
+import { emptyHost } from '#tests/helpers/emptyHost';
 
 const HANDLERS_DIR = path.resolve(__dirname, './fixtures/handlers');
 const MIDDLEWARES_DIR = path.resolve(__dirname, './fixtures/middlewares');
 
 async function readyDispatcher(middlewaresDir?: string): Promise<InteractionDispatcher> {
-    const dispatcher = new InteractionDispatcher(new PluginRegistry(), HANDLERS_DIR, middlewaresDir);
+    const dispatcher = new InteractionDispatcher(emptyHost(), HANDLERS_DIR, middlewaresDir);
     await dispatcher.init();
     return dispatcher;
 }
@@ -41,7 +41,7 @@ describe('http middleware discovery', () => {
         expect(names(dispatcher.middlewares.chainFor(InteractionKind.Button))).toEqual(['ButtonAudit']);
     });
 
-    it('leaves the chains empty without a middlewares directory', async () => {
+    it('builds empty chains without a middlewares directory', async () => {
         const dispatcher = await readyDispatcher();
 
         expect(dispatcher.middlewares.chainFor(InteractionKind.Slash)).toEqual([]);

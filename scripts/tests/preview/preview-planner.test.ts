@@ -23,7 +23,7 @@ const pushTouching = (filename: string): PreviewPlanner =>
         'pulls/442': { head: { sha: SHA } }
     });
 
-type Run = NonNullable<Awaited<ReturnType<GitHubApi['lastPullRequestRun']>>>;
+type Run = Pick<NonNullable<Awaited<ReturnType<GitHubApi['lastPullRequestRun']>>>, 'id' | 'status' | 'conclusion'>;
 
 const BUILT: Run = { id: 77, status: 'completed', conclusion: 'success' };
 
@@ -48,7 +48,6 @@ describe('PreviewPlanner', () => {
         { path: 'packages/core/src/index.ts', apps: [] }
     ])('previews $apps for a push touching $path', async ({ path, apps }) => {
         await expect(pushTouching(path).forPush(9)).resolves.toEqual({
-            sha: SHA,
             apps,
             artifactRun: 9,
             workerRef: SHA
@@ -58,7 +57,7 @@ describe('PreviewPlanner', () => {
     it('deploys a comment from the last build, with worker code from next', async () => {
         const plan = await commentBy('triage', [BUILT]).forComment('someone');
 
-        expect(plan).toEqual({ sha: SHA, apps: ['home'], artifactRun: 77, workerRef: 'next' });
+        expect(plan).toEqual({ apps: ['home'], artifactRun: 77, workerRef: 'next' });
     });
 
     it('waits for a build that is still running', async () => {
@@ -81,7 +80,7 @@ describe('PreviewPlanner', () => {
         );
     });
 
-    it('refuses a comment on a closed pull request, since nothing would delete its workers', async () => {
+    it('refuses a comment on a closed pull request since nothing would delete its workers', async () => {
         await expect(commentBy('admin', [BUILT], 'closed').forComment('someone')).rejects.toThrow(
             '#442 is closed. /preview only works on an open pull request.'
         );

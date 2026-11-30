@@ -134,14 +134,14 @@ describe('CodegenRunner plugin capabilities', () => {
         expect(output).toContain("import type Bot from './bot';");
         expect(output).toContain("        db: AttachedPlugin<(typeof Bot)['db']>;");
         expect(output).toContain(
-            "    interface PluginTypes {\n        cron: Fits<(typeof Bot)['cron'], { ready: true }>;\n        'seedcord-locales': Fits<(typeof Bot)['i18n'], { messages: { greet: true } }>;\n    }"
+            "    interface PluginTypes {\n        cron: { ready: true };\n        'seedcord-locales': { messages: { greet: true } };\n    }"
         );
         expect(output).toContain(
             "    interface DispatchMemberValues {\n        label: Awaited<ReturnType<(typeof Bot)['tagging']['dispatchMembers']['label']>>;\n        tag: Awaited<ReturnType<(typeof Bot)['tagging']['dispatchMembers']['tag']>>;\n    }"
         );
     });
 
-    it('writes a nested bot entry as a relative specifier with no extension', async () => {
+    it('writes a nested bot entry as a relative specifier without an extension', async () => {
         const root = await tempDir('codegen-');
         await pluginRunner(root, resolve(root, 'app/bot.ts'), { db: {} }, silentLogger).run(false);
 
@@ -171,10 +171,12 @@ describe('CodegenRunner plugin capabilities', () => {
 });
 
 describe('CodegenRunner writeFrom', () => {
-    it("scans with dev's loader, never opens the project, and leaves dev's files slot in place", async () => {
+    it("scans with dev's loader, never opens the project, types the emojis folder, and leaves dev's files slot in place", async () => {
         const root = await tempDir('codegen-');
         const cmdDir = await commandsUnder(root);
         await writeFile(join(cmdDir, 'ban.ts'), 'export {};', 'utf8');
+        await mkdir(join(root, 'emojis'));
+        for (const image of ['dot.png', '1up.png']) await writeFile(join(root, 'emojis', image), '');
         const config = configAt(root, resolve(root, 'bot.ts'));
         const files = new ProjectFiles(config);
         using _devFiles = setDevFiles(files.layout.toJSON());
@@ -199,6 +201,8 @@ describe('CodegenRunner writeFrom', () => {
         const written = await readFile(resolve(root, OUTPUT), 'utf8');
         expect(written).toContain("ban: { options: {}; cache: 'cached' }");
         expect(runsUnderSeedcordDev()).toBe(true);
+        expect(written).toContain("Dot: 'application';");
+        expect(written).toContain("'1Up': 'application';");
     });
 });
 
@@ -393,7 +397,7 @@ describe('CodegenRunner', () => {
         expect(written).toContain("declare module '@seedcord/gateway'");
     });
 
-    it('--check leaves a current registry untouched', async () => {
+    it("--check doesn't rewrite a current registry", async () => {
         const root = await tempDir('codegen-');
         const cmdDir = await commandsUnder(root);
         await writeFile(join(cmdDir, 'ban.ts'), 'export {};', 'utf8');
@@ -417,7 +421,7 @@ describe('CodegenRunner', () => {
         expect([first.changed, second.changed]).toStrictEqual([true, false]);
     });
 
-    it('leaves an unchanged registry file untouched on a regular run', async () => {
+    it("doesn't rewrite an unchanged registry file on a regular run", async () => {
         const root = await tempDir('codegen-');
         await makeRunner(root, silentLogger).run(false);
         const outputPath = resolve(root, OUTPUT);

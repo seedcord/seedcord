@@ -8,7 +8,14 @@ import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 import { encodeFile } from '#src/files/encodedFile';
 import { toPosixPath } from '#src/files/paths';
 import { readFiles, importFiles } from '#src/files/readers';
-import { BUILT_FILES_READY_KEY, botConfigDir, setBuiltFiles, setBuiltFilesHook, setDevFiles } from '#src/files/slots';
+import {
+    BUILT_FILES_READY_KEY,
+    botConfigDir,
+    builtClientDir,
+    setBuiltFiles,
+    setBuiltFilesHook,
+    setDevFiles
+} from '#src/files/slots';
 import { clearBuiltFiles } from '#tests/builtFilesSlot';
 
 import type { EncodedFile } from '#src/files/encodedFile';
@@ -26,13 +33,14 @@ function at(relative: string): string {
 function register({
     root = ROOT,
     folders = [],
+    emojis = [],
     listed = [],
     skippedFolders = [],
     modules = {},
     listedFiles = {},
     ...rest
 }: Partial<Except<BuiltSlot, 'kind'>>): Disposable {
-    return setBuiltFiles({ root, folders, listed, skippedFolders, modules, listedFiles, ...rest });
+    return setBuiltFiles({ root, folders, emojis, listed, skippedFolders, modules, listedFiles, ...rest });
 }
 
 // a text file the way the build stores it
@@ -75,11 +83,23 @@ describe('botConfigDir', () => {
         expect(botConfigDir()).toBe(project.path);
     });
 
-    it('returns nothing for a build copied away from its project', () => {
+    it('returns undefined for a build copied away from its project', () => {
         using elsewhere = mkdtempDisposableSync(path.join(tmpdir(), 'seedcord-built-'));
         using _built = register({ root: path.join(elsewhere.path, 'app'), configFile: '/../seedcord.config.ts' });
 
         expect(botConfigDir()).toBeUndefined();
+    });
+});
+
+describe('builtClientDir', () => {
+    it('returns the client folder only for a build with pages', () => {
+        const withPages = (pages: boolean): string | undefined => {
+            using _built = register({ pages });
+            return builtClientDir();
+        };
+
+        // a build without pages can still write bot modules from root/client to that folder
+        expect([withPages(true), withPages(false)]).toEqual([at('client'), undefined]);
     });
 });
 
@@ -181,7 +201,7 @@ describe('importFiles in a built bot', () => {
         await expect(walk(at('handlers'))).resolves.toEqual([[at('handlers/A.js'), 'A']]);
     });
 
-    it('loads nothing past the file the caller stopped at', async () => {
+    it('stops loading at the file where the caller stopped', async () => {
         const later = vi.fn(stub('Later'));
         using _built = register({
             folders: ['/handlers'],
@@ -226,7 +246,7 @@ describe('importFiles in a built bot', () => {
         await expect(walk(fsRoot)).resolves.toEqual([[path.join(fsRoot, 'handlers/Roll.js'), 'Roll']]);
     });
 
-    it('yields nothing for an empty folder the build registered', async () => {
+    it('yields an empty list for an empty folder the build registered', async () => {
         using _built = register({
             folders: ['/handlers', '/subscribers'],
             modules: { '/handlers/Roll.ts': stub('Roll') }

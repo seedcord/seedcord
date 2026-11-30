@@ -37,7 +37,7 @@ const build = (day: number): SiteBuild => new SiteBuild(`202610${String(day).pad
 const pages = (count: number): string[] => Array.from({ length: count }, (_, i) => `page-${String(i)}.html`);
 
 describe('DocsSiteUpload.upload', () => {
-    it('writes every file into the folder of its build and deletes nothing', async () => {
+    it('writes every file into the folder of its build and keeps the old files', async () => {
         const bucket = new FakeBucket([build(1), build(2)]);
 
         await new DocsSiteUpload(bucket).upload(build(5), files('index.html', 'index.json'));
@@ -90,7 +90,7 @@ describe('DocsSiteUpload.prune', () => {
         expect(new Set(deleted)).toEqual(new Set([build(1).id, build(3).id]));
     });
 
-    it('leaves a newer build alone', async () => {
+    it("doesn't delete a newer build", async () => {
         const bucket = new FakeBucket([build(9)]);
 
         await new DocsSiteUpload(bucket).prune(build(4), null);

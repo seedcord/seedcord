@@ -1,5 +1,37 @@
 # @seedcord/types
 
+## 0.18.0-next.0
+
+### ✨ Minor
+
+- A log sink's `dispose()` can now return a promise, and a node bot waits for it before it exits. `WinstonFileSink` uses this to finish writing its file. ([`a1566f9`](https://github.com/seedcord/seedcord/commit/a1566f96deb0b954caac2e0ce5e0ae03d673e238))
+
+### 🩹 Patch
+
+- `seedcord` and `@seedcord/core` now read `BotImport` and `HmrSave` from here. ([#480](https://github.com/seedcord/seedcord/pull/480))
+- `@seedcord/core` and `seedcord` import more internals from here. ([#481](https://github.com/seedcord/seedcord/pull/481))
+
+## 0.17.0
+
+### 💥 Breaking
+
+- The `health` log channel is now `server`. ([#472](https://github.com/seedcord/seedcord/pull/472))
+- `port` and `healthCheck` are now one `server` block on gateway and node http bots, like `server: { port: 8080, health: '/healthz' }`. `healthCheck: false` becomes `server: { health: false }`, and `port: false` becomes `server: { port: false }`. A gateway bot's server now listens on port 3000 by default, where it used 6967. ([#472](https://github.com/seedcord/seedcord/pull/472))
+- Removed `TypedOmit`, `TypedExclude`, and `TypedExtract` in favor of `Except`, `ExcludeStrict`, and `ExtractStrict` from `type-fest`. Removed `Tail` in favor of `ArrayTail` from `type-fest`. Removed `FilterUnionByProperty`, `StringStartsWith`, `StringEndsWith`, and `StringContains` in favor of TypeScript's `Extract`. ([#453](https://github.com/seedcord/seedcord/pull/453))
+
+### ✨ Minor
+
+- Added the `server.url` config key, for the address people reach the bot at. ([#472](https://github.com/seedcord/seedcord/pull/472))
+- Added `bot.interactions.ephemeral`. Set it to `false` to make replies public by default. ([#459](https://github.com/seedcord/seedcord/pull/459), thanks [@camdzic](https://github.com/camdzic))
+- Added the types for a plugin's `dispatchMembers`. ([#456](https://github.com/seedcord/seedcord/pull/456))
+
+### 🩹 Patch
+
+- `config.bot.emojis` now holds only the emojis that don't have a file in your emojis folder, and `EmojiMap` covers both. ([#474](https://github.com/seedcord/seedcord/pull/474))
+- `InteractionsConfig` now has an `unhandled` field, typed by each transport as its own handler class. ([`26be090`](https://github.com/seedcord/seedcord/commit/26be0906bb63c31635b98b6dc231df94bb35a900))
+- Reworded error messages, CLI output, and TSDoc in plainer English. ([#449](https://github.com/seedcord/seedcord/pull/449))
+- Replaced hand-written types and helpers with the ones from `type-fest` and `es-toolkit`. ([#453](https://github.com/seedcord/seedcord/pull/453))
+
 ## 0.16.2
 
 ### 🩹 Patch

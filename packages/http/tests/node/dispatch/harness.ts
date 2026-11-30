@@ -9,7 +9,7 @@ import { VALID_TOKEN } from '#tests/helpers/fixtures';
 
 import type { HandlerConstructor, InteractionMiddlewareConstructor } from '#handlers/constructors';
 import type { HttpEdgeConfig } from '#interfaces/Config';
-import type { EngineContext } from '#src/requestScope';
+import type { EngineContext } from '#interfaces/EngineContext';
 import type { InteractionKind } from '@seedcord/core';
 import type { StoredSubscriberCtor } from '@seedcord/core/internal';
 import type { Except } from 'type-fest';
@@ -49,8 +49,16 @@ function filesOf(classes: BotClasses): Record<string, Record<string, unknown>> {
     return files;
 }
 
+type InteractionsConfig = HttpEdgeConfig['bot']['interactions'];
+
+export const INTERACTIONS = {
+    path: `${BUILT_ROOT}/${FOLDERS.handlers}`,
+    middlewares: `${BUILT_ROOT}/${FOLDERS.middleware}`
+} satisfies InteractionsConfig;
+
 interface EngineOptions {
     readonly settings?: Except<HttpEdgeConfig, 'bot' | 'subscribers'>;
+    readonly interactions?: InteractionsConfig;
     readonly env?: Readonly<Record<string, string>>;
     readonly attach?: (bot: Seedcord) => void;
 }
@@ -72,10 +80,7 @@ export async function readyEngine(classes: BotClasses, options: EngineOptions = 
     const seedcord = new Seedcord({
         ...options.settings,
         bot: {
-            interactions: {
-                path: `${BUILT_ROOT}/${FOLDERS.handlers}`,
-                middlewares: `${BUILT_ROOT}/${FOLDERS.middleware}`
-            },
+            interactions: options.interactions ?? INTERACTIONS,
             commands: { path: null }
         },
         subscribers: { path: `${BUILT_ROOT}/${FOLDERS.subscribers}` }

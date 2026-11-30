@@ -36,7 +36,7 @@ describe('DocsPage.metadata', () => {
         expect(meta.alternates?.canonical).toBe('https://seedcord.org/docs/packages/types/latest');
     });
 
-    it('points the reference root at the base path with no trailing slash', () => {
+    it('points the reference root at the base path without a trailing slash', () => {
         expect(DocsPage.root().metadata().alternates?.canonical).toBe('https://seedcord.org/docs');
     });
 
@@ -98,7 +98,7 @@ describe('DocsPage.metadata', () => {
         expect(meta.robots).toEqual({ index: false, follow: true });
     });
 
-    it('leaves robots undefined on a page that has a canonical', () => {
+    it("doesn't set robots on a page that has a canonical", () => {
         const meta = DocsPage.forEntity(ENTITY_PATH, entity('Here', 'x'), VERSION, ENTITY_PATH).metadata();
         expect(meta.robots).toBeUndefined();
     });

@@ -1,19 +1,22 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 
+import { DEV_URL_HEADER } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { isPortInUse } from '@seedcord/utils/internal';
 
 import { cliLogger } from '#core/cliLogger';
 
+import type { DevPageServer } from './DevPageServer';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { Connect } from 'vite';
 
-const METHOD_NOT_ALLOWED = 405;
 const NOT_FOUND = 404;
 const SERVER_ERROR = 500;
+// vite passes a request for this path on to the worker because nothing else answers it.
+// the trailing slash keeps vite from treating it as a module
+const WORKER_ONLY_PATH = '/@seedcord/worker/';
 
 const logger = cliLogger('Worker');
 
@@ -30,18 +33,15 @@ interface ListenOptions {
     readonly configFile: string;
 }
 
+// vite's middlewares run first on every request, and the cloudflare plugin's middleware hands the worker the ones vite passes on
 export async function listenForInteractions(
-    middlewares: Connect.Server,
+    pageServer: Pick<DevPageServer, 'upgrade' | 'middlewares' | 'servedByVite'>,
     { port, host, configFile }: ListenOptions
 ): Promise<InteractionsEndpoint> {
     const server = createServer((request, response) => {
-        if (request.method !== 'POST') {
-            response.writeHead(METHOD_NOT_ALLOWED, { allow: 'POST' }).end();
-            return;
-        }
-        // vite serves the bot's source at /src/... and /@fs/...
-        request.url = '/';
-        middlewares(request, response, (error?: unknown) => {
+        request.headers[DEV_URL_HEADER] = request.url ?? '/';
+        if (!pageServer.servedByVite(request)) request.url = WORKER_ONLY_PATH;
+        pageServer.middlewares(request, response, (error?: unknown) => {
             if (error === undefined) {
                 response.writeHead(NOT_FOUND).end();
                 return;
@@ -50,12 +50,15 @@ export async function listenForInteractions(
             response.writeHead(SERVER_ERROR).end();
         });
     });
+    server.on('upgrade', (request, socket, head) => {
+        if (!pageServer.upgrade(request, socket, head)) socket.destroy();
+    });
     server.listen(port, host);
     try {
         await once(server, 'listening');
     } catch (error: unknown) {
         if (!isPortInUse(error)) throw error;
-        throw new SeedcordError(SeedcordErrorCode.PortInUse, [port, 'port', configFile], { cause: error });
+        throw new SeedcordError(SeedcordErrorCode.PortInUse, [port, 'dev.port', configFile], { cause: error });
     }
     // justified: address() is AddressInfo once a TCP server is listening
     return { server, port: (server.address() as AddressInfo).port };

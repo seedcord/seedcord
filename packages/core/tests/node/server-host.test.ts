@@ -1,6 +1,6 @@
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
-import { Logger } from '@seedcord/logger';
+import { captureLogs } from '@seedcord/logger/internal';
 import { describe, it, expect, expectTypeOf, afterEach, vi } from 'vite-plus/test';
 
 import { CoordinatedShutdown } from '#node/Lifecycle/CoordinatedShutdown';
@@ -11,7 +11,7 @@ import { Plugin } from '#src/plugin/Plugin';
 import { TestServerHost } from '#tests/utils/TestServerHost';
 
 import type { CoreBase } from '#interfaces/CoreBase';
-import type { PluginArgs } from '#src/plugin/Plugin';
+import type { PluginArgs } from '#src/plugin/attachTypes';
 import type { Config } from '@seedcord/types';
 
 function delay(ms: number): Promise<void> {
@@ -28,7 +28,7 @@ class TestPlugin extends Plugin {
         super(core);
     }
 
-    public init(): Promise<void> {
+    public override init(): Promise<void> {
         this.initCalls++;
         this.onInit?.();
         return Promise.resolve();
@@ -89,9 +89,6 @@ describe('ServerHost', () => {
         class LogoutWriter extends Plugin {
             constructor(core: CoreBase) {
                 super(core, { dispose: { phase: ShutdownPhase.Logout } });
-            }
-            public init(): Promise<void> {
-                return Promise.resolve();
             }
             public override async dispose(): Promise<void> {
                 await delay(0);
@@ -224,11 +221,11 @@ describe('ServerHost', () => {
             host.attach('b', FailingDispose, 'b');
             await host.run();
 
-            const errors = vi.spyOn(Logger.prototype, 'error');
+            using logs = captureLogs();
             await shutdown.run(0, false);
 
-            const call = errors.mock.calls.find(([msg]) => String(msg).includes('Coordinated shutdown failed'));
-            const [failure] = call?.slice(1) ?? [];
+            const [failure] =
+                logs.records.find(({ message }) => message.includes('Coordinated shutdown failed'))?.args ?? [];
             expect(isSeedcordError(failure, undefined, SeedcordErrorCode.LifecyclePhaseFailures)).toBe(true);
             expect((failure as Error).message).toContain('Disconnect');
 
@@ -249,16 +246,14 @@ describe('ServerHost', () => {
             host.attach('b', FailingDispose, 'b');
             await host.run();
 
-            const errors = vi.spyOn(Logger.prototype, 'error');
+            using logs = captureLogs();
             await shutdown.run(0, false);
 
-            const call = errors.mock.calls.find(([msg]) => String(msg).includes('plugins-dispose'));
-            const [thrown] = call?.slice(1) ?? [];
-            expect(isSeedcordError(thrown, 'SeedcordAggregateError', SeedcordErrorCode.PluginDisposeFailures)).toBe(
-                true
-            );
-            expect((thrown as AggregateError).errors).toHaveLength(2);
-            expect((thrown as Error).message).toContain('2 plugins failed to dispose');
+            const thrown = logs
+                .argsAt('error')
+                .find((arg) => isSeedcordError(arg, 'SeedcordAggregateError', SeedcordErrorCode.PluginDisposeFailures));
+            expect(thrown?.errors).toHaveLength(2);
+            expect(thrown?.message).toContain('2 plugins failed to dispose');
         });
 
         it('a shared non-default dispose phase runs both disposes in reverse attach order', async () => {
@@ -269,9 +264,6 @@ describe('ServerHost', () => {
                     private readonly tag: string
                 ) {
                     super(core, { dispose: { phase: ShutdownPhase.Logout } });
-                }
-                public init(): Promise<void> {
-                    return Promise.resolve();
                 }
                 public override dispose(): Promise<void> {
                     order.push(this.tag);
@@ -296,7 +288,7 @@ describe('ServerHost', () => {
             constructor(core: CoreBase) {
                 super(core, { init: { phase: StartupPhase.Ready } });
             }
-            public async init(): Promise<void> {
+            public override async init(): Promise<void> {
                 await delay(20);
                 order.push('init');
             }
@@ -319,7 +311,7 @@ describe('ServerHost', () => {
             constructor(core: CoreBase) {
                 super(core, { init: { phase: StartupPhase.Login } });
             }
-            public init(): Promise<void> {
+            public override init(): Promise<void> {
                 order.push('login-init');
                 return Promise.resolve();
             }
@@ -339,9 +331,6 @@ describe('ServerHost', () => {
         class LogoutDispose extends Plugin {
             constructor(core: CoreBase) {
                 super(core, { dispose: { phase: ShutdownPhase.Logout } });
-            }
-            public init(): Promise<void> {
-                return Promise.resolve();
             }
             public override dispose(): Promise<void> {
                 order.push('logout-dispose');
@@ -427,16 +416,13 @@ describe('ServerHost', () => {
             constructor(core: CoreBase) {
                 super(core, { init: { phase: StartupPhase.Ready } });
             }
-            public init(): Promise<void> {
+            public override init(): Promise<void> {
                 return Promise.reject(new Error('ready-init failed'));
             }
         }
         class OnlyReady extends Plugin {
             constructor(core: CoreBase) {
                 super(core);
-            }
-            public init(): Promise<void> {
-                return Promise.resolve();
             }
             public override ready(): Promise<void> {
                 order.push('ready');

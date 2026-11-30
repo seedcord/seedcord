@@ -1,8 +1,10 @@
 import { DispatchContext } from '@seedcord/core/internal';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
+import { HostReader } from '@seedcord/types/internal';
 import { ApplicationCommandType } from 'discord-api-types/v10';
 import { describe, expect, expectTypeOf, it } from 'vite-plus/test';
 
+import { httpReader } from '#handlers/httpReader';
 import { MessageContextMenuHandler, UserContextMenuHandler } from '#handlers/interaction/ContextMenuHandler';
 import { built } from '#tests/helpers/built';
 
@@ -27,7 +29,7 @@ declare module '@seedcord/core' {
 }
 
 // justified: nothing on this path reads core
-const core = {} as unknown as Core;
+const core = { [HostReader]: httpReader } as unknown as Core;
 
 const user: APIUser = { id: 'u1', username: 'dhruv', discriminator: '0', global_name: null, avatar: null };
 

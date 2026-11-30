@@ -7,3 +7,4 @@ export const ContextMenuNamesBrand: unique symbol = Symbol('seedcord:brand:conte
 export const ComponentKindBrand: unique symbol = Symbol('seedcord:brand:component-kind');
 export const ComponentDefsBrand: unique symbol = Symbol('seedcord:brand:component-defs');
 export const MiddlewareKindsBrand: unique symbol = Symbol('seedcord:brand:middleware-kinds');
+export const LensBrand: unique symbol = Symbol('seedcord:brand:lens');

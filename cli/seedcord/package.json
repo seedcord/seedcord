@@ -1,6 +1,6 @@
 {
     "name": "seedcord",
-    "version": "0.23.2",
+    "version": "0.25.0-next.1",
     "description": "The seedcord CLI. Dev server, build, and codegen for a typed Discord bot.",
     "keywords": [
         "cli",
@@ -58,12 +58,11 @@
         "lint:fix": "eslint '**/*.{ts,tsx}' 'bin/**/*.mjs' --fix --max-warnings=0 --cache --no-error-on-unmatched-pattern",
         "tc": "tsgo --noEmit",
         "test": "vp test run",
+        "test:vite": "vp test related $(git grep -lE \"from 'vite['/]\" -- src) --run",
         "test:watch": "vp test dev",
         "coverage": "vp test run --coverage"
     },
     "dependencies": {
-        "@cloudflare/build-output-utils": "0.9.6",
-        "@cloudflare/config": "0.29.0",
         "@commander-js/extra-typings": "^15.0.0",
         "@discordjs/rest": "catalog:deps",
         "@leeoniya/ufuzzy": "catalog:deps",
@@ -79,6 +78,7 @@
         "discord-api-types": "catalog:deps",
         "es-toolkit": "catalog:deps",
         "handlebars": "catalog:deps",
+        "import-meta-resolve": "^4.2.0",
         "ink": "catalog:deps",
         "minimatch": "^10.2.6",
         "react": "catalog:react",
@@ -89,6 +89,8 @@
         "wrap-ansi": "^10.0.0"
     },
     "devDependencies": {
+        "@cloudflare/build-output-utils": "^1.0.0-rc.0",
+        "@cloudflare/config": "^1.0.0-rc.0",
         "@cloudflare/vite-plugin": "catalog:peer",
         "@eslint-react/eslint-plugin": "catalog:eslint",
         "@seedcord/brand": "workspace:^",

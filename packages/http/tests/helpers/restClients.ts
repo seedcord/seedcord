@@ -14,3 +14,7 @@ export function restClients(): FakeRestClient[] {
     // justified: only the setup fake fills this list
     return instances as FakeRestClient[];
 }
+
+export function repliedText(): string {
+    return JSON.stringify(restClients()[0]?.post.mock.calls[0]);
+}

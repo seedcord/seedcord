@@ -39,7 +39,7 @@ function oneEntryCache(): TwoslashTypesCache {
     };
 }
 
-// one cache each, because a check compile reused for a hovers fence would render it bare
+// one cache each because a check compile reused for a hovers fence would render it bare
 const CACHE = { check: oneEntryCache(), hovers: oneEntryCache() };
 
 // the twoslasher and every renderer hook run sync. prettier only formats async
@@ -69,8 +69,12 @@ const renderer: TwoslashRenderer = {
     lineError(error) {
         const nodes = rich.lineError?.call(this, error) ?? [];
         const [first] = nodes;
+        // without this cap, an error that spans several lines puts the middle hundreds of columns out, and
+        // the css makes its box that wide
+        const firstLine = this.meta.twoslash?.code.split('\n')[error.line];
+        const end = Math.min(error.character + error.length, firstLine?.length ?? Infinity);
         // css reads this to put the caret under the middle of the squiggle
-        const middle = error.character + error.length / 2;
+        const middle = (error.character + end) / 2;
         if (first?.type === 'element') {
             first.properties = { ...first.properties, style: `--ts-col:${String(middle)}` };
         }
@@ -124,13 +128,36 @@ function beforeCuts(offset: number, removals: readonly Range[]): number {
         .reduce((moved, [start, end]) => (start <= moved ? moved + (end - start) : moved), offset);
 }
 
-function refAt(checker: ts.TypeChecker, source: ts.SourceFile, offset: number): SymbolRef | null {
-    const symbol = checker.getSymbolAtLocation(leafAt(source, source, offset));
-    const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-    const declared = target?.declarations?.[0]?.getSourceFile().fileName;
-    if (!target || !declared) return null;
+function refOf(checker: ts.TypeChecker, symbol: ts.Symbol, member?: string): SymbolRef | null {
+    const declared = symbol.declarations?.[0]?.getSourceFile().fileName;
+    if (!declared) return null;
 
-    return SymbolRef.fromDeclaration(declared, checker.getFullyQualifiedName(target));
+    const name = checker.getFullyQualifiedName(symbol);
+    return SymbolRef.fromDeclaration(declared, member ? `${name}.${member}` : name);
+}
+
+// a member links to the nearest documented class above the receiver, whichever package declares it.
+// the reference site lists inherited members on every class page.
+function memberRef(checker: ts.TypeChecker, access: ts.PropertyAccessExpression): SymbolRef | null {
+    let owner = checker.getApparentType(checker.getTypeAtLocation(access.expression)).getSymbol();
+    for (; owner; owner = checker.getDeclaredTypeOfSymbol(owner).getBaseTypes()?.[0]?.getSymbol()) {
+        const ref = refOf(checker, owner, access.name.text);
+        if (ref) return ref;
+    }
+
+    return null;
+}
+
+function refAt(checker: ts.TypeChecker, source: ts.SourceFile, offset: number): SymbolRef | null {
+    const leaf = leafAt(source, source, offset);
+    if (ts.isPropertyAccessExpression(leaf.parent) && leaf.parent.name === leaf) {
+        const ref = memberRef(checker, leaf.parent);
+        if (ref) return ref;
+    }
+
+    const symbol = checker.getSymbolAtLocation(leaf);
+    const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    return target ? refOf(checker, target) : null;
 }
 
 function attachRefs(input: string, extension: string, result: ReturnType<typeof compile>): void {

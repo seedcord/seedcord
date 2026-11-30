@@ -34,9 +34,12 @@ export const FEATURES = [
     'project scaffolding',
     'seedcord codegen',
     'deploy commands from the CLI',
+    'upload emojis from a folder',
     'Node, Bun & single binary builds',
     'Cloudflare Workers',
     'your bot as an npm package',
     'plugin ecosystem',
+    'web pages built with Vite',
+    'plugin web routes',
     'eslint rules for discord.js'
 ] as const;

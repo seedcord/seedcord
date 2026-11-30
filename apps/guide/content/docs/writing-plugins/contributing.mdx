@@ -1,0 +1,332 @@
+---
+title: Adding commands and handlers
+description: List your plugin's commands, handlers, and other classes in its contributes field, so every bot that attaches the plugin loads them.
+---
+
+A bot loads its commands, handlers, and subscribers from its own folders. Your plugin can ship its own by listing them in its [`contributes`](ref:core/Plugin.contributes) field. seedcord then loads them in every bot that [attaches](ref:core/PluginHost.attach) the plugin.
+
+## Listing the classes
+
+This page builds a tags plugin. Server staff save a snippet of text under a name, and anyone can post it with `/tag`. The command is the same kind of file a bot keeps in its `commands` folder, and [Commands](/commands) shows how to write one.
+
+```ts twoslash title="src/TagCommand.ts"
+import {
+    BuilderComponent,
+    RegisterCommand
+} from '@seedcord/gateway';
+
+@RegisterCommand()
+export class TagCommand extends BuilderComponent<'command'> {
+    constructor() {
+        super('command');
+
+        this.instance
+            .setName('tag')
+            .setDescription('Post a saved tag')
+            .addStringOption((option) =>
+                option
+                    .setName('name')
+                    .setDescription('The tag to post')
+                    .setRequired(true)
+                    .setAutocomplete(true)
+            );
+    }
+}
+```
+
+In the plugin, import the command, its handler, and its [autocomplete handler](/commands/autocomplete), and list all three in `contributes`. The plugin also keeps the tags in its own [kv collection](/writing-plugins#keeping-records):
+
+```ts twoslash title="src/Tags.ts"
+// ---cut-start---
+// @filename: TagCommand.ts
+import {
+    BuilderComponent,
+    RegisterCommand
+} from '@seedcord/gateway';
+
+@RegisterCommand()
+export class TagCommand extends BuilderComponent<'command'> {
+    constructor() {
+        super('command');
+        this.instance
+            .setName('tag')
+            .setDescription('Post a saved tag');
+    }
+}
+
+// @filename: TagHandler.ts
+import { SlashHandler, SlashRoute } from '@seedcord/gateway';
+
+declare module '@seedcord/gateway' {
+    interface SlashRegistry {
+        tag: {
+            options: {
+                name: {
+                    kind: 'string';
+                    required: true;
+                    autocomplete: true;
+                };
+            };
+            cache: 'cached';
+        };
+    }
+}
+
+@SlashRoute('tag')
+export class TagHandler extends SlashHandler<'tag'> {
+    public async execute(): Promise<void> {}
+}
+
+// @filename: TagAutocomplete.ts
+import {
+    AutocompleteHandler,
+    AutocompleteRoute
+} from '@seedcord/gateway';
+
+@AutocompleteRoute('tag')
+export class TagAutocomplete extends AutocompleteHandler<'tag'> {
+    public async execute(): Promise<void> {}
+}
+
+// @filename: Tags.ts
+// ---cut-end---
+import { Plugin } from '@seedcord/gateway';
+
+import { TagAutocomplete } from './TagAutocomplete';
+import { TagCommand } from './TagCommand';
+import { TagHandler } from './TagHandler';
+
+export class Tags extends Plugin {
+    public override readonly contributes = [
+        TagCommand,
+        TagHandler,
+        TagAutocomplete
+    ];
+
+    private readonly tags = this.kv.collection<{
+        text: string;
+    }>('tag');
+
+    public async find(name: string): Promise<string | undefined> {
+        const tag = await this.tags.get(name);
+        return tag?.text;
+    }
+
+    public async save(name: string, text: string): Promise<void> {
+        await this.tags.set(name, { text });
+    }
+}
+```
+
+When the bot starts, seedcord loads its commands from the commands folder, its handlers from the interactions folder, and so on. Then it runs the same check on every class in each attached plugin's `contributes` and loads the ones that pass. seedcord deploys `TagCommand` with the bot's commands, routes `/tag` to `TagHandler`, and sends what someone is typing to `TagAutocomplete`.
+
+Set `contributes` in a field, like `Tags` does, or in the constructor. Don't fill it in [`init()`](ref:core/Plugin.init). [`attach()`](ref:core/PluginHost.attach) reads the list as soon as it builds the plugin. `seedcord codegen` and `seedcord commands deploy` never call `init()` at all.
+
+### What loads each class
+
+- **Bots on either transport** load a command with [`@RegisterCommand`](ref:core/RegisterCommand), a subscriber with [`@Subscribe`](ref:core/Subscribe), and any interaction handler (with a route decorator like [`@SlashRoute`](ref:core/SlashRoute)) or middleware (with [`@RegisterInteractionMiddleware`](ref:core/RegisterInteractionMiddleware)) that extends a base from `@seedcord/core/handlers`.
+- **Bots on that transport only** load an interaction handler or middleware that extends a base from `@seedcord/gateway` or `@seedcord/http`.
+- **Gateway bots** load an event handler with [`@RegisterEvent`](ref:gateway/RegisterEvent) and event middleware with [`@RegisterEventMiddleware`](ref:gateway/RegisterEventMiddleware).
+- **Bots with a collecting plugin attached** load the classes it collects, like a [tag placeholder](/writing-plugins/collecting).
+
+<Callout type="transport">
+
+`Plugin`, `SlashHandler`, `AutocompleteHandler`, and `InteractionMiddleware` exist in both `@seedcord/gateway` and `@seedcord/http`. `@RegisterEvent` checks each event name against the transport's list of events. Only gateway has that list because only a gateway bot receives events.
+
+</Callout>
+
+So seedcord never routes an http interaction to `TagHandler` from `@seedcord/gateway`. If your plugin has gateway handlers, extend the gateway `Plugin`. An http bot can't attach that plugin at all, for the reasons in the [base table](/writing-plugins#which-base-to-import). A plugin built on `@seedcord/core/plugin` attaches to both, and its handlers load on both when they extend [the shared bases](#handlers-for-both-transports). If it lists a handler from one transport's package, only that transport loads it, and the other bot logs the [unloaded-class warning](#when-a-class-doesnt-load).
+
+## Handlers for both transports
+
+You can ship one handler class for both transports from a plugin built on `@seedcord/core/plugin`. Extend the base from `@seedcord/core/handlers` in place of the one in `@seedcord/gateway` or `@seedcord/http`:
+
+```ts twoslash title="src/TagHandler.ts"
+import { SlashRoute } from '@seedcord/core';
+import { SlashHandler } from '@seedcord/core/handlers';
+// ---cut-start---
+declare module '@seedcord/core' {
+    interface SlashRegistry {
+        tag: {
+            options: {
+                name: {
+                    kind: 'string';
+                    required: true;
+                    autocomplete: true;
+                };
+            };
+            cache: undefined;
+        };
+    }
+}
+// ---cut-end---
+
+@SlashRoute('tag')
+export class TagHandler extends SlashHandler<'tag'> {
+    public async execute(): Promise<void> {
+        const name = this.options.getString('name');
+        await this.reply(`${this.user.username} asked for ${name}`);
+    }
+}
+```
+
+A gateway bot hands this class a discord.js interaction, and an http bot hands it Discord's raw payload. `this.user` and the getters on `this.options` return only the fields both shapes share. `this.user` has `id`, `username`, and `avatar`, and the discord.js methods on a `User` aren't on it. [`@Gated`](ref:core/Gated) works on these handlers with any gate that reads only the base context, like [`GuildOnly()`](ref:core/GuildOnly) or [`RequireBotPermissions()`](ref:core/RequireBotPermissions).
+
+If one transport needs a member that the other doesn't have, write that handler against the transport's own package. Only bots on that transport load it.
+
+## Calling your plugin from a contributed class
+
+`TagHandler` has to call `find()` on the plugin. In the bot, `this.core.tags` would reach it, but the bot's author picks that key, and it can differ in every bot. [`Plugin.of()`](ref:core/Plugin.of) returns the plugin that contributed a class, whatever key it's under:
+
+```ts twoslash title="src/TagHandler.ts"
+// ---cut-start---
+// @filename: Tags.ts
+import { Plugin } from '@seedcord/gateway';
+
+import { TagHandler } from './TagHandler';
+
+export class Tags extends Plugin {
+    public override readonly contributes = [TagHandler];
+
+    public async find(name: string): Promise<string | undefined> {
+        return name;
+    }
+}
+
+// @filename: TagHandler.ts
+declare module '@seedcord/gateway' {
+    interface SlashRegistry {
+        tag: {
+            options: {
+                name: {
+                    kind: 'string';
+                    required: true;
+                    autocomplete: true;
+                };
+            };
+            cache: 'cached';
+        };
+    }
+}
+// ---cut-end---
+import {
+    Plugin,
+    SlashHandler,
+    SlashRoute
+} from '@seedcord/gateway';
+
+import type { Tags } from './Tags';
+
+@SlashRoute('tag')
+export class TagHandler extends SlashHandler<'tag'> {
+    public async execute(): Promise<void> {
+        const name = this.options.getString('name');
+        const tags = Plugin.of<Tags>(this);
+        //    ^?
+        const text = await tags.find(name);
+        await this.reply(
+            text ?? `There isn't a tag called ${name}.`
+        );
+    }
+}
+```
+
+`tags` is the `Tags` instance on the bot that `this.core` refers to. Call `Plugin.of<Tags>(this)` the same way in `TagAutocomplete`. Import `Tags` with `import type`. You already import `TagHandler` in `Tags.ts`, so a value import of `Tags` in `TagHandler.ts` makes a cycle that `import-x/no-cycle` reports in a seedcord project. `Tags.of(this)` returns the same instance, but it needs that value import.
+
+`<Tags>` sets what `of()` returns, and TypeScript checks that `this` matches a class in the `contributes` of `Tags` and has a public `core`. Handlers, middleware, subscribers, tasks, and services all have `core`. A command class doesn't have one, so it can't call `of()`. [`SlashHandler<'tag'>`](ref:gateway/SlashHandler) only compiles once codegen writes a `tag` entry, which needs a [dev bot in your package](/writing-plugins/dev-bot).
+
+<Callout type="warning">
+
+If you annotate `contributes`, build the type from the classes themselves, like the `typeof CLASSES` in the [constructor option sample](#letting-a-bot-turn-a-class-off). With a broad annotation like `(new () => unknown)[]`, the list's type doesn't include the classes, so every `Plugin.of<Tags>(this)` call fails to compile.
+
+</Callout>
+
+The `Plugin.of<Tags>` type check matches by shape, so a class still compiles if it's missing from `contributes` but has the same members. `of()` throws `CorePluginOfNotContributed` for it at run time.
+
+Call `of()` each time you need the plugin. After you [save the plugin](/writing-plugins/hot-reload#saving-the-plugins-own-source) under `seedcord dev`, a new instance replaces it. `of()` returns the new one, but if your handler stored the old one in a field, that field still holds it.
+
+## Where contributed commands deploy
+
+You don't know which servers a bot sends its commands to, so leave `@RegisterCommand()` bare, as `TagCommand` does. seedcord deploys a bare command to the servers in the bot's [`commands.guilds`](/commands#one-list-of-servers-for-every-command), or to every server if that list is empty.
+
+If you pass `'global'`, seedcord deploys the command to every server, even while the bot's author tests on a few. `@RegisterCommand('guild', ids)` takes server ids, and you can't know them for someone else's bot.
+
+<Callout type="warning">
+
+If you add `'config'` to those ids, seedcord keeps the bot's `commands.guilds` too, but it throws `CoreCommandGuildsEmpty` on a bot whose list is empty. Leave the decorator bare to follow the bot's list on every bot.
+
+</Callout>
+
+## Middleware order and clashes
+
+seedcord puts your middleware and the bot's middleware in one chain, sorted by [`priority`](/checks/middleware#order). The lower number runs first, and a middleware without a `priority` gets `0`. Your middleware runs on every interaction of the `kinds` it lists, or of every kind if it doesn't list any, including the interactions that the bot's handlers answer. If your middleware and one of the bot's middleware share a number, the bot's runs first because seedcord loads the bot's folder before any plugin.
+
+You have to list each middleware's priority in your README because the bot's author needs it. If their middleware reads something yours sets, they have to give theirs a higher number.
+
+seedcord throws in these cases:
+
+{/* prettier-ignore-start */}
+
+| if | fails at | code |
+| --- | --- | --- |
+| the bot attaches your plugin twice | [`attach()`](ref:core/PluginHost.attach) | `CorePluginAttachedTwice` |
+| two plugins contribute the same class | [`attach()`](ref:core/PluginHost.attach) | `CoreDuplicateName` |
+| two classes of one kind share a route or a key | startup | `CoreDuplicateName` |
+
+{/* prettier-ignore-end */}
+
+A second copy of your plugin would add the same classes again, so `attach()` refuses it. seedcord throws at startup if two handlers share a route or two services share a key. Its message gives both classes and where each one comes from, with `tags plugin` in place of a file path. To avoid a key clash with the bot's own classes, start each key you contribute with your package's name, like `'tags-cleanup'`.
+
+## Letting a bot turn a class off
+
+seedcord loads every class in `contributes`. A bot also can't rename a contributed command since seedcord builds the route and the handler's types from that name. If a bot might not want a class, take a constructor option and build the list from it. Say staff save tags with a `/tag-save` command, and a bot that gets its tags some other way doesn't need it:
+
+```ts twoslash title="src/Tags.ts"
+import { Plugin } from '@seedcord/gateway';
+
+import type { CoreBase } from '@seedcord/gateway';
+
+// ---cut-start---
+class TagCommand {}
+class TagHandler {}
+class SaveTagHandler {}
+// ---cut-end---
+class SaveTagCommand {}
+
+const CLASSES = [
+    TagCommand,
+    TagHandler,
+    SaveTagCommand,
+    SaveTagHandler
+];
+
+export class Tags extends Plugin {
+    public override readonly contributes: typeof CLASSES;
+
+    public constructor(
+        host: CoreBase,
+        options: { saving: boolean }
+    ) {
+        super(host);
+        this.contributes = options.saving
+            ? CLASSES
+            : [TagCommand, TagHandler];
+    }
+}
+```
+
+If the bot attaches `Tags` with `saving: false`, it never loads `SaveTagCommand`. TypeScript still checks `Plugin.of<Tags>()` against every class because the field's type is `typeof CLASSES`. After you save the plugin under `seedcord dev`, seedcord builds it again with the same arguments, so the option still applies.
+
+## When a class doesn't load
+
+After startup, seedcord logs one warning per plugin whose contributed classes didn't all load:
+
+```txt output
+tags contributes TagHandler, TagAutocomplete, but nothing on this bot loaded them. Attach the plugin that loads them, or check that this transport supports them. Two copies of a seedcord package also cause this.
+```
+
+This happens if the bot doesn't attach the plugin that loads a class, or if a handler extends the other transport's base. To check for a second copy of a package, see [Publishing](/writing-plugins/publishing#test-it-in-a-bot-first).
+
+## While seedcord dev runs
+
+seedcord swaps your old classes for the new ones when `seedcord dev` [starts your plugin again](/writing-plugins/hot-reload#saving-the-plugins-own-source). It does that after you save the plugin or a file it imports, like a contributed class's file. `seedcord dev` shows its [refresh prompt](/tooling/hot-reload#saving-a-command) only if the plugin now contributes different command classes, with `tags plugin` as the file it lists.

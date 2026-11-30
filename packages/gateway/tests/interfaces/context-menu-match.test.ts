@@ -1,7 +1,9 @@
 import { DispatchContext } from '@seedcord/core/internal';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
+import { HostReader } from '@seedcord/types/internal';
 import { describe, expect, expectTypeOf, it } from 'vite-plus/test';
 
+import { gatewayReader } from '#handlers/gatewayReader';
 import { MessageContextMenuHandler, UserContextMenuHandler } from '#handlers/interaction/ContextMenuHandler';
 import { built } from '#tests/utils/built';
 
@@ -27,7 +29,7 @@ declare module '@seedcord/core' {
 }
 
 // justified: nothing on this path reads core
-const core = {} as unknown as Core;
+const core = { [HostReader]: gatewayReader } as unknown as Core;
 
 function userMenu(name: string): [UserContextMenuCommandInteraction<undefined>, Core, DispatchContext] {
     const event = {

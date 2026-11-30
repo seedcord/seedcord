@@ -12,9 +12,6 @@ interface TransportCore extends CoreBase {
 const host = { extra: { id: 'seed' } } as unknown as TransportCore;
 
 class Bound extends Plugin<{}, TransportCore> {
-    public init(): Promise<void> {
-        return Promise.resolve();
-    }
     // annotated to the bound type, which fails to compile when `core` is still CoreBase
     public peek(): TransportCore {
         return this.core;
@@ -25,9 +22,6 @@ class Bound extends Plugin<{}, TransportCore> {
 }
 
 class Unbound extends Plugin {
-    public init(): Promise<void> {
-        return Promise.resolve();
-    }
     public peek(): CoreBase {
         return this.core;
     }
@@ -50,7 +44,7 @@ describe('the plugin base binds its core type', () => {
         expect(plugin.readExtra()).toBe('seed');
     });
 
-    it('falls back to CoreBase with no binding', () => {
+    it('falls back to CoreBase without a binding', () => {
         const plugin = new Unbound(host);
 
         expect(plugin.peek()).toBe(host);

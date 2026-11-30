@@ -1,37 +1,34 @@
-import { BaseHandler } from './BaseHandler';
+import { InteractionBase } from './InteractionBase';
 
-import type { CoreBase } from '#interfaces/CoreBase';
-import type { BaseReplySender } from '#reply/BaseReplySender';
 import type { DispatchContext } from '#src/dispatch/DispatchContext';
+import type { MiddlewareKind } from '#src/metadataKeys';
+import type { HandlerLens } from './HandlerLens';
 import type { DeferOpts, ReplyResponse, SendOpts } from '@seedcord/types';
 
 /**
- * Shared base the repliable handlers on both transports extend. Defines the reply members over one sender.
- * The dispatch run builds that sender and passes it to the handler and each middleware.
+ * Any handler or middleware that can reply to its interaction. Take this type to accept one from outside the
+ * class, the way `Paginator` does. Every reply member calls through {@link RepliableHandler.sender}.
  *
+ * @typeParam Lens - The transport types this handler reads through
  * @typeParam Event - The repliable interaction type this handler processes
- * @typeParam TCore - The transport's Core
- * @typeParam TMessage - The transport's created-message lens
- * @typeParam TNative - The transport's own file forms, beyond the portable `ReplyFile`
- * @typeParam TSender - The transport's reply sender
  */
 export abstract class RepliableHandler<
-    Event,
-    TCore extends CoreBase,
-    TMessage extends { id: string },
-    TNative,
-    TSender extends BaseReplySender<TMessage, TNative>
-> extends BaseHandler<Event, TCore> {
-    /** The reply surface for this interaction. Pass the handler to reply from outside its class. */
-    public readonly sender: TSender;
+    Lens extends HandlerLens,
+    Event extends Lens['interactions'][MiddlewareKind]
+> extends InteractionBase<Lens, Event> {
+    /**
+     * Sends this interaction's replies and tracks whether it was acknowledged. The handler and each of its
+     * middleware share one sender. To reply from outside the class, pass the handler.
+     */
+    public readonly sender: Lens['sender'];
 
-    protected constructor(event: Event, core: TCore, dispatch: DispatchContext, sender: TSender) {
-        super(event, core, dispatch, 'interactions');
+    protected constructor(event: Event, core: Lens['core'], dispatch: DispatchContext, sender: Lens['sender']) {
+        super(event, core, dispatch);
         this.sender = sender;
     }
 
     /** Send the initial response, exactly once. */
-    protected reply(response: ReplyResponse<TNative> | string, opts?: SendOpts): Promise<TMessage> {
+    protected reply(response: ReplyResponse<Lens['native']> | string, opts?: SendOpts): Promise<Lens['message']> {
         return this.sender.reply(response, opts);
     }
 
@@ -40,31 +37,33 @@ export abstract class RepliableHandler<
         return this.sender.defer(opts);
     }
 
-    /** Send a new message once the interaction is acknowledged. */
-    protected followUp(response: ReplyResponse<TNative> | string, opts?: SendOpts): Promise<TMessage> {
+    /** Send a new message once the interaction is acknowledged. After {@link defer}, the first one fills the placeholder. */
+    protected followUp(response: ReplyResponse<Lens['native']> | string, opts?: SendOpts): Promise<Lens['message']> {
         return this.sender.followUp(response, opts);
     }
 
     /** Rewrite the initial reply or deferred placeholder. The targeted form rewrites a message a prior send returned. */
-    protected edit(response: ReplyResponse<TNative> | string): Promise<TMessage>;
-    protected edit(target: TMessage, response: ReplyResponse<TNative> | string): Promise<TMessage>;
+    protected edit(response: ReplyResponse<Lens['native']> | string): Promise<Lens['message']>;
+    protected edit(target: Lens['message'], response: ReplyResponse<Lens['native']> | string): Promise<Lens['message']>;
     protected edit(
-        targetOrResponse: TMessage | ReplyResponse<TNative> | string,
-        maybeResponse?: ReplyResponse<TNative> | string
-    ): Promise<TMessage> {
+        targetOrResponse: Lens['message'] | ReplyResponse<Lens['native']> | string,
+        maybeResponse?: ReplyResponse<Lens['native']> | string
+    ): Promise<Lens['message']> {
         // justified: the overloads narrow targetOrResponse to a response once maybeResponse is absent
-        if (maybeResponse === undefined) return this.sender.edit(targetOrResponse as ReplyResponse<TNative> | string);
+        if (maybeResponse === undefined) {
+            return this.sender.edit(targetOrResponse as ReplyResponse<Lens['native']> | string);
+        }
         // justified: the overloads narrow targetOrResponse to a target message once maybeResponse is defined
-        return this.sender.edit(targetOrResponse as TMessage, maybeResponse);
+        return this.sender.edit(targetOrResponse as Lens['message'], maybeResponse);
     }
 
-    /** Routes to reply, followUp, or edit based on the current ack state. */
-    protected send(response: ReplyResponse<TNative> | string, opts?: SendOpts): Promise<TMessage> {
+    /** Calls {@link reply} if nothing went out yet and {@link followUp} after that. */
+    protected send(response: ReplyResponse<Lens['native']> | string, opts?: SendOpts): Promise<Lens['message']> {
         return this.sender.send(response, opts);
     }
 
     /** Delete the initial reply or deferred placeholder. Pass a target to delete a message a prior send returned. */
-    protected delete(target?: TMessage): Promise<void> {
+    protected delete(target?: Lens['message']): Promise<void> {
         return target === undefined ? this.sender.delete() : this.sender.delete(target);
     }
 }

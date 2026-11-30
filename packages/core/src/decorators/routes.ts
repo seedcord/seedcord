@@ -1,12 +1,12 @@
-/* eslint-disable max-lines -- this one file has all the route defs */
-
 import { ApplicationCommandType } from 'discord-api-types/v10';
 
 import { contextMenuRouteOf, storeComponentRoute, storeInteractionRoute } from '#decorators/interactionRoutes';
 import { InteractionKind } from '#src/metadataKeys';
 
+import type { RoutableConstructor } from '#decorators/interactionRoutes';
 import type { ContextMenuKind, NamesFor } from '#registries/ContextMenuRegistry';
 import type { SlashRegistry } from '#registries/SlashRegistry';
+import type { ComponentKind } from '#src/metadataKeys';
 import type {
     AutocompleteRouteBrand,
     ComponentDefsBrand,
@@ -16,59 +16,45 @@ import type {
     SlashRouteBrand
 } from './brands';
 import type { AnyCustomId } from '@seedcord/custom-id';
-import type { ExtractStrict, Constructor, LiteralUnion } from 'type-fest';
+import type { Constructor, LiteralUnion } from 'type-fest';
 
-// Extract over Exclude so the union doesn't include a kind added to the enum until someone gives it a decorator
-type ComponentBrand = ExtractStrict<
-    InteractionKind,
-    | InteractionKind.Button
-    | InteractionKind.Modal
-    | InteractionKind.StringMenu
-    | InteractionKind.UserMenu
-    | InteractionKind.RoleMenu
-    | InteractionKind.ChannelMenu
-    | InteractionKind.MentionableMenu
->;
-
-// core cannot import the transport handler bases. every route arrives on a phantom brand.
-type AnyHandlerCtor = new (...args: never[]) => unknown;
-
-type SlashRouteOf<TCtor extends AnyHandlerCtor> =
+// every route arrives on a phantom brand because a decorator can't read a class's generic
+type SlashRouteOf<TCtor extends RoutableConstructor> =
     InstanceType<TCtor> extends {
         [SlashRouteBrand]?: infer Route extends keyof SlashRegistry;
     }
         ? Route
         : never;
 
-type AutocompleteRouteOf<TCtor extends AnyHandlerCtor> =
+type AutocompleteRouteOf<TCtor extends RoutableConstructor> =
     InstanceType<TCtor> extends {
         [AutocompleteRouteBrand]?: infer Route extends keyof SlashRegistry;
     }
         ? Route
         : never;
 
-type ContextMenuKindOf<TCtor extends AnyHandlerCtor> =
+type ContextMenuKindOf<TCtor extends RoutableConstructor> =
     InstanceType<TCtor> extends {
         [ContextMenuKindBrand]?: infer Kind extends ContextMenuKind;
     }
         ? Kind
         : never;
 
-type ContextMenuNamesOf<TCtor extends AnyHandlerCtor> =
+type ContextMenuNamesOf<TCtor extends RoutableConstructor> =
     InstanceType<TCtor> extends {
         [ContextMenuNamesBrand]?: infer Names;
     }
         ? Names
         : never;
 
-type ComponentOf<TCtor extends AnyHandlerCtor> =
+type ComponentOf<TCtor extends RoutableConstructor> =
     InstanceType<TCtor> extends {
-        [ComponentKindBrand]?: infer Brand extends ComponentBrand;
+        [ComponentKindBrand]?: infer Brand extends ComponentKind;
     }
         ? Brand
         : never;
 
-type DefsOf<TCtor extends AnyHandlerCtor> =
+type DefsOf<TCtor extends RoutableConstructor> =
     InstanceType<TCtor> extends {
         [ComponentDefsBrand]?: infer Defs extends readonly AnyCustomId[];
     }
@@ -88,14 +74,14 @@ type AssertNames<
     Declared,
     Decorator extends string,
     Handler extends string,
-    TCtor extends AnyHandlerCtor
+    TCtor extends RoutableConstructor
 > = [Names] extends [Registered]
     ? SameSet<Names, Declared> extends true
         ? TCtor
         : Mismatch<`${Decorator} does not match the ${Handler} generic`, Names, Declared>
-    : Constructor<[`${Decorator} lists a command that is not registered`, Exclude<Names, Registered>]>;
+    : Constructor<[`${Decorator} lists an unregistered command`, Exclude<Names, Registered>]>;
 
-type AssertSlashRoute<Route extends string, TCtor extends AnyHandlerCtor> = AssertNames<
+type AssertSlashRoute<Route extends string, TCtor extends RoutableConstructor> = AssertNames<
     Route,
     keyof SlashRegistry,
     SlashRouteOf<TCtor>,
@@ -104,7 +90,7 @@ type AssertSlashRoute<Route extends string, TCtor extends AnyHandlerCtor> = Asse
     TCtor
 >;
 
-type AssertAutocompleteRoute<Route extends string, TCtor extends AnyHandlerCtor> = AssertNames<
+type AssertAutocompleteRoute<Route extends string, TCtor extends RoutableConstructor> = AssertNames<
     Route,
     keyof SlashRegistry,
     AutocompleteRouteOf<TCtor>,
@@ -113,18 +99,18 @@ type AssertAutocompleteRoute<Route extends string, TCtor extends AnyHandlerCtor>
     TCtor
 >;
 
-type AssertContextMenuRoute<Kind extends ContextMenuKind, Names extends string, TCtor extends AnyHandlerCtor> =
+type AssertContextMenuRoute<Kind extends ContextMenuKind, Names extends string, TCtor extends RoutableConstructor> =
     SameSet<Kind, ContextMenuKindOf<TCtor>> extends true
         ? AssertNames<Names, NamesFor<Kind>, ContextMenuNamesOf<TCtor>, 'ContextMenuRoute', 'ContextMenuHandler', TCtor>
         : Mismatch<'ContextMenuRoute does not match the ContextMenuHandler kind', Kind, ContextMenuKindOf<TCtor>>;
 
 type AssertComponentRoute<
-    Brand extends ComponentBrand,
+    Brand extends ComponentKind,
     Defs extends readonly AnyCustomId[],
-    TCtor extends AnyHandlerCtor
+    TCtor extends RoutableConstructor
 > =
     SameSet<Brand, ComponentOf<TCtor>> extends true
-        ? // only one assignability direction, since a bidirectional check would reject const-inferred readonly tuples
+        ? // only one assignability direction since a bidirectional check would reject const-inferred readonly tuples
           [DefsOf<TCtor>] extends [Defs]
             ? TCtor
             : Mismatch<'the customId definitions do not match the handler generic', Defs, DefsOf<TCtor>>
@@ -150,7 +136,7 @@ type AssertComponentRoute<
  * ```
  */
 export function SlashRoute<const Route extends LiteralUnion<keyof SlashRegistry, string>>(...routes: Route[]) {
-    return function <TCtor extends AnyHandlerCtor>(constructor: AssertSlashRoute<Route, TCtor>): void {
+    return function <TCtor extends RoutableConstructor>(constructor: AssertSlashRoute<Route, TCtor>): void {
         storeInteractionRoute(InteractionKind.Slash, routes, constructor);
     };
 }
@@ -160,7 +146,7 @@ export function SlashRoute<const Route extends LiteralUnion<keyof SlashRegistry,
  *
  * Pass the same command route string(s) as the handler's generic. One command branches with `this.match`
  * over its autocompletable fields, several commands share one handler whose cases span every command's
- * fields. Listing fewer or more commands than the handler declares is a compile error, since the
+ * fields. Listing fewer or more commands than the handler declares is a compile error since the
  * decorator routes and the generic must match exactly.
  *
  * @param routes - The command route string(s) this handler serves, e.g. `'search'` or `'search', 'find'`.
@@ -176,7 +162,7 @@ export function SlashRoute<const Route extends LiteralUnion<keyof SlashRegistry,
  * ```
  */
 export function AutocompleteRoute<const Route extends LiteralUnion<keyof SlashRegistry, string>>(...routes: Route[]) {
-    return function <TCtor extends AnyHandlerCtor>(constructor: AssertAutocompleteRoute<Route, TCtor>): void {
+    return function <TCtor extends RoutableConstructor>(constructor: AssertAutocompleteRoute<Route, TCtor>): void {
         storeInteractionRoute(InteractionKind.Autocomplete, routes, constructor);
     };
 }
@@ -202,7 +188,7 @@ export function AutocompleteRoute<const Route extends LiteralUnion<keyof SlashRe
 export function UserContextMenuRoute<const Names extends LiteralUnion<NamesFor<ApplicationCommandType.User>, string>>(
     ...names: Names[]
 ) {
-    return function <TCtor extends AnyHandlerCtor>(
+    return function <TCtor extends RoutableConstructor>(
         constructor: AssertContextMenuRoute<ApplicationCommandType.User, Names, TCtor>
     ): void {
         storeInteractionRoute(contextMenuRouteOf(ApplicationCommandType.User), names, constructor);
@@ -230,7 +216,7 @@ export function UserContextMenuRoute<const Names extends LiteralUnion<NamesFor<A
 export function MessageContextMenuRoute<
     const Names extends LiteralUnion<NamesFor<ApplicationCommandType.Message>, string>
 >(...names: Names[]) {
-    return function <TCtor extends AnyHandlerCtor>(
+    return function <TCtor extends RoutableConstructor>(
         constructor: AssertContextMenuRoute<ApplicationCommandType.Message, Names, TCtor>
     ): void {
         storeInteractionRoute(contextMenuRouteOf(ApplicationCommandType.Message), names, constructor);
@@ -249,7 +235,7 @@ export function MessageContextMenuRoute<
  * @decorator
  */
 export function ButtonRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends AnyHandlerCtor>(
+    return function <TCtor extends RoutableConstructor>(
         constructor: AssertComponentRoute<InteractionKind.Button, Defs, TCtor>
     ): void {
         storeComponentRoute(InteractionKind.Button, defs, constructor);
@@ -267,7 +253,7 @@ export function ButtonRoute<const Defs extends readonly AnyCustomId[]>(...defs: 
  * @decorator
  */
 export function ModalRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends AnyHandlerCtor>(
+    return function <TCtor extends RoutableConstructor>(
         constructor: AssertComponentRoute<InteractionKind.Modal, Defs, TCtor>
     ): void {
         storeComponentRoute(InteractionKind.Modal, defs, constructor);
@@ -293,7 +279,7 @@ export function ModalRoute<const Defs extends readonly AnyCustomId[]>(...defs: D
  * ```
  */
 export function StringMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends AnyHandlerCtor>(
+    return function <TCtor extends RoutableConstructor>(
         constructor: AssertComponentRoute<InteractionKind.StringMenu, Defs, TCtor>
     ): void {
         storeComponentRoute(InteractionKind.StringMenu, defs, constructor);
@@ -321,7 +307,7 @@ export function StringMenuRoute<const Defs extends readonly AnyCustomId[]>(...de
  * ```
  */
 export function UserMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends AnyHandlerCtor>(
+    return function <TCtor extends RoutableConstructor>(
         constructor: AssertComponentRoute<InteractionKind.UserMenu, Defs, TCtor>
     ): void {
         storeComponentRoute(InteractionKind.UserMenu, defs, constructor);
@@ -347,7 +333,7 @@ export function UserMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs
  * ```
  */
 export function RoleMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends AnyHandlerCtor>(
+    return function <TCtor extends RoutableConstructor>(
         constructor: AssertComponentRoute<InteractionKind.RoleMenu, Defs, TCtor>
     ): void {
         storeComponentRoute(InteractionKind.RoleMenu, defs, constructor);
@@ -373,7 +359,7 @@ export function RoleMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs
  * ```
  */
 export function ChannelMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends AnyHandlerCtor>(
+    return function <TCtor extends RoutableConstructor>(
         constructor: AssertComponentRoute<InteractionKind.ChannelMenu, Defs, TCtor>
     ): void {
         storeComponentRoute(InteractionKind.ChannelMenu, defs, constructor);
@@ -400,7 +386,7 @@ export function ChannelMenuRoute<const Defs extends readonly AnyCustomId[]>(...d
  * ```
  */
 export function MentionableMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends AnyHandlerCtor>(
+    return function <TCtor extends RoutableConstructor>(
         constructor: AssertComponentRoute<InteractionKind.MentionableMenu, Defs, TCtor>
     ): void {
         storeComponentRoute(InteractionKind.MentionableMenu, defs, constructor);

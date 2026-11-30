@@ -44,7 +44,7 @@ Why: the reader matches the entry against their own code. "Several" makes them d
 
 ---
 
-## 4. Name the mechanism once
+## 4. Describe the mechanism once
 
 Never list the fields it touched.
 
@@ -136,6 +136,14 @@ GOOD: "A bot now installs its SIGINT and SIGTERM handlers in `start()`."
 Read the other changesets in `.changeset/` first and match their tense.
 
 Why: a plain present-tense sentence reads like docs describing how things always worked. A changelog reader scans for what moved, and `now`, `no longer`, or an opener like `Fixed` or `Added` tells them.
+
+---
+
+## 12. List a package only where the sentence is true for it
+
+Every package in the frontmatter gets the whole summary in its changelog. Say a feature added a helper to `@seedcord/utils` and two error codes to `@seedcord/errors`. Each of those packages gets its own changeset saying what changed there, like "Added the error codes that `seedcord emojis` throws."
+
+Why: people and coding agents read one package's changelog before they bump it. The full `seedcord emojis` paragraph in the `@seedcord/utils` changelog reads as if utils uploads emojis.
 
 ---
 

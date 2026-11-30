@@ -6,6 +6,7 @@ import { Envapter, PortableSource } from 'envapt';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { BUILT_ROOT, registerBuiltFiles } from '#tests/helpers/builtFiles';
+import { emptyHost } from '#tests/helpers/emptyHost';
 
 import type { CoreBase, SubscriptionData } from '@seedcord/core';
 
@@ -44,7 +45,7 @@ async function loadInto(bus: Bus, subscriber: abstract new (...args: never[]) =>
     using _builtFiles = registerBuiltFiles({
         [`/subscribers/${subscriber.name}.ts`]: { [subscriber.name]: subscriber }
     });
-    await new SubscriberLoader(bus, `${BUILT_ROOT}/subscribers`).init();
+    await new SubscriberLoader(bus, `${BUILT_ROOT}/subscribers`, emptyHost()).init();
 }
 
 const payload = (): SubscriptionData<'unknownException'> => ({
@@ -71,7 +72,7 @@ describe('subscribers loaded from the built files on workerd', () => {
         });
     });
 
-    it('warns at registration and never registers a reporter with no url set', async () => {
+    it('warns at registration and never registers a reporter without a url set', async () => {
         const bus = stubBus();
         // the warn comes off the bus's own logger instance
         const warn = vi.spyOn(Logger.prototype, 'warn');

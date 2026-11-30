@@ -29,6 +29,11 @@
     --overlay: rgba(0, 0, 0, 0.6);
     --deprecated-dark: #cf3234;
 
+    /* PosterButton's border and offset block, and the red on a poster headline */
+    --poster-rule: var(--seed-dark);
+    --poster-socket: var(--seed-dark);
+    --poster-red: var(--flesh-deep);
+
     /* what bg-(--bg) and text-(--text) resolve to */
     --bg: var(--color-bg);
     --text: var(--color-text);
@@ -69,6 +74,15 @@
     color-scheme: dark;
 }
 
+/* add poster-on-dark to a dark band on a light page. PosterButton's dark border and offset block don't
+   show on a dark background, and --flesh-deep is 3.1:1 on #1f1f1f where --flesh is 4.6:1 */
+[data-theme='dark'],
+.poster-on-dark {
+    --poster-rule: var(--pith);
+    --poster-socket: var(--rind);
+    --poster-red: var(--flesh);
+}
+
 :root {
     /* Surface Mixes */
     --bg-dim: color-mix(in oklab, var(--color-bg) 94%, black 6%);
@@ -94,7 +108,7 @@
     /* Popover/Tooltip surface */
     --bg-popover: color-mix(in oklab, var(--bg) 98%, var(--color-base-dark) 2%);
 
-    /* Shadows. a shadow stays dark in both themes. --color-text flips and paints a pale line on dark */
+    /* Shadows. a shadow is dark in both themes. --color-text flips and paints a pale line on dark */
     --shadow-ink: var(--color-base-dark);
     --shadow-soft-token: 0 28px 60px -36px color-mix(in oklab, var(--shadow-ink) 28%, transparent);
     --shadow-card:
@@ -173,7 +187,7 @@
     --jump-bottom: 2.5rem;
     --jump-clearance: calc(var(--jump-bottom) + var(--jump-size) + 1.5rem);
 
-    /* pulls a ghost row's box left so its icon lands on the column edge. 12px of px-3 plus the 2px lucide leaves blank */
+    /* pulls a ghost row's box left to line its icon up with the column edge. 12px of px-3 plus the 2px of empty space lucide puts around an icon */
     --ghost-row-pull: 0.875rem;
 }
 

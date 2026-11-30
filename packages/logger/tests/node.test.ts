@@ -103,6 +103,7 @@ function asBuiltBot({ root, configFile }: { root: string; configFile: string }):
         listed: [],
         skippedFolders: [],
         folders: [],
+        emojis: [],
         modules: {},
         listedFiles: {}
     });
@@ -114,7 +115,7 @@ const registry = LoggerChannelRegistry.instance;
 afterEach(() => registry.reset());
 
 describe('formatPretty', () => {
-    it('interpolates args and carries level, label, and message', () => {
+    it('interpolates args and sets level, label, and message', () => {
         const line = plain(formatPretty(record({ message: 'user %s scored %d', args: ['bob', 42] })));
         expect(line).toContain('info');
         expect(line).toContain('Bot');
@@ -239,6 +240,16 @@ describe('winston sinks', () => {
 
         expect(content).toContain('to-disk');
         expect(content).toContain('events');
+    });
+
+    it('closing the registry waits until the file sink has written its last line', async () => {
+        using folder = workingFolder();
+        registry.configure({ sinks: [new WinstonFileSink({ filename: 'last.log', format: 'json' })] });
+
+        for (let line = 0; line < 500; line++) registry.dispatch(record({ message: `line ${String(line)}` }));
+        await registry.close();
+
+        expect(readFileSync(join(folder.logs, 'last.log'), 'utf8')).toContain('line 499');
     });
 
     it('the json sink stamps the record timestamp as ISO', async () => {

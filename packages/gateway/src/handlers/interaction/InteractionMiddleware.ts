@@ -1,18 +1,16 @@
-import { RepliableHandler } from '#src/handlers/RepliableHandler';
+import { InteractionMiddleware as CoreInteractionMiddleware } from '@seedcord/core/handlers';
+import { HandlerTransport } from '@seedcord/core/internal';
 
-import type { ReplySender } from '#bot/ReplySender';
-import type { Core } from '#interfaces/Core';
-import type { InteractionOf } from './middlewareKinds';
-import type { DispatchContext, DispatchResult, MiddlewareKind } from '@seedcord/core';
-import type { MiddlewareKindsBrand, MiddlewareRoute } from '@seedcord/core/internal';
-import type { Promisable } from 'type-fest';
+import type { GatewayLens } from '#handlers/GatewayLens';
+import type { MiddlewareKind } from '@seedcord/core';
 
 /**
  * Base class for interaction middleware.
  *
- * Middleware runs after the dispatcher builds the handler and before the gates, over the handler's own
- * reply surface. Name the kinds in the generic and list the same ones in `{ kinds }`. Several kinds give
- * `this.event` a union. The discord.js guards narrow it. A catchall reads every repliable kind.
+ * Middleware runs after the dispatcher builds the handler and before the gates. It replies through the
+ * handler's own sender. A reply from middleware then counts as the handler's first reply. Write the kinds
+ * twice, in the generic and in `{ kinds }`. Several kinds give `this.event` a union. The discord.js guards
+ * narrow it. A catchall reads every repliable kind.
  *
  * @typeParam Kind - One or more {@link InteractionKind} members. Defaults to every repliable kind.
  *
@@ -28,39 +26,7 @@ import type { Promisable } from 'type-fest';
  */
 export abstract class InteractionMiddleware<
     in out Kind extends MiddlewareKind = MiddlewareKind
-> extends RepliableHandler<InteractionOf<Kind>> {
-    // phantom, never set at runtime.
+> extends CoreInteractionMiddleware<Kind, GatewayLens> {
     /** @internal */
-    declare readonly [MiddlewareKindsBrand]?: Kind;
-
-    public constructor(event: InteractionOf<Kind>, core: Core, dispatch: DispatchContext, sender: ReplySender) {
-        super(event, core, dispatch, sender);
-    }
-
-    /**
-     * What started this dispatch: a slash command path like `config/set`, a context menu command's
-     * name, or a custom-ID prefix. When the generic lists only slash or context menu kinds, your editor
-     * offers your registered commands. It can still be any string, since middleware also runs when no
-     * handler matched, like on a deleted command that Discord still shows. For a custom ID that seedcord
-     * didn't make, it can be empty or a cut-off piece of that ID.
-     */
-    declare protected readonly route: MiddlewareRoute<Kind>;
-
-    /**
-     * Runs once the handler settles, newest middleware first. A refusal or a throw still reaches it,
-     * since seedcord calls it on every middleware whose `execute()` started. Implement it to release
-     * something this middleware took in `execute()`, such as a lock or an open span. Seedcord logs
-     * a throw in here and doesn't rethrow it.
-     *
-     * @param result - How the dispatch ended. Either failure state has the thrown value on `caught`.
-     *
-     * @example
-     * ```ts
-     * // the base declares it. an implementation carries `override`.
-     * override async after(result: DispatchResult) {
-     *     this.lock.release();
-     * }
-     * ```
-     */
-    public after?(result: DispatchResult): Promisable<void>;
+    public static override readonly [HandlerTransport] = 'gateway';
 }

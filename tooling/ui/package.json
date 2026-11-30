@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/ui",
-    "version": "0.2.2",
+    "version": "0.2.3",
     "private": true,
     "description": "Internal UI primitives for seedcord apps (docs, guide, home)",
     "repository": {
@@ -15,6 +15,9 @@
         "LICENSE"
     ],
     "type": "module",
+    "sideEffects": [
+        "*.css"
+    ],
     "types": "./dist/index.d.mts",
     "exports": {
         ".": {
@@ -28,6 +31,7 @@
             "default": "./dist/*.mjs"
         },
         "./styles/globals.css": "./src/styles/globals.css",
+        "./styles/poster.css": "./src/styles/poster.css",
         "./styles/tokens.css": "./src/styles/tokens.css"
     },
     "scripts": {

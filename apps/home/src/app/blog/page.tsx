@@ -1,4 +1,4 @@
-import { cn, MAIN_CONTENT_ID, serializeJsonLd } from '@seedcord/ui';
+import { cn, MAIN_CONTENT_ID, PosterButton, PosterSection, SECTION_HEADING_LG, serializeJsonLd } from '@seedcord/ui';
 import { PreviewCard } from '@seedcord/ui/LinkPreview';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import { Rss } from 'lucide-react';
@@ -8,8 +8,7 @@ import Link from 'next/link';
 import { Byline, PostDates } from '#components/blog/PostMeta';
 import { Footer } from '#components/home/Footer';
 import { Nav } from '#components/home/Nav';
-import { SECTION_HEADING_LG, Section } from '#components/home/Section';
-import { PosterButton } from '#components/ui/PosterButton';
+import { SiteLink } from '#components/ui/SiteLink';
 import { BLOG_DESCRIPTION } from '#lib/blog/about';
 import { listedPosts } from '#lib/blog/posts';
 import { FEED_PATH } from '#lib/blog/paths';
@@ -50,7 +49,7 @@ function PostRow({ post }: { post: PostSummary }): ReactNode {
                     width={post.thumbnail.width}
                     height={post.thumbnail.height}
                     alt=""
-                    className={cn('rule hidden aspect-video w-full rounded-sm object-cover md:block')}
+                    className={cn('hidden aspect-video w-full rounded-sm object-cover rule md:block')}
                 />
             ) : null}
         </li>
@@ -71,20 +70,21 @@ export default async function BlogPage(): Promise<ReactNode> {
             />
             <Nav onBlogIndex />
             <main id={MAIN_CONTENT_ID}>
-                <Section ground="pith">
+                <PosterSection ground="pith">
                     <div className={cn('grid grid-cols-[1fr_auto] gap-x-6')}>
                         <h1 className={cn(SECTION_HEADING_LG)}>
                             The <span className={cn('text-(--flesh-deep)')}>blog.</span>
                         </h1>
                         <PosterButton
-                            href={FEED_PATH}
                             variant="ink"
                             wrapperClassName={cn(
                                 'self-center justify-self-end sm:col-start-2 sm:row-start-2 sm:self-end'
                             )}
                         >
-                            <Rss aria-hidden className={cn('size-4')} />
-                            RSS
+                            <SiteLink href={FEED_PATH}>
+                                <Rss aria-hidden className={cn('size-4')} />
+                                RSS
+                            </SiteLink>
                         </PosterButton>
                         <p
                             className={cn(
@@ -95,17 +95,17 @@ export default async function BlogPage(): Promise<ReactNode> {
                         </p>
                     </div>
                     {posts.length === 0 ? (
-                        <p className={cn('rule blk mt-10 rounded-sm p-7 text-(--seed-dark)/70')}>
+                        <p className={cn('mt-10 blk rounded-sm p-7 text-(--seed-dark)/70 rule')}>
                             The first post is on its way.
                         </p>
                     ) : (
-                        <ol className={cn('rule blk mt-10 divide-y divide-(--seed-dark)/10 rounded-sm bg-(--pith)')}>
+                        <ol className={cn('mt-10 blk divide-y divide-(--seed-dark)/10 rounded-sm bg-(--pith) rule')}>
                             {posts.map((post) => (
                                 <PostRow key={post.slug} post={post} />
                             ))}
                         </ol>
                     )}
-                </Section>
+                </PosterSection>
             </main>
             <Footer />
         </>

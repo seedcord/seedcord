@@ -1,7 +1,9 @@
 import { REST } from '@discordjs/rest';
 import { PluginHost } from '@seedcord/core/plugin';
 import { validateDiscordToken } from '@seedcord/errors/internal';
+import { HostReader } from '@seedcord/types/internal';
 
+import { httpReader } from '#handlers/httpReader';
 import { edgeRestOptions, edgeShutdown } from '#src/edge/defaults';
 
 import type { HttpConfig } from '#interfaces/Config';
@@ -11,6 +13,8 @@ class TestCore extends PluginHost<'http', 'edge'> implements Core {
     public readonly rest: REST;
     public readonly startup: Core['startup'] = { addTask: () => undefined };
     public readonly shutdown = edgeShutdown;
+    public readonly url = new URL('https://bot.test/');
+    public readonly [HostReader] = httpReader;
 
     constructor(
         public readonly config: HttpConfig,

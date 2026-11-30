@@ -7,9 +7,9 @@ Let's assume your ban command ends with a poll that asks the server whether to m
 
 discord.js can still send that poll. On gateway, `this.event` is the discord.js interaction, so `this.event.reply()` reaches Discord the same way `this.reply()` does. However, it skips the ack state that seedcord's own methods keep.
 
-## A raw ack leaves the state stale
+## A raw ack doesn't update the state
 
-The reply sender reads the interaction's state once, when seedcord constructs your handler. That happens before `execute()` runs, and only seedcord's own reply methods move it afterwards. If you send an ack yourself, the copy still holds the state from the last seedcord call.
+The reply sender reads the interaction's state once when seedcord constructs your handler. That happens before `execute()` runs, and only seedcord's own reply methods move it afterwards. If you send an ack yourself, the copy still holds the state from the last seedcord call.
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -31,7 +31,9 @@ edit() was called when nothing has been sent yet.
 Send with reply() or defer() first. After that, edit() rewrites it. (route slash:ban)
 ```
 
-Every later call reads that same stale state, so [`followUp()`](ref:gateway/RepliableHandler.followUp) and [`delete()`](ref:gateway/RepliableHandler.delete) throw too.
+Every later call reads that same stale state, so [`followUp()`](ref:gateway/SlashHandler.followUp) and [`delete()`](ref:gateway/SlashHandler.delete) throw too.
+
+A [`Notice`](ref:core/Notice) thrown after a raw ack never reaches the user. seedcord sends the refusal as a first reply, and Discord rejects it because the interaction was already acknowledged. seedcord catches that rejection and logs a debug line. On http, a callback on `this.api.interactions` has the same effect.
 
 ## The lint rule
 
@@ -61,7 +63,7 @@ src/handlers/Ban.ts
 
 {/* prettier-ignore-end */}
 
-The rule resolves the receiver's type, which is how it reports `this.event.reply()` and a local alias alike. It misses a destructured `const { reply } = this.event`, since that call doesn't keep a receiver to resolve.
+The rule resolves the receiver's type, which is how it reports `this.event.reply()` and a local alias alike. It misses a destructured `const { reply } = this.event` since that call doesn't keep a receiver to resolve.
 
 ## When you actually need one
 
@@ -71,7 +73,7 @@ The rule resolves the receiver's type, which is how it reports `this.event.reply
 
 Apart from a poll and a link preview, seedcord has a replacement for each. Text Display and Container are Discord's replacements for `content` and `embeds` under the flag. seedcord routes a click by its customId to a [`ButtonHandler`](ref:gateway/ButtonHandler), for example, which any process can answer. A collector runs in the process that opened it, so a restart ends every prompt that's still waiting.
 
-For the interaction that seedcord dispatched, pass the handler's [`sender`](ref:gateway/RepliableHandler.sender) to your helper. It's public. When your helper replies through it, the ack state your handler reads moves too.
+For the interaction that seedcord dispatched, pass the handler's [`sender`](ref:gateway/SlashHandler.sender) to your helper. It's public. When your helper replies through it, the ack state your handler reads moves too.
 
 ```ts twoslash hovers
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -118,16 +120,16 @@ Some Discord calls aren't about replying, like editing a member or adding an emo
 
 <Callout type="transport" only="gateway">
 
-`this.core.bot.client` holds the discord.js client, and you make these calls through it.
+`this.core.bot.client` holds the discord.js client, and you make these calls through it. A gateway handler also has [`this.api`](ref:gateway/SlashHandler.api), the typed REST client that http handlers use. It calls Discord's routes directly and doesn't update the discord.js cache.
 
 </Callout>
 
 <Callout type="transport" only="http">
 
-For http, you make these through [`this.api`](ref:http/RepliableHandler.api), a typed REST client over `core.rest` from `@discordjs/core/http-only`, as in `this.api.guilds.editMember()`.
+For http, make these calls through [`this.api`](ref:http/SlashHandler.api), a typed REST client over `core.rest` from `@discordjs/core/http-only`, as in `this.api.guilds.editMember()`.
 
 To pass `this.api` to a helper, import its type, `API`, from `@seedcord/http`. `core.rest` works the same way with `REST`. If you install `@discordjs/core` or `@discordjs/rest` yourself, your copy can resolve to a different version, and TypeScript then rejects the value because the two types don't match.
 
-The callbacks on `api.interactions` answer the interaction directly, which leaves the state stale the same way. The lint rule reads discord.js interaction types alone, so those calls pass it.
+The callbacks on `api.interactions` answer the interaction directly, which skips the state update the same way. The lint rule reads discord.js interaction types alone, so those calls pass it.
 
 </Callout>

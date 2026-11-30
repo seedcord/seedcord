@@ -24,9 +24,6 @@ function readCtx(): Ctx {
         GITHUB_TOKEN: Converters.String
     });
 
-    const [owner, name] = env.GITHUB_REPOSITORY.split('/');
-    if (!owner || !name) throw new Error('[semver-label] GITHUB_REPOSITORY must be "owner/repo"');
-
     return { repo: env.GITHUB_REPOSITORY, pull: env.PR_NUMBER, sha: env.HEAD_SHA, token: env.GITHUB_TOKEN };
 }
 

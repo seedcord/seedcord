@@ -278,7 +278,7 @@ export class OverrideChild extends OverrideBase {
     }
 
     /**
-     * Loads nothing.
+     * Resolves after one microtask.
      *
      * @returns When loading finishes.
      */

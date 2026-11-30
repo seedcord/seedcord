@@ -3,6 +3,7 @@ import 'reflect-metadata';
 // Errors.ts registers the two notices thrown by a failed decode
 import '#customId/Errors';
 
+export type { API } from '@discordjs/core/http-only';
 export type { REST } from '@discordjs/rest';
 
 export type { MessageContextMenuRegistry, UserContextMenuRegistry } from '#registries/ContextMenuRegistry';
@@ -42,9 +43,6 @@ export type { DispatchContext } from '#src/dispatch/DispatchContext';
 export type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
 export type { DispatchResult, EventDispatchResult, HandlerOutcome, HandlerResult } from '#src/dispatch/dispatchResult';
 
-export { BaseHandler } from '#src/handlers/BaseHandler';
-export { RepliableHandler } from '#src/handlers/RepliableHandler';
-
 export { BaseReplySender } from '#reply/BaseReplySender';
 export type { ModalLike } from '#reply/BaseReplySender';
 
@@ -62,6 +60,7 @@ export type {
     RequiredOf
 } from '#gates/Gate';
 export { and, or } from '#gates/combinators';
+export { Gated } from '#gates/Gated';
 export { DmOnly, GuildOnly, OwnerOnly } from '#gates/catalog/access';
 export { Cooldown, type CooldownOptions } from '#gates/catalog/Cooldown';
 export { RequireBotPermissions, RequirePermissions, RequireRole } from '#gates/catalog/permissions';

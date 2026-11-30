@@ -99,7 +99,7 @@ describe('DocsEngine mock package integration', () => {
             expect(child('describe')?.flags.isOverwriting).toBe(true);
         });
 
-        it('leaves an instance method alone when only a base static shares its name', () => {
+        it("doesn't mark an instance method as overriding when only a base static shares its name", () => {
             expect(child('create')?.flags.isOverwriting).toBe(false);
         });
 
@@ -274,7 +274,7 @@ describe('DocsEngine mock package integration', () => {
         const decoratorTagPresent =
             decoratorSignature.comment?.blockTags.some((tag) => tag.tag === '@decorator') ?? false;
         expect(decoratorTagPresent).toBe(true);
-        expect(decoratorSignature.comment?.summary).toContain('A simple method decorator');
+        expect(decoratorSignature.comment?.summary).toContain('A method decorator');
 
         const asyncMockFunction = await getNodeBySlug('async-mock-function');
         expect(asyncMockFunction.flags.isAsync).toBe(true);

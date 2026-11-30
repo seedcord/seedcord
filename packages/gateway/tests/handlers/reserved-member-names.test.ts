@@ -1,9 +1,11 @@
 import { DispatchContext } from '@seedcord/core/internal';
 import { PluginHost } from '@seedcord/core/plugin';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
+import { HostReader } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { eventGateContext, interactionGateContext } from '#bot/gates/context';
+import { gatewayReader } from '#src/handlers/gatewayReader';
 import * as handlers from '#src/handlers/index';
 import { pluginWithMembers } from '#tests/utils/pluginWithMembers';
 
@@ -13,10 +15,12 @@ import type { Config } from '@seedcord/types';
 import type { ClientEvents } from 'discord.js';
 
 class Host extends PluginHost<'gateway', 'server'> {
-    // justified: attach reads nothing off these
+    // justified: attach never reads these
     public readonly config = {} as Config;
     public readonly rest = {} as PluginHost<'gateway', 'server'>['rest'];
     public readonly applicationId = 'app-1';
+    public readonly url = new URL('https://bot.test/');
+    public readonly [HostReader] = gatewayReader;
 
     constructor() {
         super('gateway', 'server', undefined);

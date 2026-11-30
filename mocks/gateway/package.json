@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/mock-gateway",
-    "version": "0.2.37",
+    "version": "0.2.40-next.0",
     "private": true,
     "description": "Gateway-transport mock bot for demonstration and testing",
     "repository": {
@@ -23,6 +23,7 @@
     "dependencies": {
         "@discordjs/builders": "catalog:peer",
         "@seedcord/gateway": "workspace:^",
+        "@seedcord/plugin-i18n": "workspace:^",
         "@seedcord/plugin-mongoose": "workspace:^",
         "discord.js": "catalog:peer",
         "envapt": "catalog:peer",

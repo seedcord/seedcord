@@ -1,8 +1,10 @@
 import { Collection } from '@discordjs/collection';
 import { CustomId } from '@seedcord/core';
 import { DispatchContext } from '@seedcord/core/internal';
+import { HostReader } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { httpReader } from '#handlers/httpReader';
 import {
     ChannelMenuHandler,
     MentionableMenuHandler,
@@ -32,7 +34,7 @@ const dispatch = new DispatchContext('slash', 'probe');
 const AssignId = new CustomId('assign').str('roleId');
 
 // justified: reading resolved data never reaches core
-const core = {} as unknown as Core;
+const core = { [HostReader]: httpReader } as unknown as Core;
 
 const ada: APIUser = { id: 'u1', username: 'ada', discriminator: '0', global_name: 'ada', avatar: null };
 
@@ -106,7 +108,7 @@ describe('a payload carrying no values key', () => {
     });
 });
 
-// discord omits resolved when a menu resolved nothing, which discord.js guards against too
+// discord omits resolved for an empty menu, which discord.js guards against too
 describe('a payload carrying no resolved key', () => {
     it('reads every user menu member as an empty collection', async () => {
         let users: unknown;

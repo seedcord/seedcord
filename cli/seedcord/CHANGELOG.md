@@ -1,5 +1,98 @@
 # seedcord
 
+## 0.25.0-next.1
+
+### 🩹 Patch
+
+- Fixed `seedcord dev` failing to start an edge bot that imports a file with `?url` or `?raw`, like `import styles from './styles.css?url'`. ([#482](https://github.com/seedcord/seedcord/pull/482))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/utils` 0.10.1-next.0 → 0.10.1-next.1
+
+## 0.25.0-next.0
+
+### ✨ Minor
+
+- `seedcord dev` now _hot_ reloads a plugin that your bot file attaches when you save the plugin's file or one of its imports. It disposes the running plugin and starts the saved class with the arguments you passed to `attach()`. ([#480](https://github.com/seedcord/seedcord/pull/480))
+- Your bot can now serve web pages built with Vite, under `seedcord dev` and after `seedcord build`. The pages go in a `client/` folder beside `seedcord.config.ts` where each `index.html` is a page. ([#481](https://github.com/seedcord/seedcord/pull/481))
+
+### 🩹 Patch
+
+- Fixed `seedcord emojis pull` on Windows sometimes keeping the old image beside the new `.webp` when it downloads over a file.
+
+#### 📦 Seedcord packages
+
+- `@seedcord/types` 0.17.0 → 0.18.0-next.0
+- `@seedcord/logger` 0.7.0 → 0.8.0-next.0
+- `@seedcord/errors` 0.16.1 → 0.17.0-next.0
+- `@seedcord/utils` 0.10.0 → 0.10.1-next.0
+- `@seedcord/core` 0.14.1 → 0.15.0-next.0
+
+## 0.24.3
+
+### 🩹 Patch
+
+- Fixed `seedcord build` printing dozens of `MODULE_LEVEL_DIRECTIVE` warnings for a bot that imports a React component library, one for each file with `'use client'` at the top. ([`4cb0ba6`](https://github.com/seedcord/seedcord/commit/4cb0ba657375ea7b0c8b8458f67f47cb2e9facd7))
+- An edge bot can now use any `@cloudflare/vite-plugin` 2.0 release from `2.0.0-rc.0`. It used to need exactly `2.0.0-rc.0`, so a newer release candidate gave a peer warning. ([`5333349`](https://github.com/seedcord/seedcord/commit/53333493fbecf6e4e1d4c32a923f93d4ee48a0f0))
+- Fixed `seedcord dev` answering 404 for a stylesheet, image, font or other asset that an edge bot imports with `?url` from inside its `root` folder, like `import styles from './styles.css?url'`. ([`6ec156c`](https://github.com/seedcord/seedcord/commit/6ec156c83b53ba62a101b7a02430fb103f253042))
+- CLI commands now run on any Node from 24.11. They used to exit on a Node 24 older than 24.22.1 and a Node 26 older than 26.12.1. ([`9dfd1e5`](https://github.com/seedcord/seedcord/commit/9dfd1e509cac889bcda5866ce7c9e758f81c75f7))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/core` 0.14.0 → 0.14.1
+
+## 0.24.2
+
+### 🩹 Patch
+
+- Fixed `seedcord dev` setting your interactions endpoint to the tunnel's base path, which meant a page at `/` conflicted with it. It now sets the tunnel address plus `/__seedcord/interactions`. ([`32d5073`](https://github.com/seedcord/seedcord/commit/32d5073a7b8ad98ab35eda49f1604aec7237209b))
+- Fixed `seedcord dev` answering 404 for every file on an edge bot, like a `public` file or a dashboard page. Vite now serves anything outside your bot's `root` folder (nobody can download the files inside it, though). ([`32d5073`](https://github.com/seedcord/seedcord/commit/32d5073a7b8ad98ab35eda49f1604aec7237209b))
+- Fixed `seedcord build` and `seedcord dev` failing for an edge bot with a page at `/`, like a dashboard's `index.html`. If your production bot has a page at `/`, point its interactions endpoint at a path like `/interactions`. ([`32d5073`](https://github.com/seedcord/seedcord/commit/32d5073a7b8ad98ab35eda49f1604aec7237209b))
+- Fixed `seedcord build` not shipping an edge bot's `public` folder. Files in it now ship as Workers static assets, so `public/logo.png` shows up at `/logo.png`. ([`32d5073`](https://github.com/seedcord/seedcord/commit/32d5073a7b8ad98ab35eda49f1604aec7237209b))
+
+## 0.24.1
+
+### 🩹 Patch
+
+- Fixed the header of `seedcord-gen.ts`, which told you to run `seedcord codegen` after changing your "emoji config". It now asks you to rerun it after changing your emojis. ([#477](https://github.com/seedcord/seedcord/pull/477))
+- Fixed the "referenced directly or indirectly in its own initializer" error when a plugin option calls a plugin that the bot attached in an earlier statement, like a Kysely service. `seedcord codegen` wrote `typeof Bot` into every `PluginTypes` row, so run it again to rewrite them. ([#477](https://github.com/seedcord/seedcord/pull/477))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.16.0 → 0.16.1
+
+## 0.24.0
+
+### 💥 Breaking
+
+- An edge bot now needs `@cloudflare/vite-plugin@2.0.0-rc.0` and `cf@1.0.0-rc.0`. Run `pnpm add -D @cloudflare/vite-plugin@2.0.0-rc.0 cf@1.0.0-rc.0` in an existing edge bot. ([#468](https://github.com/seedcord/seedcord/pull/468))
+- `tunnel`, `hmr`, `idleAnimation`, and an edge bot's `port` moved under `dev` in `seedcord.config.ts`, like `dev: { tunnel: false, hmr: { typecheck: true } }`. ([#472](https://github.com/seedcord/seedcord/pull/472))
+
+### ✨ Minor
+
+- `seedcord codegen` now leaves the members that only seedcord calls, like `init()`, out of `this.core.<key>`, so `this.core.db.init()` no longer compiles in a handler. If you pass `this.core.db` to your own function, type that parameter as `AttachedPlugin<Mongoose>`. ([#456](https://github.com/seedcord/seedcord/pull/456))
+- Added `seedcord emojis` to upload the images in an `emojis` folder beside `seedcord.config.ts` to your application, and to list, download and delete the emojis already there. Each file becomes a typed `Emojis` key, like `Emojis.PartyParrot` for `party_parrot.png`, without a `bot.emojis` entry. Set `emojis.dir` in the config to keep the folder somewhere else. ([#474](https://github.com/seedcord/seedcord/pull/474))
+- A plugin can now set `dispatchMembers`, an object of functions that seedcord runs once for each interaction or event. Each result becomes `this.<name>` on handlers and middleware, and as `ctx.<name>` in gates and `Notice.render`. ([#456](https://github.com/seedcord/seedcord/pull/456))
+- A plugin can now define `prepareCommands` to edit commands before seedcord sends them to Discord, like setting `name_localizations`. A started bot runs it before it deploys, and so do `seedcord codegen`, a Workers build, `seedcord commands deploy`, and `seedcord commands list`. ([#456](https://github.com/seedcord/seedcord/pull/456))
+
+### 🩹 Patch
+
+- Fixed `seedcord codegen`, `seedcord commands` and the build crashing with a `TypeError` when your `@seedcord/gateway` or `@seedcord/http` doesn't match the CLI's release. The CLI now stops with `CliHostContractMismatch`, which you fix by updating both together. ([#456](https://github.com/seedcord/seedcord/pull/456))
+- Fixed `seedcord dev` restarting on almost every save when `hmr.restart` or a plugin's `registerCriticalFiles` had a `!` pattern. Now a `!` pattern excludes the files it matches from the other patterns that came with it. ([#464](https://github.com/seedcord/seedcord/pull/464))
+- Reworded error messages, CLI output, and TSDoc in plainer English. ([#449](https://github.com/seedcord/seedcord/pull/449))
+- Fixed `create-seedcord`, `seedcord make`, and `seedcord commands` waiting for Enter before they exit on Windows. ([#466](https://github.com/seedcord/seedcord/pull/466), thanks [@camdzic](https://github.com/camdzic))
+- Replaced hand-written types and helpers with the ones from `type-fest` and `es-toolkit`. ([#453](https://github.com/seedcord/seedcord/pull/453))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/core` 0.14.0-next.1 → 0.14.0
+- `@seedcord/errors` 0.16.0-next.1 → 0.16.0
+- `@seedcord/utils` 0.10.0-next.1 → 0.10.0
+- `@seedcord/types` 0.17.0-next.1 → 0.17.0
+- `@seedcord/logger` 0.7.0-next.1 → 0.7.0
+- `@seedcord/event-emitter` 0.2.2-next.0 → 0.2.2
+
 ## 0.23.2
 
 ### 🩹 Patch

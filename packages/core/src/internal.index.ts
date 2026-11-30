@@ -16,13 +16,28 @@ export type { MiddlewareRegistration, MiddlewareRegistrationOf } from '#src/disp
 export { bindBotColor } from '#components/botColorHolder';
 export { FaultBoundary, type FaultDetails } from '#src/notices/FaultBoundary';
 
-export { FixedScope } from '#src/plugin/Plugin';
-export type { PluginArgs, PluginCtor } from '#src/plugin/Plugin';
+export { FixedScope, PluginBase } from '#src/plugin/Plugin';
+export type { PluginArgs } from '#src/plugin/attachTypes';
+export type { PluginCtor } from '#src/plugin/Plugin';
 export type { Runtime, Transport } from '#src/plugin/options';
-export { sealAttachments } from '#src/plugin/PluginHost';
+export {
+    DEFAULT_SERVER_PORT,
+    DEV_URL_HEADER,
+    FOLDER_REDIRECT,
+    HASHED_ASSETS,
+    SERVICE_UNAVAILABLE,
+    WORKER_PROBE
+} from '#src/webConstants';
+export { publicUrl } from '#src/publicUrl';
+export { answerPluginsOrInteractions, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerPluginsOrInteractions';
+export { keepRequestOpenFor, requestScope } from '#src/requestScope';
+export { HostHmr, sealAttachments } from '#src/plugin/PluginHost';
+export { addViteClient, transformPage } from '#src/hmr/transformPage';
 export { PluginRegistry } from '#src/plugin/PluginRegistry';
+export { contributedUnits, folderInUse, type ContributionHost } from '#hmr/FolderExports';
 export { splitPluginKey } from '#src/plugin/splitPluginKey';
 export { CoordinatedStartup, type StartupTasks } from '#src/lifecycle/CoordinatedStartup';
+export { InFlight } from '#src/lifecycle/InFlight';
 export { PluginLifecycle } from '#src/lifecycle/PluginLifecycle';
 export { settleWithin } from '#src/lifecycle/withTimeout';
 
@@ -37,12 +52,13 @@ export {
 
 export { runHandlerGates } from '#gates/runGates';
 export { accessorStore, clearStore, guardedAccessor } from '#src/miscellaneous/guarded';
-export { isEmojiTuple } from '#src/miscellaneous/emojiConfig';
 export { lazyLogger } from '#src/miscellaneous/lazyLogger';
 export { currentApplication } from '#src/miscellaneous/currentApplication';
 export { readBotToken } from '#src/miscellaneous/readBotToken';
 export { bindEnv } from '#src/miscellaneous/bindViteEnv';
-export { resolveEmojis } from '#src/miscellaneous/resolveEmojis';
+export { emojisOf, resolveEmojis } from '#src/miscellaneous/resolveEmojis';
+export { emojiNotFound, emojiUnreadable, expectedEmojis, folderEmoji } from '#src/miscellaneous/expectedEmojis';
+export type { ExpectedEmoji } from '#src/miscellaneous/expectedEmojis';
 
 export { BAKED_IDS_KEY, type BakedIds } from '#src/bakedIds';
 export { installLinks, warnLinks } from '#src/commands/CommandInjector';
@@ -66,16 +82,15 @@ export type { ContextMenuLeaves } from '#src/commands/contextMenuLeaves';
 export { isCommandClass, type CommandCtor } from '#src/commands/isCommandClass';
 export type { CommandBuilder, DeployResult } from '#src/commands/types';
 
-export type { GateFitsWith } from '#gates/matching';
+export type { AnyHandlerCtor, FitAll } from '#gates/matching';
 export { assertUniqueKeys } from '#src/decorators/assertUniqueKeys';
 export { runCase, type CaseReturn, type MatchResult, type OnlyCases } from '#src/handlers/runCase';
 export type { MiddlewareRoute } from '#src/handlers/MiddlewareRoute';
 
 export { getDevChannel, setDevChannel } from '#hmr/devChannel';
-export { connectDevChannel, HmrManager } from '#hmr/HmrManager';
+export { HmrManager } from '#hmr/HmrManager';
 export { wrapHot } from '#hmr/wrapHot';
 export { fromDevLogLine, fromWireError, toWireError } from '#hmr/wire';
-export { forwardLogsToCli } from '#hmr/forwardLogsToCli';
 
 export { MissingRole, NeedsAny, NotAllowed, NotInDm, NotInGuild, NotOwner, OnCooldown } from '#notices/index';
 
@@ -106,15 +121,27 @@ export type { MenuCacheFor, NamesFor } from '#registries/ContextMenuRegistry';
 export type { CacheFor, OptionKind, RouteCache, SlashOption, SlashRouteEntry } from '#registries/SlashRegistry';
 
 export type { OptionLens } from '#inputs/OptionLens';
+export type { EventName, WithCache } from '#src/handlers/HandlerLens';
+export type { AnyInteractionReader, InteractionReader } from '#src/handlers/InteractionReader';
+export type { ComponentKind, MenuKind } from '#src/metadataKeys';
+export { isHandlerFor } from '#src/handlers/isHandlerFor';
+export { HandlerTransport } from '#src/metadataKeys';
+export { registerEvent, type RegisterEventMetadataEntry } from '#decorators/registerEvent';
+export {
+    eventMiddlewareMetaOf,
+    registerEventMiddleware,
+    type EventMiddlewareMetadata
+} from '#decorators/registerEventMiddleware';
 export type { SlashOptions } from '#inputs/SlashOptions';
 export type { AutocompletableNames, ChoiceValueOf, EntryFor, FocusedField } from '#inputs/AutocompleteOptions';
 
 export { PAGE_MAX, pageCursor, type PageCursor } from '#pagination/cursor';
 
-export { checkAckLegality, sendTarget, type AckState, type ReplyMethod } from '#reply/ackLegality';
+export { checkAckLegality, type AckState, type ReplyMethod } from '#reply/ackLegality';
 export { AckTrace } from '#reply/AckTrace';
 export { AutocompleteResponder } from '#reply/AutocompleteResponder';
-export { reportedWrite, type ReplyTelemetry } from '#reply/responseReport';
+export { isEphemeralByDefault } from '#reply/flags';
+export { replyFileInfo, type ReplyTelemetry, type SentFile } from '#reply/responseReport';
 export { translateSerializationError } from '#reply/translateSerialization';
 export { serializeReply, type SerializedReply } from '#reply/serializeReply';
 
@@ -122,7 +149,6 @@ export { type StoredSubscriberCtor } from '#subscribers/Bus';
 export { ReportThrottle } from '#subscribers/ReportThrottle';
 export { PublishDefault } from '#subscribers/publishDefault';
 export {
-    OnRun,
     RegisterDefaults,
     RegisteredCount,
     RegisterSubscriber,
@@ -136,6 +162,7 @@ export {
     emptyRouteMaps,
     matchRoute,
     RouteRegistry,
+    UNHANDLED_REPLY,
     unhandledSlots,
     type RegisteredRoute,
     type ResolvedRoute,

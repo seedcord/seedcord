@@ -6,7 +6,7 @@ import { seedcordPath } from '#tests/utils/source-path';
 import { testConfig } from '#tests/utils/test-config';
 import { it } from '#tests/utils/test-env';
 
-type Interactions = NonNullable<ReturnType<typeof interactionsOf>>;
+type Interactions = ReturnType<typeof interactionsOf>;
 
 // justified: the dispatcher writes the warnings to its private logger
 function loggerOf(interactions: Interactions): { warn: (message: string) => void } {
@@ -16,7 +16,6 @@ function loggerOf(interactions: Interactions): { warn: (message: string) => void
 async function deployWarnings(instance: Seedcord): Promise<MockInstance<(message: string) => void>> {
     const registry = commandRegistryOf(instance.bot);
     const interactions = interactionsOf(instance.bot);
-    if (!registry || !interactions) throw new Error('this test config declares commands and interactions');
     await interactions.init();
     const warnSpy = vi.spyOn(loggerOf(interactions), 'warn');
     await registry.deploy(new AbortController().signal, { routes: interactions });
@@ -28,7 +27,7 @@ describe('Boot-time slash route exhaustiveness guard', () => {
         vi.clearAllMocks();
     });
 
-    it('warns for a command route leaf with no handler and is silent for the handled leaf', async ({ testEnv }) => {
+    it('warns for a command route leaf without a handler and is silent for the handled leaf', async ({ testEnv }) => {
         await testEnv.createFile(
             'commands/Config.ts',
             `

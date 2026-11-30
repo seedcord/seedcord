@@ -1,14 +1,22 @@
 import { basename, dirname, relative } from 'node:path';
 
 import { logsFolderIn } from '@seedcord/logger/internal';
-import { BotLayout } from '@seedcord/utils/internal';
+import { BotLayout, folderEmojisIn } from '@seedcord/utils/internal';
+
+import { ClientPages } from '#core/modules/ClientPages';
 
 import type { ResolvedSeedcordConfig } from '#core/config/schema';
-import type { BotEntry } from '@seedcord/utils/internal';
+import type { BotEntry, FolderEmoji } from '@seedcord/utils/internal';
 
-type ProjectPaths = Pick<ResolvedSeedcordConfig, 'root' | 'configFile' | 'files' | 'target'>;
+type ProjectPaths = Pick<ResolvedSeedcordConfig, 'root' | 'configFile' | 'files' | 'target' | 'emojis' | 'client'>;
 
-function layoutOf({ root, configFile, files, target }: ProjectPaths): BotLayout {
+// the build writes these into the entry because a built bot can't read them from disk
+export interface BuiltLists {
+    folders: string[];
+    emojis: FolderEmoji[];
+}
+
+function layoutOf({ root, configFile, files, target, emojis }: ProjectPaths, client: ClientPages): BotLayout {
     const configDir = dirname(configFile);
     const keysOf = (paths: string[]): string[] => paths.map((path) => BotLayout.keyUnder(root, path));
     const outDir = target.kind === 'server' ? [target.outDir] : [];
@@ -16,16 +24,19 @@ function layoutOf({ root, configFile, files, target }: ProjectPaths): BotLayout 
     return new BotLayout({
         root,
         listed: keysOf(files),
-        skippedFolders: keysOf([...outDir, logsFolderIn(configDir)]),
-        configFile: BotLayout.keyUnder(root, configFile)
+        skippedFolders: keysOf([...outDir, logsFolderIn(configDir), ...client.skippedFolders]),
+        configFile: BotLayout.keyUnder(root, configFile),
+        emojiFolder: BotLayout.keyUnder(root, emojis.dir)
     });
 }
 
 export class ProjectFiles {
     public readonly layout: BotLayout;
+    public readonly client: ClientPages;
 
-    constructor(paths: ProjectPaths) {
-        this.layout = layoutOf(paths);
+    constructor(private readonly paths: ProjectPaths) {
+        this.client = new ClientPages(paths);
+        this.layout = layoutOf(paths, this.client);
     }
 
     public async modulePaths(folder = this.layout.root): Promise<string[]> {
@@ -33,9 +44,10 @@ export class ProjectFiles {
         return this.layout.modulesUnder(folder);
     }
 
-    public async foldersIncludingEmpty(): Promise<string[]> {
-        const entries = await this.entries();
-        return entries.flatMap(({ isFolder, path }) => (isFolder ? [this.layout.keyOf(path)] : [])).toSorted();
+    public async builtLists(): Promise<BuiltLists> {
+        const [entries, emojis] = await Promise.all([this.entries(), folderEmojisIn(this.paths.emojis.dir)]);
+        const folders = entries.flatMap(({ isFolder, path }) => (isFolder ? [this.layout.keyOf(path)] : [])).toSorted();
+        return { folders, emojis };
     }
 
     public async pathsWithHash(): Promise<string[]> {

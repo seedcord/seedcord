@@ -1,7 +1,10 @@
 import { PublishDefault } from '@seedcord/core/internal';
 import { afterEach, describe, expect, vi } from 'vite-plus/test';
 
+import { RegisterEvent } from '#bDecorators/Events';
 import { botLoggerOf } from '#bot/Bot';
+import { EventHandler } from '#handlers/event';
+import { Plugin } from '#src/Plugin';
 import { Seedcord } from '#src/Seedcord';
 import { dispatcherOf } from '#tests/utils/dispatcherOf';
 import { seedcordPath } from '#tests/utils/source-path';
@@ -9,6 +12,7 @@ import { testConfig } from '#tests/utils/test-config';
 import { it } from '#tests/utils/test-env';
 
 import type { SubscriptionData } from '@seedcord/core';
+import type { Events } from 'discord.js';
 
 describe('EventDispatcher Integration', () => {
     afterEach(() => {
@@ -41,6 +45,32 @@ describe('EventDispatcher Integration', () => {
         const controller = events;
         expect(controller.eventMap.has('ready')).toBe(true);
         expect(controller.eventMap.get('ready')).toHaveLength(1);
+    });
+
+    it("runs a plugin's event handler when the bot doesn't set an events folder", async () => {
+        const seen: string[] = [];
+        @RegisterEvent(['messageCreate'])
+        class Logs extends EventHandler<Events.MessageCreate> {
+            public execute(): Promise<void> {
+                seen.push(this.event[0].content);
+                return Promise.resolve();
+            }
+        }
+        class Logging extends Plugin {
+            public override readonly contributes = [Logs];
+        }
+        await using seedcord = new Seedcord(testConfig());
+        seedcord.attach('logging', Logging);
+        const events = dispatcherOf(seedcord);
+        const onSpy = vi.spyOn(seedcord.bot.client, 'on');
+        await events.init();
+        events.inFlight.open();
+
+        const fire = onSpy.mock.calls.find(([event]) => event === 'messageCreate')?.[1];
+        if (!fire) throw new Error('init() put no messageCreate listener on the client');
+        fire({ content: 'hi' });
+
+        await vi.waitFor(() => expect(seen).toEqual(['hi']));
     });
 
     it('a throwing eventDispatching observer does not abort the dispatch', async ({ testEnv }) => {
@@ -359,24 +389,22 @@ describe('EventDispatcher Integration', () => {
             });
         });
 
-        withClient(
-            'wraps a non-Error rejection at the root, so the payload still carries an Error',
-            async ({ client }) => {
-                const { seedcord, controller, fire } = client;
-                vi.spyOn(controller, 'processEvent').mockRejectedValue('a bare string');
-                vi.spyOn(botLoggerOf(seedcord.bot), 'error').mockImplementation(() => undefined);
+        withClient('wraps a non-Error rejection at the root and publishes the event name', async ({ client }) => {
+            const { seedcord, controller, fire } = client;
+            vi.spyOn(controller, 'processEvent').mockRejectedValue('a bare string');
+            vi.spyOn(botLoggerOf(seedcord.bot), 'error').mockImplementation(() => undefined);
 
-                const seen: SubscriptionData<'unhandledEventError'>[] = [];
-                seedcord.bus.on('unhandledEventError', (payload) => seen.push(payload));
+            const seen: SubscriptionData<'unhandledEventError'>[] = [];
+            seedcord.bus.on('unhandledEventError', (payload) => seen.push(payload));
 
-                fire?.({ reply: vi.fn() });
+            fire?.({ reply: vi.fn() });
 
-                await vi.waitFor(() => {
-                    expect(seen).toHaveLength(1);
-                });
-                expect(seen[0]?.error.message).toBe('a bare string');
-            }
-        );
+            await vi.waitFor(() => {
+                expect(seen).toHaveLength(1);
+            });
+            expect(seen[0]?.error.message).toBe('a bare string');
+            expect(seen[0]?.name).toBe('messageCreate');
+        });
 
         withClient('stops dispatching new events after stopAccepting, and drain resolves', async ({ client }) => {
             const { controller, fire } = client;

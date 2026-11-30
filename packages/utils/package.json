@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/utils",
-    "version": "0.9.2",
+    "version": "0.10.1-next.1",
     "description": "Type helpers and small functions used across seedcord",
     "keywords": [
         "discord-bot",
@@ -58,14 +58,18 @@
         "@seedcord/errors": "workspace:^",
         "@seedcord/types": "workspace:^",
         "discord-api-types": "catalog:deps",
+        "es-toolkit": "catalog:deps",
+        "picomatch": "^4.0.7",
         "type-fest": "catalog:deps"
     },
     "devDependencies": {
+        "@discordjs/rest": "catalog:deps",
         "@seedcord/eslint-config": "workspace:^",
         "@seedcord/prose": "workspace:^",
         "@seedcord/tsconfig": "workspace:^",
         "@seedcord/tsdown-config": "workspace:^",
         "@seedcord/vite-config": "workspace:^",
+        "@types/picomatch": "^4.0.3",
         "discord.js": "catalog:peer"
     },
     "peerDependencies": {

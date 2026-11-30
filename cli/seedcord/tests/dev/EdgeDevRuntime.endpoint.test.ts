@@ -41,6 +41,16 @@ export class WaveHandler extends SlashHandler<'wave'> {
 }
 `;
 
+const greeterPlugin = (says: string): string => `import { Plugin } from '@seedcord/http';
+
+export class Greeter extends Plugin {
+    public override fetch(request: Request): Response | undefined {
+        if (new URL(request.url).pathname !== '/greeting') return undefined;
+        return new Response('${says}');
+    }
+}
+`;
+
 const COUNTER_CLASS = `import { DurableObject } from 'cloudflare:workers';
 
 export class Counter extends DurableObject {
@@ -165,6 +175,24 @@ describe('EdgeDevRuntime endpoint', () => {
         );
     }, 120_000);
 
+    // cloudflare/workers-sdk#16251. this fails over the dev channel because the empty 202 ends the request before a hot.send finishes
+    it('reaches the CLI with every line that a handler logs during one request', async () => {
+        await using project = await edgeProject();
+        const { projectDir } = project;
+        const { publicKey, sign } = await writeSigningEnv(projectDir);
+        await writeDevVars(projectDir, { DISCORD_BOT_TOKEN: FAKE_TOKEN, DISCORD_PUBLIC_KEY: publicKey });
+        const lines = ['burst 1', 'burst 2', 'burst 3', 'burst 4', 'burst 5'];
+        await writeFile(join(projectDir, 'src/handlers/Wave.ts'), waveHandler(...lines));
+        const logs = captureLogs();
+        await using started = await startedRuntime(projectDir);
+        await started.runtime.startBot(started.instance);
+
+        const body = WAVE_INTERACTION;
+        await fetch(`http://localhost:${started.port()}/`, { method: 'POST', body, headers: await sign(body) });
+
+        await vi.waitFor(() => expect(messagesOf(logs)).toEqual(expect.arrayContaining(lines)), { timeout: 10_000 });
+    }, 120_000);
+
     // cloudflare/workers-sdk#16339
     it('logs the error a plugin throws with a circular field when a handler reload fails', async () => {
         await using project = await edgeProject();
@@ -207,6 +235,30 @@ describe('EdgeDevRuntime endpoint', () => {
         });
         const unsigned = await fetch(`http://localhost:${started.port()}/`, { method: 'POST', body: '{}' });
         expect(unsigned.status).toBe(401);
+    }, 120_000);
+
+    it("answers with a plugin's new code after its file is saved", async () => {
+        await using project = await edgeProject();
+        const { projectDir } = project;
+        const greeter = join(projectDir, 'src/Greeter.ts');
+        await writeFile(greeter, greeterPlugin('before'));
+        await editFile(
+            join(projectDir, 'src/bot.ts'),
+            (text) => `import { Greeter } from './Greeter';\n${text.replace(/;\s*$/, ".attach('greeter', Greeter);\n")}`
+        );
+        const events: DevEvent[] = [];
+        await using started = await startedRuntime(projectDir, (event) => events.push(event));
+        await started.runtime.startBot(started.instance);
+        const greeting = async (): Promise<string> => {
+            const response = await fetch(`http://localhost:${started.port()}/greeting`);
+            return response.text();
+        };
+        expect(await greeting()).toBe('before');
+
+        await writeFile(greeter, greeterPlugin('after'));
+
+        await vi.waitFor(async () => expect(await greeting()).toBe('after'), { timeout: 20_000, interval: 250 });
+        expect(events).not.toContainEqual({ type: 'restart-required' });
     }, 120_000);
 
     it('reloads a handler saved after a file that bot.ts imports', async () => {

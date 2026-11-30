@@ -27,7 +27,7 @@
 
 Both transports depend on core and re-export all of it, so a bot imports everything from its transport. Install core directly when you write a plugin that works on both transports.
 
-seedcord is pre-1.0, so a minor version can break your plugin. Each release's changelog says what changed and how to update.
+seedcord is in beta, so a minor version can break your plugin. Each release's changelog says what changed and how to update.
 
 ## Installation
 
@@ -39,7 +39,7 @@ Also list `@seedcord/core` in your plugin's `peerDependencies`, with the version
 
 ## Usage
 
-To write a plugin, extend `Plugin` from `@seedcord/core/plugin` and implement `init()`:
+To write a plugin, extend `Plugin` from `@seedcord/core/plugin`. Override `init()` for work it does at startup:
 
 ```ts
 import { Plugin } from '@seedcord/core/plugin';
@@ -47,7 +47,7 @@ import { Plugin } from '@seedcord/core/plugin';
 export class Uptime extends Plugin {
     private startedAt = 0;
 
-    public async init(): Promise<void> {
+    public override async init(): Promise<void> {
         this.startedAt = Date.now();
     }
 

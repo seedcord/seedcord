@@ -3,13 +3,14 @@ import { join } from 'node:path';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { LoggerChannelRegistry } from '@seedcord/logger';
-import { HostListenHost, HostShutdown } from '@seedcord/types/internal';
+import { HostDevUrl, HostListenHost, HostShutdown } from '@seedcord/types/internal';
 import { readFiles } from '@seedcord/utils';
 import { afterAll, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
 import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 import { ProjectFiles } from '#core/project/ProjectFiles';
 import { realPath } from '#core/project/realPath';
+import { scratchPath } from '#tests/scratchPath';
 
 import { devContextFor } from './devConfigFor';
 import { fakeBot } from './fakes';
@@ -19,7 +20,7 @@ import type { DevRuntimeContext } from '#commands/dev/runtime/DevRuntime';
 import type { ILogSink } from '@seedcord/types';
 import type { SeedcordInstance } from '@seedcord/types/internal';
 
-const SCRATCH_ROOT = join(import.meta.dirname, '.root-fixture');
+const SCRATCH_ROOT = scratchPath('root-fixture');
 
 const ENTRY = [
     "import { readFiles } from '@seedcord/utils';",
@@ -238,12 +239,12 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
     }, 60_000);
 
     it.each([
-        { tunnel: { mode: 'quick' }, host: '127.0.0.1' },
-        { tunnel: { mode: 'url', url: 'https://bot.example.com' }, host: undefined },
-        { tunnel: { mode: 'off' }, host: undefined }
+        { tunnel: { mode: 'quick' }, host: '127.0.0.1', url: undefined },
+        { tunnel: { mode: 'url', url: 'https://bot.example.com' }, host: undefined, url: 'https://bot.example.com' },
+        { tunnel: { mode: 'off' }, host: undefined, url: undefined }
     ] as const)(
-        'sets the listen host on a bot when the tunnel mode is $tunnel.mode',
-        async ({ tunnel, host }) => {
+        'sets the listen host and the dev URL on a bot when the tunnel mode is $tunnel.mode',
+        async ({ tunnel, host, url }) => {
             await mkdir(SCRATCH_ROOT, { recursive: true });
             const dir = await mkdtemp(join(SCRATCH_ROOT, 'dev-'));
             await writeProject(dir);
@@ -256,7 +257,7 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
             await runtime.startBot(bot as unknown as SeedcordInstance);
             await runtime.stop();
 
-            expect(bot[HostListenHost]).toBe(host);
+            expect([bot[HostListenHost], bot[HostDevUrl]]).toEqual([host, url]);
         },
         60_000
     );

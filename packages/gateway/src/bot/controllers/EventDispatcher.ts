@@ -1,9 +1,10 @@
 import {
     DispatchContext,
     EventMetadataKey,
-    EventMiddlewareMetadataKey,
+    eventMiddlewareMetaOf,
     eventResultFor,
     HandlerLoader,
+    isHandlerFor,
     MiddlewareRegistry,
     OnceTracker,
     PublishDefault,
@@ -11,36 +12,32 @@ import {
     runAfter,
     runHandlerGates
 } from '@seedcord/core/internal';
-import { SeedcordErrorCode, paint } from '@seedcord/errors';
-import { SeedcordError } from '@seedcord/errors/internal';
+import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
 import { HostPlugins } from '@seedcord/types/internal';
-import { hasKeys } from '@seedcord/utils';
 import { asError } from '@seedcord/utils/internal';
 
-import { eventMiddlewareMetaOf } from '#bDecorators/Middlewares';
 import { eventGateContext, eventOrigin } from '#bot/gates/context';
 import { handleEventFault } from '#bot/handleEventFault';
 import { reportEventDispatched, reportEventDispatching } from '#bot/reportEventDispatch';
-import { EventHandler, EventMiddleware } from '#handlers/event';
 import { deriveEventActor } from '#miscellaneous/deriveEventActor';
 
-import type { RegisterEventMetadataEntry } from '#bDecorators/Events';
 import type {
     ConstructableEventHandler,
     EventHandlerConstructor,
     EventMiddlewareConstructor
 } from '#handlers/constructors';
+import type { EventMiddleware } from '#handlers/event';
 import type { ValidNonInteractionKeys } from '#handlers/interactionTypes';
 import type { Core } from '#interfaces/Core';
 import type { HandlerResult } from '@seedcord/core';
-import type { Initializeable, MiddlewareRegistrationOf } from '@seedcord/core/internal';
+import type { Initializeable, MiddlewareRegistrationOf, RegisterEventMetadataEntry } from '@seedcord/core/internal';
 import type { InFlight } from '@seedcord/core/node/internal';
 import type { EventFrequency, HmrAware, HmrUpdateEvent } from '@seedcord/types';
 import type { ClientEvents } from 'discord.js';
 
 const eventMiddleware: MiddlewareRegistrationOf<EventMiddlewareConstructor, ValidNonInteractionKeys> = (ctor) => {
-    const metadata = eventMiddlewareMetaOf(ctor);
+    const metadata = eventMiddlewareMetaOf<ValidNonInteractionKeys>(ctor);
     if (!metadata) return undefined;
     return { priority: metadata.priority, ...(metadata.events && { keys: metadata.events }) };
 };
@@ -76,19 +73,12 @@ export class EventDispatcher implements Initializeable, HmrAware {
         protected core: Core,
         private readonly inFlight: InFlight
     ) {
-        const eventsDir = this.core.config.bot.events.path;
-        if (!eventsDir) {
-            // unreachable today, guards against a path regression
-            throw new SeedcordError(SeedcordErrorCode.CoreControllerPathMissing, ['EventDispatcher', 'events']);
-        }
-
+        const { events } = this.core.config.bot;
         this.loader = new HandlerLoader({
-            handlersDir: eventsDir,
-            middlewaresDir: hasKeys(this.core.config.bot.events, ['middlewares'])
-                ? this.core.config.bot.events.middlewares
-                : undefined,
+            handlersDir: events.path,
+            middlewaresDir: events.middlewares,
             middlewares: this.middlewares,
-            plugins: this.core[HostPlugins],
+            host: this.core,
             logger: this.logger,
             isHandler: (value): value is EventHandlerConstructor => this.isEventHandlerClass(value),
             isMiddleware: (value): value is EventMiddlewareConstructor => this.isMiddlewareClass(value),
@@ -181,13 +171,11 @@ export class EventDispatcher implements Initializeable, HmrAware {
     }
 
     private isEventHandlerClass(obj: unknown): obj is EventHandlerConstructor {
-        if (typeof obj !== 'function') return false;
-        return obj.prototype instanceof EventHandler && Reflect.hasMetadata(EventMetadataKey, obj);
+        return isHandlerFor(obj, 'gateway', 'event');
     }
 
     private isMiddlewareClass(obj: unknown): obj is EventMiddlewareConstructor {
-        if (typeof obj !== 'function') return false;
-        return obj.prototype instanceof EventMiddleware && Reflect.hasMetadata(EventMiddlewareMetadataKey, obj);
+        return isHandlerFor(obj, 'gateway', 'eventMiddleware');
     }
 
     private storeHandler(handlerClass: EventHandlerConstructor): true {
@@ -236,15 +224,15 @@ export class EventDispatcher implements Initializeable, HmrAware {
 
         this.core.bot.client.on(eventName, (...args: ClientEvents[typeof eventName]) => {
             void this.inFlight.admit(() =>
-                this.processEvent(eventName, args).catch((caught: unknown) => this.reportUnhandled(caught))
+                this.processEvent(eventName, args).catch((caught: unknown) => this.reportUnhandled(caught, eventName))
             );
         });
     }
 
-    private reportUnhandled(caught: unknown): void {
+    private reportUnhandled(caught: unknown, name: ValidNonInteractionKeys): void {
         const error = asError(caught);
         this.logger.error(`[${paint.coral.bold('UNHANDLED ERROR AT ROOT')}] ${error.name}`, error.stack);
-        this.core.bus[PublishDefault]('unhandledEventError', { error });
+        this.core.bus[PublishDefault]('unhandledEventError', { error, name });
     }
 
     private async processEvent<KeyOfEvents extends ValidNonInteractionKeys>(

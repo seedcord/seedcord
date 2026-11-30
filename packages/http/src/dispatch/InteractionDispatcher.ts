@@ -1,21 +1,16 @@
 import {
     HandlerLoader,
     interactionMiddleware,
-    InteractionMetadataKey,
-    InteractionMiddlewareMetadataKey,
+    isHandlerFor,
     MiddlewareRegistry,
     RouteRegistry
 } from '@seedcord/core/internal';
 import { Logger } from '@seedcord/logger';
 
-import { AutocompleteHandler } from '#handlers/interaction/AutocompleteHandler';
-import { InteractionHandler } from '#handlers/interaction/InteractionHandler';
-import { InteractionMiddleware } from '#handlers/interaction/InteractionMiddleware';
-
 import type { HandlerConstructor, HandlerSlots, InteractionMiddlewareConstructor } from '#handlers/constructors';
 import type { RouteMaps } from '#src/dispatch/resolve';
 import type { MiddlewareKind } from '@seedcord/core';
-import type { Initializeable, ContextMenuLeaves, PluginRegistry } from '@seedcord/core/internal';
+import type { ContextMenuLeaves, ContributionHost, Initializeable } from '@seedcord/core/internal';
 import type { HmrAware, HmrUpdateEvent } from '@seedcord/types';
 
 // hmr swaps entries in these maps while resolve() reads them per request
@@ -35,12 +30,12 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
     private isInitialized = false;
     private readonly loader: HandlerLoader<HandlerConstructor, InteractionMiddlewareConstructor, MiddlewareKind>;
 
-    constructor(plugins: PluginRegistry, handlersDir: string, middlewaresDir?: string) {
+    constructor(host: ContributionHost, handlersDir: string | null, middlewaresDir?: string) {
         this.loader = new HandlerLoader({
             handlersDir,
             middlewaresDir,
             middlewares: this.middlewares,
-            plugins,
+            host,
             logger: this.logger,
             isHandler: (value): value is HandlerConstructor => this.isHandler(value),
             isMiddleware: (value): value is InteractionMiddlewareConstructor => this.isMiddleware(value),
@@ -86,17 +81,11 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
         this.routes.warnUnhandledContextMenuRoutes(this.logger, leaves);
     }
 
-    // a gateway class has the same core metadata on a different base class
     private isHandler(value: unknown): value is HandlerConstructor {
-        if (typeof value !== 'function' || !Reflect.hasMetadata(InteractionMetadataKey, value)) return false;
-        return value.prototype instanceof InteractionHandler || value.prototype instanceof AutocompleteHandler;
+        return isHandlerFor(value, 'http', 'interaction');
     }
 
     private isMiddleware(value: unknown): value is InteractionMiddlewareConstructor {
-        if (typeof value !== 'function') return false;
-        return (
-            value.prototype instanceof InteractionMiddleware &&
-            Reflect.hasMetadata(InteractionMiddlewareMetadataKey, value)
-        );
+        return isHandlerFor(value, 'http', 'interactionMiddleware');
     }
 }

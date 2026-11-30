@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/core",
-    "version": "0.13.0",
+    "version": "0.15.0-next.1",
     "description": "Foundational code shared by both transports",
     "keywords": [
         "discord",
@@ -40,6 +40,12 @@
                 "default": "./dist/plugin.index.mjs"
             }
         },
+        "./handlers": {
+            "import": {
+                "types": "./dist/handlers.index.d.mts",
+                "default": "./dist/handlers.index.mjs"
+            }
+        },
         "./internal": {
             "import": {
                 "types": "./dist/internal.index.d.mts",
@@ -50,6 +56,12 @@
             "import": {
                 "types": "./dist/env-internal.index.d.mts",
                 "default": "./dist/env-internal.index.mjs"
+            }
+        },
+        "./internal/runtime": {
+            "import": {
+                "types": "./dist/runtime-internal.index.d.mts",
+                "default": "./dist/runtime-internal.index.mjs"
             }
         },
         "./node": {
@@ -80,6 +92,7 @@
         "coverage": "vp test run --coverage"
     },
     "dependencies": {
+        "@discordjs/core": "^2.7.0",
         "@discordjs/rest": "catalog:deps",
         "@seedcord/custom-id": "workspace:^",
         "@seedcord/errors": "workspace:^",
@@ -88,6 +101,8 @@
         "@seedcord/types": "workspace:^",
         "@seedcord/utils": "workspace:^",
         "discord-api-types": "catalog:deps",
+        "es-toolkit": "catalog:deps",
+        "mrmime": "^2.0.1",
         "reflect-metadata": "catalog:deps",
         "type-fest": "catalog:deps",
         "verkit": "catalog:deps"
@@ -113,5 +128,11 @@
     "engines": {
         "bun": ">=1.4.2",
         "node": "^24.22.1 || >=26.12.1"
+    },
+    "seedcord": {
+        "runtime": {
+            "bun": ">=1.4.2",
+            "node": ">=24.11"
+        }
     }
 }

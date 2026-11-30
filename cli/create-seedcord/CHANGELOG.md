@@ -1,5 +1,38 @@
 # create-seedcord
 
+## 0.7.3-next.0
+
+### 🩹 Patch
+
+- `init()` is now marked `override` as `init()` is optional on `Plugin` in `@seedcord/core`. ([`b38e7c5`](https://github.com/seedcord/seedcord/commit/b38e7c549022e684a636757ee89538f2318e55e2))
+
+## 0.7.2
+
+### 🩹 Patch
+
+- A new edge bot now gets the newest `cf` 1.0 and `@cloudflare/vite-plugin` 2.0 releases. It used to get `1.0.0-rc.0` and `2.0.0-rc.0`. ([`5333349`](https://github.com/seedcord/seedcord/commit/53333493fbecf6e4e1d4c32a923f93d4ee48a0f0))
+
+## 0.7.1
+
+### 🩹 Patch
+
+- A new bot's summary now ends with a link to the seedcord Discord server, under the guide link. ([`977015c`](https://github.com/seedcord/seedcord/commit/977015c51998ec4d788f07baa0da97351a7c246f))
+
+## 0.7.0
+
+### ✨ Minor
+
+- A new bot now has an `emojis` script, which runs `seedcord emojis`. ([#474](https://github.com/seedcord/seedcord/pull/474))
+
+### 🩹 Patch
+
+- A new edge bot now gets `@cloudflare/vite-plugin@2.0.0-rc.0` and `cf@1.0.0-rc.0`. ([#468](https://github.com/seedcord/seedcord/pull/468))
+- A new project's `seedcord.config.ts` now puts `idleAnimation` and `hmr` under `dev`. ([#472](https://github.com/seedcord/seedcord/pull/472))
+- Reworded error messages, CLI output, and TSDoc in plainer English. ([#449](https://github.com/seedcord/seedcord/pull/449))
+- Fixed `create-seedcord`, `seedcord make`, and `seedcord commands` waiting for Enter before they exit on Windows. ([#466](https://github.com/seedcord/seedcord/pull/466), thanks [@camdzic](https://github.com/camdzic))
+- The `AGENTS.md` in a new project now tells a coding agent to run `ask` before it writes a helper, to finish with the `check` script, and to read a seedcord package's changelog before bumping it. ([`f04820a`](https://github.com/seedcord/seedcord/commit/f04820a6791557bc213e0c2e7c8dad3135738880))
+- Replaced hand-written types and helpers with the ones from `type-fest` and `es-toolkit`. ([#453](https://github.com/seedcord/seedcord/pull/453))
+
 ## 0.6.1
 
 ### 🩹 Patch

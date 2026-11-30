@@ -3,11 +3,23 @@ import { PublishDefault } from '@seedcord/core/internal';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
+import { InteractionHandler } from '#handlers/interaction/InteractionHandler';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
-import { restClients } from '#tests/helpers/restClients';
+import { Plugin } from '#src/Plugin';
+import { repliedText, restClients } from '#tests/helpers/restClients';
+import { SharedTags } from '#tests/helpers/sharedTags';
 
-import { capturingCtx, noClasses, readyEngine, routedHandler, signedRequest, slashPayload } from './harness';
+import {
+    capturingCtx,
+    INTERACTIONS,
+    noClasses,
+    readyEngine,
+    routedHandler,
+    signedRequest,
+    slashPayload
+} from './harness';
 
+import type { Repliables } from '#handlers/interactionTypes';
 import type { Core } from '#interfaces/Core';
 
 beforeEach(() => {
@@ -29,7 +41,10 @@ describe('waitUntil and subscribers', () => {
         }
         class Ban extends SlashHandler<never> {
             public async execute(): Promise<void> {
-                this.core.bus[PublishDefault]('unhandledInteractionError', { error: new Error('boom') });
+                this.core.bus[PublishDefault]('unhandledInteractionError', {
+                    error: new Error('boom'),
+                    interactionId: this.event.id
+                });
                 await this.reply('done');
             }
         }
@@ -72,6 +87,74 @@ describe('engine dispatch', () => {
         const [route, options] = first?.post.mock.calls[0] as [string, { body: { type: number } }];
         expect(route).toBe('/interactions/int-1/tok/callback');
         expect(options.body.type).toBe(4);
+    });
+
+    it("routes to a plugin's handler when the bot doesn't set an interactions folder", async () => {
+        class Ban extends SlashHandler<never> {
+            async execute(): Promise<void> {
+                await this.reply('banned by the plugin');
+            }
+        }
+        const { handlers } = routedHandler(InteractionKind.Slash, 'ban', Ban);
+        class Moderation extends Plugin {
+            public override readonly contributes = handlers;
+        }
+        using engine = await readyEngine(noClasses(), {
+            interactions: { path: null },
+            attach: (bot) => bot.attach('moderation', Moderation)
+        });
+        const ctx = capturingCtx();
+
+        await engine.handle(await signedRequest(engine.signer, slashPayload('ban')), ctx);
+        await ctx.settled();
+
+        expect(repliedText()).toContain('banned by the plugin');
+    });
+
+    it('runs the handler and middleware of a plugin written against @seedcord/core', async () => {
+        let tags: SharedTags | undefined;
+        using engine = await readyEngine(noClasses(), {
+            interactions: { path: null },
+            attach: (bot) => {
+                tags = bot.attach('tags', SharedTags).tags;
+            }
+        });
+        const payload = {
+            ...slashPayload('sharedtag'),
+            data: { type: 1, name: 'sharedtag', options: [{ type: 3, name: 'name', value: 'hello' }] }
+        };
+        const ctx = capturingCtx();
+
+        await engine.handle(await signedRequest(engine.signer, payload), ctx);
+        await ctx.settled();
+
+        expect(repliedText()).toContain('tester: hi there');
+        expect(tags?.seen).toEqual(['sharedtag:u1']);
+    });
+
+    it('runs the autocomplete handler of a plugin written against @seedcord/core', async () => {
+        using engine = await readyEngine(noClasses(), {
+            interactions: { path: null },
+            attach: (bot) => bot.attach('tags', SharedTags)
+        });
+        const payload = {
+            ...slashPayload('sharedtag'),
+            type: 4,
+            data: { type: 1, name: 'sharedtag', options: [{ type: 3, name: 'name', value: 'he', focused: true }] }
+        };
+        const ctx = capturingCtx();
+
+        await engine.handle(await signedRequest(engine.signer, payload), ctx);
+        await ctx.settled();
+
+        const [, options] = restClients()[0]?.post.mock.calls[0] as [
+            string,
+            { body: { data: { choices: unknown[] } } }
+        ];
+        expect(options.body.data.choices).toEqual([
+            { name: 'hello', value: 'hello' },
+            { name: 'help', value: 'help' }
+        ]);
     });
 
     it('hands waitUntil the execute continuation and returns 202 before the handler finishes', async () => {
@@ -162,7 +245,27 @@ describe('engine dispatch', () => {
         ];
         expect(route).toBe('/interactions/int-1/tok/callback');
         expect(options.body.type).toBe(4);
-        expect(options.body.data.components[0]?.content).toBe('Feature not implemented yet.');
+        expect(options.body.data.components[0]?.content).toBe("This doesn't do anything right now.");
+    });
+
+    it('dispatches an unmatched slash to the configured unhandled class', async () => {
+        class Unhandled extends InteractionHandler<Repliables> {
+            async execute(): Promise<void> {
+                await this.reply('nothing here yet');
+            }
+        }
+        using engine = await readyEngine(noClasses(), { interactions: { ...INTERACTIONS, unhandled: Unhandled } });
+        const { signer, handle } = engine;
+        const ctx = capturingCtx();
+
+        await handle(await signedRequest(signer, slashPayload('ghost')), ctx);
+        await ctx.settled();
+
+        const [, options] = restClients()[0]?.post.mock.calls[0] as [
+            string,
+            { body: { data: { components: { content?: string }[] } } }
+        ];
+        expect(options.body.data.components[0]?.content).toBe('nothing here yet');
     });
 
     it('answers an unmatched autocomplete through the unhandled default with empty choices', async () => {

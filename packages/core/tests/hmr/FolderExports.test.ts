@@ -7,26 +7,15 @@ import { setDevFiles } from '@seedcord/utils/internal';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vite-plus/test';
 
 import { FolderExports } from '#hmr/FolderExports';
+import { fakeLogger, isUnit } from '#tests/utils/folderExports';
+import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
-import type { Logger } from '@seedcord/logger';
+import type { LoggerSpy, TestUnit } from '#tests/utils/folderExports';
 
-type TestUnit = new () => unknown;
-
-type LoggerSpy = Record<'debug' | 'info' | 'warn' | 'error', ReturnType<typeof vi.fn>>;
-
-function fakeLogger(): { logger: Logger; spies: LoggerSpy } {
-    const spies = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    const logger = { ...spies, utils: { registration: vi.fn() }, withChannel: (): unknown => logger };
-    // justified: FolderExports reads only these levels, utils.registration, and withChannel
-    return { logger: logger as unknown as Logger, spies };
-}
+const host = new TestPluginHost();
 
 function debugLines(spies: LoggerSpy): string[] {
     return spies.debug.mock.calls.map(([message]) => String(message));
-}
-
-function isUnit(val: unknown): val is TestUnit {
-    return typeof val === 'function';
 }
 
 describe('FolderExports', () => {
@@ -63,7 +52,14 @@ describe('FolderExports', () => {
         unregister = vi.fn<(unit: TestUnit) => void>();
         const fake = fakeLogger();
         spies = fake.spies;
-        folder = new FolderExports<TestUnit>({ dir: unitsDir, is: isUnit, register, unregister, logger: fake.logger });
+        folder = new FolderExports<TestUnit>({
+            dir: unitsDir,
+            is: isUnit,
+            register,
+            unregister,
+            logger: fake.logger,
+            host
+        });
     });
 
     afterEach(() => {
@@ -90,6 +86,18 @@ describe('FolderExports', () => {
         });
     });
 
+    describe('scan', () => {
+        it('returns what is() accepts once each, without registering it', async () => {
+            write('Ping.mjs', 'export class Ping {}\nexport const helper = 1;\n');
+            write('index.mjs', "export { Ping } from './Ping.mjs';\n");
+
+            const found = await folder.scan();
+
+            expect(found.map((unit) => unit.name)).toEqual(['Ping']);
+            expect(register).not.toHaveBeenCalled();
+        });
+    });
+
     describe('saves outside the folder', () => {
         it('ignores a sibling directory that shares the folder prefix', async () => {
             const siblingDir = join(dir, 'commands-extra');
@@ -110,7 +118,8 @@ describe('FolderExports', () => {
                 is: isUnit,
                 register,
                 unregister,
-                logger
+                logger,
+                host
             });
             mkdirSync(join(unitsDir, 'middlewares'));
             const file = write(join('middlewares', 'Broken.mjs'), "throw new Error('typo');\n");
@@ -181,7 +190,8 @@ describe('FolderExports', () => {
             is: isUnit,
             register,
             unregister,
-            logger: fakeLogger().logger
+            logger: fakeLogger().logger,
+            host
         });
         const file = write('Ping.mjs', 'export class Ping {}\n');
 
@@ -244,7 +254,7 @@ describe('FolderExports', () => {
             expect(debugLines(spies).some((line) => line.includes('Registered'))).toBe(false);
         });
 
-        it("doesn't log when the file registers nothing", async () => {
+        it('skips the log line for a file without registrations', async () => {
             const file = write('Empty.mjs', 'export const value = 1;\n');
 
             await folder.handle({ file, type: 'update' });
@@ -337,7 +347,7 @@ describe('FolderExports', () => {
 
         beforeEach(() => {
             owner = undefined;
-            // a plain Error, since a plugin's registry throws its own errors
+            // a plain Error since a plugin's registry throws its own errors
             register.mockImplementation((ctor) => {
                 if (owner && owner !== ctor) throw new Error('slash:versions is taken');
                 owner = ctor;
@@ -439,7 +449,7 @@ describe('FolderExports', () => {
             expect(spies.error).toHaveBeenCalledTimes(2);
         });
 
-        it('leaves a file alone when it failed to import', async () => {
+        it("doesn't log a second error when a file that failed to import is deleted", async () => {
             write('Versions.mjs', 'export class Versions {\n');
             await folder.handle({ file: newFile, type: 'create' });
             await folder.handle({ file: oldFile, type: 'update' });

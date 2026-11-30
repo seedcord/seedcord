@@ -37,7 +37,7 @@ describe('CleanMode', () => {
         expect(selected).toEqual([{ scope: alpha, commands: [slash('ban')] }]);
     });
 
-    it('leaves a guild context menu alone when only a global slash command shares its name', () => {
+    it("doesn't select a guild context menu when only a global slash command shares its name", () => {
         const userMenu = { ...slash('ban'), id: 'menu-id', type: ApplicationCommandType.User };
 
         const selected = clean.select(scan({ guilds: [{ scope: alpha, commands: [userMenu] }] }));
@@ -48,7 +48,7 @@ describe('CleanMode', () => {
     it('says the scanned guilds hold zero commands', () => {
         const message = clean.nothingToRemove(scan({ guilds: [{ scope: alpha, commands: [] }] }));
 
-        expect(message.outro).toBe('Scanned 1 guild with no guild commands deployed. Nothing to clean.');
+        expect(message.outro).toBe('Scanned 1 guild and found zero guild commands. Nothing to clean.');
     });
 
     it("says the app's global command list is empty", () => {

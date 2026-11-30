@@ -2,9 +2,8 @@ import { InteractionKind } from '@seedcord/core';
 import {
     HandlerLoader,
     InteractionRun,
-    InteractionMetadataKey,
     interactionMiddleware,
-    InteractionMiddlewareMetadataKey,
+    isHandlerFor,
     matchRoute,
     MiddlewareRegistry,
     PublishDefault,
@@ -12,11 +11,8 @@ import {
     unhandledSlots
 } from '@seedcord/core/internal';
 import { prefixOf } from '@seedcord/custom-id';
-import { SeedcordErrorCode, paint } from '@seedcord/errors';
-import { SeedcordError } from '@seedcord/errors/internal';
+import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
-import { HostPlugins } from '@seedcord/types/internal';
-import { hasKeys } from '@seedcord/utils';
 import { asError } from '@seedcord/utils/internal';
 import { Events } from 'discord.js';
 
@@ -24,8 +20,6 @@ import { CONFIRM_DEF } from '#bot/confirm/reserved';
 import { autocompleteRunConfig, repliableRunConfig } from '#bot/controllers/gatewayRunConfig';
 import { UnhandledAutocomplete, UnhandledRepliable } from '#bot/defaults';
 import { slashRouteOf } from '#bUtilities/miscellaneous/slashRouteOf';
-import { AutocompleteHandler, InteractionMiddleware } from '#handlers/interaction';
-import { InteractionHandler } from '#handlers/interaction/InteractionHandler';
 
 import type {
     HandlerConstructor,
@@ -33,7 +27,7 @@ import type {
     InteractionMiddlewareConstructor,
     ResolvedInteraction
 } from '#handlers/constructors';
-import type { Payloads } from '#handlers/interaction/middlewareKinds';
+import type { Payloads } from '#handlers/interaction/Payloads';
 import type { Core } from '#interfaces/Core';
 import type { MiddlewareKind } from '@seedcord/core';
 import type { ContextMenuLeaves, Initializeable, RouteMaps } from '@seedcord/core/internal';
@@ -41,13 +35,12 @@ import type { InFlight } from '@seedcord/core/node/internal';
 import type { CustomIdMatcher, HmrAware, HmrUpdateEvent } from '@seedcord/types';
 import type { Interaction } from 'discord.js';
 
-const UNHANDLED: HandlerSlots = unhandledSlots(UnhandledRepliable, UnhandledAutocomplete);
-
 export class InteractionDispatcher implements Initializeable, HmrAware {
     private readonly logger = new Logger('Interactions', { channel: 'interactions' });
     private isInitialized = false;
 
     private readonly routes = new RouteRegistry<HandlerSlots>();
+    private readonly unhandled: HandlerSlots;
 
     private get maps(): RouteMaps<HandlerSlots> {
         return this.routes.maps;
@@ -62,31 +55,18 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
         protected core: Core,
         private readonly inFlight: InFlight
     ) {
-        const ignoredKeysFromConfig = hasKeys(this.core.config.bot.interactions, ['ignoreCustomIds'])
-            ? this.core.config.bot.interactions.ignoreCustomIds
-            : undefined;
-        if (ignoredKeysFromConfig) {
-            for (const ignoredKey of ignoredKeysFromConfig) this.keysToIgnore.add(ignoredKey);
-        }
-
+        const { interactions } = this.core.config.bot;
+        for (const ignoredKey of interactions.ignoreCustomIds ?? []) this.keysToIgnore.add(ignoredKey);
         // the global router would double-ack these clicks because the in-process getConfirmation() collector consumes them
         this.keysToIgnore.add(CONFIRM_DEF);
 
-        const interactionsDir = this.core.config.bot.interactions.path;
-        if (!interactionsDir) {
-            throw new SeedcordError(SeedcordErrorCode.CoreControllerPathMissing, [
-                'InteractionDispatcher',
-                'interactions'
-            ]);
-        }
+        this.unhandled = unhandledSlots(interactions.unhandled ?? UnhandledRepliable, UnhandledAutocomplete);
 
         this.loader = new HandlerLoader({
-            handlersDir: interactionsDir,
-            middlewaresDir: hasKeys(this.core.config.bot.interactions, ['middlewares'])
-                ? this.core.config.bot.interactions.middlewares
-                : undefined,
+            handlersDir: interactions.path,
+            middlewaresDir: interactions.middlewares,
             middlewares: this.middlewares,
-            plugins: this.core[HostPlugins],
+            host: this.core,
             logger: this.logger,
             isHandler: (value): value is HandlerConstructor => this.isHandlerClass(value),
             isMiddleware: (value): value is InteractionMiddlewareConstructor => this.isMiddlewareClass(value),
@@ -150,18 +130,11 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
     }
 
     private isHandlerClass(obj: unknown): obj is HandlerConstructor {
-        if (typeof obj !== 'function') return false;
-        return (
-            (obj.prototype instanceof InteractionHandler && Reflect.hasMetadata(InteractionMetadataKey, obj)) ||
-            (obj.prototype instanceof AutocompleteHandler && Reflect.hasMetadata(InteractionMetadataKey, obj))
-        );
+        return isHandlerFor(obj, 'gateway', 'interaction');
     }
 
     private isMiddlewareClass(obj: unknown): obj is InteractionMiddlewareConstructor {
-        if (typeof obj !== 'function') return false;
-        return (
-            obj.prototype instanceof InteractionMiddleware && Reflect.hasMetadata(InteractionMiddlewareMetadataKey, obj)
-        );
+        return isHandlerFor(obj, 'gateway', 'interactionMiddleware');
     }
 
     public async onHmr(event: HmrUpdateEvent): Promise<void> {
@@ -170,12 +143,17 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
 
     private attachToClient(): void {
         this.core.bot.client.on(Events.InteractionCreate, (interaction) => {
+            // with interactions.path set to null, the bot may answer interactions with its own listener
+            if (!this.loader.inUse) return;
             void this.inFlight.admit(() => {
                 this.core.bus[PublishDefault]('anyInteraction', { interaction });
                 return this.handleInteraction(interaction).catch((caught: unknown) => {
                     const error = asError(caught);
                     this.logger.error(`[${paint.coral.bold('UNHANDLED ERROR AT ROOT')}] ${error.name}`, error.stack);
-                    this.core.bus[PublishDefault]('unhandledInteractionError', { error });
+                    this.core.bus[PublishDefault]('unhandledInteractionError', {
+                        error,
+                        interactionId: interaction.id
+                    });
                 });
             });
         });
@@ -236,7 +214,7 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
         key: string,
         event: Payloads[Kind]
     ): ResolvedInteraction<Kind> {
-        return { ...matchRoute(this.maps, kind, key, UNHANDLED), event };
+        return { ...matchRoute(this.maps, kind, key, this.unhandled), event };
     }
 
     private async run(resolved: ResolvedInteraction): Promise<void> {

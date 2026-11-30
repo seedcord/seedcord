@@ -241,7 +241,7 @@ describe('TunnelCoordinator', () => {
         expect(set).toHaveBeenCalledExactlyOnceWith(urlFor(4321), expect.any(AbortSignal), INSTANCE);
     });
 
-    it('leaves the tunnel alone when the port is unchanged', async () => {
+    it("doesn't reopen the tunnel when the port is unchanged", async () => {
         const open = vi.fn<PortTunnel['open']>().mockResolvedValue(urlFor(3000));
         const coordinator = new TunnelCoordinator(deps({ makeTunnel: () => ({ open, stop: () => undefined }) }));
 
@@ -331,7 +331,7 @@ describe('TunnelCoordinator', () => {
             expect(warn).toHaveBeenCalledExactlyOnceWith('no port');
         });
 
-        it('leaves the endpoint alone when no tunnel ran before', async () => {
+        it("doesn't clear the endpoint when no tunnel ran before", async () => {
             const clear = vi.fn<CoordinatorDeps['endpoint']['clear']>().mockResolvedValue();
             const coordinator = new TunnelCoordinator(deps({ endpoint: { set: () => Promise.resolve(), clear } }));
 
@@ -341,7 +341,7 @@ describe('TunnelCoordinator', () => {
         });
     });
 
-    it('a superseded attempt stops its own tunnel and reports nothing', async () => {
+    it('a superseded attempt stops its own tunnel quietly', async () => {
         const stopped: string[] = [];
         const slow = Promise.withResolvers<string>();
         const onStatus = vi.fn();
@@ -491,7 +491,7 @@ describe('TunnelCoordinator', () => {
         expect(warn).toHaveBeenCalledOnce();
     });
 
-    it('stop does nothing when no tunnel opened', async () => {
+    it("stop doesn't stop a tunnel or clear the endpoint before a tunnel opens", async () => {
         const stop = vi.fn();
         const clear = vi.fn<CoordinatorDeps['endpoint']['clear']>().mockResolvedValue();
         const coordinator = new TunnelCoordinator(

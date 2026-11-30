@@ -79,13 +79,17 @@ describe('InteractionsEndpoint', () => {
         expect(discord.routes).toEqual([Routes.currentApplication()]);
     });
 
-    it('patches the application with the url', async () => {
+    it.each([
+        [TUNNEL, `${TUNNEL}/__seedcord/interactions`],
+        [`${TUNNEL}/`, `${TUNNEL}/__seedcord/interactions`],
+        ['https://bot.example.com/app', 'https://bot.example.com/app/__seedcord/interactions']
+    ])('patches the application with %s plus /__seedcord/interactions', async (tunnel, written) => {
         const { rest: client, patch } = rest();
 
-        await endpointFor(client).set(TUNNEL, RUNNING, INSTANCE);
+        await endpointFor(client).set(tunnel, RUNNING, INSTANCE);
 
         expect(patch).toHaveBeenCalledExactlyOnceWith(Routes.currentApplication(), {
-            body: { interactions_endpoint_url: TUNNEL }
+            body: { interactions_endpoint_url: written }
         });
     });
 
@@ -140,7 +144,7 @@ describe('InteractionsEndpoint', () => {
         await expect(endpointFor(client).set(TUNNEL, RUNNING, INSTANCE)).rejects.toBe(limited);
     });
 
-    it('writes nothing once the attempt is aborted', async () => {
+    it('skips the write once the attempt is aborted', async () => {
         const { rest: client, patch } = rest();
         const attempt = new AbortController();
         attempt.abort();
@@ -149,7 +153,7 @@ describe('InteractionsEndpoint', () => {
         expect(patch).not.toHaveBeenCalled();
     });
 
-    it('clears the url it set with a null and writes nothing before a set', async () => {
+    it('clears the url it set with a null, and skips the write before any set', async () => {
         const { rest: client, patch } = rest();
         const endpoint = endpointFor(client);
 
@@ -163,7 +167,7 @@ describe('InteractionsEndpoint', () => {
         });
     });
 
-    it('clears with the token it set with, after the session that loaded it stopped', async () => {
+    it('clears with its first token once the session that loaded it has stopped', async () => {
         const { endpoint, writtenWith, readToken } = recordingEndpoint();
 
         await endpoint.set(TUNNEL, RUNNING, INSTANCE);

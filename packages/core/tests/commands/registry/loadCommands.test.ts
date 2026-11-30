@@ -4,20 +4,16 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { CommandRegistry } from '#src/commands/CommandRegistry';
 import { GLOBAL_ID } from '#src/commands/scopes';
-
-import type { CoreBase } from '#interfaces/CoreBase';
+import { registryCore } from '#tests/utils/registryCore';
 
 const FIXTURE = path.join(import.meta.dirname, 'fixtures', 'commands');
 
 function registryWith(guilds?: string[]): CommandRegistry {
-    // justified: init reads only the commands config off core
-    const core = { config: { bot: { commands: { path: FIXTURE, guilds } } } } as unknown as CoreBase;
-
-    return new CommandRegistry(core);
+    return new CommandRegistry(registryCore({ commands: guilds ? { path: FIXTURE, guilds } : { path: FIXTURE } }));
 }
 
 describe('CommandRegistry.init', () => {
-    it('loads a command with no scope into every configured guild', async () => {
+    it('loads a command without a scope into every configured guild', async () => {
         const registry = registryWith(['111', '222']);
 
         await registry.init();
@@ -27,7 +23,7 @@ describe('CommandRegistry.init', () => {
         expect(registry.scopedCommands.has(GLOBAL_ID)).toBe(false);
     });
 
-    it('loads a command with no scope globally when the config has an empty guild list', async () => {
+    it('loads a command without a scope globally when the config has an empty guild list', async () => {
         const registry = registryWith();
 
         await registry.init();

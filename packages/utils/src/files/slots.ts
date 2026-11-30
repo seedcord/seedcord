@@ -8,6 +8,7 @@ import { BotLayout } from './BotLayout';
 
 import type { BotLayoutData } from './BotLayout';
 import type { EncodedFile } from './encodedFile';
+import type { FolderEmoji } from './readEmojiFolder';
 import type { Except } from 'type-fest';
 
 export type ModuleLoader = () => Promise<Record<string, unknown>>;
@@ -17,10 +18,13 @@ export interface BuiltSlot extends BotLayoutData {
     kind: 'built';
     // every folder under root, empty ones included
     folders: string[];
+    emojis: readonly FolderEmoji[];
     modules: Record<string, ModuleLoader>;
     listedFiles: Record<string, EncodedFileLoader>;
     // seedcord dev runs the source files themselves
     sourcePaths?: boolean;
+    // a node build writes its pages to outDir/client
+    pages?: boolean;
 }
 
 // the CLI reads the source files off disk. dev runs the bot, every other command only imports it
@@ -54,6 +58,14 @@ function builtSlot(): BuiltSlot | undefined {
 export function setBuiltFilesHook(callback: () => void): void {
     if (builtSlot()) callback();
     else Reflect.set(globalThis, Symbol.for(BUILT_FILES_READY_KEY), callback);
+}
+
+// the default pages folder beside seedcord.config.ts, and the folder a node build writes them to in outDir
+export const CLIENT_FOLDER = 'client';
+
+export function builtClientDir(): string | undefined {
+    const slot = builtSlot();
+    return slot?.pages ? path.join(slot.root, CLIENT_FOLDER) : undefined;
 }
 
 export function runsUnderSeedcordDev(): boolean {

@@ -7,11 +7,13 @@ import { BuildCommand } from '#commands/build/BuildCommand';
 import { CodegenCommand } from '#commands/codegen/CodegenCommand';
 import { CommandsCommand } from '#commands/commands/CommandsCommand';
 import { DevCommand } from '#commands/dev/DevCommand';
+import { EmojisCommand } from '#commands/emojis/EmojisCommand';
 import { MakeCommand } from '#commands/make/MakeCommand';
 import { cliLogger } from '#core/cliLogger';
 import { renderError } from '#core/output/renderError';
 import { widthOf } from '#core/output/terminal';
 import { assertProjectInstall } from '#core/project/assertProjectInstall';
+import { warnOnCoreCopies } from '#core/project/warnOnCoreCopies';
 import { addVerboseOption, isVerbose } from '#core/verbose';
 import { version } from '#core/version';
 
@@ -26,6 +28,7 @@ async function main(): Promise<void> {
         new BuildCommand(),
         new CodegenCommand(),
         new CommandsCommand(),
+        new EmojisCommand(),
         new MakeCommand()
     ];
 
@@ -34,6 +37,7 @@ async function main(): Promise<void> {
         if (command.needsProject) {
             registered.hook('preAction', () => {
                 assertProjectInstall(process.cwd(), import.meta.dirname);
+                warnOnCoreCopies(process.cwd());
             });
         }
     }

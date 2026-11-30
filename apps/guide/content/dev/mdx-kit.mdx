@@ -39,7 +39,7 @@ Tagging a fence `output` hides the copy button, for lines a terminal printed bac
 
 <Shell add="@seedcord/gateway discord.js" />
 
-It takes exactly one verb, and the verb sets which command each manager gets. Passing two or none throws while the page builds.
+Each verb sets which command each manager gets. Pass several to print one line per verb, in the order you wrote them. Passing none throws while the page builds.
 
 <Shell create="seedcord" />
 
@@ -216,6 +216,13 @@ A transport callout runs one way or both ways, and the label says which.
     Ed25519 header before anything else runs.
 </Callout>
 
+A callout that's true only on Cloudflare Workers takes `only="edge"`.
+
+<Callout type="transport" only="edge">
+    Each isolate keeps its own `MemoryDriver`, so records don't
+    reach the next isolate.
+</Callout>
+
 <Callout type="transport">
     `getUser` returns a live discord.js `User` on gateway and a raw
     `APIUser` on http.
@@ -232,6 +239,30 @@ A callout takes whole blocks. A fence renders inside one.
 
 </Callout>
 
+## Tabs
+
+Tabs hold any blocks, one `Tab` per label. The Markdown copy of the page prints every tab in order under its bold label.
+
+<Tabs>
+<Tab label="A table">
+
+| what      | where it runs       |
+| --------- | ------------------- |
+| `Notice`  | a gate or a handler |
+| `Silence` | a gate              |
+
+</Tab>
+<Tab label="Prose and a fence">
+
+A handler throws a `Notice` to refuse a request.
+
+```ts plain
+throw new NotInGuild();
+```
+
+</Tab>
+</Tabs>
+
 ## Reference links
 
 A symbol link is a markdown link with a `ref:` target, and the slug comes off the symbol. [Notice](ref:core/Notice), [Silence](ref:core/Silence), and [Fault](ref:core/Fault).
@@ -242,7 +273,7 @@ A link without a symbol reaches the package itself, so [`@seedcord/utils`](ref:u
 
 The link text is free. [The card that a refusal renders](ref:core/Notice) points at the same page as its own name. Each package is its own segment, so [http's Seedcord](ref:http/Seedcord) and [gateway's Seedcord](ref:gateway/Seedcord) each reach their own. Every one of these opens in a new tab.
 
-You can't put a symbol link in a heading, since its text also renders in the table of contents. The build reports it by name.
+You can't put a symbol link in a heading since its text also renders in the table of contents. The build reports it by name.
 
 ## Inline marks
 

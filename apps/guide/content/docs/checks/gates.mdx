@@ -5,7 +5,7 @@ description: Run checks before your handler with @Gated, so a caller who fails o
 
 Most handlers open with the same few checks. Is this a server? Can this person ban? If you write those checks inside `execute()`, every handler starts with its own copy of them. If you forget to copy one into a handler, that command runs for anyone.
 
-A gate puts that check on the class and runs before `execute()`. If it passes, your handler runs, and if it refuses, the call stops there. Attach one with [`@Gated`](ref:gateway/Gated), above the route decorator. The `Ban` handler below runs only for someone in a server who holds `BanMembers`.
+A gate puts that check on the class and runs before `execute()`. If it passes, your handler runs, and if it refuses, the call stops there. Attach one with [`@Gated`](ref:core/Gated), above the route decorator. The `Ban` handler below runs only for someone in a server who holds `BanMembers`.
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import {
@@ -72,7 +72,7 @@ A second `@Gated` on the same class adds its gates to the list. TypeScript appli
 
 </Callout>
 
-Most of these are functions, so you call one and pass the result. `IgnoreBots` doesn't take options, so you attach it directly.
+Most of these are functions, so you call one and pass the result. `IgnoreBots` doesn't take options. You attach it directly.
 
 ```ts twoslash title="src/events/Mentioned.ts"
 import {

@@ -52,7 +52,7 @@ finding, and a tic is a habit rather than a single sentence.
 
    Read every reason as a claim and ask whether it holds on its own terms. You
    cannot open the source, so where a reason rests on how this framework behaves
-   internally, say that you cannot check it and name it for the content review
+   internally, say that you cannot check it and pass it to the content review
    rather than guessing.
 
    Also report any count a non-breaking release could change, as in "seedcord
@@ -68,7 +68,7 @@ finding, and a tic is a habit rather than a single sentence.
    Read the opener and the first sample as a reader who stops there. Report
    them when they show one form of a surface and read as all of it, as in a
    modals page that opens on text and shows one text input while a table at
-   the bottom lists nine more input kinds. Name the forms the top should
+   the bottom lists nine more input kinds. List the forms the top should
    mention.
 
    The same miss runs the other way in a description or an opener rewritten
@@ -148,7 +148,7 @@ finding, and a tic is a habit rather than a single sentence.
    Report a complaint with nobody in front of the verb. seedcord is the only
    name on the page, so "a second reply comes back rejected" reads as seedcord
    rejecting it, and the page opens by blaming the framework for the thing it
-   fixes. Name the actor in your report, since the fix is handing the verb to
+   fixes. Say who the actor is in your report, since the fix is handing the verb to
    Discord, to the reader's own code, or to the reader through `if`.
 
 6. Content that does not earn its space. Anything a reader will rarely hit, or
@@ -196,6 +196,12 @@ finding, and a tic is a habit rather than a single sentence.
     decorator option and the generic are both hand-written and have to agree.
     Give the repair, which states the obligation and what enforces it.
 
+    The same miss covers any person the page talks about, like a bot's user or
+    a server admin. Plain present reads as something that happens by itself.
+    "Discord doesn't give the role back. The member claims it again" reads as
+    if the claim follows, where nothing happens until the member acts. Report
+    it and give the repair with `has to` or `needs to`.
+
 11. A rule with the reason left out. The page tells the reader to do something a
     certain way and never says what goes wrong otherwise. A recommendation
     hedged into "it's recommended to" or "that is rarely necessary" with no
@@ -214,7 +220,7 @@ finding, and a tic is a habit rather than a single sentence.
     paragraph should point at something in it, a value, a line, a token the
     reader can go and look at. Take each paragraph that follows a fence and ask
     whether it could sit under a different sample unchanged. If it could, it is
-    written beside the code rather than about it. Report the paragraph and name
+    written beside the code rather than about it. Report the paragraph and say
     what in the fence it should be pointing at.
 
     A hand-written version set against a sample carries the same fields as that
@@ -328,7 +334,7 @@ make the join. Report it with the noun that should carry across.
 Then check every `this`, `that`, `those` and `it` that opens a paragraph. Each
 one points at a noun, and the noun it points at should be in the sentence just
 above. Report the ones reaching back past a fence or past another paragraph,
-where the reader has to go hunting, and name the noun that belongs there
+where the reader has to go hunting, and give the noun that belongs there
 instead. "Keep those calls in the constructor anyway" is the shape, reaching
 back over two paragraphs and a code sample to a constructor, while the sentence
 above it had already said "a setter you call on it". A `though` or an `anyway`
@@ -340,9 +346,9 @@ sentences with nothing holding them together. Each one states a fact and ends,
 the next starts somewhere new, and no pronoun points back, no cause sits ahead
 of its effect, no noun repeats, and no line under a heading places the section
 against the one before it. Three sentences you could reorder with no loss is
-the tell. For each one, quote the run and name the join that is missing.
+the tell. For each one, quote the run and say which join is missing.
 
-Then name the relation between each pair of neighbouring sentences. The same
+Then work out how each pair of neighbouring sentences relates. The same
 fact twice wants one clause. A second fact following from the first wants a
 connector saying how. Two independent facts want two sentences. Report a
 paragraph whose every pair answers "another fact", which is a list wearing
@@ -367,14 +373,22 @@ uncommon sense. Report a sentence that leaves out a word the reader has to
 supply, as in "So does anyone in a server who cannot ban", where "so does"
 stands in for a verb three words back. Report a condition tucked into a
 trailing phrase, as in "ArraySource opens the last page for a number past the
-end", where the reader meets the result before learning when it happens. The
-repair leads with `if`: "If the number is higher than the last page,
-ArraySource opens the last page." Report a squeezed comparison too, as in "a
-number bigger than the list has pages".
+end", where the reader has to work out that the phrase is a condition. The
+repair writes it as an `if` clause after the main fact: "ArraySource opens the last page
+if the number is higher than the last page." Report a squeezed comparison too,
+as in "a number bigger than the list has pages".
 
 Report a condition packed into the subject, as in "A commit that throws stops
-the rest and the handler". The repair pulls it out and puts it first: "If a
-commit throws, the commits after it don't run." Report a position word standing
+the rest and the handler". The repair pulls it out into an `if` clause after the
+main fact: "The commits after it don't run if a commit throws." Report a run of
+sentences that each open with "If X," or "When X,", and move the condition after
+the main fact where the reader doesn't need it first.
+
+Report a verb turned into a noun as a shortcut for a whole action, as in "a
+reload hands back the new instance" or "a read before startup throws". It hides
+who does what. The repair puts the actor and the verb back, main fact first:
+"of() returns the new instance after seedcord dev reloads the plugin". A noun
+for a real thing passes, like "the build" or "a commit". Report a position word standing
 in for a relation, as in "repeats them above its real work" or "an effect gate
 nested two levels inside an or", and give the repair in terms of what the code
 does, using the names the sample shows. Section 3 of the skill covers both.
@@ -383,7 +397,7 @@ Report `where` standing in for `when` or `if`. "Where a handler only ever
 reaches that line in one state" and "even where you meant it as a new message"
 both point the reader at a place and hand them a condition. `where` pointing at a
 real place is correct and stays, as in "where the type-aware rules look for
-tsconfig.json". The repair is `if` or `when`, with the condition first.
+tsconfig.json". The repair is `if` or `when`, after the main fact.
 
 A long sentence is fine when it reads in
 one pass, so report the ones stacking clauses the reader has to hold at once
@@ -394,8 +408,39 @@ permission bits, and every framework symbol name real things, and this reader
 either knows them or can look them up. This pass hunts the English a dictionary
 does not resolve.
 
+Then a pass numbered 23, on who does the verb. List every sentence whose
+subject is a piece of code: a handler, a component, a gate, a command, a
+plugin, a file, a class, or a sample's own class name. For each one, write one
+line answering a single question. Does that thing do the verb by itself at run
+time, or does the reader write the code that does it?
+
+"A handler calls t('items', { count })" fails. The handler only runs, and the
+reader is the one who writes that call. "A handler builds the same component
+with new InventoryCard(this.t)" fails the same way. "The plugin calls
+resolveLocale before every handler runs" passes because the plugin's own code
+makes that call.
+
+Report every failure, rewritten with `you` as the subject, as in "you call
+this.t('items', { count })" or "in a handler, you build the same component".
+Show the whole list, passes included, so the author can see the pass ran. An
+empty list on a page that has code subjects means you skipped it.
+
+Then a pass numbered 24, on link text. List every link whose text is a heading
+or a page title. For each one, read the sentence aloud with the link text in
+place and ask whether it reads as English. "as Which language t uses explains"
+and "breaks one of the rules in What Discord accepts" fail, because a clause
+sits where a noun belongs. Report each failure with a rewrite that links words
+the sentence already needs, as in "as this section explains" or "breaks one of
+Discord's naming rules". A title that reads as a noun, like "read Scheduling
+jobs next", passes.
+
+Then check every link whose text is filler, like "here's a sample", "read more",
+"see this", or "click here". That text says nothing about where the link goes.
+Report each one with a rewrite that puts the link on the thing the sentence is
+about, as in "Add the folder to files" with files linked.
+
 Return only a list. For each finding give the exact sentence, the pattern's name
-as written above, and the repair. Name the pattern rather than numbering it,
-since a number can drift out of step with the rulebook. Where a pattern produced
+as written above, and the repair. Write out the pattern's name. A rule number
+can drift out of step with the rulebook. Where a pattern produced
 nothing, say so in one line rather than omitting it.
 ```

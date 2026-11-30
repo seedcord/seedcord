@@ -3,15 +3,18 @@ import {
     DispatchContext,
     ComponentDefsKey,
     InteractionMetadataKey,
+    isHandlerFor,
     InteractionRouteKeys,
     PublishDefault,
     serializeReply
 } from '@seedcord/core/internal';
+import { HostReader } from '@seedcord/types/internal';
 import { ComponentType, MessageFlags } from 'discord.js';
 import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vite-plus/test';
 
 import { ReplySender } from '#bot/ReplySender';
-import { InteractionHandler } from '#handlers/interaction/InteractionHandler';
+import { gatewayReader } from '#handlers/gatewayReader';
+import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
 import { Paginator } from '#pagination/Paginator';
 import { ArraySource } from '#pagination/sources';
 import { built } from '#tests/utils/built';
@@ -28,7 +31,7 @@ import type { APIContainerComponent, ButtonInteraction, Guild } from 'discord.js
 const dispatch = new DispatchContext('slash', 'probe');
 
 // justified: the paginator reads the interaction and the bus every write reports on
-const core = { bus: stubBus() } as unknown as Core;
+const core = { bus: stubBus(), [HostReader]: gatewayReader } as unknown as Core;
 const letters = ['a', 'b', 'c', 'd', 'e'];
 
 const pager = new Paginator({
@@ -121,14 +124,14 @@ function containerText(components: unknown[]): string {
 
 // justified: start only reads core.bus for telemetry and threads core into the page context
 function stubCore(): Core {
-    return { bus: { [PublishDefault]: () => true } } as unknown as Core;
+    return { bus: { [PublishDefault]: () => true }, [HostReader]: gatewayReader } as unknown as Core;
 }
 
 // the fixture builds a real sender since start reads the route id off the handler's sender
 function stubHandler(event: ReturnType<typeof startEvent>): RepliableHandler<Repliables> {
     const interaction = asRepliable(event);
     const core = stubCore();
-    const sender = new ReplySender(interaction, new DispatchContext('slash', 'page'), core.bus);
+    const sender = new ReplySender(interaction, new DispatchContext('slash', 'page'), core.bus, true);
     // justified: start reads only these three members off the handler
     return { core, getEvent: () => interaction, sender } as unknown as RepliableHandler<Repliables>;
 }
@@ -182,7 +185,7 @@ describe('Paginator.start', () => {
 });
 
 describe('Paginator.page', () => {
-    it('renders the requested page and sends nothing', async () => {
+    it('renders the requested page without sending it', async () => {
         const event = startEvent();
         const reply = await pager.page(stubHandler(event), 1);
 
@@ -237,7 +240,9 @@ describe('Paginator nav handler', () => {
 
 describe('Paginator registration', () => {
     it('registers the .Handler subclass under the cursor prefix', () => {
-        expect(BansNav.prototype).toBeInstanceOf(InteractionHandler);
+        expect(BansNav.prototype).toBeInstanceOf(ButtonHandler);
+        expect(isHandlerFor(BansNav, 'gateway', 'interaction')).toBe(true);
+        expect(isHandlerFor(BansNav, 'http', 'interaction')).toBe(false);
         expect(Reflect.hasMetadata(InteractionMetadataKey, BansNav)).toBe(true);
         const routeKeys = Reflect.getMetadata(InteractionRouteKeys[InteractionKind.Button], BansNav) as string[];
         expect(routeKeys).toContain(pager.cursor.prefix);

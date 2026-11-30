@@ -1,5 +1,41 @@
 # @seedcord/errors
 
+## 0.17.0-next.0
+
+### ✨ Minor
+
+- Added the error codes that `seedcord dev` and `seedcord build` throw for a bot's web pages. ([#481](https://github.com/seedcord/seedcord/pull/481))
+
+## 0.16.1
+
+### 🩹 Patch
+
+- Added the error codes that `@seedcord/plugin-linked-roles` throws. ([#477](https://github.com/seedcord/seedcord/pull/477))
+
+## 0.16.0
+
+### 💥 Breaking
+
+- `SeedcordErrorCode.CliDeployNeedsYes` is now `CliNeedsYes` and `CliCommandsNotDeleted` is now `CliSomeFailed`, because `seedcord emojis` throws both too. Their numbers are still 3133 and 3135. ([#474](https://github.com/seedcord/seedcord/pull/474))
+- Renamed `GateInvalidCooldownDuration` to `InvalidDuration` because `Cooldown` and `@seedcord/plugin-tasks` throw it for the same bad duration. The code is still 1701. ([#434](https://github.com/seedcord/seedcord/pull/434), thanks [@camdzic](https://github.com/camdzic))
+- `PluginServicesNotReady` is now `PluginNotReady`, since it also covers `connection` and reads after `dispose()`. Update any code that checks for the old name. ([#465](https://github.com/seedcord/seedcord/pull/465))
+- Removed `PluginKyselyBootstrapFailed` because `@seedcord/plugin-kysely` no longer creates databases. ([#465](https://github.com/seedcord/seedcord/pull/465))
+
+### ✨ Minor
+
+- Added the error codes that `seedcord emojis` throws. ([#474](https://github.com/seedcord/seedcord/pull/474))
+- Added `CorePluginMemberReserved`, `CorePluginMemberThrew`, and `CorePluginAttachedTwice` for a plugin's `dispatchMembers`, and `CliHostContractMismatch` for a CLI that can't load your transport's version. ([#456](https://github.com/seedcord/seedcord/pull/456))
+- Added the `PluginI18n` error codes that `@seedcord/plugin-i18n` throws. ([#464](https://github.com/seedcord/seedcord/pull/464))
+- Added the `PluginTasks` error codes that `@seedcord/plugin-tasks` throws. ([#434](https://github.com/seedcord/seedcord/pull/434), thanks [@camdzic](https://github.com/camdzic))
+
+### 🩹 Patch
+
+- `@seedcord/core` now reads `BOT_TOKEN_KEYS` from here, and a missing or invalid token's error lists both `DISCORD_BOT_TOKEN` and `BOT_TOKEN`. ([`fa309a1`](https://github.com/seedcord/seedcord/commit/fa309a101b75c102a50fd189ad05e9cda52b934c))
+- `PluginConnectionFailed` now includes the driver's error, like `connect ECONNREFUSED 127.0.0.1:5432`, and the option to check. ([#465](https://github.com/seedcord/seedcord/pull/465))
+- Reworded error messages, CLI output, and TSDoc in plainer English. ([#449](https://github.com/seedcord/seedcord/pull/449))
+- Added the error codes that `@seedcord/plugin-oauth` throws. ([#473](https://github.com/seedcord/seedcord/pull/473))
+- The missing `@WebhookUrl` error now says it also takes a function that returns the URL. ([#468](https://github.com/seedcord/seedcord/pull/468))
+
 ## 0.15.1
 
 ### 🩹 Patch

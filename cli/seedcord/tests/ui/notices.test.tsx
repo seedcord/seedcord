@@ -15,7 +15,7 @@ function running(): DevStore {
 const keysOf = (state: DevState): string[] => noticesOf(state).map((notice) => notice.key);
 
 describe('noticesOf', () => {
-    it('reports nothing while the session is clean', () => {
+    it('is empty while the session is clean', () => {
         expect(noticesOf(running().getState())).toHaveLength(0);
     });
 
@@ -102,7 +102,7 @@ describe('noticesOf', () => {
         expect(noticesOf(store.getState())[0]?.summary).toBe('connect ECONNREFUSED 127.0.0.1:27017');
     });
 
-    it('leaves the restart summary empty', () => {
+    it('gives the restart notice an empty summary', () => {
         const store = running();
         store.apply({ type: 'restart-required' });
 

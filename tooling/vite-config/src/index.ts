@@ -15,6 +15,7 @@ const base = defineConfig({
         ...(!process.env.CI && { maxWorkers: '25%' }),
         // mergeConfig puts these before a package's own setupFiles
         setupFiles: [fileURLToPath(new URL('freshModules.ts', import.meta.url))],
+        globalSetup: [fileURLToPath(new URL('clearScratch.ts', import.meta.url))],
         // node_modules packages that keep state between test files
         server: { deps: { inline: ['envapt', '@testing-library/react', '@cloudflare/vite-plugin'] } },
         testTimeout: 10_000,
@@ -31,9 +32,13 @@ const base = defineConfig({
 });
 
 // configUrl is expected to be the caller's import.meta.url
+function tsconfigPath(configUrl: string): string {
+    return fileURLToPath(new URL('tsconfig.json', configUrl));
+}
+
 export function aliasFromTsconfig(configUrl: string): Alias[] {
     // parseTsconfig because tsconfig can be jsonc
-    const paths = parseTsconfig(fileURLToPath(new URL('tsconfig.json', configUrl))).compilerOptions?.paths ?? {};
+    const paths = parseTsconfig(tsconfigPath(configUrl)).compilerOptions?.paths ?? {};
     // vite takes the first alias that matches. tsc takes an exact key first, then the longest wildcard prefix
     const byMatchOrder = Object.entries(paths).toSorted(
         ([a], [b]) => wildcardPrefixLength(b) - wildcardPrefixLength(a)
@@ -55,7 +60,14 @@ function wildcardPrefixLength(key: string): number {
 
 export function createViteConfig(configUrl: string, overrides: UserConfig = {}): UserConfig {
     return mergeConfig(
-        mergeConfig(base, defineConfig({ resolve: { alias: aliasFromTsconfig(configUrl) } })),
+        mergeConfig(
+            base,
+            defineConfig({
+                // oxc reads compilerOptions only for files that the tsconfig includes, and tests write decorated files to the excluded tests/temp
+                tsconfig: tsconfigPath(configUrl),
+                resolve: { alias: aliasFromTsconfig(configUrl) }
+            })
+        ),
         overrides
     );
 }

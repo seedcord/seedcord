@@ -1,12 +1,20 @@
-/* eslint-disable max-lines -- the satisfies check below covers every code only while all messages are in one map */
 import { PRODUCTION_SITES } from '@seedcord/brand';
 
 import { SeedcordErrorCode } from './ErrorCodes';
-import { deployFix, listedFolderProblems, placeText, token, vitePluginFix } from './messageParts';
+import {
+    clientDirProblems,
+    deployFix,
+    emojiFileProblems,
+    listedFolderProblems,
+    loginNeededBecause,
+    placeText,
+    token,
+    vitePluginFix
+} from './messageParts';
 import { allOf, capitalized, counted, isOne, oneOf, quoted, reasonThen, sentence } from './messageText';
 import { paint } from './palette';
 
-import type { VitePluginPlace } from './messageParts';
+import type { LoginNeededReason, VitePluginPlace } from './messageParts';
 
 /** @internal */
 const messages = {
@@ -14,8 +22,8 @@ const messages = {
         `${paint.iris(count)} configured emojis could not be resolved. Each one is listed below.`,
     [SeedcordErrorCode.ConfigEmojiInvalid]: (key: string) =>
         `The emoji ${paint.sky(key)} in ${paint.bold('bot.emojis')} has a value seedcord cannot read. Set it to the emoji's name, or to a ${paint.bold('[name, guildId]')} pair for a guild emoji.`,
-    [SeedcordErrorCode.ConfigEmojiNotFound]: (key: string, name: string, where: string) =>
-        `The emoji ${paint.sky(key)} points at ${paint.bold(name)}, but ${where} doesn't have an emoji with that name. Check the spelling, or upload the emoji there.`,
+    [SeedcordErrorCode.ConfigEmojiNotFound]: (key: string, name: string, where: string, fix: string) =>
+        `The emoji ${paint.sky(key)} points at ${paint.bold(name)}, but ${where} doesn't have an emoji with that name. ${fix}`,
     [SeedcordErrorCode.ConfigEmojiSourceUnreadable]: (
         key: string,
         name: string,
@@ -26,8 +34,8 @@ const messages = {
         `Could not read the emojis in ${where} to resolve ${paint.sky(key)} (${paint.bold(name)}). ${reasonThen(reason, fix)}`,
     [SeedcordErrorCode.ConfigWebhookNotFound]: (envKey: string) =>
         `Discord can't find a webhook at the URL in ${paint.bold(envKey)}. Someone deleted it, or the id or token in the URL is wrong. Create a webhook and copy its URL.`,
-    [SeedcordErrorCode.ConfigMissingEnv]: (name: string) =>
-        `${paint.bold(name)} is not set. Add it to your environment or your .env file.`,
+    [SeedcordErrorCode.ConfigMissingEnv]: (name: string, whereToFindIt?: string) =>
+        `${paint.bold(name)} is not set.${whereToFindIt ? ` ${whereToFindIt}` : ''} Add it to your environment or your .env file.`,
     [SeedcordErrorCode.ConfigInvalidEnv]: (name: string, expected: string, why?: string) =>
         `${paint.bold(name)} has a value seedcord cannot use.${why ? ` ${why}` : ''} Set it to ${expected}.`,
     [SeedcordErrorCode.MissingGuildsIntent]: (commands: readonly string[]) =>
@@ -38,6 +46,10 @@ const messages = {
         `Remove ${paint.sky(`bot.restOptions.${key}`)} from your edge config. A sweeper interval starts a timer at the worker's global scope, where workerd throws.`,
     [SeedcordErrorCode.PortInUse]: (port: number, setting: string, configFile?: string) =>
         `Another process already listens on port ${port}. Stop it, or set ${paint.bold(setting)} in ${configFile ? paint.path(configFile) : 'your Seedcord config'} to a free port.`,
+    [SeedcordErrorCode.ConfigEmojiFileUnusable]: (file: string, problem: keyof typeof emojiFileProblems) =>
+        `${paint.path(file)} can't be an emoji. ${emojiFileProblems[problem]}`,
+    [SeedcordErrorCode.ConfigEmojiFolderInvalid]: (count: number) =>
+        `Your emojis folder has ${paint.iris(count)} problems. Each one is listed below.`,
 
     [SeedcordErrorCode.LifecycleTaskChangeRejected]: (action: 'add' | 'remove', startup: 'running' | 'finished') =>
         `${startup === 'running' ? 'Startup is running, so its tasks cannot change.' : 'Startup already finished, so this task would never run.'} ${action === 'add' ? 'Add' : 'Remove'} startup tasks before you call ${paint.bold('start()')}.`,
@@ -60,8 +72,6 @@ const messages = {
         `A plugin is already attached at ${paint.sky(key)}. Attach this one under another key.`,
     [SeedcordErrorCode.CoreBotRoleMissing]: (guildId?: string) =>
         `The role cache of ${guildId ? `guild ${paint.sky(guildId)}` : 'this guild'} doesn't have a role for the bot. discord.js fills that cache through the Guilds intent, so check that clientOptions.intents includes GatewayIntentBits.Guilds.`,
-    [SeedcordErrorCode.CoreControllerPathMissing]: (controllerName: string, pathKind: string) =>
-        `${paint.sky(controllerName)} was constructed without a ${pathKind} path. This is a bug in seedcord.`,
     [SeedcordErrorCode.CoreImportFailed]: (file: string, reason: string) =>
         `Could not import ${paint.path(file)}. ${sentence(reason)}`,
     [SeedcordErrorCode.CoreVitePluginThrew]: (
@@ -80,17 +90,17 @@ const messages = {
     [SeedcordErrorCode.CoreDirectoryRootUnknown]: (dir: string) =>
         `${paint.path(dir)} is relative to ${paint.bold('root')}, but nothing set ${paint.bold('root')} in this process. The ${paint.bold('seedcord')} CLI sets it, but a plain script or a test doesn't. Pass an absolute path instead, like ${paint.sky(`resolve(import.meta.dirname, '${dir}')`)}. If you ran a file from your build folder, run ${paint.path('index.mjs')} from that folder instead.`,
     [SeedcordErrorCode.CoreDirectoryNotBuilt]: (dir: string, root: string) =>
-        `When ${paint.bold('seedcord build')} ran, ${paint.path(dir)} was neither a folder under ${paint.bold('root')} (${paint.path(root)}) nor one listed in ${paint.bold('files')}, so the build holds none of its files. Create the folder, then build again.`,
+        `When ${paint.bold('seedcord build')} ran, ${paint.path(dir)} was neither a folder under ${paint.bold('root')} (${paint.path(root)}) nor one listed in ${paint.bold('files')}, so its files aren't in the build. Create the folder, then build again.`,
     [SeedcordErrorCode.CoreDirectoryNotListed]: (dir: string) =>
         `${paint.bold('readFiles')} was called on ${paint.path(dir)}, which is outside every folder that ${paint.bold('files')} lists in seedcord.config.ts. ${paint.bold('seedcord build')} bundles non-code files from only those folders. Add it to ${paint.bold('files')}, like ${paint.sky("files: ['./locales']")}.`,
     [SeedcordErrorCode.CoreDirectorySkipped]: (dir: string) =>
-        `${paint.path(dir)} is in a folder ${paint.bold('seedcord build')} skips, so a built bot holds none of its files. The build skips dot-folders, node_modules, outDir, the logs folder beside seedcord.config.ts, and project files like package.json. Move the files to a folder outside those.`,
+        `${paint.path(dir)} is in a folder ${paint.bold('seedcord build')} skips, so its files aren't in a built bot. The build skips dot-folders, node_modules, outDir, the logs folder beside seedcord.config.ts, and project files like package.json. Move the files to a folder outside those.`,
     [SeedcordErrorCode.CoreKvKeysUnsupported]: () =>
         `${paint.bold('collection.entries()')} reads the key list of the Keyv store in ${paint.bold('config.kv')}, but that store can't list its keys. Cache adapters like ${paint.bold('@keyv/memcache')} never can. Pass an adapter that can, like ${paint.bold('@keyv/redis')} or ${paint.bold('@keyv/sqlite')}.`,
     [SeedcordErrorCode.CoreKvDriverFailed]: (operation: 'read' | 'write' | 'delete' | 'list', key: string) =>
         `The driver in ${paint.bold('config.kv')} failed to ${operation} ${paint.sky(key)}. Check that the storage it connects to is reachable.`,
     [SeedcordErrorCode.CoreKvUnserializable]: (key: string, reason: string) =>
-        `The record for ${paint.sky(key)} can't be stored, because ${paint.bold('JSON.stringify')} threw: ${reason}. ${paint.bold('config.kv')} stores every record as JSON. Remove the circular reference, or convert the value to a type that JSON supports, like a ${paint.bold('bigint')} to a string.`,
+        `The record for ${paint.sky(key)} can't be stored because ${paint.bold('JSON.stringify')} threw: ${reason}. ${paint.bold('config.kv')} stores every record as JSON. Remove the circular reference, or convert the value to a type that JSON supports, like a ${paint.bold('bigint')} to a string.`,
     [SeedcordErrorCode.CoreBotMemberMissing]: (guildId: string) =>
         `The member cache of guild ${paint.sky(guildId)} doesn't hold the bot's member, so seedcord can't read the bot's permissions there. If ${paint.bold('clientOptions.makeCache')} limits ${paint.bold('GuildMemberManager')}, keep the bot's member with ${paint.sky('keepOverLimit: (member) => member.id === member.client.user.id')}.`,
     [SeedcordErrorCode.CoreBuiltModuleRanDirectly]: () =>
@@ -101,8 +111,25 @@ const messages = {
         `${plugin} uses ${paint.sky(member)} in ${paint.bold('dispatchMembers')}, but seedcord already uses that name on handlers, gates, or error cards. Rename the key in the plugin.`,
     [SeedcordErrorCode.CorePluginMemberThrew]: (member: string, plugin: string, reason: string) =>
         `${plugin} threw from its ${paint.bold('dispatchMembers')} function ${paint.sky(member)}, so the handler didn't run. ${sentence(reason)} Fix ${paint.sky(member)} in the plugin, or catch the error inside it.`,
-    [SeedcordErrorCode.CorePluginAttachedTwice]: (plugin: string, firstKey: string, secondKey: string) =>
-        `${paint.bold(plugin)} is attached at both ${paint.sky(firstKey)} and ${paint.sky(secondKey)}, and each copy adds the same ${paint.bold('dispatchMembers')}. Attach it once.`,
+    [SeedcordErrorCode.CorePluginAttachedTwice]: (
+        plugin: string,
+        firstKey: string,
+        secondKey: string,
+        shared: 'dispatchMembers' | 'contributes'
+    ) =>
+        `${paint.bold(plugin)} is attached at both ${paint.sky(firstKey)} and ${paint.sky(secondKey)}, and both copies would add the same ${paint.bold(shared)} list. Attach it once.`,
+    [SeedcordErrorCode.CorePluginFetchReadBody]: (plugin: string, path: string) =>
+        `${plugin} read or locked the body of a request to ${paint.path(path)} without answering it. The steps after it can't read that body again. Check the path in ${paint.bold('fetch')} before you touch the body.`,
+    [SeedcordErrorCode.CoreServerUrlUnset]: () =>
+        `A plugin or your code read ${paint.bold('core.url')}, but ${paint.bold('server.url')} isn't set. Add ${paint.bold("server: { url: 'https://your-bot.example.com' }")} to the config you pass to ${paint.bold('new Seedcord()')}, with the address people reach your bot at.`,
+    [SeedcordErrorCode.CoreServerUrlInvalid]: (url: string) =>
+        `${paint.bold('server.url')} is ${paint.path(url)}, which isn't an http or https address. Write the whole address, like ${paint.path('https://your-bot.example.com')}.`,
+    [SeedcordErrorCode.CorePluginOfNotContributed]: (plugin: string, className: string) =>
+        `${paint.bold(`${plugin}.of()`)} got a ${paint.sky(className)}, but ${paint.sky(className)} isn't in the ${paint.bold('contributes')} list of any plugin on that bot. Add the class to your plugin's ${paint.bold('contributes')}, and attach the plugin to the bot that ${paint.bold('core')} points to.`,
+    [SeedcordErrorCode.CorePluginOfOtherPlugin]: (plugin: string, className: string, contributor: string) =>
+        `${paint.bold(`${plugin}.of()`)} got a ${paint.sky(className)}, but ${paint.sky(contributor)} lists ${paint.sky(className)} in its ${paint.bold('contributes')}. Call ${paint.bold(`${contributor}.of()`)}, or move ${paint.sky(className)} to the ${paint.bold('contributes')} list of ${paint.sky(plugin)}.`,
+    [SeedcordErrorCode.CorePluginKeyUnattached]: (key: string) =>
+        `A contributed class points at ${paint.sky(key)}, but the bot doesn't have a plugin attached there. This is a bug in seedcord.`,
     [SeedcordErrorCode.CorePluginGroupTaken]: (head: string, key: string) =>
         `${paint.bold(head)} is already taken on this bot, so ${paint.sky(key)} cannot nest under it. Pick another group name.`,
     [SeedcordErrorCode.CorePluginKeyMalformed]: (key: string, reason: string) =>
@@ -158,7 +185,7 @@ const messages = {
     [SeedcordErrorCode.DecoratorInvalidMiddlewarePriority]: (className: string, priority: string) =>
         `${paint.sky(className)} sets its middleware priority to ${priority}. Pass a finite number.`,
     [SeedcordErrorCode.DecoratorWebhookUrlMissing]: (className: string) =>
-        `${paint.sky(className)} extends WebhookLog without a ${paint.bold('@WebhookUrl')} decorator. Add one with the name of the env var that holds the webhook URL.`,
+        `${paint.sky(className)} extends WebhookLog without a ${paint.bold('@WebhookUrl')} decorator. Pass it the name of the env var that holds the webhook URL, or a function that returns the URL.`,
     [SeedcordErrorCode.DecoratorEmptyMiddlewareFilter]: (className: string, key: string) =>
         `${paint.sky(className)} passes an empty array as ${paint.bold(key)}. Remove the key to run the middleware on everything.`,
     [SeedcordErrorCode.DecoratorDuplicateKey]: (decorator: string, className: string, key: string, fix: string) =>
@@ -185,7 +212,7 @@ const messages = {
     [SeedcordErrorCode.CustomIdReservedFieldName]: (field: string) =>
         `The customId field name ${quoted(field)} looks like an integer. JS reorders integer keys, which would scramble the field order. Give it a name that is not a number.`,
     [SeedcordErrorCode.CustomIdEmptyChoices]: (field: string, method: string) =>
-        `The customId field ${quoted(field)} uses ${method}() with no choices. Give it at least one choice, or make the field nullable.`,
+        `The customId field ${quoted(field)} uses ${method}() without choices. Give it at least one choice, or make the field nullable.`,
     [SeedcordErrorCode.CustomIdInvalidBounds]: (field: string, min: number, max: number) =>
         `The customId field ${quoted(field)} has min ${min}, which is greater than max ${max}. Swap them, or fix the one that is wrong.`,
     [SeedcordErrorCode.CustomIdValueRejected]: (field: string, expected: string, value: string) =>
@@ -197,7 +224,7 @@ const messages = {
     [SeedcordErrorCode.MatchCaseMissing]: (handler: string, kind: string, value: string) =>
         `${paint.bold(handler)}'s match() doesn't have a case for the ${kind} ${quoted(value)}. Add one to the object you pass to match().`,
     [SeedcordErrorCode.AutocompleteNoFocusedOption]: () =>
-        'Discord sent an autocomplete payload with no focused option.',
+        'Discord sent an autocomplete payload without a focused option.',
     [SeedcordErrorCode.ModalFieldNotFound]: (customId: string) =>
         `The submitted modal doesn't have a field with the custom id ${quoted(customId)}. Check it against the id you gave the component when you built the modal.`,
     [SeedcordErrorCode.ModalFieldWrongKind]: (customId: string, kind: string, getter?: string) =>
@@ -209,7 +236,7 @@ const messages = {
     [SeedcordErrorCode.ModalFieldChannelType]: (customId: string, picked: string, allowed: readonly string[]) =>
         `The modal field ${quoted(customId)} picked a ${picked} channel, but this read allows ${oneOf.format(allowed)}. Give the channel select the same channel types.`,
     [SeedcordErrorCode.CustomIdWireStale]: (prefix: string) =>
-        `The customId ${quoted(prefix)} was encoded under an older shape of this definition, because adding, removing, changing, or moving a field changes its layout hash.`,
+        `The customId ${quoted(prefix)} was encoded under an older shape of this definition because adding, removing, changing, or moving a field changes its layout hash.`,
     [SeedcordErrorCode.CustomIdWireInvalid]: (detail: string) =>
         `The customId could not be decoded. ${sentence(detail)}`,
     [SeedcordErrorCode.DispatchStateMissing]: (key: string) =>
@@ -244,10 +271,10 @@ const messages = {
         `${paint.iris(count)} plugins failed to dispose. Each one is listed below.`,
     [SeedcordErrorCode.PluginServiceDecoratorMissing]: (decorator: string, className: string) =>
         `${paint.sky(className)} is missing ${paint.bold(decorator)}. Add it to the class to register the service.`,
-    [SeedcordErrorCode.PluginServicesNotReady]: (pluginName: string) =>
-        `${paint.sky(`${pluginName}.services`)} was read before the plugin finished ${paint.bold('init()')}. Read it inside a handler, or after start() resolves.`,
-    [SeedcordErrorCode.PluginConnectionFailed]: (service: string, target?: string) =>
-        `Could not connect to ${paint.bold(service)}${target ? ` (${paint.sky(target)})` : ''}. Check that it is running and that the connection string is right.`,
+    [SeedcordErrorCode.PluginNotReady]: (pluginName: string, member: string) =>
+        `${paint.sky(`${pluginName}.${member}`)} was read before the plugin finished ${paint.bold('init()')} or after ${paint.bold('dispose()')}. Read it inside a handler, which runs after start() resolves and before the bot shuts down.`,
+    [SeedcordErrorCode.PluginConnectionFailed]: (service: string, reason: string, option: string, target?: string) =>
+        `Could not connect to ${paint.bold(service)}${target ? ` (${paint.sky(target)})` : ''}: ${reason}. Check that the database is running and that ${paint.bold(option)} points at it.`,
     [SeedcordErrorCode.PluginDisconnectFailed]: (service: string) =>
         `Could not close the ${paint.bold(service)} connection cleanly during shutdown.`,
 
@@ -266,8 +293,6 @@ const messages = {
         `${paint.path(filePath)} needs an up function because it is in the migrations folder. Export up, and down if you need it, by name or on a default export object. If the file is a helper, move it out of the folder.`,
     [SeedcordErrorCode.PluginKyselyNonErrorFailure]: (message: string) =>
         `A migration failed with a value that is not an Error: ${message}.`,
-    [SeedcordErrorCode.PluginKyselyBootstrapFailed]: (databaseName: string) =>
-        `Could not create the database ${paint.sky(databaseName)}. Check that the database user may create databases, or create it yourself.`,
 
     [SeedcordErrorCode.PluginTasksNotLoaded]: (key: string, path: string) =>
         `${paint.sky(key)} is not a loaded task. Export it from a file under ${paint.path(path)} with ${paint.bold('@RegisterTask')}.`,
@@ -283,13 +308,50 @@ const messages = {
         `${paint.bold('schedule()')} got ${quoted(duration)} for ${paint.sky(key)}, which ends after the last date a JavaScript ${paint.bold('Date')} can hold, in the year 275760. Pass a shorter duration as ${paint.bold('in')}.`,
     [SeedcordErrorCode.PluginTasksKeyTaken]: (key: string, loadedFrom: string) =>
         `${paint.sky(key)} is the key of a different class, loaded from ${paint.path(loadedFrom)}. Pass that class, or give one of them its own ${paint.bold('key')}.`,
+    [SeedcordErrorCode.PluginI18nSyntax]: (place: string, detail: string) =>
+        `Fluent can't parse ${paint.path(place)}: ${detail}. Fix the syntax on that line.`,
+    [SeedcordErrorCode.PluginI18nNotALocale]: (file: string, like: readonly string[]) => {
+        const extension = file.slice(file.lastIndexOf('.'));
+        return `${paint.path(file)} isn't named after a Discord locale code. Rename it to ${like.length > 0 ? oneOf.format(like.map((locale) => paint.path(`${locale}${extension}`))) : `a code from Discord's locale list, like ${paint.path(`en-US${extension}`)}`}.`;
+    },
+    [SeedcordErrorCode.PluginI18nNotInBase]: (place: string, what: string, baseFile: string) =>
+        `${paint.path(place)} has ${what}, but ${paint.path(baseFile)} doesn't. ${paint.bold('t()')} only accepts the keys and variables in the base file. Add it to ${paint.path(baseFile)} first, or remove it here.`,
+    [SeedcordErrorCode.PluginI18nOutOfDate]: (key: string) =>
+        `${paint.bold(`t('${key}')`)} isn't in any locale file. Run ${paint.bold('seedcord codegen')} to update what ${paint.bold('t()')} accepts, then fix the calls that TypeScript reports.`,
+    [SeedcordErrorCode.PluginI18nCommandProblems]: (count: number) =>
+        `${paint.iris(count)} problems in the command translation files need fixing. Each one is listed below.`,
+    [SeedcordErrorCode.PluginI18nFormatFailed]: (key: string, file: string, reason: string) =>
+        `${paint.bold(`t('${key}')`)} couldn't format the text in ${paint.path(file)}: ${reason}. Pass every variable that the message and the messages it uses need.`,
+    [SeedcordErrorCode.PluginI18nUnknownCommand]: (file: string, path: string) =>
+        `${paint.path(file)} translates ${paint.sky(path)}, but none of your commands has it. Fix the name. Running ${paint.bold('seedcord codegen')} and a type-check finds these before a deploy.`,
+    [SeedcordErrorCode.PluginI18nNotTranslations]: (file: string) =>
+        `${paint.path(file)} doesn't export command translations. Make its default export ${paint.bold('commandTranslations({ ... })')}.`,
+    [SeedcordErrorCode.PluginI18nDiscordRejects]: (file: string, path: string, value: string, accepts: string) =>
+        `${paint.path(file)} sets ${paint.sky(path)} to ${quoted(value)}, but Discord only accepts ${accepts}. Change the translation to fit.`,
+    [SeedcordErrorCode.PluginI18nMissingReference]: (place: string, reference: string) =>
+        `${paint.path(place)} uses ${paint.sky(reference)}, but that file doesn't define it. Define ${paint.sky(reference)} in this file too. Fluent formats each file on its own.`,
+    [SeedcordErrorCode.PluginI18nBaseMissing]: (dir: string, baseFile: string) =>
+        `${paint.path(dir)} doesn't have ${paint.path(baseFile)}, the file that lists every message. Add it, or set ${paint.bold('base')} to a locale that has a file.`,
 
+    [SeedcordErrorCode.PluginOAuthLoginNeeded]: (userId: string, why: LoginNeededReason) =>
+        `The user ${paint.sky(userId)} has to log in with Discord. ${loginNeededBecause(why)} Send them to the login link.`,
+    [SeedcordErrorCode.PluginOAuthIdentifyMissing]: () =>
+        `Discord didn't return the user who logged in because the authorize link didn't request the ${paint.bold('identify')} scope. Build the link with ${paint.bold('authorizeUrl()')}, which always adds it.`,
+    [SeedcordErrorCode.PluginOAuthTokensInMemory]: (plugin: string) =>
+        `${paint.sky(plugin)} saves each user's tokens in ${paint.bold('kv')}, and this bot's ${paint.bold('kv')} keeps everything in memory. A restart would delete the tokens. Set ${paint.bold('kv')} in your bot's config to a driver that saves to a file or a database.`,
+    [SeedcordErrorCode.PluginOAuthSecretRefused]: () =>
+        `Discord refused the client secret. Copy it again from your application's OAuth2 page in the Developer Portal. The OAuth plugin reads it from ${paint.bold('DISCORD_CLIENT_SECRET')}, and ${paint.sky('OAuthClient')} takes it as ${paint.bold('clientSecret')}.`,
+
+    [SeedcordErrorCode.PluginLinkedRolesValueRejected]: (key: string, returned: string, fix: string) =>
+        `${paint.bold('values')} returned ${returned} for ${paint.sky(key)}. ${fix}`,
+    [SeedcordErrorCode.PluginLinkedRolesTokensNotKept]: (method: 'push' | 'clear') =>
+        `${paint.bold(`${method}()`)} needs each user's saved tokens, and this bot doesn't save them. Set ${paint.bold('keepTokens: true')} in ${paint.bold('LinkedRoles.with()')}. Users who connected before that have to connect again.`,
     [SeedcordErrorCode.CliCancelled]: () => 'Cancelled.',
 
     [SeedcordErrorCode.CliConfigInvalidExport]: () =>
         `The seedcord config file must export an object as its default, like ${paint.bold('export default defineConfig({ ... })')}.`,
     [SeedcordErrorCode.CliConfigNotFound]: (baseDir: string, candidates: readonly string[]) =>
-        `Searched ${paint.path(baseDir)} for ${oneOf.format(candidates)} and found none. Run the command from your bot's folder, or create a ${paint.sky('seedcord.config.ts')} there.`,
+        `Searched ${paint.path(baseDir)} for ${oneOf.format(candidates)} and didn't find one. Run the command from your bot's folder, or create a ${paint.sky('seedcord.config.ts')} there.`,
     [SeedcordErrorCode.CliConfigInvalidField]: (field: string, expected: string) =>
         `${paint.bold(field)} in the seedcord config must be ${expected}.`,
     [SeedcordErrorCode.CliFileNotFound]: (path: string, field: string) =>
@@ -313,21 +375,21 @@ const messages = {
     [SeedcordErrorCode.CliProblems]: (count: number) =>
         `${paint.iris(count)} problems need fixing. Each one is listed below.`,
     [SeedcordErrorCode.CliEdgeCommandsNotDeployed]: (lines: readonly string[]) =>
-        `${paint.iris(lines.length)} ${isOne(lines.length) ? 'command is' : 'commands are'} in your code with no deployed id on Discord, so the build cannot link ${isOne(lines.length) ? 'it' : 'them'}. Deploy with ${paint.bold('seedcord commands deploy')}, then build again.\n${lines.join('\n')}`,
+        `${paint.iris(lines.length)} ${isOne(lines.length) ? 'command is' : 'commands are'} in your code without a deployed id on Discord, so the build cannot link ${isOne(lines.length) ? 'it' : 'them'}. Deploy with ${paint.bold('seedcord commands deploy')}, then build again.\n${lines.join('\n')}`,
     [SeedcordErrorCode.CliDevRuntimeNotRunning]: (method: string) =>
         `${paint.bold('seedcord dev')} called ${paint.bold(method)} while the dev runtime was not running. This is a bug in seedcord.`,
     [SeedcordErrorCode.CliDeployNoCommandsFolder]: (instance: string) =>
-        `${paint.path(instance)} sets ${paint.bold('bot.commands.path')} to ${paint.bold('null')}. Point it at the folder that holds your commands to deploy them.`,
-    [SeedcordErrorCode.CliDeployNeedsYes]: () =>
-        `${paint.bold('seedcord commands deploy')} asks before it deploys, but it can only ask in a terminal with ${paint.bold('CI')} unset. Pass ${paint.bold('--yes')} to deploy without asking.`,
+        `${paint.path(instance)} doesn't have a command to deploy because ${paint.bold('bot.commands.path')} is ${paint.bold('null')} and none of its plugins contribute one. Point ${paint.bold('bot.commands.path')} at your commands folder.`,
+    [SeedcordErrorCode.CliNeedsYes]: (command: string, action: string) =>
+        `${paint.bold(command)} asks before it ${action}, but it can only ask in a terminal with ${paint.bold('CI')} unset. Pass ${paint.bold('--yes')} to skip the question.`,
     [SeedcordErrorCode.CliNoScopeGiven]: (flags: readonly string[], note?: string) =>
         `No scope given. Pass ${oneOf.format(flags.map((flag) => paint.bold(flag)))}.${note ? ` ${note}` : ''}`,
     [SeedcordErrorCode.CliCommandConstructorThrew]: (name: string, file: string, reason: string) =>
         `${paint.sky(name)} threw while seedcord constructed it. Fix its constructor in ${paint.path(file)}. ${reason}`,
     [SeedcordErrorCode.CliCommandNotACommand]: (name: string, file: string) =>
         `${paint.bold(name)} in ${paint.path(file)} carries ${paint.bold('@RegisterCommand')}, but its component is not a slash command or a context menu. Extend ${paint.bold("BuilderComponent<'command'>")} or ${paint.bold("BuilderComponent<'context_menu'>")}.`,
-    [SeedcordErrorCode.CliCommandsNotDeleted]: () =>
-        'Some commands could not be deleted. The warnings above give the reason for each one.',
+    [SeedcordErrorCode.CliSomeFailed]: (things: string, action: string) =>
+        `Some ${things} could not be ${action}. The warnings above give the reason for each one.`,
     [SeedcordErrorCode.CliEdgeOnBun]: () =>
         `seedcord loads ${paint.path('cloudflare.config.ts')} through Cloudflare's config loader, which throws on Bun. Run the CLI on Node without ${paint.bold('--bun')}, as in ${paint.bold('bun run dev')}.`,
     [SeedcordErrorCode.CliEdgeNoWorker]: (cloudflareConfig: string) =>
@@ -335,7 +397,7 @@ const messages = {
     [SeedcordErrorCode.CliNotProjectInstall]: (cliDir: string, projectInstall: string) =>
         `This ${paint.bold('seedcord')} runs from ${paint.path(cliDir)}, but the project installs its own at ${paint.path(projectInstall)}. The CLI and the bot must load the same seedcord packages. Run the command through a script in the project's ${paint.path('package.json')}.`,
     [SeedcordErrorCode.CliViteEnvironmentMissing]: (name: string, created: readonly string[]) =>
-        `seedcord runs the bot in Vite's ${paint.bold(name)} environment, but Vite created only ${allOf.format(created.map((environment) => paint.bold(environment)))}. Look in ${paint.bold('vitePlugins')} for a plugin whose ${paint.bold('config')} hook rewrites ${paint.bold('environments')}.`,
+        `seedcord needs Vite's ${paint.bold(name)} environment, but Vite created only ${allOf.format(created.map((environment) => paint.bold(environment)))}. Look in ${paint.bold('vitePlugins')} for a plugin whose ${paint.bold('config')} hook rewrites ${paint.bold('environments')}.`,
     [SeedcordErrorCode.CliListedFolderUnusable]: (folder: string, problem: keyof typeof listedFolderProblems) =>
         `${paint.bold('files')} in seedcord.config.ts lists ${paint.path(folder)}, ${listedFolderProblems[problem]}`,
     [SeedcordErrorCode.CliDevAlreadyRunning]: (configDir: string, pid: number, startedAt: string, lockFile: string) =>
@@ -358,6 +420,21 @@ const messages = {
         `The guide search failed. ${reason}. Try again, or read the guide at ${paint.sky(guide)}.`,
     [SeedcordErrorCode.CliHostContractMismatch]: (transport: string) =>
         `This version of ${paint.bold('seedcord')} can't load a bot built with your version of ${paint.bold(transport)}. Update ${paint.bold('seedcord')} and ${paint.bold(transport)} together to their latest versions.`,
+    [SeedcordErrorCode.CliEmojiNameUnknown]: (name: string, where: string, fix: string) =>
+        `${where} doesn't have an emoji with the name ${paint.bold(name)}. ${fix}`,
+    [SeedcordErrorCode.CliEmojiDownloadFailed]: (status: number) => `Discord's CDN answered ${status}`,
+    [SeedcordErrorCode.CliEmojiRollbackFailed]: (reason: string, parked: string) =>
+        `${reason}, and the old emoji is still on Discord as ${paint.bold(parked)}. Delete it with ${paint.bold(`seedcord emojis remove ${parked}`)}, then push again`,
+    [SeedcordErrorCode.CliBuildClientFolderTaken]: (folder: string, outDir: string) =>
+        `${paint.path(folder)} builds into ${paint.path(outDir)}. Your built bot would lose those modules because building your pages empties that folder. Rename the folder.`,
+    [SeedcordErrorCode.CliAssetsPathTaken]: (folder: string, assetsPath: string) =>
+        `${paint.path(folder)} would be served under ${paint.sky(assetsPath)}, where Vite writes your pages' hashed files and browsers keep everything for a year. Visitors would keep an old copy of any file you replace there. Rename it, for example to ${paint.sky('images')}.`,
+    [SeedcordErrorCode.CliViteBaseUnsupported]: (base: string) =>
+        `A Vite plugin in ${paint.bold('vitePlugins')} set ${paint.bold('base')} to ${paint.sky(base)}, but seedcord serves your pages from the bot's root. The pages' links would then point at files the bot doesn't serve. Remove the ${paint.bold('base')} option from that plugin.`,
+    [SeedcordErrorCode.CliClientDirUnusable]: (folder: string, problem: keyof typeof clientDirProblems) =>
+        `${paint.bold('client.dir')} in seedcord.config.ts points at ${paint.path(folder)}, ${clientDirProblems[problem]} Point ${paint.bold('client.dir')} at a folder of its own, like ${paint.sky('./client')}.`,
+    [SeedcordErrorCode.CliPickerNeedsTerminal]: (opener: string, skipWith: string, example: string) =>
+        `${paint.bold(opener)} without ${skipWith} opens a picker, but a picker only opens in a terminal with ${paint.bold('CI')} unset. Pass ${skipWith}, as in ${paint.bold(example)}.`,
     [SeedcordErrorCode.CliCodegenOutOfDate]: (outputPath: string) =>
         `${paint.path(outputPath)} is out of date. Run ${paint.bold('seedcord codegen')} and commit it.`,
     [SeedcordErrorCode.CliEdgeWithoutWorkerdCondition]: (cloudflareConfig: string, tsconfig: string) =>

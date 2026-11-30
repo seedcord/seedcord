@@ -3,7 +3,7 @@ title: Linting
 description: Catch a missing route decorator, a rejected command name, and other bot mistakes in your editor with the shared ESLint config and its rules.
 ---
 
-Some bot mistakes compile cleanly and only fail when a user clicks. A handler without its route decorator never answers, and a builder with a name Discord rejects fails when you deploy. The seedcord and discord.js lint rules report both in your editor, before the bot ever starts.
+Some bot mistakes compile cleanly and only fail when a user clicks. A handler without its route decorator never answers, and a builder with a name Discord rejects fails when you deploy. The seedcord and discord.js lint rules report both in your editor before the bot ever starts.
 
 The scaffold writes `eslint.config.ts` for you, plus two scripts that run ESLint over your `src` folder.
 
@@ -26,13 +26,13 @@ export default createConfig({
 });
 ```
 
-[`createConfig`](ref:eslint-config/createConfig) returns a flat config array, so ESLint reads it directly. By default it turns on the typescript-eslint presets, import ordering, TSDoc syntax checking, unicorn, the security plugin, and prettier compatibility. `tsconfigRootDir` points the type-aware rules at your `tsconfig.json`. `import.meta.dirname` is the folder holding `eslint.config.ts`. That value is right whenever your `tsconfig.json` is in the same folder as `eslint.config.ts`.
+[`createConfig`](ref:eslint-config/createConfig) returns a flat config array, so ESLint reads it directly. By default it turns on the typescript-eslint presets, import ordering, TSDoc syntax checking, unicorn, the security plugin, and prettier compatibility. `tsconfigRootDir` points the type-aware rules at your `tsconfig.json`. `import.meta.dirname` is the folder holding `eslint.config.ts`. That value is right whenever your `tsconfig.json` is in that folder too.
 
-`registerDiscordjsPlugin` and `registerSeedcordPlugin` add the rules written for bots. If you leave either one out, its rules never run. The next two sections list what each one brings in.
+`registerDiscordjsPlugin` and `registerSeedcordPlugin` add the rules written for bots. If you leave either one out, its rules never run.
 
 ## What the seedcord rules catch
 
-These read your handlers, commands, events, and subscribers. Some catch a class that never registers. The rest catch a call that bypasses the framework.
+These read your handlers, commands, events, and subscribers. Some catch a class missing its decorator. The rest catch a call that bypasses the framework.
 
 {/* prettier-ignore-start */}
 
@@ -73,7 +73,7 @@ Builders get their own set. Most of these rules stop a payload Discord would rej
 
 {/* prettier-ignore-end */}
 
-`prefer-ephemeral-flag` and `prefer-v2-component` report as warnings, since both describe a preference. Every other rule on this page reports as an error.
+`prefer-ephemeral-flag` and `prefer-v2-component` report as warnings since both describe a preference. Every other rule on this page reports as an error.
 
 ## Turning one off
 

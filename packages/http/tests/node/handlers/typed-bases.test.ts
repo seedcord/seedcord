@@ -1,8 +1,10 @@
 import { DispatchContext, PublishDefault } from '@seedcord/core/internal';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
+import { HostReader } from '@seedcord/types/internal';
 import { ApplicationCommandOptionType, ApplicationCommandType } from 'discord-api-types/v10';
 import { describe, expect, expectTypeOf, it, vi } from 'vite-plus/test';
 
+import { httpReader } from '#handlers/httpReader';
 import { AutocompleteHandler } from '#handlers/interaction/AutocompleteHandler';
 import { UserContextMenuHandler, MessageContextMenuHandler } from '#handlers/interaction/ContextMenuHandler';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
@@ -52,7 +54,7 @@ function coreMock(): { core: Core; post: ReturnType<typeof vi.fn> } {
     // justified: these tests reach only core.rest.post
     // justified: a real Core always has a bus, respond publishes through it
     const bus = { [PublishDefault]: () => undefined };
-    return { core: { rest: { post } as unknown as REST, bus } as unknown as Core, post };
+    return { core: { rest: { post } as unknown as REST, bus, [HostReader]: httpReader } as unknown as Core, post };
 }
 
 // justified: fixtures carry only the fields the handlers read
@@ -140,7 +142,7 @@ describe('SlashHandler options and match', () => {
         );
     });
 
-    it('throws MatchCaseMissing for a route with no case', async () => {
+    it('throws MatchCaseMissing for a route without a case', async () => {
         class Ban extends SlashHandler<'hbBan'> {
             async execute(): Promise<void> {
                 await this.match({ hbBan: () => undefined });
@@ -155,7 +157,7 @@ describe('SlashHandler options and match', () => {
         );
     });
 
-    it('throws MatchCaseMissing for a prototype-named route with no case', async () => {
+    it('throws MatchCaseMissing for a prototype-named route without a case', async () => {
         class Ban extends SlashHandler<'hbBan'> {
             async execute(): Promise<void> {
                 await this.match({ hbBan: () => undefined });
@@ -233,7 +235,7 @@ describe('AutocompleteHandler focused, match, options, route', () => {
         expect(route).toBe('hbSearch');
     });
 
-    it('throws MatchCaseMissing for a focused field with no case', async () => {
+    it('throws MatchCaseMissing for a focused field without a case', async () => {
         class Search extends AutocompleteHandler<'hbSearch'> {
             async execute(): Promise<void> {
                 await this.match({

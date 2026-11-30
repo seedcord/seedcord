@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/home",
-    "version": "0.0.3",
+    "version": "0.0.5-next.0",
     "private": true,
     "type": "module",
     "scripts": {
@@ -18,9 +18,13 @@
     "dependencies": {
         "@fumari/image-size": "^0.1.1",
         "@seedcord/brand": "workspace:^",
+        "@seedcord/custom-id": "workspace:^",
+        "@seedcord/errors": "workspace:^",
+        "@seedcord/eslint-plugin": "workspace:^",
         "@seedcord/ui": "workspace:^",
         "discord-component-embed": "workspace:^",
         "es-toolkit": "catalog:deps",
+        "eslint-plugin-discordjs": "workspace:^",
         "fumadocs-core": "catalog:deps",
         "fumadocs-mdx": "catalog:deps",
         "lucide-react": "catalog:deps",
@@ -30,7 +34,7 @@
         "react-dom": "catalog:react",
         "takumi-js": "catalog:deps",
         "unist-util-visit": "catalog:deps",
-        "zod": "^4.6.7"
+        "zod": "catalog:deps"
     },
     "devDependencies": {
         "@mdx-js/mdx": "catalog:deps",

@@ -19,7 +19,7 @@ function neverAsks<Key extends keyof Answers>(key: Key, flag: string): Step<Key>
     };
 }
 
-describe('runFlow with no terminal', () => {
+describe('runFlow without a terminal', () => {
     it('takes every answer from the flags', async () => {
         const answers = await runFlow([neverAsks('directory', 'dir')], { directory: 'my-bot' }, NO_TERMINAL);
 
@@ -60,7 +60,7 @@ describe('runFlow with no terminal', () => {
         expect(answers.install).toBe(true);
     });
 
-    it('leaves a skipped step alone', async () => {
+    it("doesn't set an answer for a skipped step", async () => {
         const capabilities: Step<'capabilities'> = {
             ...neverAsks('capabilities', 'capabilities'),
             skip: (answers) => answers.transport === 'http'

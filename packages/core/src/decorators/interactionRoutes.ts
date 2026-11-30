@@ -9,9 +9,10 @@ import { InteractionMetadataKey, InteractionRouteKeys, InteractionKind } from '#
 
 import type { ContextMenuKind } from '#registries/ContextMenuRegistry';
 import type { AnyCustomId } from '@seedcord/custom-id';
+import type { Constructor } from 'type-fest';
 
 // loose on purpose, each transport's typed decorators pass their asserted ctors straight in
-export type RoutableConstructor = new (...args: never[]) => unknown;
+export type RoutableConstructor = Constructor<unknown, never[]>;
 
 // the build's manifest emitter reads the same pairs
 export function interactionRoutesOf(constructor: RoutableConstructor): [InteractionKind, string[]][] {
@@ -37,7 +38,7 @@ export function storeInteractionRoute(
     const saved: unknown = Reflect.getMetadata(key, constructor);
     const existing = isStringArray(saved) ? saved : [];
     const toStore = typeof routes === 'string' ? [routes] : routes;
-    // own metadata, since a subclass can list a route that its parent lists
+    // own metadata since a subclass can list a route that its parent lists
     const own: unknown = Reflect.getOwnMetadata(key, constructor);
     assertUniqueKeys(routeDecoratorOf(route), constructor, [...(isStringArray(own) ? own : []), ...toStore], fix);
     Reflect.defineMetadata(key, [...existing, ...toStore], constructor);

@@ -1,8 +1,10 @@
 import { Notice, CustomId, ButtonRoute, ModalRoute, UserMenuRoute } from '@seedcord/core';
 import { DispatchContext } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HostReader } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { gatewayReader } from '#handlers/gatewayReader';
 import { ButtonHandler, ModalHandler, UserMenuHandler } from '#handlers/interaction/components';
 import { built } from '#tests/utils/built';
 
@@ -17,7 +19,7 @@ const GUILD = '697894561234567890';
 const ROLE = '912345678901234567';
 const MSG = '1284567890123456789';
 
-const core = {} as unknown as Core;
+const core = { [HostReader]: gatewayReader } as unknown as Core;
 
 // runs fn, asserts it threw a Notice, and returns the concrete denial's stamped name
 function denialNameFrom(fn: () => unknown): string {
@@ -147,7 +149,7 @@ describe('this.params on a single-route handler', () => {
         expect(denialNameFrom(() => handler.read())).toBe('InvalidCustomId');
     });
 
-    it('throws MatchCaseMissing for a prototype-named prefix with no case', async () => {
+    it('throws MatchCaseMissing for a prototype-named prefix without a case', async () => {
         const Ctor = new CustomId('constructor').snowflake('userId');
         @ButtonRoute(Ctor)
         class WeirdButton extends ButtonHandler<[typeof Ctor]> {

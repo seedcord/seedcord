@@ -1,23 +1,9 @@
 import { delay } from 'es-toolkit';
 
+import { PREVIEW_APPS } from '#src/preview/PreviewSite';
+
 import type { GitHubApi } from '#src/lib/GitHubApi';
-
-const APPS = [
-    { name: 'home', paths: ['apps/home/', 'tooling/ui/', 'tooling/brand/'] },
-    {
-        name: 'guide',
-        paths: [
-            'apps/guide/',
-            'tooling/ui/',
-            'tooling/brand/',
-            'tooling/docs-search/',
-            'scripts/src/guide/',
-            'scripts/src/lib/CloudflareApi.ts'
-        ]
-    }
-] as const;
-
-type App = (typeof APPS)[number];
+import type { PreviewApp } from '#src/preview/PreviewSite';
 
 const ROLES_ALLOWED_TO_PREVIEW = new Set(['triage', 'write', 'maintain', 'admin']);
 const WORKFLOW = 'site-preview.yml';
@@ -25,14 +11,13 @@ const TRUSTED_REF = 'next';
 const BUILD_POLL_MS = 15_000;
 
 interface PreviewPlan {
-    sha: string;
-    apps: App['name'][];
+    apps: PreviewApp['name'][];
     artifactRun: number;
     workerRef: string;
 }
 
-const appsWhere = (matches: (app: App) => boolean): App['name'][] =>
-    APPS.flatMap((app) => (matches(app) ? [app.name] : []));
+const appsWhere = (matches: (app: PreviewApp) => boolean): PreviewApp['name'][] =>
+    PREVIEW_APPS.flatMap((app) => (matches(app) ? [app.name] : []));
 
 export class PreviewPlanner {
     constructor(
@@ -48,7 +33,7 @@ export class PreviewPlanner {
         const apps = appsWhere(({ paths }) =>
             files.some(({ filename }) => paths.some((path) => filename.startsWith(path)))
         );
-        return { sha: head.sha, apps, artifactRun: currentRun, workerRef: head.sha };
+        return { apps, artifactRun: currentRun, workerRef: head.sha };
     }
 
     async forComment(commenter: string): Promise<PreviewPlan> {
@@ -79,7 +64,7 @@ export class PreviewPlanner {
         }
 
         const artifacts = new Set(await this.api.artifactNames(run.id));
-        return { sha, apps: appsWhere(({ name }) => artifacts.has(name)), artifactRun: run.id, workerRef: TRUSTED_REF };
+        return { apps: appsWhere(({ name }) => artifacts.has(name)), artifactRun: run.id, workerRef: TRUSTED_REF };
     }
 
     private async finishedBuild(sha: string): ReturnType<GitHubApi['lastPullRequestRun']> {

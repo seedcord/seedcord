@@ -1,9 +1,9 @@
 import { PRODUCTION_SITES } from '@seedcord/brand';
-import { cn } from '@seedcord/ui';
+import { cn, PosterButton } from '@seedcord/ui';
 import { Materwelon } from '@seedcord/ui/Materwelon';
 
 import { HeroStart } from '#components/home/HeroStart';
-import { PosterButton } from '#components/ui/PosterButton';
+import { SiteLink } from '#components/ui/SiteLink';
 import { GUIDE_URL } from '#lib/site';
 
 import type { ReactNode } from 'react';
@@ -44,26 +44,18 @@ export function Hero(): ReactNode {
                     </p>
                     <HeroStart />
                     <div className={cn('mt-3 flex flex-wrap items-center gap-3')}>
-                        <PosterButton
-                            href={GUIDE_URL}
-                            variant="solid"
-                            className={cn('font-display px-4 py-2.5 text-base sm:px-7 sm:py-3 sm:text-lg')}
-                        >
-                            Get started
+                        <PosterButton variant="solid">
+                            <SiteLink href={GUIDE_URL}>Get started</SiteLink>
                         </PosterButton>
-                        <PosterButton
-                            href={PRODUCTION_SITES.docs.url}
-                            variant="outline"
-                            className={cn('font-display px-4 py-2.5 text-base sm:px-7 sm:py-3 sm:text-lg')}
-                        >
-                            Browse the docs
+                        <PosterButton variant="outline">
+                            <SiteLink href={PRODUCTION_SITES.docs.url}>Browse the docs</SiteLink>
                         </PosterButton>
                     </div>
                 </div>
 
                 <div className={cn('relative hidden items-center justify-center lg:flex lg:h-124')}>
                     {/* deeper green so the green in the materwelon doesn't blend with that square in the back */}
-                    <div className={cn('blk absolute top-6 right-0 size-[78%] rounded-sm bg-(--rind-deep)')} />
+                    <div className={cn('absolute top-6 right-0 blk size-[78%] rounded-sm bg-(--rind-deep)')} />
                     <Materwelon className={cn('drop-shadow-mark-lg relative z-10 w-[84%] max-w-124')} />
                 </div>
             </div>

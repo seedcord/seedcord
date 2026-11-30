@@ -1,26 +1,34 @@
 import { once } from 'node:events';
 import { createServer as createNetServer } from 'node:net';
 
+import { DEV_URL_HEADER } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { LoggerChannelRegistry } from '@seedcord/logger';
+import { isGetOrHead } from '@seedcord/utils/internal';
 import { describe, expect, it, onTestFinished } from 'vite-plus/test';
 
 import { listenForInteractions } from '#commands/dev/runtime/listenForInteractions';
 
+import type { DevPageServer } from '#commands/dev/runtime/DevPageServer';
 import type { LogRecord } from '@seedcord/types';
+import type { IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Connect } from 'vite';
 
-// justified: a Connect app is a request handler, the endpoint calls nothing else on it
-function middlewares(handle: (url: string | undefined, next: (error?: unknown) => void) => void): Connect.Server {
-    return ((request: { url?: string }, _response: unknown, next: (error?: unknown) => void) =>
-        handle(request.url, next)) as unknown as Connect.Server;
+type Handle = (request: IncomingMessage, next: (error?: unknown) => void) => void;
+type PageServer = Pick<DevPageServer, 'upgrade' | 'middlewares' | 'servedByVite'>;
+
+// justified: a Connect app is a request handler, and the endpoint only calls it as one
+function middlewares(handle: Handle): PageServer {
+    const app = ((request: IncomingMessage, _response: unknown, next: (error?: unknown) => void) =>
+        handle(request, next)) as unknown as Connect.Server;
+    return { middlewares: app, upgrade: () => false, servedByVite: ({ method }) => isGetOrHead(method) };
 }
 
 const QUICK = { port: 0, host: '127.0.0.1', configFile: 'seedcord.config.ts' };
 
-async function listening(app: Connect.Server): Promise<string> {
-    const { server, port } = await listenForInteractions(app, QUICK);
+async function listening(pageServer: PageServer): Promise<string> {
+    const { server, port } = await listenForInteractions(pageServer, QUICK);
     onTestFinished(() => {
         server.close();
     });
@@ -28,28 +36,18 @@ async function listening(app: Connect.Server): Promise<string> {
 }
 
 describe('listenForInteractions', () => {
-    it('hands every POST to the worker as /', async () => {
-        const seen: (string | undefined)[] = [];
+    it('hands a GET on with its own path, and its path in a header too', async () => {
+        const seen: { url: string | undefined; devUrl: unknown }[] = [];
         const url = await listening(
-            middlewares((path, next) => {
-                seen.push(path);
+            middlewares(({ url: requested, headers }, next) => {
+                seen.push({ url: requested, devUrl: headers[DEV_URL_HEADER] });
                 next();
             })
         );
 
-        await fetch(`${url}/interactions?probe=1`, { method: 'POST', body: '{}' });
+        await fetch(`${url}/dash`);
 
-        expect(seen).toEqual(['/']);
-    });
-
-    it('answers a GET with 405 and never reaches the worker', async () => {
-        const seen: (string | undefined)[] = [];
-        const url = await listening(middlewares((path) => seen.push(path)));
-
-        const response = await fetch(`${url}/src/bot.ts`);
-
-        expect(response.status).toBe(405);
-        expect(seen).toEqual([]);
+        expect(seen).toEqual([{ url: '/dash', devUrl: '/dash' }]);
     });
 
     it('throws PortInUse when another process holds the port on 127.0.0.1', async () => {
@@ -74,7 +72,7 @@ describe('listenForInteractions', () => {
         const { port } = holder.address() as AddressInfo;
 
         const endpoint = await listenForInteractions(
-            middlewares(() => undefined),
+            middlewares((_request, next) => next()),
             { ...QUICK, port }
         ).catch((error: unknown) => error);
 
@@ -87,15 +85,16 @@ describe('listenForInteractions', () => {
         onTestFinished(() => {
             server.close();
         });
+        // a 404 here comes from the endpoint because the holder answers 200 to everything
         const response = await fetch(`http://127.0.0.1:${String(port)}/`);
-        expect(response.status).toBe(405);
+        expect(response.status).toBe(404);
     });
 
     it('answers 500 and logs the error a middleware passes on', async () => {
         const records: LogRecord[] = [];
         const sink = LoggerChannelRegistry.instance.installSink({ kind: 'capture', onLog: (r) => records.push(r) });
         onTestFinished(() => sink.dispose());
-        const url = await listening(middlewares((_path, next) => next(new Error('worker crashed'))));
+        const url = await listening(middlewares((_request, next) => next(new Error('worker crashed'))));
 
         const response = await fetch(url, { method: 'POST', body: '{}' });
 

@@ -17,7 +17,7 @@ import { functionExportsOf } from '#core/modules/workerExports';
 import { assertNodeCompat } from './assertNodeCompat';
 import { bootWorker } from './bootWorker';
 import { CloudflareWorker } from './CloudflareWorker';
-import { bundleFailed, bundleStats, ENTRY_FILE_NAME } from './output';
+import { BOT_CHECKS, bundleFailed, bundleStats, captureChunks, ENTRY_FILE_NAME } from './output';
 import { pinModulePaths } from './pinModulePaths';
 import { readDiscord } from './readDiscord';
 import { TargetBuild } from './TargetBuild';
@@ -27,6 +27,7 @@ import type { EdgeTarget } from '#core/config/detectTarget';
 import type { ResolvedSeedcordConfig } from '#core/config/schema';
 import type { ImportCloudflare } from '#core/modules/cloudflarePlugin';
 import type { Project } from '#core/project/Project';
+import type { BuiltLists } from '#core/project/ProjectFiles';
 import type { BundleStats } from './output';
 import type { CommandsInCode } from './readDiscord';
 import type { NextCommand } from './TargetBuild';
@@ -34,7 +35,7 @@ import type { REST } from '@discordjs/rest';
 import type { BakedIds } from '@seedcord/core/internal';
 import type { CommandsConfig } from '@seedcord/types';
 import type { SeedcordInstance } from '@seedcord/types/internal';
-import type { EnvironmentOptions, Plugin, Rolldown } from 'vite';
+import type { EnvironmentOptions, Rolldown } from 'vite';
 
 interface EdgeBuildDeps {
     importCloudflare: ImportCloudflare;
@@ -42,16 +43,6 @@ interface EdgeBuildDeps {
 }
 
 const DEFAULT_DEPS: EdgeBuildDeps = { importCloudflare, openDiscord: restOf };
-
-function captureChunks(onChunks: (chunks: Rolldown.OutputChunk[]) => void): Plugin {
-    return {
-        name: 'seedcord:capture-chunks',
-        applyToEnvironment: (environment) => environment.name === BOT_ENVIRONMENT,
-        generateBundle(_options, bundle) {
-            onChunks(Object.values(bundle).filter((file) => file.type === 'chunk'));
-        }
-    };
-}
 
 function workerEnvironment(): Record<string, EnvironmentOptions> {
     return {
@@ -61,7 +52,7 @@ function workerEnvironment(): Record<string, EnvironmentOptions> {
                 minify: false,
                 rolldownOptions: {
                     // the glob lazily imports files that bot.ts also imports. both get the same module.
-                    checks: { ineffectiveDynamicImport: false },
+                    checks: { ...BOT_CHECKS, ineffectiveDynamicImport: false },
                     output: {
                         entryFileNames: ENTRY_FILE_NAME,
                         // runs bind-env and the built files before bot.ts, even when a top-level await splits bot.ts into its own chunk
@@ -108,9 +99,9 @@ export class EdgeBuild extends TargetBuild {
 
     public async bundle(ids: BakedIds): Promise<BundleStats> {
         const { files } = this.project;
-        const [folders, cloudflare] = await Promise.all([files.foldersIncludingEmpty(), this.worker()]);
+        const [lists, cloudflare] = await Promise.all([files.builtLists(), this.worker()]);
 
-        const captured = await this.bundleWorker(ids, folders, cloudflare).catch(bundleFailed);
+        const captured = await this.bundleWorker(ids, lists, cloudflare).catch(bundleFailed);
         const chunks =
             captured ??
             bundleFailed(
@@ -124,7 +115,7 @@ export class EdgeBuild extends TargetBuild {
 
     private async bundleWorker(
         ids: BakedIds,
-        folders: string[],
+        lists: BuiltLists,
         cloudflare: CloudflareWorker
     ): Promise<Rolldown.OutputChunk[] | undefined> {
         const { config, files, modules } = this.project;
@@ -136,12 +127,11 @@ export class EdgeBuild extends TargetBuild {
             root: viteRoot,
             mode: config.viteMode,
             configFile: false,
-            publicDir: false,
             logLevel: 'warn',
             plugins: [
                 workerEntry({
                     layout: files.layout,
-                    folders,
+                    lists,
                     instanceKey: BotLayout.keyUnder(viteRoot, config.instance),
                     functionExports: () => functionExportsOf(modules, config.instance),
                     rootKey: BotLayout.keyUnder(viteRoot, config.root),
@@ -152,6 +142,7 @@ export class EdgeBuild extends TargetBuild {
                     chunks = captured;
                 }),
                 cloudflare.plugins({ persistState: false }),
+                files.client.vitePlugin({ edge: true }),
                 config.vitePlugins.create()
             ],
             resolve: { tsconfigPaths: true },
@@ -180,10 +171,9 @@ export class EdgeBuild extends TargetBuild {
         commands: CommandsConfig,
         instance: SeedcordInstance
     ): Promise<CommandsInCode | undefined> {
-        if (commands.path === null) return undefined;
         const scanner = new CommandScanner(this.project.modules, this.project.files, instance[HostPlugins]);
         const found = await scanner.scan(commands.path);
-        return { found, configuredGuilds: commands.guilds ?? [] };
+        return found && { found, configuredGuilds: commands.guilds ?? [] };
     }
 
     private worker(): Promise<CloudflareWorker> {
