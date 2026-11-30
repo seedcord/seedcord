@@ -56,7 +56,6 @@
     },
     "dependencies": {
         "@discordjs/collection": "^2.1.1",
-        "@discordjs/core": "^2.6.0",
         "@discordjs/rest": "catalog:deps",
         "@seedcord/core": "workspace:^",
         "@seedcord/custom-id": "workspace:^",

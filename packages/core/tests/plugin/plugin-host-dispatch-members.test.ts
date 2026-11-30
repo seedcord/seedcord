@@ -8,7 +8,7 @@ import { Plugin } from '#src/plugin/Plugin';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
 import type { CoreBase } from '#interfaces/CoreBase';
-import type { BaseReplySender } from '#reply/BaseReplySender';
+import type { HandlerLens } from '#src/handlers/HandlerLens';
 
 type TestPlugin = new (host: CoreBase) => Plugin;
 
@@ -20,16 +20,10 @@ function pluginAdding(name: string): TestPlugin {
     };
 }
 
-class Replying extends RepliableHandler<
-    unknown,
-    CoreBase,
-    { id: string },
-    never,
-    BaseReplySender<{ id: string }, never>
-> {
+class Replying extends RepliableHandler<HandlerLens, unknown> {
     // justified: the constructors only store these
     constructor() {
-        super({}, {} as CoreBase, new DispatchContext('event', 'ready'), {} as BaseReplySender<{ id: string }, never>);
+        super({}, {} as CoreBase, new DispatchContext('event', 'ready'), {} as HandlerLens['sender']);
     }
 
     public execute(): void {}

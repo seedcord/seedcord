@@ -14,6 +14,7 @@ export const HostListenHost = Symbol.for('seedcord:host:listen-host');
 export const HostDevUrl = Symbol.for('seedcord:host:dev-url');
 export const HostDevServer = Symbol.for('seedcord:host:dev-server');
 export const HostPlugins = Symbol.for('seedcord:host:plugins');
+export const HostReader = Symbol.for('seedcord:host:interaction-reader');
 export const HostContract = Symbol.for('seedcord:host:contract');
 
 // VERY IMPORTANT!!!

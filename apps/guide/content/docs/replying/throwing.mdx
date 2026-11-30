@@ -105,7 +105,7 @@ export class Ban extends SlashHandler<'ban'> {
 }
 ```
 
-Your logs and your fault reports read the string you pass to `super()`. Since `OpenCaseExists` overrides `render()`, the user never sees that string, so you can put the id there. `render()` builds the reply and returns a [`ReplyResponse`](ref:types/ReplyResponse), the same `{ components }` shape that [`this.reply()`](ref:gateway/RepliableHandler.reply) takes. If you leave `render()` out, seedcord replies with its own refusal card and your `super()` string as the text.
+seedcord writes the string you pass to `super()` into your logs and your fault reports. Since `OpenCaseExists` overrides `render()`, the user never sees that string, so you can put the id there. `render()` builds the reply and returns a [`ReplyResponse`](ref:types/ReplyResponse), the same `{ components }` shape that [`this.reply()`](ref:gateway/SlashHandler.reply) takes. If you leave `render()` out, seedcord replies with its own refusal card and your `super()` string as the text.
 
 `assertNoOpenCase` refuses on its own. `execute()` calls it and continues since a refusal never comes back as a return value.
 

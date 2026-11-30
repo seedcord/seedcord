@@ -1,10 +1,12 @@
 import { PluginHost } from '@seedcord/core/plugin';
 import { LoggerChannelRegistry } from '@seedcord/logger';
+import { HostReader } from '@seedcord/types/internal';
 
 import { Tasks } from '#src/Tasks';
 
 import type { TasksOptions } from '#src/types/Tasks';
 import type { CoreBase } from '@seedcord/core';
+import type { AnyInteractionReader } from '@seedcord/core/internal';
 import type { KvDriver, KvEntry, LogLevel } from '@seedcord/types';
 
 export interface Run {
@@ -110,6 +112,8 @@ export class TestHost extends PluginHost<'gateway', 'server'> {
     public readonly rest = {} as CoreBase['rest'];
     public readonly applicationId = 'app';
     public readonly url = new URL('https://bot.test/');
+    // justified: nothing under test dispatches an interaction
+    public readonly [HostReader] = {} as AnyInteractionReader;
 
     public readonly runs: Run[] = [];
     public release: () => void = () => undefined;

@@ -41,7 +41,7 @@ Weigh an edit against how long people keep using its messages. A reply someone c
 
 ## What your user sees
 
-Routing reads the prefix _alone_, so an interaction from an old message still reaches your handler. Reading [`this.params`](ref:gateway/ComponentHandler.params) decodes the wire, compares its route key against the current one, and refuses when they differ.
+Routing reads the prefix _alone_, so an interaction from an old message still reaches your handler. When your handler reads [`this.params`](ref:gateway/ButtonHandler.params), seedcord decodes the wire and compares its route key against the current one. It refuses when they differ.
 
 That refusal is a [`Notice`](ref:core/Notice), so the boundary catches it and replies with a card.
 

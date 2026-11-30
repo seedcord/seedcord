@@ -75,7 +75,7 @@ Your handler only runs for a message that starts with a mention of your bot. It 
 
 If the message has already started with the mention, editing it doesn't run the command again. With `Partials.Message` on, discord.js also emits an edit to a message it didn't cache. That edit runs the command again.
 
-[`@Gated`](ref:gateway/Gated) with [`IgnoreBots`](ref:gateway/IgnoreBots) stops the handler on a message from any bot, including your own. Without it, `Mentioned` would answer another bot that mentions yours. Two bots like that can reply to each other forever. The [gate catalog](/checks/gates) lists the other checks.
+[`@Gated`](ref:core/Gated) with [`IgnoreBots`](ref:gateway/IgnoreBots) stops the handler on a message from any bot, including your own. Without it, `Mentioned` would answer another bot that mentions yours. Two bots like that can reply to each other forever. The [gate catalog](/checks/gates) lists the other checks.
 
 ## Turning the intent on
 

@@ -27,7 +27,7 @@ Tools catch most problems in this repo. The files in this folder cover what a to
 | --- | --- | --- |
 | ESLint + TypeScript | Type errors, lint rules, import order | `vp run check --filter=<pkg>` |
 | Vitest | Behavior regressions | `vp run check --filter=<pkg>` |
-| Oxfmt | Formatting | `vp fmt` / `vp fmt --check` |
+| Oxfmt | Formatting | `vp run check` runs `vp fmt`. `vp fmt --check` only reports. |
 | Vale + the prose ESLint pass | Prose rules in docs, comments, and strings | `vp run lint:prose` |
 | react-doctor | React antipatterns, plus some loop and await patterns in any TS | `vp run react-doctor`, configured in `doctor.config.ts` |
 | knip | Unused files, exports, types, and dependencies | `vp run knip`, configured in `knip.ts` |
@@ -41,7 +41,7 @@ CI, `vp run prePush`, and `vp run prePush:all` run every tool in the table. `lin
 A PR is ready when every check in the table passes for the packages it touches. Every change to a published package also needs a changeset.
 
 ```sh
-vp run check --filter=<pkg>      # lint:fix, tc and test, after building what <pkg> depends on
+vp run check --filter=<pkg>      # vp fmt, then lint:fix, tc and test, after building what <pkg> depends on
 vp run check --filter=...<pkg>   # the same, plus everything that depends on <pkg>
 vp run check --affected          # the same, for everything changed since next
 vp run prePush                   # every check, on the packages changed since next

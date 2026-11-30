@@ -15,7 +15,7 @@ import { slashRouteOf } from './slashRouteOf';
 
 import type { HandlerSlots, ResolvedInteraction } from '#handlers/constructors';
 import type { SelectInteraction } from '#handlers/interaction/components/SelectMenuHandler';
-import type { Payloads } from '#handlers/interaction/middlewareKinds';
+import type { Payloads } from '#handlers/interaction/Payloads';
 import type { UnhandledHandler } from '#interfaces/Config';
 import type { RouteMaps as CoreRouteMaps } from '@seedcord/core/internal';
 import type {

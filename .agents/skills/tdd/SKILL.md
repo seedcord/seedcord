@@ -47,7 +47,7 @@ Vitest is the runner. `vp -C <pkg> run test:watch` watches and reruns on change,
 
 ```sh
 vp -C <pkg> run test:watch       # during the loop
-vp run check --filter=<pkg>      # lint:fix, tc and test, once the slice is done
+vp run check --filter=<pkg>      # vp fmt, then lint:fix, tc and test, once the slice is done
 ```
 
 Tests import through the package's `#src/*` alias and may use a pragmatic fixture cast (`as unknown as T`) with a one-line justification comment. No `as any` in tests. The ESLint rule rewrites `any` to `unknown`, which surfaces a real type error if the cast was wrong.

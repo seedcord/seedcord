@@ -108,11 +108,11 @@ When someone asks how seedcord does something, answer for gateway and for http. 
 Run from the repo root. `vp -C <package> run <script>` targets one package.
 
 ```sh
-vp run check --filter=<pkg>   # lint:fix, tc and test, after building what <pkg> depends on
+vp run check --filter=<pkg>   # vp fmt, then lint:fix, tc and test, after building what <pkg> depends on
 vp run check --affected       # the same for everything changed since next
 ```
 
-It prints only the tasks that fail and exits non-zero. Use `--filter=...<pkg>` to check a package's dependents too.
+`vp fmt` formats the whole repo, whatever the filter. It runs first because `vp run` appends `--filter` to the last command in the script. The check prints only the tasks that fail and exits non-zero. Use `--filter=...<pkg>` to check a package's dependents too.
 
 Two whole-workspace gates exist and they differ:
 

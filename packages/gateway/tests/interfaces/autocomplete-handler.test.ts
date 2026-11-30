@@ -1,8 +1,10 @@
 import { AutocompleteRoute } from '@seedcord/core';
 import { DispatchContext, PublishDefault } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HostReader } from '@seedcord/types/internal';
 import { describe, expect, expectTypeOf, it } from 'vite-plus/test';
 
+import { gatewayReader } from '#handlers/gatewayReader';
 import { AutocompleteHandler } from '#handlers/interaction/AutocompleteHandler';
 import { built } from '#tests/utils/built';
 
@@ -34,7 +36,7 @@ declare module '@seedcord/core' {
 }
 
 // justified: a real Core always has a bus, respond publishes through it
-const core = { bus: { [PublishDefault]: () => undefined } } as unknown as Core;
+const core = { bus: { [PublishDefault]: () => undefined }, [HostReader]: gatewayReader } as unknown as Core;
 
 // a minimal fake is enough because the focused getter reads only options.getFocused(true).
 function autocomplete(name: string, value: string): AutocompleteInteraction<'cached'> {

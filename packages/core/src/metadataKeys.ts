@@ -1,4 +1,4 @@
-import type { ExcludeStrict } from 'type-fest';
+import type { ExcludeStrict, ExtractStrict } from 'type-fest';
 
 /**
  * Every interaction kind seedcord routes.
@@ -22,6 +22,22 @@ export enum InteractionKind {
  */
 export type MiddlewareKind = ExcludeStrict<InteractionKind, InteractionKind.Autocomplete>;
 
+// Extract keeps a kind added to the enum out of here until a custom ID can route to it
+/** @internal */
+export type ComponentKind = ExtractStrict<
+    InteractionKind,
+    | InteractionKind.Button
+    | InteractionKind.Modal
+    | InteractionKind.StringMenu
+    | InteractionKind.UserMenu
+    | InteractionKind.RoleMenu
+    | InteractionKind.ChannelMenu
+    | InteractionKind.MentionableMenu
+>;
+
+/** @internal */
+export type MenuKind = ExcludeStrict<ComponentKind, InteractionKind.Button | InteractionKind.Modal>;
+
 // Symbol.for so a second copy of this module reads the same slots
 export const CommandMetadataKey = Symbol.for('seedcord:command:metadata');
 export const InteractionMetadataKey = Symbol.for('seedcord:interaction:metadata');
@@ -31,6 +47,9 @@ export const SubscribeMetadataKey = Symbol.for('seedcord:subscribe:metadata');
 export const EventMetadataKey = Symbol.for('seedcord:event:metadata');
 export const GatedMetadataKey = Symbol.for('seedcord:gated:metadata');
 export const WebhookUrlMetadataKey = Symbol.for('seedcord:webhook-url:metadata');
+
+// a class without this runs on either transport
+export const HandlerTransport = Symbol.for('seedcord:handler:transport');
 
 export const InteractionRouteKeys: Record<InteractionKind, symbol> = {
     [InteractionKind.Slash]: Symbol.for('seedcord:interaction:slash'),

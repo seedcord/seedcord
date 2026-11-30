@@ -7,6 +7,7 @@ import { InteractionHandler } from '#handlers/interaction/InteractionHandler';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
 import { Plugin } from '#src/Plugin';
 import { repliedText, restClients } from '#tests/helpers/restClients';
+import { SharedTags } from '#tests/helpers/sharedTags';
 
 import {
     capturingCtx,
@@ -108,6 +109,52 @@ describe('engine dispatch', () => {
         await ctx.settled();
 
         expect(repliedText()).toContain('banned by the plugin');
+    });
+
+    it('runs the handler and middleware of a plugin written against @seedcord/core', async () => {
+        let tags: SharedTags | undefined;
+        using engine = await readyEngine(noClasses(), {
+            interactions: { path: null },
+            attach: (bot) => {
+                tags = bot.attach('tags', SharedTags).tags;
+            }
+        });
+        const payload = {
+            ...slashPayload('sharedtag'),
+            data: { type: 1, name: 'sharedtag', options: [{ type: 3, name: 'name', value: 'hello' }] }
+        };
+        const ctx = capturingCtx();
+
+        await engine.handle(await signedRequest(engine.signer, payload), ctx);
+        await ctx.settled();
+
+        expect(repliedText()).toContain('tester: hi there');
+        expect(tags?.seen).toEqual(['sharedtag:u1']);
+    });
+
+    it('runs the autocomplete handler of a plugin written against @seedcord/core', async () => {
+        using engine = await readyEngine(noClasses(), {
+            interactions: { path: null },
+            attach: (bot) => bot.attach('tags', SharedTags)
+        });
+        const payload = {
+            ...slashPayload('sharedtag'),
+            type: 4,
+            data: { type: 1, name: 'sharedtag', options: [{ type: 3, name: 'name', value: 'he', focused: true }] }
+        };
+        const ctx = capturingCtx();
+
+        await engine.handle(await signedRequest(engine.signer, payload), ctx);
+        await ctx.settled();
+
+        const [, options] = restClients()[0]?.post.mock.calls[0] as [
+            string,
+            { body: { data: { choices: unknown[] } } }
+        ];
+        expect(options.body.data.choices).toEqual([
+            { name: 'hello', value: 'hello' },
+            { name: 'help', value: 'help' }
+        ]);
     });
 
     it('hands waitUntil the execute continuation and returns 202 before the handler finishes', async () => {

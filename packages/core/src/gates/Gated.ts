@@ -1,18 +1,23 @@
-import { GatedMetadataKey } from '@seedcord/core/internal';
+import { GatedMetadataKey } from '#src/metadataKeys';
 
+import type { Gate, GateContextBase } from './Gate';
 import type { AnyHandlerCtor, FitAll } from './matching';
-import type { Gate, GateContextBase } from '@seedcord/core';
 import type { NonEmptyTuple } from 'type-fest';
 
 /**
- * Attaches gates to an HTTP interaction handler. The gates run before `execute`, and a gate refusing stops
- * the handler with the reply or `Silence` that the gate threw. Multiple gates are ANDed. A gate
- * that requires a context that the handler does not provide (a button gate on a slash handler, a gate on an
- * autocomplete handler, or a `RequirePermissions([...], { in: 'guild' })` gate the http transport cannot
- * satisfy) is a compile error at this line, and the error message shows the gate and the handler kind. Place it
- * above the route decorator.
+ * Attaches gates to a handler. The gates run before `execute`. Every one has to pass.
  *
- * Combine gates into a single gate with {@link and} or {@link or}.
+ * If a gate refuses, the handler stops. seedcord replies with the `Notice` the gate threw. A `Silence` stops
+ * it without a reply.
+ *
+ * TypeScript reports an error at this line if a gate needs a context that the handler doesn't provide.
+ * The message shows the gate and the handler kind. A button gate on a slash handler, an interaction gate on an
+ * event handler, and any gate on an autocomplete handler are all compile errors.
+ *
+ * Place it above the route decorator.
+ *
+ * To let a handler run when any one of several gates passes, combine them with {@link or}. {@link and}
+ * groups gates you reuse together.
  *
  * @example
  * ```ts

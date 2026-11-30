@@ -1,54 +1,19 @@
-import { ComponentKindBrand } from '@seedcord/core/internal';
+import {
+    ChannelMenuHandler as CoreChannelMenuHandler,
+    MentionableMenuHandler as CoreMentionableMenuHandler,
+    RoleMenuHandler as CoreRoleMenuHandler,
+    StringMenuHandler as CoreStringMenuHandler,
+    UserMenuHandler as CoreUserMenuHandler
+} from '@seedcord/core/handlers';
+import { HandlerTransport } from '@seedcord/core/internal';
 
-import { pick } from '#inputs/pick';
-
-import { ComponentHandler } from './ComponentHandler';
-
-import type { Collection } from '@discordjs/collection';
-import type { InteractionKind } from '@seedcord/core';
+import type { HttpLens } from '#handlers/HttpLens';
 import type { AnyCustomId } from '@seedcord/custom-id';
-import type {
-    APIInteractionDataResolvedChannel,
-    APIInteractionDataResolvedGuildMember,
-    APIMessageChannelSelectInteractionData,
-    APIMessageComponentSelectMenuInteraction,
-    APIMessageMentionableSelectInteractionData,
-    APIMessageRoleSelectInteractionData,
-    APIMessageStringSelectInteractionData,
-    APIMessageUserSelectInteractionData,
-    APIRole,
-    APIUser
-} from 'discord-api-types/v10';
+import type { APIMessageComponentSelectMenuInteraction } from 'discord-api-types/v10';
+import type { SetFieldType } from 'type-fest';
 
 /** @internal */
-export type SelectInteraction<Data> = APIMessageComponentSelectMenuInteraction & { data: Data };
-
-// discord-api-types marks resolved required. an empty menu arrives without the key.
-function resolvedOf<Data extends { resolved: object }>(data: Data): Partial<Data['resolved']> {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the declared type overstates the wire
-    return data.resolved ?? {};
-}
-
-/**
- * Shared base the select menu handlers extend on the HTTP transport.
- *
- * Not a public entry point. Extend {@link StringMenuHandler}, {@link UserMenuHandler},
- * {@link RoleMenuHandler}, {@link ChannelMenuHandler}, or {@link MentionableMenuHandler} instead. This
- * class defines the `values` getter those bases share.
- *
- * @typeParam Event - The select menu interaction type this handler processes
- * @typeParam Defs - The customId route definitions registered on the concrete handler
- */
-export abstract class SelectMenuHandler<
-    Event extends APIMessageComponentSelectMenuInteraction,
-    Defs extends readonly AnyCustomId[]
-> extends ComponentHandler<Event, Defs> {
-    /** The values that this select picked. On every kind but the string menu they are snowflake ids. */
-    protected get values(): string[] {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a payload can arrive with no values key
-        return this.event.data.values ?? [];
-    }
-}
+export type SelectInteraction<Data> = SetFieldType<APIMessageComponentSelectMenuInteraction, 'data', Data>;
 
 /**
  * Base class for a string select menu handler on the HTTP transport.
@@ -70,13 +35,12 @@ export abstract class SelectMenuHandler<
  * }
  * ```
  */
-export abstract class StringMenuHandler<Defs extends readonly AnyCustomId[]> extends SelectMenuHandler<
-    SelectInteraction<APIMessageStringSelectInteractionData>,
-    Defs
+export abstract class StringMenuHandler<Defs extends readonly AnyCustomId[]> extends CoreStringMenuHandler<
+    Defs,
+    HttpLens
 > {
-    // phantom, never set at runtime.
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.StringMenu;
+    public static override readonly [HandlerTransport] = 'http';
 }
 
 /**
@@ -98,23 +62,9 @@ export abstract class StringMenuHandler<Defs extends readonly AnyCustomId[]> ext
  * }
  * ```
  */
-export abstract class UserMenuHandler<Defs extends readonly AnyCustomId[]> extends SelectMenuHandler<
-    SelectInteraction<APIMessageUserSelectInteractionData>,
-    Defs
-> {
-    // phantom, never set at runtime.
+export abstract class UserMenuHandler<Defs extends readonly AnyCustomId[]> extends CoreUserMenuHandler<Defs, HttpLens> {
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.UserMenu;
-
-    /** The users that this select picked. */
-    protected get users(): Collection<string, APIUser> {
-        return pick(this.values, resolvedOf(this.event.data).users);
-    }
-
-    /** The guild members behind the picked users. Discord resolves these only inside a guild. */
-    protected get members(): Collection<string, APIInteractionDataResolvedGuildMember> {
-        return pick(this.values, resolvedOf(this.event.data).members);
-    }
+    public static override readonly [HandlerTransport] = 'http';
 }
 
 /**
@@ -135,18 +85,9 @@ export abstract class UserMenuHandler<Defs extends readonly AnyCustomId[]> exten
  * }
  * ```
  */
-export abstract class RoleMenuHandler<Defs extends readonly AnyCustomId[]> extends SelectMenuHandler<
-    SelectInteraction<APIMessageRoleSelectInteractionData>,
-    Defs
-> {
-    // phantom, never set at runtime.
+export abstract class RoleMenuHandler<Defs extends readonly AnyCustomId[]> extends CoreRoleMenuHandler<Defs, HttpLens> {
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.RoleMenu;
-
-    /** The roles that this select picked. */
-    protected get roles(): Collection<string, APIRole> {
-        return pick(this.values, resolvedOf(this.event.data).roles);
-    }
+    public static override readonly [HandlerTransport] = 'http';
 }
 
 /**
@@ -167,18 +108,12 @@ export abstract class RoleMenuHandler<Defs extends readonly AnyCustomId[]> exten
  * }
  * ```
  */
-export abstract class ChannelMenuHandler<Defs extends readonly AnyCustomId[]> extends SelectMenuHandler<
-    SelectInteraction<APIMessageChannelSelectInteractionData>,
-    Defs
+export abstract class ChannelMenuHandler<Defs extends readonly AnyCustomId[]> extends CoreChannelMenuHandler<
+    Defs,
+    HttpLens
 > {
-    // phantom, never set at runtime.
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.ChannelMenu;
-
-    /** The channels that this select picked. */
-    protected get channels(): Collection<string, APIInteractionDataResolvedChannel> {
-        return pick(this.values, resolvedOf(this.event.data).channels);
-    }
+    public static override readonly [HandlerTransport] = 'http';
 }
 
 /**
@@ -199,26 +134,10 @@ export abstract class ChannelMenuHandler<Defs extends readonly AnyCustomId[]> ex
  * }
  * ```
  */
-export abstract class MentionableMenuHandler<Defs extends readonly AnyCustomId[]> extends SelectMenuHandler<
-    SelectInteraction<APIMessageMentionableSelectInteractionData>,
-    Defs
+export abstract class MentionableMenuHandler<Defs extends readonly AnyCustomId[]> extends CoreMentionableMenuHandler<
+    Defs,
+    HttpLens
 > {
-    // phantom, never set at runtime.
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.MentionableMenu;
-
-    /** The users that this select picked. */
-    protected get users(): Collection<string, APIUser> {
-        return pick(this.values, resolvedOf(this.event.data).users);
-    }
-
-    /** The guild members behind the picked users. Discord resolves these only inside a guild. */
-    protected get members(): Collection<string, APIInteractionDataResolvedGuildMember> {
-        return pick(this.values, resolvedOf(this.event.data).members);
-    }
-
-    /** The roles that this select picked. */
-    protected get roles(): Collection<string, APIRole> {
-        return pick(this.values, resolvedOf(this.event.data).roles);
-    }
+    public static override readonly [HandlerTransport] = 'http';
 }

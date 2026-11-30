@@ -1,7 +1,6 @@
-import { CustomId, defineGate } from '@seedcord/core';
+import { CustomId, defineGate, Gated } from '@seedcord/core';
 import { expectTypeOf } from 'vite-plus/test';
 
-import { Gated } from '#bDecorators/Gated';
 import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
 
 import type { EventGateContext, InteractionGateContext } from '#src/bot/gates/Gate';

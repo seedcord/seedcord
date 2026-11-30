@@ -1,16 +1,8 @@
-import { ComponentKindBrand } from '@seedcord/core/internal';
-import { SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordError } from '@seedcord/errors/internal';
+import { ModalHandler as CoreModalHandler } from '@seedcord/core/handlers';
+import { HandlerTransport } from '@seedcord/core/internal';
 
-import { ModalFields } from '#inputs/ModalFields';
-
-import { ComponentHandler } from './ComponentHandler';
-
-import type { SentMessage } from '#reply/ReplySender';
-import type { InteractionKind } from '@seedcord/core';
+import type { HttpLens } from '#handlers/HttpLens';
 import type { AnyCustomId } from '@seedcord/custom-id';
-import type { ReplyResponse } from '@seedcord/types';
-import type { APIModalSubmitInteraction } from 'discord-api-types/v10';
 
 /**
  * Base class for a modal submit handler on the HTTP transport.
@@ -33,37 +25,7 @@ import type { APIModalSubmitInteraction } from 'discord-api-types/v10';
  * }
  * ```
  */
-export abstract class ModalHandler<Defs extends readonly AnyCustomId[]> extends ComponentHandler<
-    APIModalSubmitInteraction,
-    Defs
-> {
-    // phantom, never set at runtime.
+export abstract class ModalHandler<Defs extends readonly AnyCustomId[]> extends CoreModalHandler<Defs, HttpLens> {
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.Modal;
-
-    #reader?: ModalFields;
-
-    /** The fields that this modal submitted, read by custom id. */
-    protected get fields(): ModalFields {
-        this.#reader ??= new ModalFields(this.event.data);
-        return this.#reader;
-    }
-
-    /** Rewrite the message that this modal was opened from. Throws when a command opened the modal. */
-    protected override update(response: ReplyResponse | string): Promise<SentMessage> {
-        this.ensureSourceMessage('update');
-        return super.update(response);
-    }
-
-    /** Acknowledge the submit without changing the source message. Throws when a command opened the modal. */
-    protected override deferUpdate(): Promise<void> {
-        this.ensureSourceMessage('deferUpdate');
-        return super.deferUpdate();
-    }
-
-    // discord omits the message when a command opened the modal
-    private ensureSourceMessage(method: string): void {
-        if (this.event.message) return;
-        throw new SeedcordError(SeedcordErrorCode.ReplyUpdateWithoutSource, [method, this.dispatch.routeId]);
-    }
+    public static override readonly [HandlerTransport] = 'http';
 }

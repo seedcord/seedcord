@@ -2,9 +2,8 @@ import { InteractionKind } from '@seedcord/core';
 import {
     HandlerLoader,
     InteractionRun,
-    InteractionMetadataKey,
     interactionMiddleware,
-    InteractionMiddlewareMetadataKey,
+    isHandlerFor,
     matchRoute,
     MiddlewareRegistry,
     PublishDefault,
@@ -21,8 +20,6 @@ import { CONFIRM_DEF } from '#bot/confirm/reserved';
 import { autocompleteRunConfig, repliableRunConfig } from '#bot/controllers/gatewayRunConfig';
 import { UnhandledAutocomplete, UnhandledRepliable } from '#bot/defaults';
 import { slashRouteOf } from '#bUtilities/miscellaneous/slashRouteOf';
-import { AutocompleteHandler, InteractionMiddleware } from '#handlers/interaction';
-import { InteractionHandler } from '#handlers/interaction/InteractionHandler';
 
 import type {
     HandlerConstructor,
@@ -30,7 +27,7 @@ import type {
     InteractionMiddlewareConstructor,
     ResolvedInteraction
 } from '#handlers/constructors';
-import type { Payloads } from '#handlers/interaction/middlewareKinds';
+import type { Payloads } from '#handlers/interaction/Payloads';
 import type { Core } from '#interfaces/Core';
 import type { MiddlewareKind } from '@seedcord/core';
 import type { ContextMenuLeaves, Initializeable, RouteMaps } from '@seedcord/core/internal';
@@ -133,18 +130,11 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
     }
 
     private isHandlerClass(obj: unknown): obj is HandlerConstructor {
-        if (typeof obj !== 'function') return false;
-        return (
-            (obj.prototype instanceof InteractionHandler && Reflect.hasMetadata(InteractionMetadataKey, obj)) ||
-            (obj.prototype instanceof AutocompleteHandler && Reflect.hasMetadata(InteractionMetadataKey, obj))
-        );
+        return isHandlerFor(obj, 'gateway', 'interaction');
     }
 
     private isMiddlewareClass(obj: unknown): obj is InteractionMiddlewareConstructor {
-        if (typeof obj !== 'function') return false;
-        return (
-            obj.prototype instanceof InteractionMiddleware && Reflect.hasMetadata(InteractionMiddlewareMetadataKey, obj)
-        );
+        return isHandlerFor(obj, 'gateway', 'interactionMiddleware');
     }
 
     public async onHmr(event: HmrUpdateEvent): Promise<void> {

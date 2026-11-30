@@ -1,8 +1,10 @@
 import { CustomId } from '@seedcord/core';
 import { DispatchContext } from '@seedcord/core/internal';
+import { HostReader } from '@seedcord/types/internal';
 import { ComponentType } from 'discord-api-types/v10';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { httpReader } from '#handlers/httpReader';
 import { ModalHandler } from '#handlers/interaction/components/ModalHandler';
 import { ModalFields } from '#inputs/ModalFields';
 import { ModalRoute } from '#src/index';
@@ -16,7 +18,7 @@ const dispatch = new DispatchContext('slash', 'probe');
 const ConfigId = new CustomId('config').str('guildId');
 
 // justified: reading the fields never reaches core
-const core = {} as unknown as Core;
+const core = { [HostReader]: httpReader } as unknown as Core;
 
 function modalEvent(customId: string): APIModalSubmitInteraction {
     return {

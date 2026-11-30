@@ -8,12 +8,12 @@ import {
     MessageContextMenuRoute,
     ModalRoute,
     StringMenuRoute,
-    UserMenuRoute
+    UserMenuRoute,
+    Gated
 } from '@seedcord/core';
 import { GatedMetadataKey } from '@seedcord/core/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { Gated } from '#bDecorators/Gated';
 import { EventHandler } from '#handlers/event';
 import { AutocompleteHandler } from '#handlers/interaction/AutocompleteHandler';
 import { ButtonHandler, ModalHandler, StringMenuHandler, UserMenuHandler } from '#handlers/interaction/components';

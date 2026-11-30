@@ -2,8 +2,10 @@ import { REST } from '@discordjs/rest';
 import { PluginHost } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
+import { HostReader } from '@seedcord/types/internal';
 
 import type { CoreBase } from '@seedcord/core';
+import type { AnyInteractionReader } from '@seedcord/core/internal';
 
 const APP_ID = '1564002376115949650';
 
@@ -43,6 +45,8 @@ interface TestHostOptions {
 export class TestHost extends PluginHost<'http', 'server'> {
     // justified: nothing under test reads the config
     public readonly config = {} as CoreBase['config'];
+    // justified: nothing under test dispatches an interaction
+    public readonly [HostReader] = {} as AnyInteractionReader;
     public readonly rest: REST;
     // a gateway bot only has its application id once it logged in
     public loggedIn = true;

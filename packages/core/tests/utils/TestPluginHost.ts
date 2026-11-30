@@ -1,6 +1,8 @@
 import { REST } from '@discordjs/rest';
+import { HostReader } from '@seedcord/types/internal';
 
 import { PluginHost } from '#src/plugin/PluginHost';
+import { unusedReader } from '#tests/utils/unusedReader';
 
 import type { Runtime, Transport } from '#src/plugin/options';
 import type { Config } from '@seedcord/types';
@@ -14,6 +16,7 @@ export class TestPluginHost<BotT extends Transport = 'gateway', BotRt extends Ru
     public readonly rest = new REST();
     public readonly applicationId = 'app-1';
     public readonly url = new URL('https://bot.test/');
+    public readonly [HostReader] = unusedReader;
 
     constructor(transport?: BotT, runtime?: BotRt, driver?: Config['kv']) {
         // justified: the fallbacks are the class's default type arguments

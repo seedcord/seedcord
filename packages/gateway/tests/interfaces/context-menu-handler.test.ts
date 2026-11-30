@@ -1,7 +1,9 @@
 import { UserContextMenuRoute, MessageContextMenuRoute } from '@seedcord/core';
 import { DispatchContext } from '@seedcord/core/internal';
+import { HostReader } from '@seedcord/types/internal';
 import { describe, expect, expectTypeOf, it } from 'vite-plus/test';
 
+import { gatewayReader } from '#handlers/gatewayReader';
 import { UserContextMenuHandler, MessageContextMenuHandler } from '#handlers/interaction/ContextMenuHandler';
 import { built } from '#tests/utils/built';
 
@@ -30,7 +32,7 @@ declare module '@seedcord/core' {
 }
 
 // justified: the target getters read the event only
-const core = {} as unknown as Core;
+const core = { [HostReader]: gatewayReader } as unknown as Core;
 
 function userMenu(target: User, member: GuildMember | null): UserContextMenuCommandInteraction<'cached'> {
     // justified: the target getter touches only targetUser and targetMember, a minimal fixture is enough.

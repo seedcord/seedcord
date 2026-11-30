@@ -82,7 +82,7 @@ export type { ContextMenuLeaves } from '#src/commands/contextMenuLeaves';
 export { isCommandClass, type CommandCtor } from '#src/commands/isCommandClass';
 export type { CommandBuilder, DeployResult } from '#src/commands/types';
 
-export type { GateFitsWith } from '#gates/matching';
+export type { AnyHandlerCtor, FitAll } from '#gates/matching';
 export { assertUniqueKeys } from '#src/decorators/assertUniqueKeys';
 export { runCase, type CaseReturn, type MatchResult, type OnlyCases } from '#src/handlers/runCase';
 export type { MiddlewareRoute } from '#src/handlers/MiddlewareRoute';
@@ -121,6 +121,17 @@ export type { MenuCacheFor, NamesFor } from '#registries/ContextMenuRegistry';
 export type { CacheFor, OptionKind, RouteCache, SlashOption, SlashRouteEntry } from '#registries/SlashRegistry';
 
 export type { OptionLens } from '#inputs/OptionLens';
+export type { EventName, WithCache } from '#src/handlers/HandlerLens';
+export type { AnyInteractionReader, InteractionReader } from '#src/handlers/InteractionReader';
+export type { ComponentKind, MenuKind } from '#src/metadataKeys';
+export { isHandlerFor } from '#src/handlers/isHandlerFor';
+export { HandlerTransport } from '#src/metadataKeys';
+export { registerEvent, type RegisterEventMetadataEntry } from '#decorators/registerEvent';
+export {
+    eventMiddlewareMetaOf,
+    registerEventMiddleware,
+    type EventMiddlewareMetadata
+} from '#decorators/registerEventMiddleware';
 export type { SlashOptions } from '#inputs/SlashOptions';
 export type { AutocompletableNames, ChoiceValueOf, EntryFor, FocusedField } from '#inputs/AutocompleteOptions';
 

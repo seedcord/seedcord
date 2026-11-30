@@ -2,11 +2,13 @@ import { InteractionKind, Fault, Silence } from '@seedcord/core';
 import { InteractionRun } from '@seedcord/core/internal';
 import { PluginHost } from '@seedcord/core/plugin';
 import { Logger } from '@seedcord/logger';
+import { HostReader } from '@seedcord/types/internal';
 import { MessageFlags, RESTJSONErrorCodes } from 'discord.js';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { autocompleteRunConfig, repliableRunConfig } from '#bot/controllers/gatewayRunConfig';
 import { UnhandledAutocomplete, UnhandledRepliable } from '#bot/defaults';
+import { gatewayReader } from '#handlers/gatewayReader';
 import { InteractionHandler } from '#handlers/interaction/InteractionHandler';
 import { harmlessError } from '#tests/utils/harmlessError';
 import { pluginWithMembers } from '#tests/utils/pluginWithMembers';
@@ -66,6 +68,7 @@ class BoundaryHost extends PluginHost<'gateway', 'server'> {
     public readonly rest = {} as PluginHost<'gateway', 'server'>['rest'];
     public readonly applicationId = 'app-1';
     public readonly url = new URL('https://bot.test/');
+    public readonly [HostReader] = gatewayReader;
 
     constructor(published: Published, errors: Config['errors'], interactions: InteractionsConfig) {
         super('gateway', 'server', undefined);

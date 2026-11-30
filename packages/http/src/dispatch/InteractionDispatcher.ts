@@ -1,16 +1,11 @@
 import {
     HandlerLoader,
     interactionMiddleware,
-    InteractionMetadataKey,
-    InteractionMiddlewareMetadataKey,
+    isHandlerFor,
     MiddlewareRegistry,
     RouteRegistry
 } from '@seedcord/core/internal';
 import { Logger } from '@seedcord/logger';
-
-import { AutocompleteHandler } from '#handlers/interaction/AutocompleteHandler';
-import { InteractionHandler } from '#handlers/interaction/InteractionHandler';
-import { InteractionMiddleware } from '#handlers/interaction/InteractionMiddleware';
 
 import type { HandlerConstructor, HandlerSlots, InteractionMiddlewareConstructor } from '#handlers/constructors';
 import type { RouteMaps } from '#src/dispatch/resolve';
@@ -86,17 +81,11 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
         this.routes.warnUnhandledContextMenuRoutes(this.logger, leaves);
     }
 
-    // a gateway class has the same core metadata on a different base class
     private isHandler(value: unknown): value is HandlerConstructor {
-        if (typeof value !== 'function' || !Reflect.hasMetadata(InteractionMetadataKey, value)) return false;
-        return value.prototype instanceof InteractionHandler || value.prototype instanceof AutocompleteHandler;
+        return isHandlerFor(value, 'http', 'interaction');
     }
 
     private isMiddleware(value: unknown): value is InteractionMiddlewareConstructor {
-        if (typeof value !== 'function') return false;
-        return (
-            value.prototype instanceof InteractionMiddleware &&
-            Reflect.hasMetadata(InteractionMiddlewareMetadataKey, value)
-        );
+        return isHandlerFor(value, 'http', 'interactionMiddleware');
     }
 }

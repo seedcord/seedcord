@@ -1,10 +1,8 @@
-import { ComponentKindBrand } from '@seedcord/core/internal';
+import { ButtonHandler as CoreButtonHandler } from '@seedcord/core/handlers';
+import { HandlerTransport } from '@seedcord/core/internal';
 
-import { ComponentHandler } from './ComponentHandler';
-
-import type { InteractionKind } from '@seedcord/core';
+import type { HttpLens } from '#handlers/HttpLens';
 import type { AnyCustomId } from '@seedcord/custom-id';
-import type { APIMessageComponentButtonInteraction } from 'discord-api-types/v10';
 
 /**
  * Base class for a button interaction handler on the HTTP transport.
@@ -16,11 +14,7 @@ import type { APIMessageComponentButtonInteraction } from 'discord-api-types/v10
  *
  * @typeParam Defs - The customId definitions this handler decodes, e.g. `[typeof ApproveId]`.
  */
-export abstract class ButtonHandler<Defs extends readonly AnyCustomId[]> extends ComponentHandler<
-    APIMessageComponentButtonInteraction,
-    Defs
-> {
-    // phantom, never set at runtime.
+export abstract class ButtonHandler<Defs extends readonly AnyCustomId[]> extends CoreButtonHandler<Defs, HttpLens> {
     /** @internal */
-    declare readonly [ComponentKindBrand]?: InteractionKind.Button;
+    public static override readonly [HandlerTransport] = 'http';
 }

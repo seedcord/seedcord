@@ -128,13 +128,36 @@ function beforeCuts(offset: number, removals: readonly Range[]): number {
         .reduce((moved, [start, end]) => (start <= moved ? moved + (end - start) : moved), offset);
 }
 
-function refAt(checker: ts.TypeChecker, source: ts.SourceFile, offset: number): SymbolRef | null {
-    const symbol = checker.getSymbolAtLocation(leafAt(source, source, offset));
-    const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-    const declared = target?.declarations?.[0]?.getSourceFile().fileName;
-    if (!target || !declared) return null;
+function refOf(checker: ts.TypeChecker, symbol: ts.Symbol, member?: string): SymbolRef | null {
+    const declared = symbol.declarations?.[0]?.getSourceFile().fileName;
+    if (!declared) return null;
 
-    return SymbolRef.fromDeclaration(declared, checker.getFullyQualifiedName(target));
+    const name = checker.getFullyQualifiedName(symbol);
+    return SymbolRef.fromDeclaration(declared, member ? `${name}.${member}` : name);
+}
+
+// a member links to the nearest documented class above the receiver, whichever package declares it.
+// the reference site lists inherited members on every class page.
+function memberRef(checker: ts.TypeChecker, access: ts.PropertyAccessExpression): SymbolRef | null {
+    let owner = checker.getApparentType(checker.getTypeAtLocation(access.expression)).getSymbol();
+    for (; owner; owner = checker.getDeclaredTypeOfSymbol(owner).getBaseTypes()?.[0]?.getSymbol()) {
+        const ref = refOf(checker, owner, access.name.text);
+        if (ref) return ref;
+    }
+
+    return null;
+}
+
+function refAt(checker: ts.TypeChecker, source: ts.SourceFile, offset: number): SymbolRef | null {
+    const leaf = leafAt(source, source, offset);
+    if (ts.isPropertyAccessExpression(leaf.parent) && leaf.parent.name === leaf) {
+        const ref = memberRef(checker, leaf.parent);
+        if (ref) return ref;
+    }
+
+    const symbol = checker.getSymbolAtLocation(leaf);
+    const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    return target ? refOf(checker, target) : null;
 }
 
 function attachRefs(input: string, extension: string, result: ReturnType<typeof compile>): void {

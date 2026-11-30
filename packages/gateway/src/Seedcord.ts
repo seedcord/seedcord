@@ -1,9 +1,10 @@
 import { bindBotColor, busLoggerOf, HostHmr, SubscriberLoader } from '@seedcord/core/internal';
 import { CoordinatedShutdown, CoordinatedStartup, ServerHost } from '@seedcord/core/node';
 import { StartupPhase } from '@seedcord/core/node/internal';
-import { HostAugmentTarget, HostVersion, SeedcordBrand } from '@seedcord/types/internal';
+import { HostReader, HostAugmentTarget, HostVersion, SeedcordBrand } from '@seedcord/types/internal';
 
 import { Bot } from './bot/Bot';
+import { gatewayReader } from './handlers/gatewayReader';
 import { version as packageVersion } from './version';
 
 import type { GatewayConfig } from './interfaces/Config';
@@ -24,6 +25,8 @@ export class Seedcord extends ServerHost<'gateway'> implements SeedcordInstance 
     public readonly [HostAugmentTarget] = '@seedcord/gateway';
     /** @internal */
     public readonly [HostVersion]: string = packageVersion;
+    /** @internal */
+    public readonly [HostReader] = gatewayReader;
 
     readonly #subscribers: SubscriberLoader;
 

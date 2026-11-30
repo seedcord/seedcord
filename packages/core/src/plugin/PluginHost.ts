@@ -1,7 +1,7 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { FRAMEWORK_CHANNELS, LoggerChannelRegistry } from '@seedcord/logger';
-import { HOST_CONTRACT, HostContract, HostPlugins } from '@seedcord/types/internal';
+import { HOST_CONTRACT, HostContract, HostPlugins, HostReader } from '@seedcord/types/internal';
 
 import { forwardLogsToCli } from '#hmr/forwardLogsToCli';
 import { connectDevChannel, HmrManager } from '#hmr/HmrManager';
@@ -17,6 +17,7 @@ import { constructAttached, declaredScopeOf, resolvedLifecycleSpecOf } from './p
 import { splitPluginKey } from './splitPluginKey';
 
 import type { CoreBase } from '#interfaces/CoreBase';
+import type { AnyInteractionReader } from '#src/handlers/InteractionReader';
 import type { AttachableCtor, Attached, AttachKeyAssert, PluginArgs } from './attachTypes';
 import type { DeclaredScope, Runtime, Transport } from './options';
 import type { PluginCtor, PluginLike } from './Plugin';
@@ -38,6 +39,8 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
     public abstract readonly rest: REST;
     public abstract readonly applicationId: string;
     public abstract readonly url: URL;
+    /** @internal */
+    public abstract readonly [HostReader]: AnyInteractionReader;
 
     /** @see {@link Bus} */
     public readonly bus: Bus;
