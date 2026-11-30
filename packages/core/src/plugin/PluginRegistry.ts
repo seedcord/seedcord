@@ -146,8 +146,9 @@ export class PluginRegistry {
     private readonly claimed = new Map<string, ClaimedMember>();
     private readonly list: Attachment[] = [];
     // attach throws on a second plugin for one class. that keeps Plugin.of() down to one answer
-    private readonly contributors = new Map<ContributedClass, Attachment>();
-    // every FolderExports on the bot writes here. The warning at the end of Ready reads it
+    // keyed by object so contributorOf() can look up any class on a prototype chain
+    private readonly contributors = new Map<object, Attachment>();
+    // every FolderExports on the bot writes here. the warning at the end of Ready reads it
     private readonly loaded = new WeakSet<ContributedClass>();
 
     public get attachments(): readonly Attachment[] {
@@ -167,16 +168,12 @@ export class PluginRegistry {
     }
 
     // a bot's subclass of a contributed class finds the plugin through its base
-    public contributorOf(instance: object, pluginName: string): PluginLike {
+    public contributorOf(instance: object): PluginLike | undefined {
         for (let ctor: unknown = instance.constructor; typeof ctor === 'function'; ctor = Object.getPrototypeOf(ctor)) {
-            // justified: every function reached on this chain is a constructor
-            const attachment = this.contributors.get(ctor as ContributedClass);
+            const attachment = this.contributors.get(ctor);
             if (attachment) return attachment.instance;
         }
-        throw new SeedcordTypeError(SeedcordErrorCode.CorePluginOfNotContributed, [
-            pluginName,
-            instance.constructor.name
-        ]);
+        return undefined;
     }
 
     public get contributions(): readonly Contribution[] {

@@ -130,7 +130,7 @@ export enum SeedcordErrorCode {
     CoreServerUrlInvalid = 1243,
     /** `Plugin.of()` can't return a plugin because the object's class isn't in any `contributes` list on its bot. */
     CorePluginOfNotContributed = 1244,
-    /** `Tags.of()` would return the wrong plugin because `Polls` lists the object's class. */
+    /** `SomePlugin.of()` got an object whose class another plugin lists in `contributes`. */
     CorePluginOfOtherPlugin = 1245,
 
     /** A command class has `@RegisterCommand` twice. */

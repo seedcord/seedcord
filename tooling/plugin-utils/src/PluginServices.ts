@@ -6,7 +6,7 @@ import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
 
 import { decoratorValue } from './decoratorValue';
 
-import type { ContributionHost } from '@seedcord/core/plugin';
+import type { ContributionHost } from '@seedcord/core/internal';
 import type { Logger } from '@seedcord/logger';
 import type { HmrUpdateEvent } from '@seedcord/types';
 import type { AbstractConstructor } from 'type-fest';

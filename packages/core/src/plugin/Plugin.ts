@@ -142,7 +142,13 @@ export abstract class Plugin<
         this: AbstractConstructor<TPlugin, never[]> | AbstractConstructor<PluginLike, never[]>,
         instance: ContributedInstance<TPlugin>
     ): TPlugin {
-        const contributor = instance.core[HostPlugins].contributorOf(instance, this.name);
+        const contributor = instance.core[HostPlugins].contributorOf(instance);
+        if (!contributor) {
+            throw new SeedcordTypeError(SeedcordErrorCode.CorePluginOfNotContributed, [
+                this.name,
+                instance.constructor.name
+            ]);
+        }
         // the bases skip this check because a core-based plugin isn't an instance of gateway's Plugin
         const calledOnBase = Object.hasOwn(this, PluginBase);
         if (!calledOnBase && !(contributor instanceof this)) {
@@ -157,9 +163,9 @@ export abstract class Plugin<
     }
 
     /**
-     * This plugin's records in the bot's `config.kv`, stored under its attach key. Two attachments of
-     * one plugin class each get their own records. Renaming the attach key leaves the records under
-     * the old key behind.
+     * This plugin's records in the bot's `config.kv`, stored under its attach key. If the bot attaches
+     * one plugin class twice, each copy gets its own records. Renaming the attach key leaves the records
+     * under the old key behind.
      *
      * @throws A **SeedcordTypeError** when something built the plugin with `new` outside `attach()`.
      * @example

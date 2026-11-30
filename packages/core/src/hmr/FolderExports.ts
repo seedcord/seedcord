@@ -14,7 +14,7 @@ import type { Attachment, Contribution, PluginRegistry } from '#src/plugin/Plugi
 import type { Logger } from '@seedcord/logger';
 import type { HmrUpdateEvent } from '@seedcord/types';
 
-/** A plugin passes `this.core`. `FolderExports` reads each attached plugin's `contributes` through it. */
+// FolderExports reads each attached plugin's contributes through it
 export type ContributionHost = Pick<CoreBase, typeof HostPlugins>;
 
 interface FolderExportsOptions<TUnit> {
@@ -31,6 +31,7 @@ interface FolderExportsOptions<TUnit> {
     register: (unit: TUnit, from: string) => void;
     unregister: (unit: TUnit) => void;
     logger: Logger;
+    /** The bot. Plugins should pass `this.core`. */
     host: ContributionHost;
 }
 
@@ -73,7 +74,6 @@ const displayName = (unit: unknown): string => (typeof unit === 'function' ? uni
  */
 export class FolderExports<TUnit> {
     readonly #options: FolderExportsOptions<TUnit>;
-    // null because a bot config's folder path is null when it's unset
     readonly #dir: string | null;
     readonly #hmrLogger: Logger;
     // no import.meta.hot.data stash needed because a leaf reload never reconstructs the singleton holding these
@@ -134,16 +134,9 @@ export class FolderExports<TUnit> {
         return [...units];
     }
 
-    /**
-     * The plugins that `seedcord dev` reloaded with different classes for this folder, by their label,
-     * like `polls plugin`. The list skips a plugin with the same classes as before. Discord already has
-     * its commands.
-     *
-     * `CommandRegistry` calls this before `handle()` because `seedcord dev` has to show the refresh prompt
-     * for a changed command before it deploys again. The next `handle()` swaps the new classes in.
-     *
-     * @internal
-     */
+    // labels like `polls plugin` for each plugin that seedcord dev reloaded with different classes.
+    // CommandRegistry reads them before handle() swaps the classes in because dev asks before it deploys
+    /** @internal */
     public changedContributions(): string[] {
         return this.#replaced.flatMap((attachment) => {
             const { source, units } = this.#contributedBy(attachment);
@@ -152,12 +145,8 @@ export class FolderExports<TUnit> {
         });
     }
 
-    /**
-     * Whether the bot set this folder or a plugin contributed a class to it. A registry with neither
-     * doesn't listen or deploy because the bot may do that job itself.
-     *
-     * @internal
-     */
+    // false means the registry skips listening and deploying because the bot may do that job itself
+    /** @internal */
     public get inUse(): boolean {
         return folderInUse(this.#dir, this.#fileToUnits.size);
     }

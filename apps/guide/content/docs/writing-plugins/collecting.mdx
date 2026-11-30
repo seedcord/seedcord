@@ -74,4 +74,10 @@ Check the base class in your `is` check, like `isPlaceholder` does with `instanc
 
 </Callout>
 
+<Callout type="tip">
+
+To let these classes call [`Plugin.of(this)`](ref:core/Plugin.of), give `Placeholder` a constructor that takes `public readonly core: CoreBase`, and build each one with `new P(this.core)`. Without a public `core`, a placeholder that another plugin contributes can't reach that plugin.
+
+</Callout>
+
 [Reloading in dev](/writing-plugins/hot-reload#reloading-files-the-plugin-loaded) covers `register`, `unregister`, and `handle()`.

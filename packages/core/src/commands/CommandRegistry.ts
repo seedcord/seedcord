@@ -110,9 +110,9 @@ export class CommandRegistry implements Initializeable, HmrAware {
         } finally {
             this.loading = false;
         }
+        if (this.commandFiles.inUse) this.reportLoad();
 
-        this.reportLoad();
-
+        // a plugin that seedcord dev reloads can add the bot's first command
         getDevChannel()?.on('seedcord:refresh-commands', (data) => {
             this.refresh(data.shouldRefresh).catch((error: unknown) => {
                 this.logger.error('Failed to refresh commands', error);

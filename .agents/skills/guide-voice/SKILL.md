@@ -9,9 +9,9 @@ A guide page teaches. Someone reads it on purpose to get a bot working, and they
 
 [`writing-voice`](../writing-voice/SKILL.md) applies here in full, and so do the Vale rules it points to. This file adds what's different on a guide page.
 
-**One claim per sentence changes here.** On a comment or a changeset, cutting at the connective is right. On a guide page it deletes the reason, because a reason attaches at a connective. "This rule exists because pointer methods can modify the receiver" loses half its meaning when you cut it.
+**Keep a reason in the sentence with its rule.** A reason attaches at a connective, so cutting the sentence at `because` or `so` deletes it. "This rule exists because pointer methods can modify the receiver" loses half its meaning when you cut it. A guide page explains more reasons than a comment does, so it keeps more of these joins.
 
-**Everything is in present tense, complaints included.** Past tense reads as seedcord's history, as in "Finding the answer meant opening the guide". Write release history like "the old build only compiled TypeScript" in a changeset, since a reader who starts today never had the old behavior.
+**Describe seedcord as it works today.** Past tense reads as seedcord's history, as in "Finding the answer meant opening the guide". Release history like "the old build only compiled TypeScript" goes in a changeset, since a reader who starts today never had the old behavior. This rule only keeps history off the page. It doesn't force every sentence into plain present, so write each one in the form its meaning needs.
 
 ---
 

@@ -15,8 +15,7 @@ import { InteractionMiddleware } from '#handlers/interaction/InteractionMiddlewa
 import type { HandlerConstructor, HandlerSlots, InteractionMiddlewareConstructor } from '#handlers/constructors';
 import type { RouteMaps } from '#src/dispatch/resolve';
 import type { MiddlewareKind } from '@seedcord/core';
-import type { Initializeable, ContextMenuLeaves } from '@seedcord/core/internal';
-import type { ContributionHost } from '@seedcord/core/plugin';
+import type { ContextMenuLeaves, ContributionHost, Initializeable } from '@seedcord/core/internal';
 import type { HmrAware, HmrUpdateEvent } from '@seedcord/types';
 
 // hmr swaps entries in these maps while resolve() reads them per request

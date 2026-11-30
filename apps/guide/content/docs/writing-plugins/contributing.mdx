@@ -204,11 +204,11 @@ export class TagHandler extends SlashHandler<'tag'> {
 
 `tags` is the `Tags` instance on the bot that `this.core` refers to. Call `Plugin.of<Tags>(this)` the same way in `TagAutocomplete`. Import `Tags` with `import type`. You already import `TagHandler` in `Tags.ts`, so a value import of `Tags` in `TagHandler.ts` makes a cycle that `import-x/no-cycle` reports in a seedcord project. `Tags.of(this)` returns the same instance, but it needs that value import.
 
-`<Tags>` sets what `of()` returns, and TypeScript checks that `this` matches a class in the `contributes` of `Tags` and has a public `core`. If you call it from a class with a different shape, TypeScript reports an error. Handlers, middleware, subscribers, tasks, and services all have `core`. A command class doesn't have one, so it can't call `of()`. [`SlashHandler<'tag'>`](ref:gateway/SlashHandler) only compiles once codegen writes a `tag` entry, which needs a [dev bot in your package](/writing-plugins/dev-bot).
+`<Tags>` sets what `of()` returns, and TypeScript checks that `this` matches a class in the `contributes` of `Tags` and has a public `core`. Handlers, middleware, subscribers, tasks, and services all have `core`. A command class doesn't have one, so it can't call `of()`. [`SlashHandler<'tag'>`](ref:gateway/SlashHandler) only compiles once codegen writes a `tag` entry, which needs a [dev bot in your package](/writing-plugins/dev-bot).
 
 <Callout type="warning">
 
-If you annotate `contributes`, build the type from the classes themselves, like the `typeof CLASSES` in the [constructor option sample](#letting-a-bot-turn-a-class-off). With a broad annotation like `(new () => unknown)[]`, the type of `contributes` isn't able to infer that it lists the classes. Then every `Plugin.of<Tags>(this)` call fails to compile.
+If you annotate `contributes`, build the type from the classes themselves, like the `typeof CLASSES` in the [constructor option sample](#letting-a-bot-turn-a-class-off). With a broad annotation like `(new () => unknown)[]`, the list's type doesn't include the classes, so every `Plugin.of<Tags>(this)` call fails to compile.
 
 </Callout>
 
@@ -290,7 +290,7 @@ If the bot attaches `Tags` with `saving: false`, it never loads `SaveTagCommand`
 
 ## When a class doesn't load
 
-Once the bot has started, seedcord logs one warning for each plugin if any of its contributed classes didn't load:
+After startup, seedcord logs one warning per plugin whose contributed classes didn't all load:
 
 ```txt output
 tags contributes TagHandler, TagAutocomplete, but nothing on this bot loaded them. Attach the plugin that loads them, or check that this transport supports them. Two copies of a seedcord package also cause this.

@@ -5,6 +5,7 @@ import {
     BadgeCheck,
     Blocks,
     Binary,
+    Boxes,
     Bot,
     Cable,
     CalendarClock,
@@ -218,6 +219,7 @@ const GROUPS: Group[] = [
         rows: [
             { icon: Plug, label: 'typed plugins', gloss: 'attach once, codegen types it on core' },
             { icon: Signpost, label: 'web routes', gloss: 'a plugin answers requests with fetch()' },
+            { icon: Boxes, label: 'plugin classes', gloss: 'a plugin ships commands, handlers, or any other class' },
             { icon: Languages, label: 'i18n', gloss: "replies and commands in each user's language" },
             { icon: CalendarClock, label: 'Tasks', gloss: 'cron jobs and scheduled tasks' },
             { icon: UserRoundKey, label: 'OAuth', gloss: 'Discord login, and calls to Discord as that user' },

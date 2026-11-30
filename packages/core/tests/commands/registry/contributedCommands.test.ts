@@ -179,6 +179,32 @@ describe('CommandRegistry without a commands folder', () => {
         );
     });
 
+    it("doesn't log the loaded commands without a contributed command", async () => {
+        const { registry } = botOn(new TestPluginHost(), { path: null });
+        using logs = captureLogs();
+
+        await registry.init();
+
+        expect(logs.at('debug').filter((line) => line.includes('Loaded commands'))).toEqual([]);
+    });
+
+    it('deploys after you answer the prompt for the first command a reloaded plugin adds', async () => {
+        const host = new TestPluginHost().attach('polls', contributing());
+        const { registry, put } = botOn(host, { path: null });
+        const cli = fakeCliChannel();
+        setDevChannel(cli.channel);
+        using _closed = { [Symbol.dispose]: () => setDevChannel(undefined) };
+        await registry.init();
+        replaceFirstPlugin(host, contributing(PollCommand));
+        await registry.onHmr({ file: SAVED_PLUGIN, type: 'update' });
+        // closed so the deploy doesn't wait for this fake CLI to answer read-deployed
+        setDevChannel(undefined);
+
+        cli.sends('seedcord:refresh-commands', { shouldRefresh: true });
+
+        await vi.waitFor(() => expect(put).toHaveBeenCalled());
+    });
+
     it("doesn't deploy without a contributed command", async () => {
         const { registry, put, bus } = botOn(new TestPluginHost(), { path: null });
         const deployed = vi.fn();
