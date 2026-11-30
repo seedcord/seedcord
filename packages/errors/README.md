@@ -51,3 +51,7 @@ try {
 ```
 
 The [error handling guide](https://seedcord.org/guide/replying/error-behavior) covers how a seedcord bot replies to an error.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

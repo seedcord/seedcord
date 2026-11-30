@@ -9,3 +9,7 @@ The repo's prose rules, checked by a machine. Private, never published.
 To ban a new word, add it to one of the YAML files. The writing-voice skill explains why each one is banned.
 
 [CONTRIBUTING](../../.github/CONTRIBUTING.md#hooks) shows how to turn a rule off for one spot. Vale ignores its switches inside code files, so a code comment can't use one.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

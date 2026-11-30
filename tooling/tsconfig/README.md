@@ -45,3 +45,7 @@ The config sets `types: ["node"]`, so it needs `@types/node`.
 ```
 
 `@seedcord/tsconfig/node` targets ES2024, and `@seedcord/tsconfig/base` targets ESNext. Both set `noEmit`. To emit with `tsc`, set `"noEmit": false` and an `outDir`.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

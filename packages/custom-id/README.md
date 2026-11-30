@@ -57,3 +57,7 @@ client.on(Events.InteractionCreate, (interaction) => {
 ```
 
 The [custom ids guide](https://seedcord.org/guide/components/custom-ids) covers every field type and what `decode` throws. The [reference](https://seedcord.org/docs/packages/custom-id/latest) has the full API.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

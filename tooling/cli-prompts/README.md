@@ -10,3 +10,7 @@
 A private package for the Ink prompts and the step spinner that seedcord's CLIs bundle.
 
 Run `vp run preview` in this folder to try the prompts in your terminal.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

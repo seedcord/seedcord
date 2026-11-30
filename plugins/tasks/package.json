@@ -14,6 +14,9 @@
     "bugs": "https://github.com/seedcord/seedcord/issues",
     "license": "Apache-2.0",
     "author": "Dhruv <materwelondhruv@gmail.com> (https://materwelon.dev)",
+    "contributors": [
+        "Aldin Čamdžić <acamdzic0@proton.me> (https://github.com/camdzic)"
+    ],
     "repository": {
         "type": "git",
         "url": "https://github.com/seedcord/seedcord.git",

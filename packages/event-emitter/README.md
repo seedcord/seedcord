@@ -55,3 +55,7 @@ const [startedAt] = await bus.waitFor('ready', { timeoutMs: 5_000 });
 ```
 
 `waitFor` resolves with the next payload for that event. It rejects with a `WaitForError` when `timeoutMs` passes or a `signal` aborts.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

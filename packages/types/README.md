@@ -36,3 +36,7 @@ pnpm add -D @seedcord/types
 ```
 
 The [reference](https://seedcord.org/docs/packages/types/latest) lists every type.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

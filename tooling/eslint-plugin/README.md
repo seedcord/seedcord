@@ -81,3 +81,7 @@ Every rule runs at `error` in the preset.
 | [use-paint-in-logs](docs/rules/use-paint-in-logs.md) | chalk inside a logger call |
 
 <!-- prettier-ignore-end -->
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>
