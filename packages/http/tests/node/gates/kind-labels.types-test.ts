@@ -13,6 +13,7 @@ import {
     UserMenuHandler
 } from '#handlers/interaction/components/SelectMenuHandler';
 import { UserContextMenuHandler, MessageContextMenuHandler } from '#handlers/interaction/ContextMenuHandler';
+import { InteractionMiddleware } from '#handlers/interaction/InteractionMiddleware';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
 
 import type { AnyHandlerCtor, FitAll } from '@seedcord/core/internal';
@@ -101,6 +102,12 @@ class ProbeAutocomplete extends AutocompleteHandler<'httpkindprobe'> {
     }
 }
 
+class ProbeMiddleware extends InteractionMiddleware {
+    async execute(): Promise<void> {
+        await Promise.resolve();
+    }
+}
+
 // compile-only. tc is the assertion.
 function typeChecks(): void {
     expectTypeOf<LabelOf<typeof ProbeSlash>>().toEqualTypeOf<Mismatch<'Slash'>>();
@@ -114,6 +121,7 @@ function typeChecks(): void {
     expectTypeOf<LabelOf<typeof ProbeButton>>().toEqualTypeOf<Mismatch<'Button'>>();
     expectTypeOf<LabelOf<typeof ProbeModal>>().toEqualTypeOf<Mismatch<'Modal'>>();
     expectTypeOf<LabelOf<typeof ProbeAutocomplete>>().toEqualTypeOf<Mismatch<'autocomplete'>>();
+    expectTypeOf<LabelOf<typeof ProbeMiddleware>>().toEqualTypeOf<Mismatch<'middleware'>>();
 }
 
 // no-unused-vars does not count a name used only in a type position
@@ -131,5 +139,6 @@ void [
     ProbeMentionableSelect,
     ProbeButton,
     ProbeModal,
-    ProbeAutocomplete
+    ProbeAutocomplete,
+    ProbeMiddleware
 ];

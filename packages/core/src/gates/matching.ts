@@ -1,7 +1,8 @@
 import type { LensBrand } from '#decorators/brands';
 import type { EventHandler } from '#src/handlers/event/EventHandler';
 import type { HandlerLens } from '#src/handlers/HandlerLens';
-import type { RepliableHandler } from '#src/handlers/RepliableHandler';
+import type { AutocompleteHandler } from '#src/handlers/interaction/AutocompleteHandler';
+import type { InteractionHandler } from '#src/handlers/interaction/InteractionHandler';
 import type { MiddlewareKind } from '#src/metadataKeys';
 import type { AppPermissionsContext, Gate, GateContextBase, GuildPermissionsContext, RequiredOf } from './Gate';
 import type { AbstractConstructor, Constructor, Join, Merge, Promisable } from 'type-fest';
@@ -46,20 +47,21 @@ type GateFitsWith<Provided, ProvidedLabel extends string, TGate, ReqLabel extend
 
 export type AnyHandlerCtor = AbstractConstructor<{ execute(): Promisable<void> }, never[]>;
 
-// @Gated rejects every gate on an autocomplete handler because a gate's required context never matches this marker
+// dispatch only runs the gates on a routed handler (InteractionRun.refusal).
+// @Gated rejects gates on autocomplete and middleware because no gate's required context matches this marker.
 declare const UngateableBrand: unique symbol;
-interface Ungateable {
-    readonly [UngateableBrand]: true;
+interface Ungateable<Kind extends 'autocomplete' | 'middleware'> {
+    readonly [UngateableBrand]: Kind;
 }
 
 type LensOf<Instance> = Instance extends { readonly [LensBrand]?: infer Lens extends HandlerLens } ? Lens : never;
 
 type ProvidedFor<Instance, Lens extends HandlerLens> =
-    Instance extends RepliableHandler<Lens, infer Interaction>
+    Instance extends InteractionHandler<infer Interaction, Lens>
         ? Merge<Lens['interactionGate'], { readonly interaction: Interaction }>
         : Instance extends EventHandler<infer Names, Lens>
           ? Merge<Lens['eventGate'], { readonly eventName: Names; readonly payload: Lens['events'][Names] }>
-          : Ungateable;
+          : Ungateable<Instance extends AutocompleteHandler<infer _Route, Lens> ? 'autocomplete' : 'middleware'>;
 
 // capitalized InteractionKind values, which the gate mismatch labels print
 type KindOf<Lens extends HandlerLens, Interaction> = {
@@ -75,13 +77,14 @@ type InteractionLabel<Lens extends HandlerLens, Interaction> = [Lens['interactio
       : KindOf<Lens, Interaction>;
 
 // the mismatch error prints this label because TS truncates a raw context type
-type KindLabel<Ctx, Lens extends HandlerLens> = Ctx extends Ungateable
-    ? 'autocomplete'
-    : [Lens['interactionGate']] extends [GuildPermissionsContext]
-      ? LabelByShape<Ctx, Lens>
-      : Ctx extends GuildPermissionsContext
-        ? 'gateway (guild permissions)'
-        : LabelByShape<Ctx, Lens>;
+type KindLabel<Ctx, Lens extends HandlerLens> =
+    Ctx extends Ungateable<infer Kind>
+        ? Kind
+        : [Lens['interactionGate']] extends [GuildPermissionsContext]
+          ? LabelByShape<Ctx, Lens>
+          : Ctx extends GuildPermissionsContext
+            ? 'gateway (guild permissions)'
+            : LabelByShape<Ctx, Lens>;
 
 type LabelByShape<Ctx, Lens extends HandlerLens> = Ctx extends {
     readonly kind: 'interaction';

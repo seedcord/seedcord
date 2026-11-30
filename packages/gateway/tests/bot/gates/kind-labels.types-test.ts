@@ -3,6 +3,7 @@ import { PermissionFlagsBits } from 'discord.js';
 import { expectTypeOf } from 'vite-plus/test';
 
 import { EventHandler } from '#handlers/event/EventHandler';
+import { EventMiddleware } from '#handlers/event/EventMiddleware';
 import { AutocompleteHandler } from '#handlers/interaction/AutocompleteHandler';
 import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
 import { ModalHandler } from '#handlers/interaction/components/ModalHandler';
@@ -14,6 +15,7 @@ import {
     UserMenuHandler
 } from '#handlers/interaction/components/SelectMenuHandler';
 import { UserContextMenuHandler, MessageContextMenuHandler } from '#handlers/interaction/ContextMenuHandler';
+import { InteractionMiddleware } from '#handlers/interaction/InteractionMiddleware';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
 
 import type { EventGateContext, InteractionGateContext } from '#src/bot/gates/Gate';
@@ -118,6 +120,18 @@ class ProbeMemberEvent extends EventHandler<'guildMemberAdd'> {
     }
 }
 
+class ProbeMiddleware extends InteractionMiddleware {
+    async execute(): Promise<void> {
+        await Promise.resolve();
+    }
+}
+
+class ProbeEventMiddleware extends EventMiddleware<'guildMemberAdd'> {
+    async execute(): Promise<void> {
+        await Promise.resolve();
+    }
+}
+
 // compile-only. tc is the assertion.
 function typeChecks(): void {
     expectTypeOf<LabelOf<typeof ProbeSlash>>().toEqualTypeOf<Mismatch<'Slash'>>();
@@ -132,6 +146,13 @@ function typeChecks(): void {
     expectTypeOf<LabelOf<typeof ProbeModal>>().toEqualTypeOf<Mismatch<'Modal'>>();
     expectTypeOf<LabelOf<typeof ProbeAutocomplete>>().toEqualTypeOf<Mismatch<'autocomplete'>>();
     expectTypeOf<LabelOf<typeof ProbeMemberEvent>>().toEqualTypeOf<Mismatch<'guildMemberAdd event'>>();
+    // @Gated rejects every gate on middleware because dispatch never runs them there
+    expectTypeOf<
+        FitAll<typeof ProbeMiddleware, [typeof anyInteraction]>[0] extends Constructor<[infer Message]>
+            ? Message
+            : never
+    >().toEqualTypeOf<"gate 'AnyInteraction' needs a handler of kind generic interaction, but this handler's kind is middleware">();
+    expectTypeOf<LabelOf<typeof ProbeEventMiddleware>>().toEqualTypeOf<Mismatch<'middleware'>>();
     expectTypeOf<
         FitAll<typeof ProbeMemberEvent, [typeof channelScoped]>[0] extends Constructor<[infer Message]>
             ? Message
@@ -166,5 +187,7 @@ void [
     ProbeButton,
     ProbeModal,
     ProbeAutocomplete,
-    ProbeMemberEvent
+    ProbeMemberEvent,
+    ProbeMiddleware,
+    ProbeEventMiddleware
 ];
