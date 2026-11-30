@@ -11,8 +11,7 @@
     "files": [
         "dist",
         "package.json",
-        "README.md",
-        "LICENSE"
+        "README.md"
     ],
     "type": "module",
     "sideEffects": false,

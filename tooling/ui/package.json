@@ -11,8 +11,7 @@
     "files": [
         "dist",
         "src/styles",
-        "package.json",
-        "LICENSE"
+        "package.json"
     ],
     "type": "module",
     "sideEffects": [
