@@ -30,9 +30,8 @@ export class InteractionsService {
         this.subscribers = new SubscriberLoader(host.bus, config.subscribers.path, host);
 
         const { interactions } = config.bot;
-        const folder = interactions.path === null ? undefined : interactions;
-        this.interactions = new InteractionDispatcher(host, interactions.path, folder?.middlewares);
-        this.unhandled = folder?.unhandled;
+        this.interactions = new InteractionDispatcher(host, interactions.path, interactions.middlewares);
+        this.unhandled = interactions.unhandled;
         this.commands = new CommandRegistry(host);
     }
 

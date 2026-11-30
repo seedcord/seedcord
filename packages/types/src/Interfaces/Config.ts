@@ -12,40 +12,37 @@ import type { LoggerConfig } from './LogSink';
  *
  * @typeParam Unhandled - Each transport sets `Unhandled` to its own handler class type.
  */
-export type InteractionsConfig<Unhandled = unknown> =
-    | {
-          /**
-           * Path to dir containing interaction handlers.
-           */
-          path: string;
-          /**
-           * Component customIds the controller skips. A real `CustomId` (from `@seedcord/custom-id`)
-           * satisfies {@link CustomIdMatcher}, matched against the raw customId wire.
-           */
-          ignoreCustomIds?: CustomIdMatcher[];
-          /**
-           * Optional path to interaction middleware directory
-           */
-          middlewares?: string;
-          /**
-           * Whether replies are ephemeral by default. A reply's own `ephemeral` overrides it. It doesn't
-           * apply to error cards or notices.
-           *
-           * @defaultValue `true`
-           */
-          ephemeral?: boolean;
-          /**
-           * The handler class that answers an interaction without a handler of its own. An unhandled
-           * autocomplete still answers with an empty list.
-           *
-           * @defaultValue a handler that replies "This doesn't do anything right now."
-           */
-          unhandled?: Unhandled;
-      }
-    | {
-          /** No interactions configured */
-          path: null;
-      };
+export interface InteractionsConfig<Unhandled = unknown> {
+    /**
+     * Path to dir containing interaction handlers. Pass `null` if the bot only runs the handlers that
+     * its plugins contribute.
+     */
+    path: string | null;
+    /**
+     * Component custom ids that seedcord ignores. seedcord checks each entry against the custom id
+     * that Discord sends. A `CustomId` from `@seedcord/custom-id` works as an entry.
+     */
+    ignoreCustomIds?: CustomIdMatcher[];
+    /**
+     * Path to your interaction middleware folder. It can be a folder inside `path`. seedcord loads its
+     * files as middleware only.
+     */
+    middlewares?: string;
+    /**
+     * Whether replies are ephemeral by default. A reply's own `ephemeral` overrides it. It doesn't
+     * apply to error cards or notices.
+     *
+     * @defaultValue `true`
+     */
+    ephemeral?: boolean;
+    /**
+     * The handler class that answers an interaction without a handler of its own. An unhandled
+     * autocomplete still answers with an empty list.
+     *
+     * @defaultValue a handler that replies "This doesn't do anything right now."
+     */
+    unhandled?: Unhandled;
+}
 
 /**
  * Slash commands and context menu commands

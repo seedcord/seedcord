@@ -59,17 +59,15 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
         private readonly inFlight: InFlight
     ) {
         const { interactions } = this.core.config.bot;
-        const folder = interactions.path === null ? undefined : interactions;
-
-        for (const ignoredKey of folder?.ignoreCustomIds ?? []) this.keysToIgnore.add(ignoredKey);
+        for (const ignoredKey of interactions.ignoreCustomIds ?? []) this.keysToIgnore.add(ignoredKey);
         // the global router would double-ack these clicks because the in-process getConfirmation() collector consumes them
         this.keysToIgnore.add(CONFIRM_DEF);
 
-        this.unhandled = unhandledSlots(folder?.unhandled ?? UnhandledRepliable, UnhandledAutocomplete);
+        this.unhandled = unhandledSlots(interactions.unhandled ?? UnhandledRepliable, UnhandledAutocomplete);
 
         this.loader = new HandlerLoader({
             handlersDir: interactions.path,
-            middlewaresDir: folder?.middlewares,
+            middlewaresDir: interactions.middlewares,
             middlewares: this.middlewares,
             host: this.core,
             logger: this.logger,

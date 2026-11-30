@@ -26,6 +26,10 @@ export interface Initializeable {
 /** @internal */
 export const FixedScope = Symbol('seedcord:plugin:fixed-scope');
 
+// core's Plugin and each transport's Plugin set this on themselves. A plugin class only inherits it
+/** @internal */
+export const PluginBase = Symbol('seedcord:plugin:base');
+
 /**
  * Base class for a seedcord plugin. Extend it and override the hooks that your plugin needs, like `init()`.
  * `this.core` is the running bot.
@@ -67,6 +71,8 @@ export abstract class Plugin<
 {
     /** @internal */
     protected static readonly [FixedScope]: Partial<DeclaredScope> = {};
+    /** @internal */
+    protected static readonly [PluginBase] = true;
 
     // phantom, never set at runtime.
     /** @internal */
@@ -137,9 +143,9 @@ export abstract class Plugin<
         instance: ContributedInstance<TPlugin>
     ): TPlugin {
         const contributor = instance.core[HostPlugins].contributorOf(instance, this.name);
-        // only the Plugin bases set their own FixedScope. Plugin.of() skips the check since a core-based plugin isn't an instance of gateway's Plugin
-        const isBase = Object.hasOwn(this, FixedScope);
-        if (!isBase && !(contributor instanceof this)) {
+        // the bases skip this check because a core-based plugin isn't an instance of gateway's Plugin
+        const calledOnBase = Object.hasOwn(this, PluginBase);
+        if (!calledOnBase && !(contributor instanceof this)) {
             throw new SeedcordTypeError(SeedcordErrorCode.CorePluginOfOtherPlugin, [
                 this.name,
                 instance.constructor.name,

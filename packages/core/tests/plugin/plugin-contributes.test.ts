@@ -2,7 +2,7 @@ import { SeedcordErrorCode } from '@seedcord/errors';
 import { HostPlugins } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { FixedScope, Plugin } from '#src/plugin/Plugin';
+import { FixedScope, Plugin, PluginBase } from '#src/plugin/Plugin';
 import { replaceFirstPlugin } from '#tests/utils/contributing';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
@@ -102,6 +102,7 @@ describe('Plugin.of()', () => {
         // stands in for gateway's Plugin because core's tests can't import a transport
         abstract class GatewayPlugin extends Plugin {
             protected static override readonly [FixedScope] = { transport: 'gateway' } as const;
+            protected static override readonly [PluginBase] = true;
         }
         const host = new TestPluginHost().attach('polls', Polls);
 
