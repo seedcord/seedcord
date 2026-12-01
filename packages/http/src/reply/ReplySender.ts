@@ -31,6 +31,11 @@ interface WireAttachment {
     title?: string;
 }
 
+interface ReplyDefaults {
+    readonly ephemeral: boolean;
+    readonly allowedMentions?: ReplyResponse['allowedMentions'];
+}
+
 interface MessageBody {
     flags: number;
     components: SerializedReply['components'];
@@ -54,16 +59,6 @@ function wireAttachments(files: SerializedReply['files']): WireAttachment[] | nu
     }));
 }
 
-function callbackData(reply: SerializedReply, flags: number): MessageBody {
-    const attachments = wireAttachments(reply.files);
-    return {
-        flags,
-        components: reply.components,
-        ...(reply.allowedMentions && { allowed_mentions: wireAllowedMentions(reply.allowedMentions) }),
-        ...(attachments && { attachments })
-    };
-}
-
 /**
  * Writes interaction responses over the Discord REST callback and webhook endpoints. Construction is
  * internal to the repliable handler bases and the dispatcher.
@@ -74,15 +69,15 @@ export class ReplySender extends BaseReplySender<SentMessage> {
         private readonly rest: REST,
         dispatch: DispatchContext,
         bus: Bus,
-        isEphemeralByDefault: boolean
+        private readonly defaults: ReplyDefaults
     ) {
-        super({ bus, dispatch, interactionId: ref.id }, isEphemeralByDefault);
+        super({ bus, dispatch, interactionId: ref.id }, defaults.ephemeral);
     }
 
     protected async writeReply(reply: SerializedReply, flags: number): Promise<SentMessage | undefined> {
         const result = await this.callback(
             InteractionResponseType.ChannelMessageWithSource,
-            callbackData(reply, flags),
+            this.messageBody(reply, flags),
             reply.files
         );
         return this.createdMessage(result);
@@ -99,7 +94,7 @@ export class ReplySender extends BaseReplySender<SentMessage> {
     protected async writeUpdate(reply: SerializedReply): Promise<SentMessage | undefined> {
         const result = await this.callback(
             InteractionResponseType.UpdateMessage,
-            callbackData(reply, MessageFlags.IsComponentsV2),
+            this.messageBody(reply, MessageFlags.IsComponentsV2),
             reply.files
         );
         return this.createdMessage(result);
@@ -109,7 +104,7 @@ export class ReplySender extends BaseReplySender<SentMessage> {
         // discord returns the created message for interaction-token followups either way. wait=true pins
         // that contract and matches the djs webhook client
         const result = await this.rest.post(Routes.webhook(this.ref.application_id, this.ref.token), {
-            body: callbackData(reply, flags),
+            body: this.messageBody(reply, flags),
             query: new URLSearchParams({ wait: 'true' }),
             ...(reply.files && { files: this.rawFiles(reply.files) })
         });
@@ -141,6 +136,17 @@ export class ReplySender extends BaseReplySender<SentMessage> {
         return replyFileInfo(file);
     }
 
+    private messageBody(reply: SerializedReply, flags: number): MessageBody {
+        const attachments = wireAttachments(reply.files);
+        const mentions = reply.allowedMentions ?? this.defaults.allowedMentions;
+        return {
+            flags,
+            components: reply.components,
+            ...(mentions && { allowed_mentions: wireAllowedMentions(mentions) }),
+            ...(attachments && { attachments })
+        };
+    }
+
     private async callback(
         type: InteractionResponseType,
         data?: unknown,
@@ -157,7 +163,7 @@ export class ReplySender extends BaseReplySender<SentMessage> {
 
     private async editMessage(route: `/${string}`, reply: SerializedReply): Promise<SentMessage> {
         const result = await this.rest.patch(route, {
-            body: callbackData(reply, MessageFlags.IsComponentsV2),
+            body: this.messageBody(reply, MessageFlags.IsComponentsV2),
             ...(reply.files && { files: this.rawFiles(reply.files) })
         });
         // justified: a webhook message PATCH returns the edited message

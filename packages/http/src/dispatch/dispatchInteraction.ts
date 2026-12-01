@@ -41,13 +41,10 @@ function repliableRunConfig<Kind extends MiddlewareKind>(
     const { event, ctor: Ctor } = resolved;
     const dispatch = dispatchOf(resolved);
     const ref = { application_id: event.application_id, id: event.id, token: event.token };
-    const sender = new ReplySender(
-        ref,
-        core.rest,
-        dispatch,
-        core.bus,
-        isEphemeralByDefault(core.config.bot.interactions)
-    );
+    const sender = new ReplySender(ref, core.rest, dispatch, core.bus, {
+        ephemeral: isEphemeralByDefault(core.config.bot.interactions),
+        allowedMentions: core.config.bot.allowedMentions
+    });
     return runConfig(resolved, core, dispatch, {
         sender,
         gateContext: () => interactionGateContext(event, core, dispatch),
