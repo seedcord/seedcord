@@ -54,7 +54,7 @@ A project from `create-seedcord` wraps these as scripts, along with `check`, `co
 | `bot.emojis` | the emojis [`Emojis`](ref:gateway/Emojis) resolves at startup that don't come from your emojis folder, like a guild's | [Components](/components#emojis-by-name) |
 | `bot.events` | the folder seedcord scans for event handlers. Gateway only | [Events](/events) |
 | `bot.clientOptions` | passed straight to the discord.js `Client`. Gateway only | [Your first bot](/first-bot) |
-| `bot.allowedMentions` | which mentions ping on a reply without its own `allowedMentions`. Http only. Gateway sets it in `bot.clientOptions` | [Replying](/replying#set-mentions-for-every-reply) |
+| `bot.allowedMentions` | which mentions ping on a reply without its own `allowedMentions`. Http only. On gateway, set it in `bot.clientOptions` | [Replying](/replying#set-allowed-mentions-by-default) |
 | `subscribers` | the folder seedcord scans for bus subscribers | [The bus](/events/bus) |
 | `errors` | how a fault renders, what gets logged, which api error codes get ignored | [Tuning error behavior](/replying/error-behavior) |
 | `notifications` | the contact name in the generic unknown-error message | [Faults](/replying/faults) |

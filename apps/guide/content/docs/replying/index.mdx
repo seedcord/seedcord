@@ -98,7 +98,7 @@ To send an embed or a poll, use discord.js's own methods on `this.event`. That s
 
 ### Mentions inside your components
 
-Discord's default for an interaction reply is `{ parse: ['users'] }`, so a `<@id>` in your text pings that person. A role or `@everyone` mention is plain text. Set `allowedMentions` on a reply, or [once for every reply](#set-mentions-for-every-reply), to change that.
+[Discord's default](https://docs.discord.com/developers/resources/message#allowed-mentions-object) for an interaction reply is `{ parse: ['users'] }`, so a `<@id>` in your text pings that person. A role or `@everyone` mention is plain text. Set `allowedMentions` on a reply, or [once for every reply](#set-allowed-mentions-by-default), to change that.
 
 ```ts twoslash
 import {
@@ -140,9 +140,9 @@ export class Ban extends SlashHandler<'ban'> {
 
 {/* prettier-ignore-end */}
 
-### Set mentions for every reply
+### Set allowed mentions by default
 
-If your bot should never ping anyone, writing `allowedMentions: { parse: [] }` on each reply gets repetitive. Set it once in your config, and every reply without its own `allowedMentions` uses it. On gateway, set it in `bot.clientOptions`.
+If your bot should never ping anyone, writing `allowedMentions: { parse: [] }` on each reply gets repetitive. Set it once in your config to apply it to every reply without its own `allowedMentions`. On gateway, set it in `bot.clientOptions`.
 
 ```ts twoslash title="src/bot.ts"
 import { Seedcord } from '@seedcord/gateway';
@@ -162,13 +162,13 @@ export const seedcord = new Seedcord({
 });
 ```
 
-discord.js reads `allowedMentions` off the client for any message that doesn't pass its own. That covers your replies, error cards, and notices, and also a `channel.send()` in an event handler.
+discord.js uses the client's `allowedMentions` for any message sent without its own. That includes your replies, error cards, notices, and a `channel.send()` in an event handler.
 
-A reply that passes its own `allowedMentions` replaces the default whole. The two don't merge, so a reply has to list every kind of mention that should ping.
+A reply's own `allowedMentions` replaces the default, so list every kind of mention that reply should ping.
 
 <Callout type="transport">
 
-An http bot doesn't run a discord.js client, so you set `allowedMentions` on `bot` itself.
+An http bot doesn't run a discord.js client, so set `allowedMentions` on `bot` itself.
 
 ```ts twoslash title="src/bot.ts"
 import { Seedcord } from '@seedcord/http';
@@ -183,7 +183,7 @@ export default new Seedcord({
 });
 ```
 
-It covers every reply, follow-up, edit, error card, and notice your handlers send. A message you post yourself through `this.api` doesn't get it, so pass `allowed_mentions` on that call.
+seedcord sends it with every reply, follow-up, edit, error card, and notice. A message you post yourself through `this.api` doesn't get it, so pass `allowed_mentions` on that call.
 
 </Callout>
 

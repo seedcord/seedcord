@@ -2,4 +2,4 @@
 '@seedcord/http': minor
 ---
 
-An http bot can now set `bot.allowedMentions` once in its config, and every reply, follow-up, edit, and error card that doesn't pass its own `allowedMentions` sends it. A reply's own value replaces the default whole, the way `clientOptions.allowedMentions` works on gateway.
+An http bot can now set `bot.allowedMentions` in its config, and seedcord sends it with every reply, follow-up, edit, error card, and notice that doesn't set its own. A reply's own `allowedMentions` replaces it instead of merging, the same as `clientOptions.allowedMentions` on gateway.
