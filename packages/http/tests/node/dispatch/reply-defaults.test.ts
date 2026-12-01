@@ -128,6 +128,9 @@ describe('the bot-wide allowedMentions default', () => {
     });
 
     it("doesn't send allowed_mentions without a config value", async () => {
-        expect(await sentMentions(base, ReplyThenFollowUp)).toEqual([undefined, undefined]);
+        const messages = await postedMessages(base, ReplyThenFollowUp);
+
+        expect(messages).toHaveLength(2);
+        for (const message of messages) expect(message).not.toHaveProperty('allowed_mentions');
     });
 });

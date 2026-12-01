@@ -142,7 +142,7 @@ export class Ban extends SlashHandler<'ban'> {
 
 ### Set allowed mentions by default
 
-If your bot should never ping anyone, writing `allowedMentions: { parse: [] }` on each reply gets repetitive. Set it once in your config to apply it to every reply without its own `allowedMentions`. On gateway, set it in `bot.clientOptions`.
+If your bot should never ping anyone, writing `allowedMentions: { parse: [] }` on each reply gets repetitive. On gateway, set it once in `bot.clientOptions` to apply it to every reply without its own.
 
 ```ts twoslash title="src/bot.ts"
 import { Seedcord } from '@seedcord/gateway';
@@ -162,7 +162,7 @@ export const seedcord = new Seedcord({
 });
 ```
 
-discord.js uses the client's `allowedMentions` for any message sent without its own. That includes your replies, error cards, notices, and a `channel.send()` in an event handler.
+discord.js sends it with every message that doesn't set its own, including your replies, error cards, notices, and a `channel.send()` in an event handler.
 
 A reply's own `allowedMentions` replaces the default, so list every kind of mention that reply should ping.
 

@@ -20,9 +20,9 @@ export interface ModalLike {
     toJSON(): APIModalInteractionResponseCallbackData;
 }
 
-// gateway doesn't pass allowedMentions because discord.js already applies the client's own
 export interface ReplyDefaults {
     readonly ephemeral: boolean;
+    // gateway doesn't set this because discord.js applies clientOptions.allowedMentions itself
     readonly allowedMentions?: ReplyResponse['allowedMentions'];
 }
 
