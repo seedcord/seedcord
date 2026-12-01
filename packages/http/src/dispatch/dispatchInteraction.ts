@@ -84,14 +84,10 @@ function runConfig<Kind extends InteractionKind>(
     };
 }
 
-export function dispatchInteraction({
-    resolved,
-    core,
-    middlewares
-}: DispatchArgs): ReturnType<InteractionRun['prepare']> {
+export function dispatchInteraction({ resolved, core, middlewares }: DispatchArgs): Promise<void> {
     const config =
         resolved.kind === InteractionKind.Autocomplete
             ? autocompleteRunConfig(resolved, core)
             : repliableRunConfig(resolved, core, middlewares.chainFor(resolved.kind));
-    return new InteractionRun(config).prepare();
+    return new InteractionRun(config).run();
 }

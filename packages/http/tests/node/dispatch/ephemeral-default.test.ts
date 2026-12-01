@@ -38,12 +38,11 @@ interface PostedBody {
 
 async function ephemeralBits(config: HttpConfig, ctor: HandlerSlots[InteractionKind.Slash]): Promise<number[]> {
     const core = testCore(config, VALID_TOKEN);
-    const execute = await dispatchInteraction({
+    await dispatchInteraction({
         resolved: resolvedSlash('hi', ctor),
         core,
         middlewares: new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware)
     });
-    await execute?.();
     // justified: the fake REST records each post as [route, options], and every post here has a body
     const calls = (restClients().at(-1)?.post.mock.calls ?? []) as [string, { body: PostedBody }][];
     return calls.map(([, { body }]) => (body.data?.flags ?? 0) & MessageFlags.Ephemeral);

@@ -73,7 +73,7 @@ describe('InteractionRun', () => {
             }
         };
 
-        await expect(new InteractionRun(config).prepare()).rejects.toThrow('details failed');
+        await expect(new InteractionRun(config).run()).rejects.toThrow('details failed');
         expect(after).toHaveBeenCalledWith({ outcome: 'failed', caught: refused });
     });
 
@@ -94,7 +94,7 @@ describe('InteractionRun', () => {
             customId
         };
 
-        await new InteractionRun(config).prepare();
+        await new InteractionRun(config).run();
 
         expect(logs.at('warn')).toContainEqual(expect.stringContaining(warning));
     });
@@ -112,8 +112,7 @@ describe('InteractionRun', () => {
             config.core.bus.on(key, ({ dispatchId }) => seen.push([key, dispatchId]));
         }
 
-        const start = await new InteractionRun(config).prepare();
-        await start?.();
+        await new InteractionRun(config).run();
 
         expect(seen).toEqual([
             ['interactionDispatching', config.dispatch.id],
@@ -129,10 +128,9 @@ describe('InteractionRun', () => {
         }
         const clear = vi.fn().mockResolvedValue(undefined);
 
-        const start = await new InteractionRun(
+        await new InteractionRun(
             configFor(InteractionKind.Autocomplete, Quiet, { responder: { clear }, handler: () => new Quiet() })
-        ).prepare();
-        await start?.();
+        ).run();
 
         expect(clear).toHaveBeenCalledOnce();
     });
@@ -152,9 +150,8 @@ describe('a dispatch that is still running', () => {
         });
     }
 
-    async function start(config: InteractionRunConfig): Promise<void> {
-        const run = await new InteractionRun(config).prepare();
-        void run?.();
+    function start(config: InteractionRunConfig): void {
+        void new InteractionRun(config).run();
     }
 
     beforeEach(() => {
@@ -166,12 +163,12 @@ describe('a dispatch that is still running', () => {
         Envapter.useSource(new PortableSource({}));
     });
 
-    it('publishes interactionDispatching', async () => {
+    it('publishes interactionDispatching', () => {
         const config = runningConfig();
         const starts: SubscriptionData<'interactionDispatching'>[] = [];
         config.core.bus.on('interactionDispatching', (payload) => starts.push(payload));
 
-        await start(config);
+        start(config);
 
         expect(starts).toEqual([
             {
@@ -191,7 +188,7 @@ describe('a dispatch that is still running', () => {
             await never();
         });
 
-        await start(config);
+        start(config);
         await vi.advanceTimersByTimeAsync(2500);
 
         expect(logs.at('warn')).toEqual([]);
@@ -200,17 +197,17 @@ describe('a dispatch that is still running', () => {
     it("doesn't warn once the dispatch has finished", async () => {
         using logs = captureLogs();
 
-        await start(runningConfig(() => Promise.reject(new Silence('nothing to suggest'))));
+        start(runningConfig(() => Promise.reject(new Silence('nothing to suggest'))));
         await vi.advanceTimersByTimeAsync(2500);
 
         expect(logs.at('warn')).toEqual([]);
     });
 
-    it("doesn't warn in production", async () => {
+    it("doesn't warn in production", () => {
         Envapter.useSource(new PortableSource({ ENVIRONMENT: 'production' }));
         using logs = captureLogs();
 
-        await start(runningConfig());
+        start(runningConfig());
         vi.advanceTimersByTime(2500);
 
         expect(logs.at('warn')).toEqual([]);

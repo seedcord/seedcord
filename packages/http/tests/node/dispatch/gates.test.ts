@@ -52,7 +52,24 @@ beforeEach(() => {
 });
 
 describe('handler gates', () => {
-    it('renders a gate Notice through the sender as an ephemeral type 4 before the 202 returns', async () => {
+    it('returns the 202 while a gate is still running', async () => {
+        const { promise: released, resolve: release } = Promise.withResolvers<undefined>();
+        const slow = defineGate('slow', () => released);
+        const { classes, executed } = gated([slow]);
+        using engine = await readyEngine(classes);
+        const { signer, handle } = engine;
+        const ctx = capturingCtx();
+
+        const response = await handle(await signedRequest(signer, slashPayload('guarded')), ctx);
+
+        expect(response.status).toBe(202);
+        expect(executed()).toBe(false);
+        release(undefined);
+        await ctx.settled();
+        expect(executed()).toBe(true);
+    });
+
+    it('renders a gate Notice through the sender as an ephemeral type 4', async () => {
         const refuse = defineGate('refuse', () => {
             throw new TestNotice();
         });
@@ -61,9 +78,9 @@ describe('handler gates', () => {
         const { signer, handle } = engine;
         const ctx = capturingCtx();
 
-        const response = await handle(await signedRequest(signer, slashPayload('guarded')), ctx);
+        await handle(await signedRequest(signer, slashPayload('guarded')), ctx);
+        await ctx.settled();
 
-        expect(response.status).toBe(202);
         expect(executed()).toBe(false);
         const first = restClients()[0];
         expect(first?.post).toHaveBeenCalledTimes(1);
@@ -87,9 +104,11 @@ describe('handler gates', () => {
         using engine = await readyEngine(classes);
         const { signer, handle } = engine;
 
-        const response = await handle(await signedRequest(signer, slashPayload('guarded')), capturingCtx());
+        const ctx = capturingCtx();
 
-        expect(response.status).toBe(202);
+        await handle(await signedRequest(signer, slashPayload('guarded')), ctx);
+        await ctx.settled();
+
         expect(executed()).toBe(false);
         expect(restClients()[0]?.post ?? vi.fn()).not.toHaveBeenCalled();
     });
@@ -229,9 +248,9 @@ describe('handler gates', () => {
                 permissions: String(PermissionFlagsBits.SendMessages)
             }
         };
-        const response = await handle(await signedRequest(signer, payload), ctx);
+        await handle(await signedRequest(signer, payload), ctx);
+        await ctx.settled();
 
-        expect(response.status).toBe(202);
         expect(executed()).toBe(false);
         const first = restClients()[0];
         expect(first?.post).toHaveBeenCalledTimes(1);
@@ -274,9 +293,9 @@ describe('handler gates', () => {
             guild_id: 'g-1',
             member: { user: { id: 'u-1', username: 'tester' }, roles: [], permissions: '0' }
         };
-        const response = await handle(await signedRequest(signer, payload), ctx);
+        await handle(await signedRequest(signer, payload), ctx);
+        await ctx.settled();
 
-        expect(response.status).toBe(202);
         expect(executed()).toBe(false);
         const first = restClients()[0];
         expect(first?.post).toHaveBeenCalledTimes(1);

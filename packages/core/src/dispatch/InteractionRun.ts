@@ -69,7 +69,12 @@ export class InteractionRun {
         );
     }
 
-    public async prepare(): Promise<PreparedRun> {
+    public async run(): Promise<void> {
+        const start = await this.prepare();
+        await start?.();
+    }
+
+    private async prepare(): Promise<PreparedRun> {
         const { target } = this.config;
         this.warnIfUnhandled();
         return 'responder' in target ? this.prepareAutocomplete(target) : this.prepareRepliable(target);
