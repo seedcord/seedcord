@@ -134,6 +134,10 @@ export enum SeedcordErrorCode {
     CorePluginOfOtherPlugin = 1245,
     /** A contributed class points at an attach key, but the bot doesn't have a plugin there. This is a bug in seedcord. */
     CorePluginKeyUnattached = 1246,
+    /** Comes from a bug in the plugin's own hook code. A handler that throws doesn't cause it. */
+    CorePluginAroundDispatchThrew = 1247,
+    /** A plugin's `aroundDispatch` didn't call `next()`, called it twice, or returned before it finished. */
+    CorePluginAroundDispatchNext = 1248,
 
     /** A command class has `@RegisterCommand` twice. */
     DecoratorCommandAlreadyRegistered = 1301,

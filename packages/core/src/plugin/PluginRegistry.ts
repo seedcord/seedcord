@@ -4,11 +4,14 @@ import { asError } from '@seedcord/utils/internal';
 
 import { MemberValues } from '#src/dispatch/DispatchContext';
 import { pluginLoggerOf, readsCommandFile } from '#src/plugin/pluginSlots';
+import { runAroundDispatch } from '#src/plugin/runAroundDispatch';
 import { requestPath } from '#src/requestPath';
 import { INTERNAL_SERVER_ERROR } from '#src/webConstants';
 
 import type { DispatchContext } from '#src/dispatch/DispatchContext';
+import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
 import type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
+import type { DispatchResult } from '#src/dispatch/dispatchResult';
 import type { ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { PluginLike } from './Plugin';
 import type { SeedcordErrorArguments } from '@seedcord/errors/internal';
@@ -326,6 +329,11 @@ export class PluginRegistry {
             })
         );
         dispatch[MemberValues] = Object.fromEntries(built);
+    }
+
+    public aroundDispatch(event: () => DispatchEvent, work: () => Promise<DispatchResult>): Promise<DispatchResult> {
+        const plugins = this.list.map((attachment) => ({ label: labelOf(attachment), instance: attachment.instance }));
+        return runAroundDispatch(plugins, event, work);
     }
 
     public async prepareCommands(commands: readonly RESTPostAPIApplicationCommandsJSONBody[]): Promise<void> {

@@ -10,6 +10,8 @@ import { resolveLifecycleSpec } from './lifecycle';
 import { commandFilesSlot, loggerSlot, resolvedSpecSlot, scopeSlot, takeAttaching } from './pluginSlots';
 
 import type { CoreBase } from '#interfaces/CoreBase';
+import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
+import type { DispatchResult } from '#src/dispatch/dispatchResult';
 import type { Kv } from '#src/kv/Kv';
 import type { PluginLifecycleSpec, ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { DeclaredScope, PluginOptions, PluginSpecArgs, RuntimeOf, ScopeAxis, TransportOf } from './options';
@@ -275,6 +277,16 @@ export abstract class Plugin<
     prepareCommands?(commands: readonly RESTPostAPIApplicationCommandsJSONBody[]): Promisable<void>;
 
     /**
+     * Runs around each dispatch. The middleware, gates, and handler all run inside `next()`. They see any
+     * `AsyncLocalStorage` value that the hook sets around it, like an OpenTelemetry span.
+     *
+     * Call `next()` exactly once and await it. It resolves with the outcome after seedcord has answered any
+     * error. If the handler throws, the result is `{ outcome: 'failed', caught }`. With several plugins, the
+     * first one attached runs outermost.
+     */
+    aroundDispatch?(event: DispatchEvent, next: () => Promise<DispatchResult>): Promise<void>;
+
+    /**
      * Rejects the options this plugin got.
      *
      * @param reason - Why the options are invalid.
@@ -326,7 +338,8 @@ type SeedcordOnlyMember =
     | 'onHmr'
     | 'dispatchMembers'
     | 'contributes'
-    | 'prepareCommands';
+    | 'prepareCommands'
+    | 'aroundDispatch';
 
 // a bound of Plugin<{}> rejects every plugin that declares an option since Plugin<A> and Plugin<B>
 // are mutually unassignable. no member here may depend on Opts.

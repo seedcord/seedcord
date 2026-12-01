@@ -130,6 +130,13 @@ const messages = {
         `${paint.bold(`${plugin}.of()`)} got a ${paint.sky(className)}, but ${paint.sky(contributor)} lists ${paint.sky(className)} in its ${paint.bold('contributes')}. Call ${paint.bold(`${contributor}.of()`)}, or move ${paint.sky(className)} to the ${paint.bold('contributes')} list of ${paint.sky(plugin)}.`,
     [SeedcordErrorCode.CorePluginKeyUnattached]: (key: string) =>
         `A contributed class points at ${paint.sky(key)}, but the bot doesn't have a plugin attached there. This is a bug in seedcord.`,
+    [SeedcordErrorCode.CorePluginAroundDispatchThrew]: (plugin: string, reason: string) =>
+        `${plugin} threw from its ${paint.bold('aroundDispatch')} hook. ${sentence(reason)} Catch the error inside the hook. A handler's error reaches the hook through the result that ${paint.bold('next()')} resolves with.`,
+    [SeedcordErrorCode.CorePluginAroundDispatchNext]: (
+        plugin: string,
+        mistake: 'never called' | 'called twice' | "didn't wait for"
+    ) =>
+        `The ${paint.bold('aroundDispatch')} hook of ${plugin} ${mistake} ${paint.bold('next()')}. Call ${paint.bold('next()')} exactly once, and await it before the hook returns.`,
     [SeedcordErrorCode.CorePluginGroupTaken]: (head: string, key: string) =>
         `${paint.bold(head)} is already taken on this bot, so ${paint.sky(key)} cannot nest under it. Pick another group name.`,
     [SeedcordErrorCode.CorePluginKeyMalformed]: (key: string, reason: string) =>

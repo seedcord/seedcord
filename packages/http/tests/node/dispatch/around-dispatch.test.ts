@@ -1,0 +1,249 @@
+import 'reflect-metadata';
+
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+import { defineGate, InteractionKind, Silence } from '@seedcord/core';
+import { GatedMetadataKey } from '@seedcord/core/internal';
+import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
+import { beforeEach, describe, expect, it } from 'vite-plus/test';
+
+import { SlashHandler } from '#handlers/interaction/SlashHandler';
+import { Plugin } from '#src/Plugin';
+import { restClients } from '#tests/helpers/restClients';
+
+import { capturingCtx, readyEngine, routedHandler, signedRequest, slashPayload } from './harness';
+
+import type { HandlerConstructor } from '#handlers/constructors';
+import type { CoreBase, DispatchEvent, DispatchResult, SubscriptionData } from '@seedcord/core';
+
+type Next = () => Promise<DispatchResult>;
+
+const trace = new AsyncLocalStorage<string>();
+
+class Tracing extends Plugin {
+    public override async aroundDispatch(event: DispatchEvent, next: Next): Promise<void> {
+        await trace.run(`${event.phase} ${event.handler} ${event.dispatch.routeId}`, next);
+    }
+}
+
+type PluginClass = new (host: CoreBase) => Plugin;
+
+function recording(name: string, log: string[]): PluginClass {
+    return class extends Plugin {
+        public override async aroundDispatch(_event: DispatchEvent, next: Next): Promise<void> {
+            log.push(`${name} in`);
+            const { outcome } = await next();
+            log.push(`${name} out ${outcome}`);
+        }
+    };
+}
+
+// a fresh class per test because the route decorator rejects a second route on one class
+function replies(): HandlerConstructor {
+    return class Replies extends SlashHandler<never> {
+        async execute(): Promise<void> {
+            await this.reply('ok');
+        }
+    };
+}
+
+interface Dispatched {
+    readonly outcomes: SubscriptionData<'interactionDispatched'>['outcome'][];
+    readonly faults: unknown[];
+    readonly posts: number;
+}
+
+async function dispatchWith(
+    plugins: readonly PluginClass[],
+    handler: HandlerConstructor = replies()
+): Promise<Dispatched> {
+    const outcomes: Dispatched['outcomes'] = [];
+    const faults: unknown[] = [];
+    using engine = await readyEngine(routedHandler(InteractionKind.Slash, 'probe', handler), {
+        attach: (bot) => {
+            plugins.forEach((PluginClass, index) => bot.attach(`hook${String(index)}`, PluginClass));
+            bot.bus.on('interactionDispatched', ({ outcome }) => outcomes.push(outcome));
+            bot.bus.on('unknownException', ({ error }) => faults.push(error));
+        }
+    });
+    const ctx = capturingCtx();
+    await engine.handle(await signedRequest(engine.signer, slashPayload('probe')), ctx);
+    await ctx.settled();
+    return { outcomes, faults, posts: restClients()[0]?.post.mock.calls.length ?? 0 };
+}
+
+beforeEach(() => {
+    restClients().length = 0;
+});
+
+describe('aroundDispatch on http', () => {
+    it('runs the handler inside the hook', async () => {
+        let seen: string | undefined;
+        class Probe extends SlashHandler<never> {
+            async execute(): Promise<void> {
+                seen = trace.getStore();
+                await this.reply('ok');
+            }
+        }
+
+        await dispatchWith([Tracing], Probe);
+
+        expect(seen).toBe('dispatch Probe slash:probe');
+    });
+
+    it('gives two overlapping dispatches their own value', async () => {
+        const { promise: bothStarted, resolve: start } = Promise.withResolvers<undefined>();
+        const seen: (string | undefined)[] = [];
+        let running = 0;
+        class Waits extends SlashHandler<never> {
+            async execute(): Promise<void> {
+                running++;
+                if (running === 2) start(undefined);
+                await bothStarted;
+                seen.push(trace.getStore());
+                await this.reply('ok');
+            }
+        }
+        class ByUser extends Plugin {
+            public override async aroundDispatch(event: DispatchEvent, next: Next): Promise<void> {
+                await trace.run(event.dispatch.id, next);
+            }
+        }
+        using engine = await readyEngine(routedHandler(InteractionKind.Slash, 'probe', Waits), {
+            attach: (bot) => bot.attach('byUser', ByUser)
+        });
+        const ctx = capturingCtx();
+
+        await engine.handle(await signedRequest(engine.signer, slashPayload('probe')), ctx);
+        await engine.handle(await signedRequest(engine.signer, { ...slashPayload('probe'), id: 'int-2' }), ctx);
+        await ctx.settled();
+
+        expect(new Set(seen).size).toBe(2);
+    });
+
+    it('nests the hooks in attach order and hands each one the outcome', async () => {
+        const log: string[] = [];
+
+        await dispatchWith([recording('first', log), recording('second', log)]);
+
+        expect(log).toEqual(['first in', 'second in', 'second out handled', 'first out handled']);
+    });
+
+    it('resolves next() with failed when the handler throws, and the fault boundary still answers', async () => {
+        const log: string[] = [];
+        class Throws extends SlashHandler<never> {
+            execute(): Promise<void> {
+                throw new Error('handler exploded');
+            }
+        }
+
+        const { faults, posts } = await dispatchWith([recording('hook', log)], Throws);
+
+        expect(log).toEqual(['hook in', 'hook out failed']);
+        expect(faults).toEqual([expect.objectContaining({ message: 'handler exploded' })]);
+        expect(posts).toBe(1);
+    });
+
+    it('resolves next() with refused when a gate stops the handler', async () => {
+        const log: string[] = [];
+        class Gated extends SlashHandler<never> {
+            async execute(): Promise<void> {
+                await this.reply('ok');
+            }
+        }
+        Reflect.defineMetadata(
+            GatedMetadataKey,
+            [
+                defineGate('Block', () => {
+                    throw new Silence('blocked');
+                })
+            ],
+            Gated
+        );
+
+        await dispatchWith([recording('hook', log)], Gated);
+
+        expect(log).toEqual(['hook in', 'hook out refused']);
+    });
+});
+
+describe('a hook that breaks', () => {
+    it('answers the user and reports failed when the hook throws before next()', async () => {
+        class Throws extends Plugin {
+            public override aroundDispatch(): Promise<void> {
+                throw new Error('span setup failed');
+            }
+        }
+
+        const { outcomes, faults, posts } = await dispatchWith([Throws]);
+
+        expect(outcomes).toEqual(['failed']);
+        expect(faults).toEqual([expect.objectContaining({ code: SeedcordErrorCode.CorePluginAroundDispatchThrew })]);
+        expect(posts).toBe(1);
+    });
+
+    it('only reports a hook that throws after next() answered', async () => {
+        class ThrowsAfter extends Plugin {
+            public override async aroundDispatch(_event: DispatchEvent, next: Next): Promise<void> {
+                await next();
+                throw new Error('span end failed');
+            }
+        }
+
+        const { outcomes, faults, posts } = await dispatchWith([ThrowsAfter]);
+
+        expect(outcomes).toEqual(['handled']);
+        expect(faults).toEqual([expect.objectContaining({ code: SeedcordErrorCode.CorePluginAroundDispatchThrew })]);
+        expect(posts).toBe(1);
+    });
+
+    it.each([
+        {
+            mistake: 'never calls next()',
+            says: 'never called',
+            hook: async (): Promise<void> => {
+                await Promise.resolve();
+            }
+        },
+        {
+            mistake: 'calls next() twice',
+            says: 'called twice',
+            hook: async (_event: DispatchEvent, next: Next): Promise<void> => {
+                await next();
+                await next().catch(() => undefined);
+            }
+        },
+        {
+            mistake: "doesn't await next()",
+            says: "didn't wait for",
+            hook: (_event: DispatchEvent, next: Next): Promise<void> => {
+                void next();
+                return Promise.resolve();
+            }
+        }
+    ])('reports a hook that $mistake', async ({ hook, says }) => {
+        class Broken extends Plugin {
+            public override aroundDispatch = hook;
+        }
+
+        const { faults } = await dispatchWith([Broken]);
+
+        const broke = faults.find((fault) =>
+            isSeedcordError(fault, undefined, SeedcordErrorCode.CorePluginAroundDispatchNext)
+        );
+        expect(broke?.message).toContain(says);
+    });
+
+    it('blames the inner plugin when the outer hook rethrows what next() rejected with', async () => {
+        class Inner extends Plugin {
+            public override aroundDispatch(): Promise<void> {
+                throw new Error('inner broke');
+            }
+        }
+
+        const { faults } = await dispatchWith([Tracing, Inner]);
+
+        // a second wrap by the outer hook would make the cause a seedcord error
+        expect(faults).toEqual([expect.objectContaining({ cause: new Error('inner broke') })]);
+    });
+});
