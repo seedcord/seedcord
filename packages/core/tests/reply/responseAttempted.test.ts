@@ -63,6 +63,14 @@ describe('responseAttempted', () => {
         expect(sent[0]?.body).toEqual({ components: [text], allowedMentions: { users: ['1'] } });
     });
 
+    it('reports the default mentions a reply sent without its own', async () => {
+        const { bus, sent } = busWithSpy();
+
+        await new TestSender(bus, { ephemeral: true, allowedMentions: { parse: [] } }).reply('hi');
+
+        expect(sent[0]?.body).toMatchObject({ allowedMentions: { parse: [] } });
+    });
+
     it('reports file names and descriptions without their bytes', async () => {
         const { bus, sent } = busWithSpy();
 

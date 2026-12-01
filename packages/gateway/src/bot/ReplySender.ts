@@ -95,7 +95,7 @@ export class ReplySender extends BaseReplySender<SentMessage, GatewayFile> {
     ) {
         super(
             { bus, dispatch, interactionId: interaction.id },
-            seedEphemeral(interaction, isEphemeralByDefault),
+            { ephemeral: seedEphemeral(interaction, isEphemeralByDefault) },
             seedState(interaction)
         );
     }

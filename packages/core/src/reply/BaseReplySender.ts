@@ -20,6 +20,12 @@ export interface ModalLike {
     toJSON(): APIModalInteractionResponseCallbackData;
 }
 
+// gateway doesn't pass allowedMentions because discord.js already applies the client's own
+export interface ReplyDefaults {
+    readonly ephemeral: boolean;
+    readonly allowedMentions?: ReplyResponse['allowedMentions'];
+}
+
 interface PreparedMessage<TNative> {
     readonly reply: SerializedReply<TNative>;
     readonly sent: ExtractStrict<SentWrite, { method: MessageMethod }>;
@@ -38,12 +44,17 @@ export abstract class BaseReplySender<TMessage extends { id: string }, TNative =
     private readonly sent = new Set<string>();
     // the cause holds the first ack's stack so a double-ack reports both lines
     private ackedBy?: AckTrace;
+    // defer() overwrites it with its own visibility
+    private isEphemeralByDefault: boolean;
+    private readonly defaultMentions: ReplyResponse['allowedMentions'];
 
     protected constructor(
         private readonly telemetry: ReplyTelemetry,
-        private isEphemeralByDefault: boolean, // defer() overwrites it with its own visibility
+        defaults: ReplyDefaults,
         initialState: AckState = 'unacked'
     ) {
+        this.isEphemeralByDefault = defaults.ephemeral;
+        this.defaultMentions = defaults.allowedMentions;
         this.state = initialState;
     }
 
@@ -58,7 +69,7 @@ export abstract class BaseReplySender<TMessage extends { id: string }, TNative =
         response: ReplyResponse<TNative> | string
     ): Promise<PreparedMessage<TNative>> {
         return await write.run({ method, body: null }, () => {
-            const reply = serializeReply(response, this.routeId);
+            const reply = serializeReply(response, this.routeId, this.defaultMentions);
             return {
                 reply,
                 sent: { method, body: messageBody(reply, (file) => this.describeFile(file)) }
