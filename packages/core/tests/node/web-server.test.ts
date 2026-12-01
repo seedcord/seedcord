@@ -482,6 +482,9 @@ describe('WebServer under seedcord dev', () => {
     });
 });
 
+// windows rejects a ? in a file name
+const ALLOWS_QUESTION_MARK_NAMES = process.platform !== 'win32';
+
 describe('WebServer with a built client folder', () => {
     let server: WebServer;
 
@@ -492,8 +495,10 @@ describe('WebServer with a built client folder', () => {
         writeFileSync(join(folder.path, 'page'), 'a file the plugin route shares a path with');
         mkdirSync(join(folder.path, 'uptime'));
         writeFileSync(join(folder.path, 'uptime', 'index.html'), '<p>uptime</p>');
-        mkdirSync(join(folder.path, 'q?a#b'));
-        writeFileSync(join(folder.path, 'q?a#b', 'index.html'), '<p>q</p>');
+        if (ALLOWS_QUESTION_MARK_NAMES) {
+            mkdirSync(join(folder.path, 'q?a#b'));
+            writeFileSync(join(folder.path, 'q?a#b', 'index.html'), '<p>q</p>');
+        }
         server = webServer({
             config: MOUNTED,
             clientDir: folder.path,
@@ -529,7 +534,7 @@ describe('WebServer with a built client folder', () => {
         expect([index.status, index.headers.get('location')]).toEqual([307, '/uptime/?tab=1']);
     });
 
-    it('keeps a ? and a # in a folder name inside the redirect path', async () => {
+    it.runIf(ALLOWS_QUESTION_MARK_NAMES)('keeps a ? and a # in a folder name inside the redirect path', async () => {
         const response = await server.fetch(get('/q%3Fa%23b'));
 
         expect(response.headers.get('location')).toBe('/q%3Fa%23b/');
