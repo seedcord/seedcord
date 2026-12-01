@@ -117,7 +117,7 @@ describe('the bot-wide allowedMentions default', () => {
         ]);
     });
 
-    it("is replaced whole by a reply's own allowedMentions", async () => {
+    it("lets a reply's own allowedMentions replace it whole", async () => {
         const config = configWith({ allowedMentions: { parse: ['roles'] } });
 
         expect(await sentMentions(config, OwnMentions)).toEqual([{ users: ['42'] }]);

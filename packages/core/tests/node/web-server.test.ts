@@ -215,7 +215,7 @@ describe('WebServer on a port', () => {
         ['built pages', { clientDir: tmpdir() }, 'number'],
         ['pages under seedcord dev', { dev: devServer(true) }, 'number'],
         ['seedcord dev without pages', { dev: devServer(false) }, 'undefined']
-    ])('with health off and no routes, gives %s a port', async (_case, extra, port) => {
+    ])("gives %s the right port if health is off and the bot doesn't serve routes", async (_case, extra, port) => {
         await using bot = await listening({ config: { ...LOCAL, health: false }, answersRequests: false, ...extra });
 
         expect(bot.server.port).toBeTypeOf(port);

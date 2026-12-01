@@ -98,7 +98,7 @@ To send an embed or a poll, use discord.js's own methods on `this.event`. That s
 
 ### Mentions inside your components
 
-[Discord's default](https://docs.discord.com/developers/resources/message#allowed-mentions-object) for an interaction reply is `{ parse: ['users'] }`, so a `<@id>` in your text pings that person. A role or `@everyone` mention is plain text. Set `allowedMentions` on a reply, or [once for every reply](#set-allowed-mentions-by-default), to change that.
+[Discord's default](https://docs.discord.com/developers/resources/message#allowed-mentions-object-default-settings-for-allowed-mentions) for an interaction reply is `{ parse: ['users'] }`, so a `<@id>` in your text pings that person. A role or `@everyone` mention is plain text. Set `allowedMentions` on a reply, or [once for every reply](#set-allowed-mentions-by-default), to change that.
 
 ```ts twoslash
 import {
