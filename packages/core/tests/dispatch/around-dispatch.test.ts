@@ -346,6 +346,52 @@ describe('a hook that breaks', () => {
         expect(faults).toEqual([expect.objectContaining({ cause: new Error('inner broke') })]);
     });
 
+    it.each([
+        {
+            mistake: 'calls next() after it returned',
+            plugins: [
+                class Late extends Plugin {
+                    public override aroundDispatch(_event: DispatchEvent, next: Next): Promise<void> {
+                        setTimeout(() => void next(), 0);
+                        return Promise.resolve();
+                    }
+                }
+            ]
+        },
+        {
+            mistake: "sits inside an outer hook that didn't wait for next()",
+            plugins: [
+                class Skips extends Plugin {
+                    public override aroundDispatch(_event: DispatchEvent, next: Next): Promise<void> {
+                        void next();
+                        return Promise.resolve();
+                    }
+                },
+                class Slow extends Plugin {
+                    public override async aroundDispatch(_event: DispatchEvent, next: Next): Promise<void> {
+                        await new Promise((resolve) => setTimeout(resolve, 0));
+                        await next();
+                    }
+                }
+            ]
+        }
+    ])("doesn't run the handler after the error card for a hook that $mistake", async ({ plugins }) => {
+        const ran: string[] = [];
+        class Runs {
+            public execute(): void {
+                ran.push('handler');
+            }
+        }
+
+        const { outcomes, sends } = await dispatchWith(plugins, Runs);
+        // the hook's late next() runs first because node runs timers in the order they were set
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(ran).toEqual([]);
+        expect(outcomes).toEqual(['failed']);
+        expect(sends).toBe(1);
+    });
+
     it("doesn't leave an unhandled rejection when the outer hook skips awaiting next() and the inner one throws", async () => {
         const unhandled: unknown[] = [];
         const listen = (reason: unknown): void => void unhandled.push(reason);

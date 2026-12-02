@@ -15,8 +15,6 @@ interface HookedPlugin {
     readonly instance: PluginLike;
 }
 
-type Settled<Result> = { readonly result: Result } | { readonly rejected: unknown };
-
 function brokeAroundDispatch(caught: unknown): boolean {
     return (
         isSeedcordError(caught, undefined, SeedcordErrorCode.CorePluginAroundDispatchThrew) ||
@@ -27,7 +25,7 @@ function brokeAroundDispatch(caught: unknown): boolean {
 // each hook call gets its own instance because the checks count only this hook's calls to next()
 class HookCall<Result extends DispatchResult> {
     private calls = 0;
-    private settled: Settled<Result> | undefined;
+    private settled: PromiseSettledResult<Result> | undefined;
 
     constructor(
         private readonly label: string,
@@ -43,7 +41,7 @@ class HookCall<Result extends DispatchResult> {
     }
 
     public rejectedWith(caught: unknown): boolean {
-        return this.settled !== undefined && 'rejected' in this.settled && this.settled.rejected === caught;
+        return this.settled?.status === 'rejected' && this.settled.reason === caught;
     }
 
     public result(): Result {
@@ -51,20 +49,20 @@ class HookCall<Result extends DispatchResult> {
         // run() throws on a second call, but the hook can catch that error and return normally
         if (this.calls > 1) throw this.broke('called next() twice');
         if (!this.settled) throw this.broke("didn't wait for next()");
-        if ('rejected' in this.settled) throw this.settled.rejected;
-        return this.settled.result;
+        if (this.settled.status === 'rejected') throw this.settled.reason;
+        return this.settled.value;
     }
 
     private async run(): Promise<Result> {
         this.calls++;
         if (this.calls > 1) throw this.broke('called next() twice');
         try {
-            const result = await this.inner();
-            this.settled = { result };
-            return result;
-        } catch (rejected) {
-            this.settled = { rejected };
-            throw rejected;
+            const value = await this.inner();
+            this.settled = { status: 'fulfilled', value };
+            return value;
+        } catch (reason) {
+            this.settled = { status: 'rejected', reason };
+            throw reason;
         }
     }
 
@@ -113,17 +111,24 @@ export async function runAroundDispatch<Result extends DispatchResult>(
     if (hooks.length === 0) return work();
     const built = event();
     let running: Promise<Result> | undefined;
+    // a hook can call next() after the chain settled.
+    // without this, that call runs the dispatch again after the user already has an answer
+    let finished: Promise<Result> | undefined;
     // the first plugin ends up outermost because reduceRight builds the chain from the inside
     const chain = hooks.reduceRight<() => Promise<Result>>(
         (next, { label, hook }) => wrapped(label, hook, built, next),
-        () => (running = work())
+        () => finished ?? (running = work())
     );
     try {
-        return await chain();
+        finished = Promise.resolve(await chain());
     } catch (caught) {
         if (!brokeAroundDispatch(caught)) throw caught;
-        if (!running) return broken.fail(caught);
-        broken.report(caught);
-        return running;
+        if (running) {
+            broken.report(caught);
+            finished = running;
+        } else {
+            finished = Promise.resolve(broken.fail(caught));
+        }
     }
+    return finished;
 }

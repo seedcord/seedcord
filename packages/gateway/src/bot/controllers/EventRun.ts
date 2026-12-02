@@ -29,7 +29,7 @@ export interface RegisteredEventHandlerEntry {
     readonly frequency: EventFrequency;
 }
 
-export interface EventRunConfig<Name extends ValidNonInteractionKeys> {
+interface EventRunConfig<Name extends ValidNonInteractionKeys> {
     readonly core: Core;
     readonly logger: Logger;
     readonly name: Name;

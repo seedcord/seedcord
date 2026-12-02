@@ -80,7 +80,7 @@ export abstract class DispatchRun<Result extends DispatchResult, Middleware exte
     // durationMs counts from the start of work(). the outer dispatch call's hooks run before that
     protected abstract publish(result: Result, durationMs: number): void;
 
-    protected around<Outcome extends DispatchResult>(
+    private around<Outcome extends DispatchResult>(
         phase: Phase,
         handler: string | null,
         work: () => Promise<Outcome>,

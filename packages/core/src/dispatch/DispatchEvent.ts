@@ -1,4 +1,4 @@
-import type { DispatchContext } from './DispatchContext';
+import type { DispatchContext, MemberValues } from './DispatchContext';
 import type { Except, Simplify } from 'type-fest';
 
 /**
@@ -21,5 +21,5 @@ export interface DispatchEvent {
      */
     readonly handler: string | null;
     /** The dispatch's context, for the hook to read. A plugin hands values to handlers through `dispatchMembers`. */
-    readonly dispatch: Simplify<Except<DispatchContext, 'set'>>;
+    readonly dispatch: Simplify<Except<DispatchContext, 'set' | typeof MemberValues>>;
 }

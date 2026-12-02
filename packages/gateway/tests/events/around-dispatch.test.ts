@@ -85,7 +85,8 @@ describe('aroundDispatch on a gateway event', () => {
                 'handler:Fails',
                 'handler:Fails failed'
             ]);
-            expect(calls).toHaveLength(before.length + 8 + 1);
+            const handlerCalls = ofHandler('Greets').length + ofHandler('Fails').length;
+            expect(calls).toHaveLength(before.length + handlerCalls + 1);
             expect(calls.at(-1)).toBe('dispatch:null handled');
         }
     );
