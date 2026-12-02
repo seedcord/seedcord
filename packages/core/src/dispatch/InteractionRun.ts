@@ -9,7 +9,7 @@ import { DispatchTelemetry } from './DispatchTelemetry';
 import { resultFor } from './runAfter';
 
 import type { GateContextBase } from '#gates/Gate';
-import type { AnyHandler, AnyHandlerCtor } from '#gates/matching';
+import type { AnyHandler, AnyHandlerCtor } from '#src/handlers/BaseHandler';
 import type { InteractionMiddleware } from '#src/handlers/interaction/InteractionMiddleware';
 import type { FaultDetails, FaultSender } from '#src/notices/FaultBoundary';
 import type { InteractionDispatch } from './DispatchContext';

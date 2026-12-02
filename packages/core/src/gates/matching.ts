@@ -1,13 +1,12 @@
 import type { LensBrand } from '#decorators/brands';
-import type { CoreBase } from '#interfaces/CoreBase';
-import type { BaseHandler } from '#src/handlers/BaseHandler';
+import type { AnyHandlerCtor } from '#src/handlers/BaseHandler';
 import type { EventHandler } from '#src/handlers/event/EventHandler';
 import type { HandlerLens } from '#src/handlers/HandlerLens';
 import type { AutocompleteHandler } from '#src/handlers/interaction/AutocompleteHandler';
 import type { InteractionHandler } from '#src/handlers/interaction/InteractionHandler';
 import type { MiddlewareKind } from '#src/metadataKeys';
 import type { AppPermissionsContext, Gate, GateContextBase, GuildPermissionsContext, RequiredOf } from './Gate';
-import type { AbstractConstructor, Constructor, Join, Merge } from 'type-fest';
+import type { Constructor, Join, Merge } from 'type-fest';
 
 // type-fest's UnionToIntersection collapses a union-context gate to never
 export type IntersectRequired<Gates extends readonly Gate<GateContextBase>[]> = Gates extends readonly [
@@ -46,9 +45,6 @@ type GateFitsWith<Provided, ProvidedLabel extends string, TGate, ReqLabel extend
 ]
     ? TGate
     : Constructor<[GateMismatch<GateName<TGate>, ReqLabel, ProvidedLabel>]>;
-
-export type AnyHandler = Pick<BaseHandler<unknown, CoreBase>, 'execute'>;
-export type AnyHandlerCtor = AbstractConstructor<AnyHandler, never[]>;
 
 // dispatch only runs the gates on a routed handler (InteractionRun.steps).
 // @Gated rejects gates on autocomplete and middleware because no gate's required context matches this marker.

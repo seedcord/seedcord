@@ -1,7 +1,8 @@
 import { GatedMetadataKey } from '#src/metadataKeys';
 
+import type { AnyHandlerCtor } from '#src/handlers/BaseHandler';
 import type { Gate, GateContextBase } from './Gate';
-import type { AnyHandlerCtor, FitAll } from './matching';
+import type { FitAll } from './matching';
 import type { NonEmptyTuple } from 'type-fest';
 
 /**

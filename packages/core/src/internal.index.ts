@@ -82,7 +82,8 @@ export type { ContextMenuLeaves } from '#src/commands/contextMenuLeaves';
 export { isCommandClass, type CommandCtor } from '#src/commands/isCommandClass';
 export type { CommandBuilder, DeployResult } from '#src/commands/types';
 
-export type { AnyHandlerCtor, FitAll } from '#gates/matching';
+export type { FitAll } from '#gates/matching';
+export type { AnyHandlerCtor } from '#src/handlers/BaseHandler';
 export { assertUniqueKeys } from '#src/decorators/assertUniqueKeys';
 export { runCase, type CaseReturn, type MatchResult, type OnlyCases } from '#src/handlers/runCase';
 export type { MiddlewareRoute } from '#src/handlers/MiddlewareRoute';
@@ -159,7 +160,7 @@ export {
     VerifyWebhooks
 } from '#subscribers/slots';
 export { DispatchContext, type InteractionDispatch } from '#src/dispatch/DispatchContext';
-export { DispatchRun, type MiddlewareStep } from '#src/dispatch/DispatchRun';
+export { DispatchRun } from '#src/dispatch/DispatchRun';
 export { InteractionRun, type InteractionRunConfig } from '#src/dispatch/InteractionRun';
 export { HandlerLoader } from '#src/dispatch/HandlerLoader';
 export {

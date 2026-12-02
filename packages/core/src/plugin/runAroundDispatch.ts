@@ -36,9 +36,9 @@ function wrapped<Result extends DispatchResult>(
     return async () => {
         let calls = 0;
         let settled: Settled<Result> | undefined;
-        const once = async (): Promise<Result> => {
+        const run = async (): Promise<Result> => {
             calls++;
-            if (calls > 1) throw broke('called twice');
+            if (calls > 1) throw broke('called next() twice');
             try {
                 const result = await next();
                 settled = { result };
@@ -47,6 +47,12 @@ function wrapped<Result extends DispatchResult>(
                 settled = { rejected };
                 throw rejected;
             }
+        };
+        const once = (): Promise<Result> => {
+            const running = run();
+            // node crashes on an unhandled rejection if the hook never awaits this. the checks below still report the hook
+            running.catch(() => undefined);
+            return running;
         };
 
         try {
@@ -61,10 +67,10 @@ function wrapped<Result extends DispatchResult>(
             });
         }
 
-        if (calls === 0) throw broke('never called');
+        if (calls === 0) throw broke('never called next()');
         // the throw inside once() doesn't stop a hook that catches it
-        if (calls > 1) throw broke('called twice');
-        if (!settled) throw broke("didn't wait for");
+        if (calls > 1) throw broke('called next() twice');
+        if (!settled) throw broke("didn't wait for next()");
         if ('rejected' in settled) throw settled.rejected;
         return settled.result;
     };

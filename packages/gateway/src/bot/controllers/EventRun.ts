@@ -15,7 +15,7 @@ import type {
 import type { EventMiddleware } from '#handlers/event';
 import type { ValidNonInteractionKeys } from '#handlers/interactionTypes';
 import type { Core } from '#interfaces/Core';
-import type { EventDispatchResult, HandlerResult } from '@seedcord/core';
+import type { DispatchResult, EventDispatchResult, HandlerResult } from '@seedcord/core';
 import type { OnceTracker } from '@seedcord/core/internal';
 import type { Logger } from '@seedcord/logger';
 import type { EventFrequency } from '@seedcord/types';
@@ -68,7 +68,7 @@ export class EventRun<Name extends ValidNonInteractionKeys> extends DispatchRun<
         );
         // another dispatch may have claimed a once handler during the middleware's awaits
         const claimed = entries.filter((entry) => onceRuns.claim(entry, name));
-        const handlers = await Promise.all(claimed.map(({ ctor }) => this.handlerCall(ctor)));
+        const handlers = await Promise.all(claimed.map(({ ctor }) => this.runHandler(ctor)));
         return { outcome: 'handled', handlers };
     }
 
@@ -90,35 +90,30 @@ export class EventRun<Name extends ValidNonInteractionKeys> extends DispatchRun<
     }
 
     // each handler gets its own result because the others keep running when one fails
-    private handlerCall(Ctor: EventHandlerConstructor): Promise<HandlerResult> {
-        return this.around(
-            'handler',
-            Ctor.name,
-            () => this.runHandler(Ctor),
-            (caught) => this.handlerFailed(Ctor.name, caught)
-        );
-    }
-
-    private handlerFailed(handler: string, caught: unknown): HandlerResult {
-        this.report(caught, handler);
-        return { handler, ...resultFor(caught) };
-    }
-
     private async runHandler(Ctor: EventHandlerConstructor): Promise<HandlerResult> {
+        let result: DispatchResult;
+        try {
+            result = await this.handlerSteps(Ctor);
+        } catch (caught) {
+            result = resultFor(caught);
+        }
+        if (result.outcome !== 'handled') this.report(result.caught, Ctor.name);
+        return { handler: Ctor.name, ...result };
+    }
+
+    private async handlerSteps(Ctor: EventHandlerConstructor): Promise<DispatchResult> {
         const { core, logger, name, args } = this.config;
         const { dispatch } = this.scope;
-        try {
-            logger.trace(`Processing ${paint.sky.bold(name)} with ${paint.mute(Ctor.name)}`);
-            const handler = core[HostPlugins].assertMembersKept(
-                // the event map paired this name with this class
-                new (Ctor as ConstructableEventHandler)(args, core, dispatch),
-                dispatch
-            );
-            await runHandlerGates(Ctor, eventGateContext(name, args, core, dispatch));
-            await handler.execute();
-            return { handler: Ctor.name, outcome: 'handled' };
-        } catch (caught) {
-            return this.handlerFailed(Ctor.name, caught);
-        }
+        logger.trace(`Processing ${paint.sky.bold(name)} with ${paint.mute(Ctor.name)}`);
+        const handler = core[HostPlugins].assertMembersKept(
+            // the cast is safe because the handler registry lists this class only under this event
+            new (Ctor as ConstructableEventHandler)(args, core, dispatch),
+            dispatch
+        );
+        const gates = await this.settled('gates', Ctor.name, () =>
+            runHandlerGates(Ctor, eventGateContext(name, args, core, dispatch))
+        );
+        if (gates.outcome !== 'handled') return gates;
+        return this.settled('handler', Ctor.name, () => handler.execute());
     }
 }

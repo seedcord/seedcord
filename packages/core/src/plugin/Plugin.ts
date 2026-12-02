@@ -11,7 +11,7 @@ import { commandFilesSlot, loggerSlot, resolvedSpecSlot, scopeSlot, takeAttachin
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
-import type { DispatchResult } from '#src/dispatch/dispatchResult';
+import type { DispatchResult, EventDispatchResult } from '#src/dispatch/dispatchResult';
 import type { Kv } from '#src/kv/Kv';
 import type { PluginLifecycleSpec, ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { DeclaredScope, PluginOptions, PluginSpecArgs, RuntimeOf, ScopeAxis, TransportOf } from './options';
@@ -284,7 +284,7 @@ export abstract class Plugin<
      * error. If the handler throws, the result is `{ outcome: 'failed', caught }`. With several plugins, the
      * first one attached runs outermost.
      */
-    aroundDispatch?(event: DispatchEvent, next: () => Promise<DispatchResult>): Promise<void>;
+    aroundDispatch?(event: DispatchEvent, next: () => Promise<DispatchResult | EventDispatchResult>): Promise<void>;
 
     /**
      * Rejects the options this plugin got.

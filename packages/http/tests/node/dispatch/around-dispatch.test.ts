@@ -183,7 +183,7 @@ describe('aroundDispatch on http', () => {
         ]);
     });
 
-    it('hands a phase hook the outcome of its own phase', async () => {
+    it('hands each hook the outcome of its own phase when the handler throws, and the fault boundary still answers', async () => {
         const log: string[] = [];
         class Throws extends SlashHandler<never> {
             execute(): Promise<void> {
@@ -191,9 +191,21 @@ describe('aroundDispatch on http', () => {
             }
         }
 
-        await dispatchWith([recording('gates', log, 'gates'), recording('handler', log, 'handler')], Throws);
+        const { faults, posts } = await dispatchWith(
+            [recording('dispatch', log), recording('gates', log, 'gates'), recording('handler', log, 'handler')],
+            Throws
+        );
 
-        expect(log).toEqual(['gates in', 'gates out handled', 'handler in', 'handler out failed']);
+        expect(log).toEqual([
+            'dispatch in',
+            'gates in',
+            'gates out handled',
+            'handler in',
+            'handler out failed',
+            'dispatch out failed'
+        ]);
+        expect(faults).toEqual([expect.objectContaining({ message: 'handler exploded' })]);
+        expect(posts).toBe(1);
     });
 
     it('nests the hooks in attach order and hands each one the outcome', async () => {
@@ -202,21 +214,6 @@ describe('aroundDispatch on http', () => {
         await dispatchWith([recording('first', log), recording('second', log)]);
 
         expect(log).toEqual(['first in', 'second in', 'second out handled', 'first out handled']);
-    });
-
-    it('resolves next() with failed when the handler throws, and the fault boundary still answers', async () => {
-        const log: string[] = [];
-        class Throws extends SlashHandler<never> {
-            execute(): Promise<void> {
-                throw new Error('handler exploded');
-            }
-        }
-
-        const { faults, posts } = await dispatchWith([recording('hook', log)], Throws);
-
-        expect(log).toEqual(['hook in', 'hook out failed']);
-        expect(faults).toEqual([expect.objectContaining({ message: 'handler exploded' })]);
-        expect(posts).toBe(1);
     });
 
     it('resolves next() with refused when a gate stops the handler', async () => {
@@ -297,14 +294,14 @@ describe('a hook that breaks', () => {
     it.each([
         {
             mistake: 'never calls next()',
-            says: 'never called',
+            says: 'never called next()',
             hook: async (): Promise<void> => {
                 await Promise.resolve();
             }
         },
         {
             mistake: 'calls next() twice',
-            says: 'called twice',
+            says: 'called next() twice',
             hook: async (_event: DispatchEvent, next: Next): Promise<void> => {
                 await next();
                 await next().catch(() => undefined);
@@ -312,7 +309,7 @@ describe('a hook that breaks', () => {
         },
         {
             mistake: "doesn't await next()",
-            says: "didn't wait for",
+            says: "didn't wait for next()",
             hook: (_event: DispatchEvent, next: Next): Promise<void> => {
                 void next();
                 return Promise.resolve();
@@ -343,6 +340,30 @@ describe('a hook that breaks', () => {
         // a second wrap by the outer hook would make the cause a seedcord error
         expect(faults).toEqual([expect.objectContaining({ cause: new Error('inner broke') })]);
     });
+
+    it("doesn't leave an unhandled rejection when the outer hook skips awaiting next() and the inner one throws", async () => {
+        const unhandled: unknown[] = [];
+        const listen = (reason: unknown): void => void unhandled.push(reason);
+        process.on('unhandledRejection', listen);
+        using _listening = { [Symbol.dispose]: () => process.off('unhandledRejection', listen) };
+        class Skips extends Plugin {
+            public override aroundDispatch(_event: DispatchEvent, next: Next): Promise<void> {
+                void next();
+                return Promise.resolve();
+            }
+        }
+        class Inner extends Plugin {
+            public override aroundDispatch(): Promise<void> {
+                throw new Error('inner broke');
+            }
+        }
+
+        await dispatchWith([Skips, Inner]);
+        // node reports an unhandled rejection after the microtask queue drains
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(unhandled).toEqual([]);
+    });
 });
 
 describe('the time core measures', () => {
@@ -350,7 +371,7 @@ describe('the time core measures', () => {
         vi.useRealTimers();
     });
 
-    it('counts the time the handler takes in durationMs, and only that', async () => {
+    it("leaves the outer hook's own time out of durationMs", async () => {
         vi.useFakeTimers({ toFake: ['performance'] });
         class Slow extends Plugin {
             public override async aroundDispatch(event: DispatchEvent, next: Next): Promise<void> {

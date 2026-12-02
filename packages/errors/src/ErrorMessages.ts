@@ -134,9 +134,9 @@ const messages = {
         `${plugin} threw from its ${paint.bold('aroundDispatch')} hook. ${sentence(reason)} Catch the error inside the hook. A handler's error reaches the hook through the result that ${paint.bold('next()')} resolves with.`,
     [SeedcordErrorCode.CorePluginAroundDispatchNext]: (
         plugin: string,
-        mistake: 'never called' | 'called twice' | "didn't wait for"
+        mistake: 'never called next()' | 'called next() twice' | "didn't wait for next()"
     ) =>
-        `The ${paint.bold('aroundDispatch')} hook of ${plugin} ${mistake} ${paint.bold('next()')}. Call ${paint.bold('next()')} exactly once, and await it before the hook returns.`,
+        `The ${paint.bold('aroundDispatch')} hook of ${plugin} ${mistake}. Call ${paint.bold('next()')} exactly once, and await it before the hook returns.`,
     [SeedcordErrorCode.CorePluginGroupTaken]: (head: string, key: string) =>
         `${paint.bold(head)} is already taken on this bot, so ${paint.sky(key)} cannot nest under it. Pick another group name.`,
     [SeedcordErrorCode.CorePluginKeyMalformed]: (key: string, reason: string) =>
