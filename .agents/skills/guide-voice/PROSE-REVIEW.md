@@ -1,8 +1,8 @@
 # The prose review
 
-One Sonnet agent, up to four pages. It reads the pages and nothing else, and judges each one on its own. The content half runs as a separate agent against [`CONTENT-REVIEW.md`](./CONTENT-REVIEW.md), and the two run in parallel.
+One Sonnet agent, up to four pages. It reads only the pages and judges each one on its own. The content half runs as a separate agent against [`CONTENT-REVIEW.md`](./CONTENT-REVIEW.md), and the two run in parallel.
 
-**Send the prompt verbatim.** The only per-page addition is the file path, one `Read:` line per page in the batch. Adding what you already concluded turns the answer into your own opinion read back to you. A line like "judge whether this really breaks, since the index page already covers it" tells the agent the verdict and buys nothing.
+**Send the prompt verbatim.** The only per-page addition is the file path, one `Read:` line per page in the batch. Adding what you already concluded turns the answer into your own opinion read back to you. A line like "judge whether this really breaks, since the index page already covers it" tells the agent the verdict. The review then only repeats it.
 
 ---
 

@@ -27,10 +27,10 @@ A package from `node_modules` that keeps state across calls belongs in `server.d
 
 ## Mocks
 
-The reset leaves vitest's mock registry alone. A `vi.mock` in one test file replaces that module for every later file in the same worker, so `vi.mock` and `vi.doMock` go only in `tests/setup.ts`. That includes helpers a test file imports.
+The reset doesn't touch vitest's mock registry. A `vi.mock` in one test file replaces that module for every later file in the same worker, so `vi.mock` and `vi.doMock` go only in `tests/setup.ts`. That includes helpers a test file imports.
 
 - A module every test in the package needs faked belongs in `tests/setup.ts`, mocked the same way for every file. See the REST fake in `packages/http/tests/setup.ts` and its `restClients()` helper.
-- A test that needs to read or change one call spies on the class with `vi.spyOn(SomeClass.prototype, 'method')` and restores it in `afterEach`. A spy patches the class this file loaded and leaves the module registry alone.
+- A test that needs to read or change one call spies on the class with `vi.spyOn(SomeClass.prototype, 'method')` and restores it in `afterEach`. A spy patches the class that this file loaded and doesn't touch the module registry.
 - A test that needs its own behavior passes the fake in, through a constructor argument or a parameter. `TypeChecker` takes its `tsc` runner this way, and the create-seedcord steps take their prompt streams.
 
 ## Clean up with Disposable handles
@@ -42,7 +42,7 @@ Anything a test creates outside its own module gets cleaned up by a handle the t
 - `using` disposes in reverse order of declaration. Declare the thing that writes into a resource after the resource, so it stops first.
 - `await using` disposes when the test body ends, which is before any `onTestFinished` hook runs. Cleanup that has to run before a `using` resource is released is itself a `using` declaration.
 - A `using` binding the test never reads takes a leading underscore, as in `await using _started = ...`.
-- Node objects that already implement disposal, like `http.Server`, need no wrapper.
+- Node objects that already implement disposal, like `http.Server`, don't need a wrapper.
 
 A package whose tests write a global slot also clears that slot in its setup file, so a test that forgot its handle still leaves the next file clean. `packages/http/tests/setup.ts` does this.
 
@@ -68,7 +68,7 @@ The full suite runs with the machine busy, so a step that takes 3ms alone can ta
 
 Run these before calling a test change done:
 
-1. `vp -C <pkg> test run --maxWorkers=1`. One worker runs every file in one process, which shows a cross-file leak in a single run. In packages/http, add `--project node`, since the workerd pool isolates its own files.
+1. `vp -C <pkg> test run --maxWorkers=1`. One worker runs every file in one process, which shows a cross-file leak in a single run. In packages/http, add `--project node` because the workerd pool isolates its own files.
 2. Run it with `--sequence.shuffle.files --sequence.seed=<n>` for two or three seeds. CI groups files into workers differently from your machine, and a leak that depends on file order shows up under a different order.
 3. Confirm `tests/temp` is empty afterwards. `vp run clean:scratch` clears what a killed run left behind.
 

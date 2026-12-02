@@ -1,6 +1,6 @@
 ---
 name: design
-description: Use this before writing a fix, a feature, or a refactor in seedcord, and when a review asks whether a change is a patch. Covers finding the root cause, when repeated fixes mean the design is wrong, letting data carry the difference between two paths, one source of truth, types that can't hold a bad state, and writing the smallest version first.
+description: Use this before writing a fix, a feature, or a refactor in seedcord, and when a review asks whether a change is a patch. Covers finding the root cause, noticing when repeated fixes mean the design is wrong, letting data carry the difference between two paths, one source of truth, types that can't hold a bad state, and writing the smallest version first.
 ---
 
 # Design rules

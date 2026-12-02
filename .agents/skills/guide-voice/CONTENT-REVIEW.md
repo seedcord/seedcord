@@ -1,10 +1,10 @@
 # The content review
 
-One Sonnet agent, up to four pages. It reads each page plus the declarations the page teaches from, and it opens source files. The prose half runs as a separate agent against [`PROSE-REVIEW.md`](./PROSE-REVIEW.md), and the two run in parallel.
+One Sonnet agent, up to four pages. It reads each page plus the declarations that the page teaches from, and it opens source files. The prose half runs as a separate agent against [`PROSE-REVIEW.md`](./PROSE-REVIEW.md), and the two run in parallel.
 
-The split is deliberate. This half has to open source to do its job. The prose half never should, because a page's own text is what it is judging.
+The split is deliberate. This half has to open source to do its job. The prose half never should because a page's own text is what it is judging.
 
-**Send the prompt verbatim.** Fill in four per-page fields, repeated for each page in the batch, and change nothing else: the file path, the symbols the page teaches, which sibling pages cover which material, and which of the five architectural arguments this page is responsible for. Adding the verdict you already reached turns the answer into your own opinion read back to you.
+**Send the prompt verbatim.** Fill in four per-page fields, repeated for each page in the batch, and change nothing else. Two of them are the file path and the symbols that the page teaches. The other two are which sibling pages cover which material, and which of the five architectural arguments this page is responsible for. Adding the verdict you already reached turns the answer into your own opinion read back to you.
 
 Section 1 of the skill lists the five arguments. Which page is responsible for each one is a content decision, so you fill that field in when you send the prompt.
 

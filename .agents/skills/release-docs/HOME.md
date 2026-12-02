@@ -18,9 +18,9 @@ Done when the maintainer has seen every section at both widths, the card renders
 
 - Read `tooling/ui/src` and the home app's own `components/ui` before writing any element. Home has its own poster style, with `rule` and `blk` borders, so its local primitives come first.
 - When the same markup shows up a second time, lift it into a home component in the same change. Chips were the case on the Vite release, copied between two sections.
-- A list of cards is data plus one component. A card that differs takes an extra field, like a `sample`, and needs no second copy of the card.
+- A list of cards is data plus one component. When a card differs, give it an extra field, like a `sample`, so it doesn't need a second copy.
 - A section alternates its background with its neighbours. Read the grounds of the sections around it.
-- Write links with `SiteLink`, and URLs live in `lib/site.ts`.
+- Write links with `SiteLink`, and keep URLs in `lib/site.ts`.
 - A bare `'` in JSX text fails lint, and nothing on the site escapes one. Reword the sentence.
 
 ## The Discord card
@@ -29,7 +29,7 @@ The home page renders a `discord-component-embed` card that Discord shows when s
 
 1. Open a quick tunnel to the dev server: `cloudflared tunnel --no-autoupdate --url http://localhost:<port>`, in the background with the sandbox off.
 2. Read the URL out of the task's output with `grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com'`.
-3. Wait a few seconds for DNS, then curl it as Discordbot through `--doh-url https://1.1.1.1/dns-query`. Check that the status is 200 and that the page carries `discord:component-embed`.
+3. Wait a few seconds for DNS, then curl it as Discordbot through `--doh-url https://1.1.1.1/dns-query`. Check that the status is 200 and that the page includes `discord:component-embed`.
 4. Give the maintainer the link with `?v=1`. They paste it in their test server. Discord caches a preview for about 30 minutes, so a re-test needs `?v=2`.
 5. Stop the tunnel with TaskStop when done.
 

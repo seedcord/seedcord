@@ -1,6 +1,11 @@
 /* a poster site imports this after globals.css. it isn't part of globals.css because docs and guide
    are different */
 @layer base {
+    :root {
+        --blk-offset: 10px;
+        /* PosterFooter sizes its credit bar from this too */
+        --poster-jump-inset: 1.5rem;
+    }
     body {
         background-color: var(--pith);
         color: var(--seed-dark);
@@ -17,28 +22,26 @@
     border: 3px solid var(--pith);
 }
 
-/* a full-width card reads left of centre below lg without the margin because the shadow draws outside the box */
+/* a plain blk nested in a blk-pith card would take the pith shadow if this inherited */
+@property --blk-color {
+    syntax: '*';
+    inherits: false;
+}
+
+/* the margin keeps the shadow inside the content edge because box-shadow draws outside the box */
 @utility blk {
-    box-shadow: 10px 10px 0 0 var(--seed-dark);
-    @media (width < 64rem) {
-        margin-right: 10px;
-    }
+    box-shadow: var(--blk-offset) var(--blk-offset) 0 0 var(--blk-color, var(--seed-dark));
+    margin-right: var(--blk-offset);
 }
 @utility blk-pith {
-    box-shadow: 10px 10px 0 0 var(--pith);
-    @media (width < 64rem) {
-        margin-right: 10px;
-    }
+    @apply blk;
+    --blk-color: var(--pith);
 }
 @utility blk-rind {
-    box-shadow: 10px 10px 0 0 var(--rind);
-    @media (width < 64rem) {
-        margin-right: 10px;
-    }
+    @apply blk;
+    --blk-color: var(--rind);
 }
 @utility blk-sm {
     box-shadow: 6px 6px 0 0 var(--seed-dark);
-    @media (width < 64rem) {
-        margin-right: 6px;
-    }
+    margin-right: 6px;
 }

@@ -26,7 +26,7 @@ description: Release seedcord's packages through changesets pre mode. Cut a prer
 
 `vp run release:preview` writes the post for the stable release on `main` to `release.md`, and `vp run release:preview --pre` writes the one for the next prerelease. It checks `HEAD` out into a temporary worktree, then runs `vp install`, `cs:status`, `cs:version` and `release:notes` there, so it doesn't mess with your active checkout. It skips uncommitted changesets.
 
-`release:notes` on its own reads `.changeset/status.json` when it gets no `--published` flag. CI passes `--published` with the packages `changeset publish` reported.
+`release:notes` on its own reads `.changeset/status.json` when you don't pass a `--published` flag. CI passes `--published` with the packages `changeset publish` reported.
 
 ## Pushing to `main` and `next`
 
@@ -66,13 +66,13 @@ git commit -am "chore(release): version packages"
 git push origin main
 ```
 
-Then **wait for the `main` publish workflow to finish green**, because CI does the actual publish.
+Then **wait for the `main` publish workflow to finish green** because CI does the actual publish.
 
 ```sh
 npm dist-tag ls seedcord             # latest now points at the clean X.Y.Z
 ```
 
-## Flow 3, re-sync `next` after a graduation
+## Flow 3, re-sync `next` after the stable release
 
 Bring the clean version back and re-enter pre mode for the next cycle.
 
@@ -85,13 +85,13 @@ git commit -m "chore: re-enter pre mode"
 git push origin next
 ```
 
-This push publishes nothing (the versions are already on `latest`), and the gate lets it through because `next` is back in pre mode.
+This push doesn't publish anything (the versions are already on `latest`), and the gate lets it through because `next` is back in pre mode.
 
 ## Adding a new package to the release line
 
 A new published package needs one thing before its first release:
 
-- Its first publish cannot be done locally with provenance, because provenance needs the CI OIDC environment. If you must publish it by hand once, use `pnpm publish --filter @seedcord/newpkg --no-provenance`. Prefer letting CI do it.
+- Its first publish cannot be done locally with provenance because provenance needs the CI OIDC environment. If you must publish it by hand once, use `pnpm publish --filter @seedcord/newpkg --no-provenance`. Prefer letting CI do it.
 
 Confirm the package is public (the changesets config sets `access: "public"`) before the first publish.
 
