@@ -37,7 +37,7 @@ export interface TemplateContext extends TransportVariables {
     botColor: string;
     developerUsername: string;
     cliOnBun: boolean;
-    pm: { run: string; exec: string; isPnpm: boolean };
+    pm: { run: string; flagSeparator: string; exec: string; isPnpm: boolean };
     engines: { node: string; bun: string };
 }
 
@@ -92,6 +92,7 @@ export function buildContext(
         cliOnBun: extras.manager.name === 'bun' && !isEdge,
         pm: {
             run: extras.manager.runPrefix(),
+            flagSeparator: extras.manager.flagSeparator(),
             exec: extras.manager.execPrefix(),
             isPnpm: extras.manager.name === 'pnpm'
         },

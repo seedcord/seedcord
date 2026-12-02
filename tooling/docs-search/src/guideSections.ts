@@ -9,7 +9,14 @@ export interface GuideSection {
     text: string;
 }
 
-export type GuideHit = Pick<GuideSection, 'path' | 'tab' | 'page' | 'heading'>;
+// cut stops the markdown at a block boundary, short of the end of the section
+export interface SectionText {
+    markdown: string;
+    cut: boolean;
+}
+
+// the ask endpoint adds section only when the asker passes GUIDE_ASK_SECTIONS_PARAM
+export type GuideHit = Pick<GuideSection, 'path' | 'tab' | 'page' | 'heading'> & { section?: SectionText };
 
 export function guideHit({ path, tab, page, heading }: GuideSection): GuideHit {
     return { path, tab, page, ...(heading !== undefined && { heading }) };

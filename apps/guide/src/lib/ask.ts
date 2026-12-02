@@ -1,4 +1,10 @@
-import { ASK_WAIT_STATUS, parseQuestion, QUESTION_RULE, waitMessage } from '@seedcord/docs-search';
+import {
+    ASK_WAIT_STATUS,
+    GUIDE_ASK_SECTIONS_PARAM,
+    parseQuestion,
+    QUESTION_RULE,
+    waitMessage
+} from '@seedcord/docs-search';
 
 import { GuideAnswers } from '#lib/GuideAnswers';
 
@@ -35,11 +41,14 @@ export async function ask(request: Request, env: GuideEnv, context: WorkerContex
     const question = parseQuestion(url.searchParams.get('q') ?? '');
     if (question === undefined) return refuse(BAD_REQUEST, `Pass a question as ?q=. It has to be ${QUESTION_RULE}.`);
 
+    const withSections = url.searchParams.has(GUIDE_ASK_SECTIONS_PARAM);
+
     const answers = new GuideAnswers(env);
     const index = await answers.index();
     const key = new URL(url.pathname, url.origin);
     key.searchParams.set('v', index.version);
     key.searchParams.set('q', question);
+    if (withSections) key.searchParams.set(GUIDE_ASK_SECTIONS_PARAM, '');
 
     const cache = await caches.open('ask');
     const cached = await cache.match(key);
@@ -51,7 +60,8 @@ export async function ask(request: Request, env: GuideEnv, context: WorkerContex
     const ranked = await answers.rank(question, index);
     if ('retryAfterSeconds' in ranked) return refuseWithWait(ASK_WAIT_STATUS.outOfAllowance, ranked.retryAfterSeconds);
 
-    const response = Response.json(ranked.hits, { headers: { ...CORS, 'cache-control': CACHE_CONTROL } });
+    const hits = withSections ? await answers.withSections(ranked.hits) : ranked.hits;
+    const response = Response.json(hits, { headers: { ...CORS, 'cache-control': CACHE_CONTROL } });
     context.waitUntil(cache.put(key, response.clone()));
     return response;
 }

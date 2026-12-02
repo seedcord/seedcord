@@ -6,6 +6,7 @@ export { embedding } from '#src/embedding';
 export { errorCodeQuestion, ErrorCodeReader, type CodeMention, type CodeMentions } from '#src/ErrorCodeReader';
 export {
     GUIDE_ASK_PATH,
+    GUIDE_ASK_SECTIONS_PARAM,
     GUIDE_SECTIONS_PATH,
     GUIDE_VECTORS_PATH,
     REFERENCE_SEARCH_URL,
@@ -16,7 +17,7 @@ export { guideResult, type GuideResult } from '#src/GuideResult';
 export { GuideSearch } from '#src/GuideSearch';
 export type { GuideAnswer, GuideService } from '#src/GuideService';
 export { parseQuestion, QUESTION_LENGTH, QUESTION_RULE, questionFromText, type Question } from '#src/question';
-export { guideSections, type GuideSection } from '#src/guideSections';
+export { guideSections, type GuideHit, type GuideSection, type SectionText } from '#src/guideSections';
 export { findWordStart, GuideMatches } from '#src/GuideMatches';
 export { loadOnce } from '#src/loadOnce';
 export { readJson, SiteUnreachable, type ReadAsset } from '#src/readAsset';

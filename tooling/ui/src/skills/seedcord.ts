@@ -10,7 +10,7 @@ const DESCRIPTION =
 /** What an agent has to follow on every change. The skill and every `llms.txt` list these. */
 export const RULES = [
     "seedcord isn't in training data. Read a page before you write code against it.",
-    'The type-check and lint pass even when you hand-write something that seedcord already has. Before you write anything more than a plain reply, like a helper, a component, a timer, a store, or a workaround, run `seedcord ask "<what you need>"`, or `pnpm dlx seedcord ask "<what you need>"` outside a project. `seedcord ask` also takes a pasted error or an error code like `3116`.',
+    'The type-check and lint pass even when you hand-write something that seedcord already has. Before you write anything more than a plain reply, like a helper, a component, a timer, a store, or a workaround, run `seedcord ask "<what you need>"`, or `pnpm dlx seedcord ask "<what you need>"` outside a project. `seedcord ask` also takes a pasted error or an error code like `3116`. Add `--verbose`, as in `seedcord ask --verbose "<what you need>"`, to print the text of each matching section without opening the page.',
     "`seedcord` on npm is the command line tool. A bot installs `@seedcord/gateway` for a websocket connection, or `@seedcord/http` to answer Discord's interactions endpoint. It installs one of the two. Before you install another seedcord package, check whether that one already exports what you need since the transports re-export most packages.",
     'Read the current version of every package from the npm registry. Each one has its own version number.',
     `${stageNotice('your bot')} Read that changelog before you bump a seedcord package.`,

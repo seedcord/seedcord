@@ -9,7 +9,9 @@ import { StepPrinter } from '#core/output/StepPrinter';
 import { fakeTerminal } from '#tests/fakeTerminal';
 
 import type { AskFormat } from '#commands/ask/AskPresenter';
-import type { GuideResult } from '@seedcord/docs-search';
+import type { GuideResult, GuideSearch } from '@seedcord/docs-search';
+
+type Search = (...args: Parameters<GuideSearch['search']>) => Promise<GuideResult[]>;
 
 function hit(path: string, page: string, heading?: string): GuideResult {
     return {
@@ -26,17 +28,18 @@ const THROWING = hit('/replying/throwing/', 'Throwing');
 const NOTICE = hit('/replying/throwing/#writing-a-notice', 'Throwing', 'Writing a Notice');
 const FAULTS = hit('/replying/faults/#reporting', 'Faults', 'Reporting');
 
-async function ask(
-    text: string,
-    search: () => Promise<GuideResult[]>,
-    format: AskFormat = FOR_PERSON
-): Promise<string> {
+async function ask(text: string, search: Search, format: AskFormat = FOR_PERSON, sections = false): Promise<string> {
     const stdout = fakeTerminal();
     const printer = new StepPrinter({ command: 'ask', labels: ASK_STEPS, verbose: false, stdout, stderr: stdout });
 
-    await new AskRunner(NEXT_GUIDE, { search }).run(printer, format, text);
+    await new AskRunner(NEXT_GUIDE, { search }).run(printer, format, text, { sections });
     return stdout.text();
 }
+
+const WITH_SECTIONS: GuideResult[] = [
+    { ...THROWING, section: { markdown: 'Throw a `Notice`.', cut: false } },
+    { ...NOTICE, section: { markdown: '```ts\nthrow new Notice();\n```\n\nIt replies.', cut: true } }
+];
 
 function failure(text: string, search: () => Promise<GuideResult[]>): Promise<unknown> {
     return ask(text, search).then(
@@ -69,6 +72,63 @@ describe('seedcord ask', () => {
         expect(output).toContain(`Throwing (Replying): ${NEXT_GUIDE.url}/replying/throwing.md\n    - Writing a Notice`);
         expect(output).toContain(`Faults (Replying): ${NEXT_GUIDE.url}/replying/faults.md\n    - Reporting`);
         expect(output.match(/throwing\.md/g)).toHaveLength(1);
+    });
+
+    it('asks for the sections only when told to', async () => {
+        const asked: unknown[] = [];
+        const search: Search = (_question, _signal, options) => {
+            asked.push(options);
+            return Promise.resolve([NOTICE]);
+        };
+
+        await ask('refuse', search);
+        await ask('refuse', search, FOR_PERSON, true);
+
+        expect(asked).toEqual([{ sections: false }, { sections: true }]);
+    });
+
+    it("prints each section's markdown under its link for a person, and where the rest is when it stops", async () => {
+        const output = await ask('refuse', () => Promise.resolve(WITH_SECTIONS), FOR_PERSON, true);
+
+        expect(output).toContain(
+            [
+                'Throwing (Replying)',
+                `    ${NEXT_GUIDE.url}/replying/throwing/`,
+                '',
+                '      Throw a `Notice`.',
+                '',
+                '    Writing a Notice',
+                `    ${NEXT_GUIDE.url}/replying/throwing/#writing-a-notice`,
+                '',
+                '      ```ts',
+                '      throw new Notice();',
+                '      ```',
+                '',
+                '      It replies.',
+                '',
+                `      The section continues at ${NEXT_GUIDE.url}/replying/throwing/#writing-a-notice`,
+                '',
+                ''
+            ].join('\n')
+        );
+    });
+
+    it("prints each section's markdown as is under its heading for an agent", async () => {
+        const output = await ask('refuse', () => Promise.resolve(WITH_SECTIONS), FOR_AGENT, true);
+
+        expect(output).toContain(
+            [
+                `Throwing (Replying): ${NEXT_GUIDE.url}/replying/throwing.md`,
+                '',
+                '  Throw a `Notice`.',
+                '',
+                '    - Writing a Notice',
+                '',
+                '  ```ts',
+                '  throw new Notice();',
+                '  ```'
+            ].join('\n')
+        );
     });
 
     it('says which code it swapped and how to ask about one it only suspects', async () => {

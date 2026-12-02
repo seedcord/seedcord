@@ -4,6 +4,7 @@ const EXTENSION = '.json';
 export const REFERENCE_SEARCH_URL = PRODUCTION_SITES.docs.at('/api/search');
 
 export const GUIDE_ASK_PATH = '/api/ask';
+export const GUIDE_ASK_SECTIONS_PARAM = 'sections';
 export const GUIDE_SECTIONS_PATH = '/api/sections.json';
 export const GUIDE_VECTORS_PATH = '/api/vectors.bin';
 

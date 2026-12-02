@@ -41,13 +41,13 @@ const HTTP: ScaffoldAnswers = {
 
 const EDGE: ScaffoldAnswers = { ...HTTP, runtime: 'edge' };
 
-async function render(answers: ScaffoldAnswers): Promise<Map<string, string>> {
-    const files = await renderTemplates(TEMPLATES, buildContext(answers, EXTRAS));
+async function render(answers: ScaffoldAnswers, manager = EXTRAS.manager): Promise<Map<string, string>> {
+    const files = await renderTemplates(TEMPLATES, buildContext(answers, { ...EXTRAS, manager }));
     return new Map(files.map((file) => [file.path, file.contents]));
 }
 
-async function renderOne(answers: ScaffoldAnswers, path: string): Promise<string> {
-    const files = await render(answers);
+async function renderOne(answers: ScaffoldAnswers, path: string, manager = EXTRAS.manager): Promise<string> {
+    const files = await render(answers, manager);
     const contents = files.get(path);
     // an empty string would satisfy every not.toContain below
     if (contents === undefined) throw new Error(`${path} was never rendered`);
@@ -227,6 +227,13 @@ describe('the agent instructions', () => {
 
     it('spells the commands with the package manager the scaffold picked', async () => {
         expect(await renderOne(GATEWAY, 'AGENTS.md')).toContain('pnpm run codegen');
+    });
+
+    it('passes --verbose through to seedcord ask with every package manager', async () => {
+        const npm = await renderOne(GATEWAY, 'AGENTS.md', new PackageManager('npm'));
+
+        expect(await renderOne(GATEWAY, 'AGENTS.md')).toContain('`pnpm run ask --verbose "<what you need>"`');
+        expect(npm).toContain('`npm run ask -- --verbose "<what you need>"`');
     });
 
     // a symlink here breaks on a windows checkout

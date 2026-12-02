@@ -3,6 +3,7 @@ import { GuideSearch } from '@seedcord/docs-search';
 import { isInteractive } from '@seedcord/utils/internal';
 
 import { BaseCommand } from '#core/BaseCommand';
+import { isVerbose } from '#core/verbose';
 import { version } from '#core/version';
 
 import { ASK_STEPS, FOR_AGENT, FOR_PERSON } from './AskPresenter';
@@ -28,10 +29,13 @@ export class AskCommand extends BaseCommand {
             .allowUnknownOption()
             .action((words, _options, command) => {
                 const question = words.join(' ');
+                const options = { sections: isVerbose(command) };
                 return isInteractive()
-                    ? this.runSteps(command, ASK_STEPS, (printer) => this.runner.run(printer, FOR_PERSON, question))
+                    ? this.runSteps(command, ASK_STEPS, (printer) =>
+                          this.runner.run(printer, FOR_PERSON, question, options)
+                      )
                     : this.runQuietSteps(command, ASK_STEPS, (printer) =>
-                          this.runner.run(printer, FOR_AGENT, question)
+                          this.runner.run(printer, FOR_AGENT, question, options)
                       );
             });
     }

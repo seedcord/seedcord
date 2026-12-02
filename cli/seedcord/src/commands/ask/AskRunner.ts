@@ -14,13 +14,23 @@ const SEARCH_TIMEOUT_MS = 10_000;
 
 const CODE_READER = new ErrorCodeReader(SeedcordErrorCode);
 
+interface AskOptions {
+    // print the markdown of each matching section under its heading
+    sections: boolean;
+}
+
 export class AskRunner {
     constructor(
         private readonly site: SiteAddress,
         private readonly guide: Pick<GuideSearch, 'search'>
     ) {}
 
-    public async run(output: PresenterOutput<AskStep>, format: AskFormat, text: string): Promise<void> {
+    public async run(
+        output: PresenterOutput<AskStep>,
+        format: AskFormat,
+        text: string,
+        { sections }: AskOptions
+    ): Promise<void> {
         const { question, shortened } = questionFromText(text);
         if (question === undefined) {
             throw new SeedcordTypeError(SeedcordErrorCode.CliAskBadQuestion, [QUESTION_LENGTH.min]);
@@ -28,13 +38,13 @@ export class AskRunner {
 
         const presenter = new AskPresenter(output, format, this.site);
         presenter.detail('site', this.site.url);
-        const results = await presenter.step('search', () => this.search(question));
+        const results = await presenter.step('search', () => this.search(question, sections));
         presenter.answer({ codes: CODE_READER.read(question), shortened, results });
     }
 
-    private async search(question: Question): Promise<GuideResult[]> {
+    private async search(question: Question, sections: boolean): Promise<GuideResult[]> {
         try {
-            return await this.guide.search(question, AbortSignal.timeout(SEARCH_TIMEOUT_MS));
+            return await this.guide.search(question, AbortSignal.timeout(SEARCH_TIMEOUT_MS), { sections });
         } catch (error: unknown) {
             if (error instanceof SearchUnavailable) {
                 throw new SeedcordError(SeedcordErrorCode.CliAskHasToWait, [error.message, this.site.url], {

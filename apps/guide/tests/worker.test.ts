@@ -2,7 +2,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { NEXT_GUIDE } from '@seedcord/brand';
-import { embedding, GUIDE_SECTIONS_PATH, GUIDE_VECTORS_PATH, QUESTION_RULE } from '@seedcord/docs-search';
+import {
+    embedding,
+    GUIDE_ASK_SECTIONS_PARAM,
+    GUIDE_SECTIONS_PATH,
+    GUIDE_VECTORS_PATH,
+    QUESTION_RULE
+} from '@seedcord/docs-search';
 import { GUIDE as guideSite } from '@seedcord/ui/sites';
 import { parse } from 'jsonc-parser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -12,6 +18,7 @@ import { GuideAnswers } from '#lib/GuideAnswers';
 // eslint-disable-next-line no-restricted-imports -- the app root has no alias
 import handler from '../worker';
 
+import type { GuideHit } from '@seedcord/docs-search';
 import type { Unstable_RawConfig } from 'wrangler';
 
 type Env = Parameters<typeof handler.fetch>[1];
@@ -299,17 +306,28 @@ describe('the ask endpoint', () => {
     const toward = (axis: number): number[] =>
         Array.from({ length: embedding.dimensions }, (_, index) => (index === axis ? 1 : 0));
 
-    function searching({ allowed = true, aiError }: { allowed?: boolean; aiError?: Error } = {}): Env & {
+    const THE_DURATION = 'Pass `ms` to set it.\n\n### In seconds\n\nDivide by 1000.';
+    const COOLDOWN_TWIN = `# Cooldowns\n\nLimit a command.\n\n## The duration\n\n${THE_DURATION}\n`;
+
+    function searching({
+        allowed = true,
+        aiError,
+        twin = true
+    }: { allowed?: boolean; aiError?: Error; twin?: boolean } = {}): Env & {
         embedded: string[];
     } {
         const embedded: string[] = [];
         const files: Record<string, () => Response> = {
             [`/guide${GUIDE_SECTIONS_PATH}`]: () => Response.json(SECTIONS),
-            [`/guide${GUIDE_VECTORS_PATH}`]: () => new Response(new Float32Array([...toward(0), ...toward(1)]).buffer)
+            [`/guide${GUIDE_VECTORS_PATH}`]: () => new Response(new Float32Array([...toward(0), ...toward(1)]).buffer),
+            ...(twin && { '/guide/llms/checks/cooldown.md': () => new Response(COOLDOWN_TWIN) })
         };
         return {
             embedded,
-            ASSETS: { fetch: (request) => Promise.resolve(files[new URL(request.url).pathname]?.() ?? new Response()) },
+            ASSETS: {
+                fetch: (request) =>
+                    Promise.resolve(files[new URL(request.url).pathname]?.() ?? new Response('', { status: NOT_FOUND }))
+            },
             AI: {
                 run: (_, { input }) => {
                     if (aiError) return Promise.reject(aiError);
@@ -344,6 +362,57 @@ describe('the ask endpoint', () => {
         expect(await response.json()).toEqual([
             { path: '/checks/cooldown#the-duration', tab: 'Checks', page: 'Cooldowns', heading: 'The duration' }
         ]);
+    });
+
+    it('adds the text of each section when the asker passes the sections flag', async () => {
+        const response = await get(`/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`, searching());
+
+        expect(await response.json()).toEqual([
+            {
+                path: '/checks/cooldown#the-duration',
+                tab: 'Checks',
+                page: 'Cooldowns',
+                heading: 'The duration',
+                section: { markdown: THE_DURATION, cut: false }
+            }
+        ]);
+    });
+
+    it('caches the answer with sections apart from the one without', async () => {
+        const env = searching();
+
+        await get('/api/ask?q=how+long+is+a+cooldown', env);
+        await Promise.all(pending.splice(0));
+        const response = await get(`/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`, env);
+
+        expect(await response.json()).toEqual([expect.objectContaining({ section: expect.any(Object) as unknown })]);
+    });
+
+    it("answers without a hit whose section another hit's section already contains", async () => {
+        const hit = (path: string, heading?: string): GuideHit => ({
+            path,
+            tab: 'Checks',
+            page: 'Cooldowns',
+            ...(heading !== undefined && { heading })
+        });
+        const answer = await new GuideAnswers(searching()).withSections([
+            hit('/checks/cooldown#in-seconds', 'In seconds'),
+            hit('/checks/cooldown'),
+            hit('/checks/cooldown#the-duration', 'The duration')
+        ]);
+
+        expect(answer.map(({ path, section }) => [path, section?.markdown])).toEqual([
+            ['/checks/cooldown', 'Limit a command.'],
+            ['/checks/cooldown#the-duration', THE_DURATION]
+        ]);
+    });
+
+    it("answers a hit without its section when the page's twin is missing", async () => {
+        const env = searching({ twin: false });
+
+        const response = await get(`/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`, env);
+
+        expect(await response.json()).toEqual([expect.not.objectContaining({ section: expect.anything() as unknown })]);
     });
 
     it('embeds the name of a certain error code and leaves a number that only might be one', async () => {

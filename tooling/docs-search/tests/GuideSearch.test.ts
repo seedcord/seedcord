@@ -1,6 +1,7 @@
 import { SiteAddress } from '@seedcord/brand';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
+import { GUIDE_ASK_SECTIONS_PARAM } from '#src/files';
 import { GuideSearch } from '#src/GuideSearch';
 import { ASK_WAIT_STATUS, SearchUnavailable } from '#src/SearchUnavailable';
 
@@ -37,6 +38,22 @@ describe('GuideSearch', () => {
             { ...hit, url: `${SITE.url}/components/buttons#one-handler`, by: 'meaning' }
         ]);
         expect(asked).toEqual([`${ENDPOINT}?q=how+do+i+make+a+button`]);
+    });
+
+    it('asks for the text of each section when told to, and keeps it on the result', async () => {
+        const hit: GuideHit = {
+            path: '/components/buttons#one-handler',
+            tab: 'Components',
+            page: 'Buttons',
+            heading: 'One handler',
+            section: { markdown: 'Route every button to one handler.', cut: false }
+        };
+        const asked = answering(Response.json([hit]));
+
+        const [result] = await new GuideSearch(SITE).search(askedQuestion('button'), SIGNAL, { sections: true });
+
+        expect(result?.section).toEqual(hit.section);
+        expect(asked).toEqual([`${ENDPOINT}?q=button&${GUIDE_ASK_SECTIONS_PARAM}=`]);
     });
 
     it.each([

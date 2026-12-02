@@ -6,7 +6,7 @@ import { StepsPresenter } from '#core/output/StepsPresenter';
 
 import type { PresenterOutput } from '#core/output/StepsPresenter';
 import type { SiteAddress } from '@seedcord/brand';
-import type { CodeMentions, GuideResult } from '@seedcord/docs-search';
+import type { CodeMentions, GuideResult, SectionText } from '@seedcord/docs-search';
 
 export const ASK_STEPS = ['search'] as const;
 export type AskStep = (typeof ASK_STEPS)[number];
@@ -24,22 +24,41 @@ export interface AskFormat {
     wholeGuide: (site: SiteAddress) => string;
 }
 
+// a blank line on each side sets the markdown apart from the headings and links around it
+function sectionLines(section: SectionText | undefined, url: string, indent: string): string[] {
+    if (section === undefined || section.markdown === '') return [];
+    const markdown = section.markdown.split('\n').map((line) => (line === '' ? '' : `${indent}${line}`));
+    const rest = section.cut ? ['', `${indent}${paint.italic(`The section continues at ${paint.sky(url)}`)}`] : [];
+    return ['', ...markdown, ...rest, ''];
+}
+
+// the presenter prints its own blank line after each page
+function withoutTrailingBlank(lines: string[]): string[] {
+    return lines.at(-1) === '' ? lines.slice(0, -1) : lines;
+}
+
 export const FOR_PERSON: AskFormat = {
-    pageLines: ({ title, sections }) => [
-        paint.bold(title),
-        ...sections.flatMap(({ heading, url }) => [
-            ...(heading === undefined ? [] : [`  ${heading}`]),
-            `  ${paint.sky(url)}`
-        ])
-    ],
+    pageLines: ({ title, sections }) =>
+        withoutTrailingBlank([
+            paint.bold(title),
+            ...sections.flatMap(({ heading, url, section }) => [
+                ...(heading === undefined ? [] : [`  ${heading}`]),
+                `  ${paint.sky(url)}`,
+                ...sectionLines(section, url, '    ')
+            ])
+        ]),
     wholeGuide: (site) => site.url
 };
 
 export const FOR_AGENT: AskFormat = {
-    pageLines: ({ title, path, sections }, site) => [
-        `${paint.bold(title)}: ${paint.sky(site.at(TWIN.publicPath(path)))}`,
-        ...sections.flatMap(({ heading }) => (heading === undefined ? [] : [`  - ${heading}`]))
-    ],
+    pageLines: ({ title, path, sections }, site) =>
+        withoutTrailingBlank([
+            `${paint.bold(title)}: ${paint.sky(site.at(TWIN.publicPath(path)))}`,
+            ...sections.flatMap(({ heading, url, section }) => [
+                ...(heading === undefined ? [] : [`  - ${heading}`]),
+                ...sectionLines(section, url, '')
+            ])
+        ]),
     wholeGuide: (site) => site.at('llms.txt')
 };
 
