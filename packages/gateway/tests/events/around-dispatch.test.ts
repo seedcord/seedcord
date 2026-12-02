@@ -92,7 +92,7 @@ describe('aroundDispatch on a gateway event', () => {
     );
 
     withBoot(
-        "keeps the event's other handlers running when a hook breaks before next() on one of them",
+        "blames the hook, keeps the other handlers running, and blames a handler's own throw on the handler",
         async ({ boot }) => {
             let publish: MockInstance | undefined;
             class BreaksOne extends Plugin {
@@ -122,6 +122,13 @@ describe('aroundDispatch on a gateway event', () => {
                     globalThis.fireCalls.push('Skipped');
                 }
             }
+
+            @RegisterEvent(['messageCreate'])
+            export class Throws extends EventHandler<Events.MessageCreate> {
+                public async execute() {
+                    throw new Error('handler exploded');
+                }
+            }
             `,
                 undefined,
                 (bot) => {
@@ -133,14 +140,17 @@ describe('aroundDispatch on a gateway event', () => {
             await events.processEvent('messageCreate', [{ reply: vi.fn() }]);
 
             expect(fireCalls()).toEqual(['Greets']);
-            const reported = publish?.mock.calls.find(([event]) => event === 'unknownException');
-            expect(reported?.[1]).toMatchObject({ origin: 'event:messageCreate:Skipped' });
+            expect(publish?.mock.calls.filter(([event]) => event === 'unknownException')).toEqual([
+                ['unknownException', expect.objectContaining({ origin: 'event:messageCreate:aroundDispatch' })],
+                ['unknownException', expect.objectContaining({ origin: 'event:messageCreate:Throws' })]
+            ]);
             const dispatched = publish?.mock.calls.find(([event]) => event === 'eventDispatched');
             expect(dispatched?.[1]).toMatchObject({
                 outcome: 'handled',
                 handlers: [
                     { handler: 'Greets', outcome: 'handled' },
-                    { handler: 'Skipped', outcome: 'failed' }
+                    { handler: 'Skipped', outcome: 'failed' },
+                    { handler: 'Throws', outcome: 'failed' }
                 ]
             });
         }

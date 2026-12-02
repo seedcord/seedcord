@@ -94,18 +94,18 @@ export async function runAroundDispatch<Result extends DispatchResult>(
     );
     if (hooks.length === 0) return work();
     const built = event();
-    const ran: { running?: Promise<Result> } = {};
+    let running: Promise<Result> | undefined;
     // the first plugin ends up outermost because reduceRight builds the chain from the inside
     const chain = hooks.reduceRight<() => Promise<Result>>(
         (next, { label, hook }) => wrapped(label, hook, built, next),
-        () => (ran.running = work())
+        () => (running = work())
     );
     try {
         return await chain();
     } catch (caught) {
         if (!brokeAroundDispatch(caught)) throw caught;
-        if (!ran.running) return broken.fail(caught);
+        if (!running) return broken.fail(caught);
         broken.report(caught);
-        return ran.running;
+        return running;
     }
 }

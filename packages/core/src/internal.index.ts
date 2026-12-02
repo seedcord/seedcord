@@ -160,7 +160,7 @@ export {
     VerifyWebhooks
 } from '#subscribers/slots';
 export { DispatchContext, type InteractionDispatch } from '#src/dispatch/DispatchContext';
-export { DispatchRun } from '#src/dispatch/DispatchRun';
+export { DispatchRun, type FailedStep } from '#src/dispatch/DispatchRun';
 export { InteractionRun, type InteractionRunConfig } from '#src/dispatch/InteractionRun';
 export { HandlerLoader } from '#src/dispatch/HandlerLoader';
 export {
@@ -173,7 +173,7 @@ export {
     type ResolvedRoute,
     type RouteMaps
 } from '#src/dispatch/RouteRegistry';
-export { eventResultFor, resultFor, runAfter } from '#src/dispatch/runAfter';
+export { resultFor, runAfter } from '#src/dispatch/runAfter';
 export { OnceTracker } from '#src/dispatch/OnceTracker';
 // each transport declaration-merges its own default keys into this
 export type { DefaultSubscriptions } from '#subscribers/types/Subscriptions';

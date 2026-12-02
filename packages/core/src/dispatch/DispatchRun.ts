@@ -8,9 +8,9 @@ import type { DispatchContext } from './DispatchContext';
 import type { DispatchEvent } from './DispatchEvent';
 import type { DispatchOrigin } from './DispatchOrigin';
 import type { DispatchResult } from './dispatchResult';
-import type { Afterable } from './runAfter';
+import type { Afterable, DispatchFailure } from './runAfter';
 import type { Logger } from '@seedcord/logger';
-import type { Promisable } from 'type-fest';
+import type { Promisable, Simplify } from 'type-fest';
 
 type Phase = DispatchEvent['phase'];
 
@@ -26,13 +26,13 @@ async function settledStep(step: () => Promisable<void>): Promise<DispatchResult
     }
 }
 
-// work() unwraps this before anything reports it. an event fault needs the step's name
+// a failure keeps the step's name because an event fault reports which step threw
+export type FailedStep = Simplify<DispatchFailure & { readonly step: string }>;
+
+// work() unwraps this before anything reports it
 class StepFailure extends Error {
-    constructor(
-        readonly caught: unknown,
-        readonly step: string
-    ) {
-        super(step);
+    constructor(readonly failed: FailedStep) {
+        super(failed.step);
     }
 }
 
@@ -89,30 +89,35 @@ export abstract class DispatchRun<Result extends DispatchResult, Middleware exte
         const { core, dispatch } = this.scope;
         return core[HostPlugins].aroundDispatch(() => ({ phase, handler, dispatch }), work, {
             fail,
-            report: (caught) => this.report(caught, handler ?? HOOK_STEP)
+            report: (caught) => this.report(caught, HOOK_STEP)
         });
     }
 
-    // event handlers use this because the others keep running when one of them fails
-    protected settled(phase: Phase, handler: string, step: () => Promisable<void>): Promise<DispatchResult> {
-        return this.around(phase, handler, () => settledStep(step), resultFor);
+    // the hook gets blamed until next() starts the step.
+    // name() runs late because the chain updates the middleware name before each one runs
+    protected async step(
+        phase: Phase,
+        handler: string | null,
+        run: () => Promisable<void>,
+        name: () => string
+    ): Promise<FailedStep | null> {
+        let blamed = (): string => HOOK_STEP;
+        const result = await this.around(
+            phase,
+            handler,
+            () => {
+                blamed = name;
+                return settledStep(run);
+            },
+            resultFor
+        );
+        return result.outcome === 'handled' ? null : { ...result, step: blamed() };
     }
 
     // throws on a failed step so that work() stops and finish() answers it
-    protected async phase(
-        phase: Phase,
-        step: () => Promisable<void>,
-        stepName: () => string = () => phase
-    ): Promise<void> {
-        const result = await this.around(
-            phase,
-            this.handler,
-            () => settledStep(step),
-            (caught) => {
-                throw new StepFailure(caught, HOOK_STEP);
-            }
-        );
-        if (result.outcome !== 'handled') throw new StepFailure(result.caught, stepName());
+    protected async phase(phase: Phase, run: () => Promisable<void>, name = (): string => phase): Promise<void> {
+        const failed = await this.step(phase, this.handler, run, name);
+        if (failed) throw new StepFailure(failed);
     }
 
     protected members(): Promise<void> {
@@ -148,8 +153,8 @@ export abstract class DispatchRun<Result extends DispatchResult, Middleware exte
         try {
             result = await this.steps();
         } catch (thrown) {
-            const { caught, step } = thrown instanceof StepFailure ? thrown : new StepFailure(thrown, 'dispatch');
-            return this.finish(caught, step);
+            if (thrown instanceof StepFailure) return this.finish(thrown.failed.caught, thrown.failed.step);
+            return this.finish(thrown, 'dispatch');
         }
         await this.settle(result);
         return result;

@@ -1,5 +1,5 @@
 import type { DispatchContext } from './DispatchContext';
-import type { Except } from 'type-fest';
+import type { Except, Simplify } from 'type-fest';
 
 /**
  * What a plugin's `aroundDispatch` hook receives. The hook runs once around the whole dispatch, then again
@@ -21,5 +21,5 @@ export interface DispatchEvent {
      */
     readonly handler: string | null;
     /** The dispatch's context, for the hook to read. A plugin hands values to handlers through `dispatchMembers`. */
-    readonly dispatch: Except<DispatchContext, 'set'>;
+    readonly dispatch: Simplify<Except<DispatchContext, 'set'>>;
 }

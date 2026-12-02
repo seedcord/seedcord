@@ -1,4 +1,4 @@
-import { DispatchContext, DispatchRun, eventResultFor, resultFor, runHandlerGates } from '@seedcord/core/internal';
+import { DispatchContext, DispatchRun, resultFor, runHandlerGates } from '@seedcord/core/internal';
 import { paint } from '@seedcord/errors';
 import { HostPlugins } from '@seedcord/types/internal';
 
@@ -15,11 +15,14 @@ import type {
 import type { EventMiddleware } from '#handlers/event';
 import type { ValidNonInteractionKeys } from '#handlers/interactionTypes';
 import type { Core } from '#interfaces/Core';
-import type { DispatchResult, EventDispatchResult, HandlerResult } from '@seedcord/core';
-import type { OnceTracker } from '@seedcord/core/internal';
+import type { DispatchEvent, EventDispatchResult, HandlerResult } from '@seedcord/core';
+import type { FailedStep, OnceTracker } from '@seedcord/core/internal';
 import type { Logger } from '@seedcord/logger';
 import type { EventFrequency } from '@seedcord/types';
 import type { ClientEvents } from 'discord.js';
+import type { ExtractStrict, Promisable } from 'type-fest';
+
+type HandlerPhase = ExtractStrict<DispatchEvent['phase'], 'gates' | 'handler'>;
 
 export interface RegisteredEventHandlerEntry {
     readonly ctor: EventHandlerConstructor;
@@ -73,7 +76,7 @@ export class EventRun<Name extends ValidNonInteractionKeys> extends DispatchRun<
     }
 
     protected failed(caught: unknown): EventDispatchResult {
-        return eventResultFor({ caught }, []);
+        return { ...resultFor(caught), handlers: [] };
     }
 
     protected answer(caught: unknown, step: string): void {
@@ -91,17 +94,18 @@ export class EventRun<Name extends ValidNonInteractionKeys> extends DispatchRun<
 
     // each handler gets its own result because the others keep running when one fails
     private async runHandler(Ctor: EventHandlerConstructor): Promise<HandlerResult> {
-        let result: DispatchResult;
+        let failed: FailedStep | null;
         try {
-            result = await this.handlerSteps(Ctor);
+            failed = await this.handlerSteps(Ctor);
         } catch (caught) {
-            result = resultFor(caught);
+            failed = { ...resultFor(caught), step: Ctor.name };
         }
-        if (result.outcome !== 'handled') this.report(result.caught, Ctor.name);
-        return { handler: Ctor.name, ...result };
+        if (!failed) return { handler: Ctor.name, outcome: 'handled' };
+        this.report(failed.caught, failed.step);
+        return { handler: Ctor.name, outcome: failed.outcome, caught: failed.caught };
     }
 
-    private async handlerSteps(Ctor: EventHandlerConstructor): Promise<DispatchResult> {
+    private async handlerSteps(Ctor: EventHandlerConstructor): Promise<FailedStep | null> {
         const { core, logger, name, args } = this.config;
         const { dispatch } = this.scope;
         logger.trace(`Processing ${paint.sky.bold(name)} with ${paint.mute(Ctor.name)}`);
@@ -110,10 +114,11 @@ export class EventRun<Name extends ValidNonInteractionKeys> extends DispatchRun<
             new (Ctor as ConstructableEventHandler)(args, core, dispatch),
             dispatch
         );
-        const gates = await this.settled('gates', Ctor.name, () =>
+        const step = (phase: HandlerPhase, run: () => Promisable<void>): Promise<FailedStep | null> =>
+            this.step(phase, Ctor.name, run, () => Ctor.name);
+        const gatesFailed = await step('gates', () =>
             runHandlerGates(Ctor, eventGateContext(name, args, core, dispatch))
         );
-        if (gates.outcome !== 'handled') return gates;
-        return this.settled('handler', Ctor.name, () => handler.execute());
+        return gatesFailed ?? step('handler', () => handler.execute());
     }
 }

@@ -2,31 +2,19 @@ import { asError } from '@seedcord/utils/internal';
 
 import { outcomeFor } from './outcomeFor';
 
-import type { DispatchResult, EventDispatchResult, HandlerResult } from './dispatchResult';
+import type { DispatchResult } from './dispatchResult';
 import type { Logger } from '@seedcord/logger';
-import type { Promisable } from 'type-fest';
+import type { ExcludeStrict, Promisable } from 'type-fest';
 
 export interface Afterable<Result> {
     after?(result: Result): Promisable<void>;
 }
 
-/** @internal */
-export function resultFor(caught: unknown): DispatchResult {
-    return { outcome: outcomeFor(caught), caught };
-}
+export type DispatchFailure = ExcludeStrict<DispatchResult, { readonly outcome: 'handled' }>;
 
-/**
- * Builds what an event middleware's `after()` receives. `handlers` is empty exactly when the chain
- * stopped the event.
- *
- * @internal
- */
-export function eventResultFor(
-    stopped: { caught: unknown } | null,
-    handlers: readonly HandlerResult[]
-): EventDispatchResult {
-    if (!stopped) return { outcome: 'handled', handlers };
-    return { ...resultFor(stopped.caught), handlers: [] };
+/** @internal */
+export function resultFor(caught: unknown): DispatchFailure {
+    return { outcome: outcomeFor(caught), caught };
 }
 
 /**
