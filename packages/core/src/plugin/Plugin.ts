@@ -277,8 +277,8 @@ export abstract class Plugin<
     prepareCommands?(commands: readonly RESTPostAPIApplicationCommandsJSONBody[]): Promisable<void>;
 
     /**
-     * Wraps each dispatch, so the middleware, gates, and handler run inside any `AsyncLocalStorage` value the
-     * hook sets, like an OpenTelemetry span. seedcord calls it once for the whole dispatch and once more for
+     * Wraps each dispatch, so `dispatchMembers`, the middleware, the gates, and the handler run inside any
+     * `AsyncLocalStorage` value the hook sets, like an OpenTelemetry span. seedcord calls it once for the whole dispatch and once more for
      * each step.
      *
      * Call `next()` exactly once and await it. It resolves with that step's {@link DispatchResult}.

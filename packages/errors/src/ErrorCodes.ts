@@ -136,7 +136,7 @@ export enum SeedcordErrorCode {
     CorePluginKeyUnattached = 1246,
     /** A plugin's `aroundDispatch` threw. A handler's own throw never raises this. */
     CorePluginAroundDispatchThrew = 1247,
-    /** A plugin's `aroundDispatch` didn't call `next()`, called it twice, or returned before it finished. */
+    /** A plugin's `aroundDispatch` didn't call `next()`, called it twice, or returned before `next()` settled. */
     CorePluginAroundDispatchNext = 1248,
 
     /** A command class has `@RegisterCommand` twice. */

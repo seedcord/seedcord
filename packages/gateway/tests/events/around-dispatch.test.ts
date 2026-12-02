@@ -85,7 +85,6 @@ describe('aroundDispatch on a gateway event', () => {
                 'handler:Fails',
                 'handler:Fails failed'
             ]);
-            // the count shows every handler call ran inside the dispatch call because its first and last calls are fixed
             expect(calls).toHaveLength(before.length + 8 + 1);
             expect(calls.at(-1)).toBe('dispatch:null handled');
         }

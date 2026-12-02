@@ -16,8 +16,8 @@ export interface DispatchEvent {
      */
     readonly phase: 'dispatch' | 'members' | 'middleware' | 'gates' | 'handler';
     /**
-     * The class name of the handler that runs, like `BanCommand`. Only a gateway event's `gates` and `handler`
-     * calls get a name because the event runs several handlers. Its other calls get `null`.
+     * The class name of the handler that runs, like `BanCommand`. A gateway event's `dispatch`, `members`, and
+     * `middleware` calls get `null` because the event runs several handlers.
      */
     readonly handler: string | null;
     /** The dispatch's context, for the hook to read. A plugin hands values to handlers through `dispatchMembers`. */
