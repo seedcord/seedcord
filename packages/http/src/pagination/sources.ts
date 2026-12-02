@@ -1,4 +1,4 @@
-import { ArraySourceBase, CursorSourceBase } from '@seedcord/core';
+import { ArraySourceBase, CursorSourceBase } from '@seedcord/core/internal';
 
 import type { PageContext } from './PageContext';
 import type { PageSourceBase } from '@seedcord/core';

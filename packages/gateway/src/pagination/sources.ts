@@ -1,4 +1,4 @@
-import { ArraySourceBase, CursorSourceBase } from '@seedcord/core';
+import { ArraySourceBase, CursorSourceBase } from '@seedcord/core/internal';
 
 import type { PageContext } from './PageContext';
 import type { PageSourceBase } from '@seedcord/core';
@@ -13,7 +13,7 @@ export type PageSource<Item> = PageSourceBase<Item, PageContext>;
 
 /**
  * A source for a bounded list you can load whole. It loads the full list on every click, then slices the
- * page, so the real total is known (a real last button, "Page X of Y"). Cache inside your loader if the
+ * page so the real total is known (a real last button, "Page X of Y"). Cache inside your loader if the
  * load is expensive.
  *
  * @typeParam Item - The item type, inferred from the loader's return.
@@ -23,7 +23,7 @@ export class ArraySource<Item> extends ArraySourceBase<Item, PageContext> {}
 /**
  * A source for a large or unknown-length set you fetch one page at a time (SQL LIMIT/OFFSET, a paged API).
  * The fetcher receives the page index and the page size and reports whether a next page exists. A cursor
- * source doesn't have a cheap total, so `totalPages` is undefined, the last button is omitted, and the indicator
+ * source doesn't have a cheap total so `totalPages` is undefined, the last button is omitted, and the indicator
  * reads "Page X".
  *
  * @typeParam Item - The item type, inferred from the fetcher's slice.

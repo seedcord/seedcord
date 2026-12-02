@@ -1,4 +1,4 @@
-import { PaginatorBase } from '@seedcord/core';
+import { PaginatorBase } from '@seedcord/core/internal';
 
 import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
 

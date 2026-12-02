@@ -43,8 +43,7 @@ export type { DispatchContext } from '#src/dispatch/DispatchContext';
 export type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
 export type { DispatchResult, EventDispatchResult, HandlerOutcome, HandlerResult } from '#src/dispatch/dispatchResult';
 
-export { BaseReplySender } from '#reply/BaseReplySender';
-export type { ModalLike } from '#reply/BaseReplySender';
+export type { BaseReplySender, ModalLike } from '#reply/BaseReplySender';
 
 export type { CoreBase } from '#interfaces/CoreBase';
 
@@ -99,10 +98,8 @@ export type { AutocompleteOptions } from '#inputs/AutocompleteOptions';
 
 export { paginate } from '#pagination/paginate';
 export { type PageView } from '#pagination/PageView';
-export { PaginatorBase } from '#pagination/PaginatorBase';
-export type { PaginatorConfig } from '#pagination/PaginatorBase';
-export { ArraySourceBase, CursorSourceBase } from '#pagination/sources';
-export type { PageSourceBase } from '#pagination/sources';
+export type { PaginatorBase, PaginatorConfig } from '#pagination/PaginatorBase';
+export type { ArraySourceBase, CursorSourceBase, PageSourceBase } from '#pagination/sources';
 export type { ControlCosmetics, ControlKey, PaginatorControls } from '#pagination/Controls';
 export type { ItemRender, PageRender } from '#pagination/render';
 
