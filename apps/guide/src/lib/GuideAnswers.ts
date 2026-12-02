@@ -6,6 +6,7 @@ import {
     loadOnce,
     parseQuestion,
     QUESTION_RULE,
+    readJson,
     SectionIndex
 } from '@seedcord/docs-search';
 import { GUIDE } from '@seedcord/ui/sites';
@@ -70,10 +71,8 @@ export class GuideAnswers implements GuideService {
         return new SectionedHits(hits, new Map(sections)).answer();
     }
 
-    private async sectionsOf(page: string): Promise<PageSections | undefined> {
-        const response = await readAsset(this.env, PAGE_SECTIONS.exportPath(page));
-        // justified: the page-sections route writes this file from PageSections
-        return response.ok ? ((await response.json()) as PageSections) : undefined;
+    private sectionsOf(page: string): Promise<PageSections> {
+        return readJson<PageSections>(PAGE_SECTIONS.exportPath(page), (path) => readAsset(this.env, path));
     }
 
     // the calling worker limits its own users

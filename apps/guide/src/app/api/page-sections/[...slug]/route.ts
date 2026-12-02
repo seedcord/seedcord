@@ -1,5 +1,4 @@
 import { PAGE_SECTIONS } from '#lib/pageSections';
-import { pageTwin } from '#lib/pageTwin';
 import { source } from '#lib/source';
 import { TwinSections } from '#lib/TwinSections';
 
@@ -19,5 +18,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     const page = slugs === undefined ? undefined : source.getPage(slugs);
 
     if (!page) return Response.json({ error: 'Not found' }, { status: NOT_FOUND });
-    return Response.json(new TwinSections(await pageTwin(page), SECTION_MAX_CHARS).cut());
+    const text = { description: page.data.description, body: await page.data.getText('processed') };
+    return Response.json(new TwinSections(text, SECTION_MAX_CHARS).cut());
 }

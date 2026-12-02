@@ -2,4 +2,4 @@
 'create-seedcord': patch
 ---
 
-A new project's `AGENTS.md` now tells agents to add `--verbose` to `seedcord ask` to print each matching section's text.
+A new project's `AGENTS.md` now tells agents that `seedcord ask --verbose` prints the text of each matching section.

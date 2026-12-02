@@ -9,10 +9,9 @@ export interface GuideSection {
     text: string;
 }
 
-// cut is true when the markdown stops before the end of the section
 export interface SectionText {
     markdown: string;
-    cut: boolean;
+    truncated: boolean;
 }
 
 // only the ask endpoint sets section, and only for GUIDE_ASK_SECTIONS_PARAM

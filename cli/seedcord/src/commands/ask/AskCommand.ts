@@ -29,7 +29,7 @@ export class AskCommand extends BaseCommand {
             .allowUnknownOption()
             .action((words, _options, command) => {
                 const question = words.join(' ');
-                const options = { printSections: isVerbose(command) };
+                const options = { withSections: isVerbose(command) };
                 return isInteractive()
                     ? this.runSteps(command, ASK_STEPS, (printer) =>
                           this.runner.run(printer, FOR_PERSON, question, options)

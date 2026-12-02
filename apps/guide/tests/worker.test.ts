@@ -27,7 +27,8 @@ type Env = Parameters<typeof handler.fetch>[1];
 
 const PAGES_ONLY = {
     AI: { run: () => Promise.reject(new Error('a page request embedded a question')) },
-    ASK_LIMIT: { limit: () => Promise.reject(new Error('a page request was rate limited')) }
+    ASK_LIMIT: { limit: () => Promise.reject(new Error('a page request was rate limited')) },
+    CF_VERSION_METADATA: { id: 'pages' }
 };
 
 function serving(response: Response): Env {
@@ -309,23 +310,21 @@ describe('the ask endpoint', () => {
         Array.from({ length: embedding.dimensions }, (_, index) => (index === axis ? 1 : 0));
 
     const THE_DURATION = 'Pass `ms` to set it.\n\n### In seconds\n\nDivide by 1000.';
-    const COOLDOWN_TWIN = `# Cooldowns\n\nLimit a command.\n\n## The duration\n\n${THE_DURATION}\n`;
+    const COOLDOWN = { description: 'Limit a command.', body: `## The duration\n\n${THE_DURATION}\n` };
 
     function searching({
         allowed = true,
         aiError,
-        sections = true
-    }: { allowed?: boolean; aiError?: Error; sections?: boolean } = {}): Env & {
+        deploy = 'first'
+    }: { allowed?: boolean; aiError?: Error; deploy?: string } = {}): Env & {
         embedded: string[];
     } {
         const embedded: string[] = [];
         const files: Record<string, () => Response> = {
             [`/guide${GUIDE_SECTIONS_PATH}`]: () => Response.json(SECTIONS),
             [`/guide${GUIDE_VECTORS_PATH}`]: () => new Response(new Float32Array([...toward(0), ...toward(1)]).buffer),
-            ...(sections && {
-                [`/guide${PAGE_SECTIONS.exportPath('/checks/cooldown')}`]: () =>
-                    Response.json(new TwinSections(COOLDOWN_TWIN, 1000).cut())
-            })
+            [`/guide${PAGE_SECTIONS.exportPath('/checks/cooldown')}`]: () =>
+                Response.json(new TwinSections(COOLDOWN, 1000).cut())
         };
         return {
             embedded,
@@ -340,7 +339,8 @@ describe('the ask endpoint', () => {
                     return Promise.resolve({ data: [{ embedding: toward(1) }] });
                 }
             },
-            ASK_LIMIT: { limit: () => Promise.resolve({ success: allowed }) }
+            ASK_LIMIT: { limit: () => Promise.resolve({ success: allowed }) },
+            CF_VERSION_METADATA: { id: deploy }
         };
     }
 
@@ -384,7 +384,7 @@ describe('the ask endpoint', () => {
                 tab: 'Checks',
                 page: 'Cooldowns',
                 heading: 'The duration',
-                section: { markdown: THE_DURATION, cut: false }
+                section: { markdown: THE_DURATION, truncated: false }
             }
         ]);
     });
@@ -397,6 +397,18 @@ describe('the ask endpoint', () => {
         const response = await get(`/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`, env);
 
         expect(await response.json()).toEqual([expect.objectContaining({ section: expect.any(Object) as unknown })]);
+    });
+
+    it("answers with sections from a new deploy instead of the last deploy's cache", async () => {
+        const first = searching();
+        const next = searching({ deploy: 'second' });
+        const asked = `/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`;
+
+        await get(asked, first);
+        await Promise.all(pending.splice(0));
+        await get(asked, next);
+
+        expect(next.embedded).toHaveLength(1);
     });
 
     it('folds a hit into the hit whose section prints it, at the better of the two ranks', async () => {
@@ -416,14 +428,6 @@ describe('the ask endpoint', () => {
             ['/checks/cooldown#the-duration', THE_DURATION],
             ['/checks/cooldown', 'Limit a command.']
         ]);
-    });
-
-    it("answers a hit without its section when the build didn't write its page's sections", async () => {
-        const env = searching({ sections: false });
-
-        const response = await get(`/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`, env);
-
-        expect(await response.json()).toEqual([expect.not.objectContaining({ section: expect.anything() as unknown })]);
     });
 
     it('embeds the name of a certain error code and leaves a number that only might be one', async () => {

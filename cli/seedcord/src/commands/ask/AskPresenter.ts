@@ -22,8 +22,7 @@ interface GuidePage {
 export interface AskFormat {
     pageLine: (page: GuidePage, site: SiteAddress) => string;
     sectionHead: (result: GuideResult) => string[];
-    // where the rest of a cut section is
-    restOf: (result: GuideResult, page: GuidePage, site: SiteAddress) => string;
+    continuesAt: (result: GuideResult, page: GuidePage, site: SiteAddress) => string;
     wholeGuide: (site: SiteAddress) => string;
 }
 
@@ -32,14 +31,14 @@ const twinOf = (page: GuidePage, site: SiteAddress): string => site.at(TWIN.publ
 export const FOR_PERSON: AskFormat = {
     pageLine: ({ title }) => paint.bold(title),
     sectionHead: ({ heading, url }) => [...(heading === undefined ? [] : [`  ${heading}`]), `  ${paint.sky(url)}`],
-    restOf: ({ url }) => url,
+    continuesAt: ({ url }) => url,
     wholeGuide: (site) => site.url
 };
 
 export const FOR_AGENT: AskFormat = {
     pageLine: (page, site) => `${paint.bold(page.title)}: ${paint.sky(twinOf(page, site))}`,
     sectionHead: ({ heading }) => (heading === undefined ? [] : [`  - ${heading}`]),
-    restOf: (_result, page, site) => twinOf(page, site),
+    continuesAt: (_result, page, site) => twinOf(page, site),
     wholeGuide: (site) => site.at('llms.txt')
 };
 
@@ -49,26 +48,6 @@ const TEXT_INDENT = '    ';
 interface SectionBlock {
     lines: string[];
     hasText: boolean;
-}
-
-function sectionBlock(result: GuideResult, page: GuidePage, format: AskFormat, site: SiteAddress): SectionBlock {
-    const head = format.sectionHead(result);
-    const { section } = result;
-    if (section === undefined || section.markdown === '') return { lines: head, hasText: false };
-
-    const text = section.markdown.split('\n').map((line) => (line === '' ? '' : `${TEXT_INDENT}${line}`));
-    const rest = `The section continues at ${paint.sky(format.restOf(result, page, site))}`;
-    const restLines = section.cut ? ['', `${TEXT_INDENT}${paint.italic(rest)}`] : [];
-    return { lines: [...head, '', ...text, ...restLines], hasText: true };
-}
-
-// a blank line sets a section's text apart from the section after it
-function pageLines(page: GuidePage, format: AskFormat, site: SiteAddress): string[] {
-    const blocks = page.sections.map((result) => sectionBlock(result, page, format, site));
-    return [
-        format.pageLine(page, site),
-        ...blocks.flatMap((block, index) => (blocks[index - 1]?.hasText === true ? ['', ...block.lines] : block.lines))
-    ];
 }
 
 function pagesOf(results: readonly GuideResult[]): GuidePage[] {
@@ -112,7 +91,7 @@ export class AskPresenter extends StepsPresenter<AskStep> {
 
     public answer({ codes, shortened, results }: AskAnswer): void {
         const notes = [...codeNotes(codes), ...(shortened ? [SHORTENED] : [])];
-        const pages = pagesOf(results).map((page) => pageLines(page, this.format, this.site));
+        const pages = pagesOf(results).map((page) => this.pageLines(page));
         const answer = pages.length > 0 ? pages : [[this.noMatches()]];
 
         this.output.line();
@@ -121,6 +100,28 @@ export class AskPresenter extends StepsPresenter<AskStep> {
             for (const line of block) this.output.line(line);
             this.output.line();
         }
+    }
+
+    // a blank line follows a section that printed text
+    private pageLines(page: GuidePage): string[] {
+        const blocks = page.sections.map((result) => this.sectionBlock(result, page));
+        return [
+            this.format.pageLine(page, this.site),
+            ...blocks.flatMap((block, index) =>
+                blocks[index - 1]?.hasText === true ? ['', ...block.lines] : block.lines
+            )
+        ];
+    }
+
+    private sectionBlock(result: GuideResult, page: GuidePage): SectionBlock {
+        const head = this.format.sectionHead(result);
+        const { section } = result;
+        if (section === undefined || section.markdown === '') return { lines: head, hasText: false };
+
+        const text = section.markdown.split('\n').map((line) => (line === '' ? '' : `${TEXT_INDENT}${line}`));
+        const rest = `The section continues at ${paint.sky(this.format.continuesAt(result, page, this.site))}`;
+        const restLines = section.truncated ? ['', `${TEXT_INDENT}${paint.italic(rest)}`] : [];
+        return { lines: [...head, '', ...text, ...restLines], hasText: true };
     }
 
     private noMatches(): string {

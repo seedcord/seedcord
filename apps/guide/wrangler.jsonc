@@ -20,6 +20,8 @@
         "run_worker_first": ["/*", "!/guide/_next/static/*"]
     },
     "ai": { "binding": "AI" },
+    // the ask endpoint keys its cached section text on the deploy that cut it
+    "version_metadata": { "binding": "CF_VERSION_METADATA" },
     // 30 searches a minute per visitor ip is a guess. nothing has measured real traffic yet
     "ratelimits": [{ "name": "ASK_LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }],
     "env": {
@@ -30,6 +32,7 @@
             ],
             // wrangler doesn't copy top-level bindings into an env
             "ai": { "binding": "AI" },
+            "version_metadata": { "binding": "CF_VERSION_METADATA" },
             "ratelimits": [{ "name": "ASK_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }]
         }
     }

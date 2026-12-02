@@ -15,9 +15,15 @@ interface Block {
     heading?: { id: string; depth: number };
 }
 
+interface PageText {
+    description?: string | undefined;
+    body: string;
+}
+
 interface Printed {
     section: SectionText;
-    blocks: Block[];
+    // the index after the last block the section prints
+    end: number;
 }
 
 function blockOf(node: RootContent): Block {
@@ -30,20 +36,19 @@ function blockOf(node: RootContent): Block {
     return { start: start.offset, end: end.offset, heading: { id, depth: node.depth } };
 }
 
-/** Cuts every section of one page out of its `.md` twin, keyed by the anchor ids of the page's headings. */
+/** Cuts every section of one page out of the Markdown its `.md` twin prints, keyed by the anchor ids of its headings. */
 export class TwinSections {
     private readonly blocks: Block[];
+    private readonly description: string | undefined;
+    private readonly body: string;
 
     constructor(
-        private readonly markdown: string,
+        { description, body }: PageText,
         private readonly maxChars: number
     ) {
-        const tree = parser.parse(markdown);
-        // this is the title twinDocument adds, which the page itself renders without an anchor
-        const [title] = tree.children;
-        if (title?.type === 'heading' && title.depth === 1) tree.children.shift();
-        parser.runSync(tree);
-        this.blocks = tree.children.map(blockOf);
+        this.description = description;
+        this.body = body;
+        this.blocks = parser.runSync(parser.parse(body)).children.map(blockOf);
     }
 
     cut(): PageSections {
@@ -52,31 +57,48 @@ export class TwinSections {
                 ? []
                 : [[block.heading.id, this.headingSection(at, block.heading.depth)] as const]
         );
-        return { intro: this.printed(-1, Number.POSITIVE_INFINITY).section, headings: Object.fromEntries(headings) };
+        return { intro: this.intro(), headings: Object.fromEntries(headings) };
+    }
+
+    private intro(): SectionText {
+        const firstHeading = this.blocks.findIndex((block) => block.heading !== undefined);
+        const { markdown, truncated } = this.printed(
+            0,
+            firstHeading === -1 ? this.blocks.length : firstHeading
+        ).section;
+        const parts = [this.description, markdown].filter((part) => part !== undefined && part !== '');
+        return { markdown: parts.join('\n\n'), truncated };
     }
 
     private headingSection(at: number, depth: number): HeadingSection {
-        const { section, blocks } = this.printed(at, depth);
-        return {
-            section,
-            contains: blocks.flatMap((block) => (block.heading === undefined ? [] : [block.heading.id]))
-        };
+        const { section, end } = this.printed(at + 1, this.stopAfter(at, depth));
+        const contains = this.blocks.slice(at + 1, end).flatMap((block, offset) => {
+            const { heading } = block;
+            const whole = heading !== undefined && this.stopAfter(at + 1 + offset, heading.depth) <= end;
+            return whole ? [heading.id] : [];
+        });
+        return { section, contains };
     }
 
-    // the blocks after index `at`, up to the next heading at `depth` or shallower, cut to maxChars
-    private printed(at: number, depth: number): Printed {
+    // the index of the next heading at `depth` or shallower after `at`
+    private stopAfter(at: number, depth: number): number {
         const stop = this.blocks.findIndex(
             (block, index) => index > at && block.heading !== undefined && block.heading.depth <= depth
         );
-        const body = this.blocks.slice(at + 1, stop === -1 ? undefined : stop);
-        const [first] = body;
-        if (first === undefined) return { section: { markdown: '', cut: false }, blocks: [] };
+        return stop === -1 ? this.blocks.length : stop;
+    }
 
-        const shown = body.filter((block, index) => index === 0 || block.end - first.start <= this.maxChars);
-        const last = shown.at(-1) ?? first;
-        return {
-            section: { markdown: this.markdown.slice(first.start, last.end), cut: shown.length < body.length },
-            blocks: shown
-        };
+    // the blocks from `from` up to `stop`, cut to maxChars. the first block always prints
+    private printed(from: number, stop: number): Printed {
+        const first = this.blocks[from];
+        if (first === undefined || from >= stop) return { section: { markdown: '', truncated: false }, end: from };
+
+        let end = from + 1;
+        while (end < stop && (this.blocks[end]?.end ?? Infinity) - first.start <= this.maxChars) end++;
+        // a cut that ends on a heading would print the heading without its text
+        while (end < stop && end - 1 > from && this.blocks[end - 1]?.heading !== undefined) end--;
+
+        const last = this.blocks[end - 1] ?? first;
+        return { section: { markdown: this.body.slice(first.start, last.end), truncated: end < stop }, end };
     }
 }

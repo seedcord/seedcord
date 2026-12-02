@@ -9,14 +9,13 @@ interface AnchoredHit {
     id: string | undefined;
 }
 
-/** Puts each hit's section text on it, and folds a hit into the hit whose section prints its text. */
+/** Adds each hit's section text. When one hit's section prints another hit's text, the answer keeps only the outer hit. */
 export class SectionedHits {
     private readonly anchored: AnchoredHit[];
 
-    // a page maps to undefined when the build didn't write its sections
     constructor(
         hits: readonly GuideHit[],
-        private readonly pages: ReadonlyMap<string, PageSections | undefined>
+        private readonly pages: ReadonlyMap<string, PageSections>
     ) {
         this.anchored = hits.map((hit) => ({ hit, ...guideAnchor(hit.path) }));
     }
@@ -48,7 +47,7 @@ export class SectionedHits {
 
     private withText({ hit, page, id }: AnchoredHit): GuideHit {
         const sections = this.pages.get(page);
-        if (sections === undefined) return hit;
+        if (sections === undefined) throw new Error(`${page} is missing from the loaded sections`);
 
         const section = id === undefined ? sections.intro : sections.headings[id]?.section;
         return section === undefined ? hit : { ...hit, section };

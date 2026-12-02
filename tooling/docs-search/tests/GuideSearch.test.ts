@@ -46,7 +46,7 @@ describe('GuideSearch', () => {
             tab: 'Components',
             page: 'Buttons',
             heading: 'One handler',
-            section: { markdown: 'Route every button to one handler.', cut: false }
+            section: { markdown: 'Route every button to one handler.', truncated: false }
         };
         const asked = answering(Response.json([hit]));
 

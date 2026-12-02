@@ -32,19 +32,23 @@ async function ask(
     text: string,
     search: Search,
     format: AskFormat = FOR_PERSON,
-    printSections = false
+    withSections = false
 ): Promise<string> {
     const stdout = fakeTerminal();
     const printer = new StepPrinter({ command: 'ask', labels: ASK_STEPS, verbose: false, stdout, stderr: stdout });
 
-    await new AskRunner(NEXT_GUIDE, { search }).run(printer, format, text, { printSections });
+    await new AskRunner(NEXT_GUIDE, { search }).run(printer, format, text, { withSections });
     return stdout.text();
 }
 
 const WITH_SECTIONS: GuideResult[] = [
-    { ...THROWING, section: { markdown: 'Throw a `Notice`.', cut: false } },
-    { ...NOTICE, section: { markdown: '```ts\nthrow new Notice();\n```\n\nIt replies.', cut: true } }
+    { ...THROWING, section: { markdown: 'Throw a `Notice`.', truncated: false } },
+    { ...NOTICE, section: { markdown: '```ts\nthrow new Notice();\n```\n\nIt replies.', truncated: true } }
 ];
+
+// the guide only sends section text when the search asks for it
+const sectioned: Search = (_question, _signal, options) =>
+    Promise.resolve(options?.withSections === true ? WITH_SECTIONS : [THROWING, NOTICE]);
 
 function failure(text: string, search: () => Promise<GuideResult[]>): Promise<unknown> {
     return ask(text, search).then(
@@ -79,21 +83,12 @@ describe('seedcord ask', () => {
         expect(output.match(/throwing\.md/g)).toHaveLength(1);
     });
 
-    it('asks for the sections only when told to', async () => {
-        const asked: unknown[] = [];
-        const search: Search = (_question, _signal, options) => {
-            asked.push(options);
-            return Promise.resolve([NOTICE]);
-        };
-
-        await ask('refuse', search);
-        await ask('refuse', search, FOR_PERSON, true);
-
-        expect(asked).toEqual([{ withSections: false }, { withSections: true }]);
+    it('prints only the links when it was not asked for the sections', async () => {
+        expect(await ask('refuse', sectioned)).not.toContain('Throw a `Notice`.');
     });
 
     it("prints each section's markdown under its link for a person, and where the rest is when it stops", async () => {
-        const output = await ask('refuse', () => Promise.resolve(WITH_SECTIONS), FOR_PERSON, true);
+        const output = await ask('refuse', sectioned, FOR_PERSON, true);
 
         expect(output).toContain(
             [
@@ -119,7 +114,7 @@ describe('seedcord ask', () => {
     });
 
     it("prints each section's markdown under its heading for an agent, and sends it to the markdown for the rest", async () => {
-        const output = await ask('refuse', () => Promise.resolve(WITH_SECTIONS), FOR_AGENT, true);
+        const output = await ask('refuse', sectioned, FOR_AGENT, true);
 
         expect(output).toContain(
             [

@@ -14,9 +14,7 @@ const SEARCH_TIMEOUT_MS = 10_000;
 
 const CODE_READER = new ErrorCodeReader(SeedcordErrorCode);
 
-interface AskOptions {
-    printSections: boolean;
-}
+type SearchOptions = NonNullable<Parameters<GuideSearch['search']>[2]>;
 
 export class AskRunner {
     constructor(
@@ -28,7 +26,7 @@ export class AskRunner {
         output: PresenterOutput<AskStep>,
         format: AskFormat,
         text: string,
-        { printSections }: AskOptions
+        options: SearchOptions
     ): Promise<void> {
         const { question, shortened } = questionFromText(text);
         if (question === undefined) {
@@ -37,13 +35,13 @@ export class AskRunner {
 
         const presenter = new AskPresenter(output, format, this.site);
         presenter.detail('site', this.site.url);
-        const results = await presenter.step('search', () => this.search(question, printSections));
+        const results = await presenter.step('search', () => this.search(question, options));
         presenter.answer({ codes: CODE_READER.read(question), shortened, results });
     }
 
-    private async search(question: Question, withSections: boolean): Promise<GuideResult[]> {
+    private async search(question: Question, options: SearchOptions): Promise<GuideResult[]> {
         try {
-            return await this.guide.search(question, AbortSignal.timeout(SEARCH_TIMEOUT_MS), { withSections });
+            return await this.guide.search(question, AbortSignal.timeout(SEARCH_TIMEOUT_MS), options);
         } catch (error: unknown) {
             if (error instanceof SearchUnavailable) {
                 throw new SeedcordError(SeedcordErrorCode.CliAskHasToWait, [error.message, this.site.url], {

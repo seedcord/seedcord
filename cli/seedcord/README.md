@@ -94,7 +94,7 @@ In CI, or anywhere without a terminal, nothing changes on Discord unless you pas
 
 On the http transport, `dev` also opens a cloudflared tunnel and points Discord's interactions URL at it.
 
-Pass `--verbose` to any command for the resolved config and full error stacks. On `seedcord ask`, it also prints the text of each matching section.
+Pass `--verbose` to any command for the resolved config and full error stacks. `seedcord ask --verbose` also prints the text of each matching section.
 
 ## Config
 
