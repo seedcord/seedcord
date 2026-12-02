@@ -172,6 +172,8 @@ export class LimitsCommand extends SlashHandler<'limits'> {
 
 seedcord runs every plugin's `dispatchMembers` functions at the same time, and the handler waits until they've all returned or one has thrown. They run before middleware and gates, even for an interaction that a gate then refuses. So a slow function spends part of the [three seconds](/replying) that Discord gives a bot to answer an interaction. They also run for [autocomplete](/commands/autocomplete), which Discord sends as the user types. If only a few handlers need a value, give your plugin a method and call it through `this.core` in those handlers.
 
+To get a value like an OpenTelemetry span into every call inside the handler, read [Wrapping each dispatch](/writing-plugins/around-dispatch).
+
 If a function throws, seedcord skips the middleware and handlers for that interaction or event, and logs and publishes the error with the code `CorePluginMemberThrew`. seedcord answers a command, a component, a context menu or a modal with the built-in [`Fault`](ref:core/Fault) card. It skips your bot's `defaultError` here because a card of your own might read the value that just failed. An autocomplete gets an empty list of choices. An event isn't answered at all.
 
 Each key has to be free on every handler, so these fail:

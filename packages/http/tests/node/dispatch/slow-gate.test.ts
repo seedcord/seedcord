@@ -4,42 +4,38 @@ import { defineGate, InteractionKind } from '@seedcord/core';
 import { GatedMetadataKey } from '@seedcord/core/internal';
 import { Logger } from '@seedcord/logger';
 import { Envapter, PortableSource } from 'envapt';
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
 import { restClients } from '#tests/helpers/restClients';
 
-import { capturingCtx, readyEngine, routedHandler, signedRequest, slashPayload, type BotClasses } from './harness';
+import { capturingCtx, readyEngine, routedHandler, signedRequest, slashPayload } from './harness';
 
-import type { Gate, GateContextBase } from '@seedcord/core';
-
-function guarded(gates: Gate<GateContextBase>[]): BotClasses {
+// each gate advances the fake clock since the slow-gate warning reads performance.now()
+async function slowWarnings(gateMs: Record<string, number>, production = false): Promise<(gate: string) => number> {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    vi.useFakeTimers({ toFake: ['performance'] });
     class Guarded extends SlashHandler<never> {
         async execute(): Promise<void> {
             await this.reply('ran');
         }
     }
+    const gates = Object.entries(gateMs).map(([name, ms]) =>
+        defineGate(name, () => {
+            vi.advanceTimersByTime(ms);
+        })
+    );
     Reflect.defineMetadata(GatedMetadataKey, gates, Guarded);
-    return routedHandler(InteractionKind.Slash, 'guarded', Guarded);
-}
+    using engine = await readyEngine(
+        routedHandler(InteractionKind.Slash, 'guarded', Guarded),
+        production ? { env: { ENVIRONMENT: 'production' } } : {}
+    );
+    const ctx = capturingCtx();
 
-function engineFor(classes: BotClasses, production: boolean): ReturnType<typeof readyEngine> {
-    return readyEngine(classes, production ? { env: { ENVIRONMENT: 'production' } } : {});
-}
+    await engine.handle(await signedRequest(engine.signer, slashPayload('guarded')), ctx);
+    await ctx.settled();
 
-// this clock moves only when a gate body advances it
-function fakeClock(): (ms: number) => void {
-    let now = 0;
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    return (ms) => {
-        now += ms;
-    };
-}
-
-type WarnSpy = MockInstance<Logger['warn']>;
-
-function slowWarnCount(warn: WarnSpy, gateName: string): number {
-    return warn.mock.calls.filter(([msg]) => msg.includes(gateName)).length;
+    return (gate) => warn.mock.calls.filter(([msg]) => msg.includes(gate)).length;
 }
 
 beforeEach(() => {
@@ -47,70 +43,34 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     Envapter.useSource(new PortableSource({}));
 });
 
 describe('slow-gate dev warning', () => {
     it('warns once when a gate check runs past the 750ms threshold', async () => {
-        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-        const advance = fakeClock();
-        const slow = defineGate('slowgate', () => advance(800));
-        using engine = await engineFor(guarded([slow]), false);
-        const { handle, signer } = engine;
-        const request = await signedRequest(signer, slashPayload('guarded'));
-        const ctx = capturingCtx();
+        const warnings = await slowWarnings({ slowgate: 800 });
 
-        await handle(request, ctx);
-        await ctx.settled();
-
-        expect(slowWarnCount(warn, 'slowgate')).toBe(1);
+        expect(warnings('slowgate')).toBe(1);
     });
 
     it('warns once when several gate checks sum past the threshold together', async () => {
-        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-        const advance = fakeClock();
-        const first = defineGate('firstgate', () => advance(400));
-        const second = defineGate('secondgate', () => advance(400));
-        using engine = await engineFor(guarded([first, second]), false);
-        const { handle, signer } = engine;
-        const request = await signedRequest(signer, slashPayload('guarded'));
-        const ctx = capturingCtx();
+        const warnings = await slowWarnings({ firstgate: 400, secondgate: 400 });
 
-        await handle(request, ctx);
-        await ctx.settled();
-
-        expect(slowWarnCount(warn, 'firstgate')).toBe(1);
-        expect(slowWarnCount(warn, 'secondgate')).toBe(1);
+        expect(warnings('firstgate')).toBe(1);
+        expect(warnings('secondgate')).toBe(1);
     });
 
     it('does not warn when a gate check runs under the threshold', async () => {
-        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-        const advance = fakeClock();
-        const fast = defineGate('fastgate', () => advance(10));
-        using engine = await engineFor(guarded([fast]), false);
-        const { handle, signer } = engine;
-        const request = await signedRequest(signer, slashPayload('guarded'));
-        const ctx = capturingCtx();
+        const warnings = await slowWarnings({ fastgate: 10 });
 
-        await handle(request, ctx);
-        await ctx.settled();
-
-        expect(slowWarnCount(warn, 'fastgate')).toBe(0);
+        expect(warnings('fastgate')).toBe(0);
     });
 
     it('never warns in production, even for a slow gate', async () => {
-        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-        const advance = fakeClock();
-        const slow = defineGate('slowgate', () => advance(800));
-        using engine = await engineFor(guarded([slow]), true);
-        const { handle, signer } = engine;
-        const request = await signedRequest(signer, slashPayload('guarded'));
-        const ctx = capturingCtx();
+        const warnings = await slowWarnings({ slowgate: 800 }, true);
 
-        await handle(request, ctx);
-        await ctx.settled();
-
-        expect(slowWarnCount(warn, 'slowgate')).toBe(0);
+        expect(warnings('slowgate')).toBe(0);
     });
 });

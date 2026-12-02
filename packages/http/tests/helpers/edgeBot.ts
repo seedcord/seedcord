@@ -1,0 +1,37 @@
+import { LoggerChannelRegistry } from '@seedcord/logger';
+import { Envapter, PortableSource } from 'envapt';
+
+import { Seedcord } from '#src/edge/Seedcord';
+import { registerBakedIds } from '#tests/helpers/bakedIds';
+import { createSigner } from '#tests/helpers/ed25519';
+import { VALID_TOKEN } from '#tests/helpers/fixtures';
+
+import type { HttpEdgeConfig } from '#interfaces/Config';
+import type { Signer } from '#tests/helpers/ed25519';
+import type { BakedIds } from '@seedcord/core/internal';
+
+interface Folders {
+    handlers?: string;
+    subscribers?: string;
+}
+
+export function edgeConfig(folders: Folders = {}): HttpEdgeConfig {
+    return {
+        bot: { interactions: { path: folders.handlers ?? null }, commands: { path: null } },
+        subscribers: { path: folders.subscribers ?? null }
+    };
+}
+
+export async function signedEnv(ids: Partial<BakedIds> = {}): Promise<Signer & Disposable> {
+    const signer = await createSigner();
+    Envapter.useSource(new PortableSource({ DISCORD_BOT_TOKEN: VALID_TOKEN }));
+    return { ...signer, ...registerBakedIds({ ...ids, publicKey: signer.publicKeyHex }) };
+}
+
+// only a subclass can call the protected `reset()`
+export class EdgeBot extends Seedcord implements Disposable {
+    public [Symbol.dispose](): void {
+        Seedcord.reset();
+        LoggerChannelRegistry.instance.reset();
+    }
+}

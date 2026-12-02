@@ -65,12 +65,11 @@ async function dispatchThrough(
     Envapter.useSource(new PortableSource({}));
     const core = testCore(nullPathConfig, VALID_TOKEN);
 
-    const execute = await dispatchInteraction({
+    await dispatchInteraction({
         resolved: resolvedSlash('ok', ctor),
         core,
         middlewares: registry(...ctors)
     });
-    await execute?.();
 }
 
 beforeEach(() => {

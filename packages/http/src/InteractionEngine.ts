@@ -92,21 +92,19 @@ export class InteractionEngine {
         }
 
         // justified: the payload is signed by Discord, and the type field anchors the discriminated union
-        await this.dispatch(payload as APIInteraction);
+        this.dispatch(payload as APIInteraction);
 
         return [new Response(null, { status: ACCEPTED }), 'dispatched'];
     }
 
-    private async dispatch(interaction: APIInteraction): Promise<void> {
+    private dispatch(interaction: APIInteraction): void {
         try {
             this.core.bus[PublishDefault]('anyInteraction', { interaction });
             const resolved = resolve(this.routes, interaction);
             if (resolved) {
-                const start = await dispatchInteraction({ resolved, core: this.core, middlewares: this.middlewares });
+                const run = dispatchInteraction({ resolved, core: this.core, middlewares: this.middlewares });
                 // without this catch the rejection reaches the process unhandled
-                if (start) {
-                    keepRequestOpenFor(start().catch((caught: unknown) => this.rootFault(caught, interaction.id)));
-                }
+                keepRequestOpenFor(run.catch((caught: unknown) => this.rootFault(caught, interaction.id)));
             }
         } catch (caught) {
             // handle() has to return the 202 either way or discord fails the interaction

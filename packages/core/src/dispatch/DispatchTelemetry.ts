@@ -41,7 +41,6 @@ function queuedMsFor(interactionId: string): number {
 
 // publishes when one interaction dispatch starts and finishes, and warns in dev if it hasn't responded in time
 export class DispatchTelemetry {
-    private readonly startedAt = performance.now();
     private readonly queuedMs: number;
     private readonly stopAckWatch: () => void;
 
@@ -58,10 +57,9 @@ export class DispatchTelemetry {
         return new DispatchTelemetry(bus, source);
     }
 
-    public finish(outcome: DispatchOutcome): void {
+    public finish(outcome: DispatchOutcome, durationMs: number): void {
         this.stopAckWatch();
         const { origin, dispatch } = this.source;
-        const durationMs = performance.now() - this.startedAt;
         this.bus[PublishDefault]('interactionDispatched', {
             ...this.dispatchFields(),
             outcome,

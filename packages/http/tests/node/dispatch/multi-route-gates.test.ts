@@ -33,12 +33,11 @@ function freshCore(): { core: Core; published: SubscriptionData<'interactionDisp
 }
 
 async function dispatchRoute(core: Core, route: string): Promise<void> {
-    const execute = await dispatchInteraction({
+    await dispatchInteraction({
         resolved: resolvedSlash(route, Vote, slashPayload('vote')),
         core,
         middlewares: new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware)
     });
-    await execute?.();
 }
 
 describe('a gate keyed on the route the router matched', () => {

@@ -70,12 +70,11 @@ function watched(): { core: Core; published: Published } {
 }
 
 async function dispatchThrough(core: Core, handler: SlashSlot): Promise<void> {
-    const execute = await dispatchInteraction({
+    await dispatchInteraction({
         resolved: resolvedSlash('ok', handler),
         core,
         middlewares: new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware)
     });
-    await execute?.();
 }
 
 async function faultsFor(handler: SlashSlot): Promise<Published> {

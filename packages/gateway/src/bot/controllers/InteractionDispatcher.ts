@@ -223,7 +223,6 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
             resolved.kind === InteractionKind.Autocomplete
                 ? autocompleteRunConfig({ resolved, core, logger })
                 : repliableRunConfig({ resolved, core, logger, middlewares: this.middlewares.chainFor(resolved.kind) });
-        const start = await new InteractionRun(config).prepare();
-        await start?.();
+        await new InteractionRun(config).run();
     }
 }

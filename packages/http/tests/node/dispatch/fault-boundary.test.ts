@@ -133,6 +133,7 @@ describe('fault boundary', () => {
         const ctx = capturingCtx();
 
         const response = await handle(await signedRequest(signer, slashPayload('unstable')), ctx);
+        await ctx.settled();
 
         expect(response.status).toBe(202);
         const posts = postedBodies();
