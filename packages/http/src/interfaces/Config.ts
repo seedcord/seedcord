@@ -5,6 +5,7 @@ import type {
     BotConfig,
     Config,
     InteractionsConfig,
+    ReplyResponse,
     ServerConfig,
     ServerHostConfig,
     TypedConstructor
@@ -18,6 +19,13 @@ export type EdgeSweeperKey = 'hashSweepInterval' | 'handlerSweepInterval';
 
 interface HttpBotConfig<Options> extends BotConfig {
     interactions: InteractionsConfig<UnhandledHandler>;
+
+    /**
+     * Sets which mentions ping on every reply, error card, and notice that doesn't set its own
+     * `allowedMentions`. A reply's own `allowedMentions` replaces it. Leave it out to get Discord's
+     * default, which pings users but not roles or `@everyone`.
+     */
+    allowedMentions?: ReplyResponse['allowedMentions'];
 
     /**
      * Passed to the `REST` client from `@discordjs/rest`.
