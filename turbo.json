@@ -27,6 +27,7 @@
                 "@seedcord/plugin-linked-roles#build",
                 "@seedcord/plugin-mongoose#build",
                 "@seedcord/plugin-oauth#build",
+                "@seedcord/plugin-otel#build",
                 "@seedcord/plugin-tasks#build",
                 "@seedcord/types#build",
                 "@seedcord/utils#build",
