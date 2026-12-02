@@ -5,11 +5,16 @@ description: Use this before handing a chunk of code to the maintainer for revie
 
 # Pre-handover checks
 
-Run these on your own diff before you hand it over. Fix what each one finds, then run the whole list again, since every fix adds code that no pass has read yet. Report what each pass found, or that it found nothing.
+Run these on your own diff before you hand it over. Fix what each one finds, then run the whole list again because every fix adds code that the earlier passes haven't read. Report what each pass found, including the passes that came back clean.
 
-- **Self-review loop.** Read the whole diff, fix what looks off, and read it again. Stop when a full read finds nothing.
+- **Self-review loop.** Read the whole diff, fix what looks off, and read it again. Stop once you can read it end to end without fixing anything.
 - **Dependencies first.** Search type-fest, es-toolkit, and the TypeScript and Node built-ins for anything you wrote by hand. [Check 9](../code-quality/PREVENT-REINVENTION.md#9-does-a-dependency-already-in-the-tree-export-it) has the steps.
 - **`@seedcord/utils` first.** Search it for a helper that does the job before you write one. Especially anything related to paths and file operations.
 - **Existing code first.** Look for code in the repo that already asks the same question or does the same job. One rule gets one place.
-- **Root fix, never a patch.** For each fix, find the line that writes the bad value and fix it there. Fixing only the spot where the value breaks leaves the bad write in place. [DESIGN.md](../code-quality/DESIGN.md) rules 1 and 2 cover this. One source of truth per piece of logic, if applicable. Mostly is.
+- **Root fix, never a patch.** For each fix, find the line that writes the bad value and fix it there. Fixing only the spot where the value breaks leaves the bad write in place. [DESIGN.md](../code-quality/DESIGN.md) rules 1 and 2 cover this. Give each piece of logic one source of truth.
 - **No shortcut branching or nullability.** Each `?.`, `??`, optional field, or branch you added needs a real input that reaches it. Delete the ones without one, or give the value a real default. [FAIL-FAST-RULES.md](../code-quality/FAIL-FAST-RULES.md) covers when a `?.` is right.
+- **No copied internals.** If you worked out a value from another file's internals, put it in one shared place and have both files read it.
+- **Hot paths cost little.** When code runs on every event, request, item, or frame, it has to do each piece of work once, and only when something reads the result. Measure it before you hand it over.
+- **Every consumer still works.** If other packages or apps use what you changed, run each one and check that it behaves as before. A passing `tc` only proves the types.
+- **Every case it runs in.** Try your change on both transports, each runtime, each input shape, and each visual state that applies before you say how it behaves.
+- **The gates.** Run `vp run check` on each package you touched and on its consumers. Then run `vp run knip`, `vp run react-doctor`, and `vp exec vale --minAlertLevel=suggestion` on the changed files, and report what each one printed.

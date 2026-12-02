@@ -69,7 +69,7 @@ function Input({ placeholder, ref }: InputProps) {
 }
 ```
 
-When you need to forward a ref to multiple targets or call it manually, write a small `assignRef` helper that handles both callback refs and `RefObject` refs (see React 19's ref handling docs). If you need this in more than one app, lift it to a shared package to avoid duplicating it.
+When you need to forward a ref to multiple targets or call it manually, write a small `assignRef` helper. It handles both callback refs and `RefObject` refs (see React 19's ref handling docs). If you need this in more than one app, lift it to a shared package to avoid duplicating it.
 
 **TypeScript rule:** ref callback implicit arrow returns are now type errors. Use a block body:
 

@@ -208,7 +208,7 @@ const buttonSizes = {
 
 ## Rule 8: Branded types for domain primitives
 
-Brand a primitive when two values of the same primitive type get mixed up and cause real bugs. Use `Tagged` from `type-fest`. `@seedcord/types` brands epoch milliseconds apart from epoch seconds, because Discord's `<t:...>` markup reads seconds.
+Brand a primitive when two values of the same primitive type get mixed up and cause real bugs. Use `Tagged` from `type-fest`. `@seedcord/types` brands epoch milliseconds apart from epoch seconds because Discord's `<t:...>` markup reads seconds.
 
 ```ts
 import type { Tagged } from 'type-fest';

@@ -22,7 +22,7 @@
         "lint:fix": "turbo lint:fix",
         "lint:md": "markdownlint-cli2",
         "lint:fix:md": "markdownlint-cli2 --fix",
-        "lint:prose": "vale --minAlertLevel=error --glob='!**/{node_modules,dist,.next,out,public,generated,.source,.turbo}/**' apps packages plugins cli tooling scripts .changeset .github README.md AGENTS.md AI_POLICY.md && eslint --no-config-lookup -c tooling/prose/prose.config.ts --quiet '{apps,packages,plugins,cli,tooling}/*/{src,tests}/**/*.{ts,tsx}' 'scripts/{src,tests}/**/*.ts'",
+        "lint:prose": "vale --minAlertLevel=error --glob='!**/{node_modules,dist,.next,out,public,generated,.source,.turbo}/**' apps packages plugins cli tooling scripts .changeset .github .agents README.md AGENTS.md AI_POLICY.md && eslint --no-config-lookup -c tooling/prose/prose.config.ts --quiet '{apps,packages,plugins,cli,tooling}/*/{src,tests}/**/*.{ts,tsx}' 'scripts/{src,tests}/**/*.ts'",
         "tc": "turbo tc",
         "tc:root": "tsgo --noEmit -p tsconfig.json",
         "test": "turbo test",

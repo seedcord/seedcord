@@ -10,7 +10,7 @@ Don't hide a missing value. If code assumes a reference exists, use it directly.
 **Write an explicit check in two cases only:**
 
 1. **A broken invariant.** When a condition must always hold, like the execution context, the state, a required config value, or an auth match, throw a `SeedcordError` whose message gives the fix. A guard that returns quietly hides the bug.
-2. **An expected optional branch.** When null or undefined is a real runtime case with defined behavior, like an optional dependency or a config value with a real fallback, check it with `?.` and `??` and handle it on purpose. The fallback must mean something.
+2. **An expected optional branch.** When null or undefined is a real runtime case with defined behavior, like an optional dependency or a config value with a real fallback, check it with `?.` and `??`. Handle it on purpose. The fallback must mean something.
 
 Everything else: use it directly, let it throw, and fix the root cause.
 
