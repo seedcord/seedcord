@@ -14,7 +14,7 @@ This project runs on the {{#if isGateway}}gateway{{else}}http{{/if}} transport{{
 
 ## Before you write it by hand
 
-`tc` and lint pass even when you hand-write something that seedcord already has. Before you write anything more than a plain reply, like a helper, a component, a timer, a store, or a workaround, run `{{ pm.run }} ask "<what you need>"`. It also takes a pasted error or an error code like `3116`. Add `--verbose`, as in `{{ pm.run }} ask {{ pm.flagSeparator }}--verbose "<what you need>"`, to print the text of each matching section without opening the page.
+`tc` and lint pass even when you hand-write something that seedcord already has. Before you write anything more than a plain reply, like a helper, a component, a timer, a store, or a workaround, run `{{ pm.run }} ask "<what you need>"`. It also takes a pasted error or an error code like `3116`. To print the text of each matching section, run `{{ pm.run }} ask {{ pm.flagSeparator }}--verbose "<what you need>"`.
 
 ## How a command works here
 

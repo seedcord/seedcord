@@ -17,7 +17,7 @@ export { guideResult, type GuideResult } from '#src/GuideResult';
 export { GuideSearch } from '#src/GuideSearch';
 export type { GuideAnswer, GuideService } from '#src/GuideService';
 export { parseQuestion, QUESTION_LENGTH, QUESTION_RULE, questionFromText, type Question } from '#src/question';
-export { guideSections, type GuideHit, type GuideSection, type SectionText } from '#src/guideSections';
+export { guideAnchor, guideSections, type GuideHit, type GuideSection, type SectionText } from '#src/guideSections';
 export { findWordStart, GuideMatches } from '#src/GuideMatches';
 export { loadOnce } from '#src/loadOnce';
 export { readJson, SiteUnreachable, type ReadAsset } from '#src/readAsset';

@@ -19,8 +19,7 @@ async function fetchAnswer(url: string, signal: AbortSignal): Promise<Response> 
 }
 
 interface SearchOptions {
-    // ask the endpoint for the markdown of each matching section
-    sections?: boolean;
+    withSections?: boolean;
 }
 
 export class GuideSearch {
@@ -29,11 +28,11 @@ export class GuideSearch {
     async search(
         question: Question,
         signal: AbortSignal,
-        { sections = false }: SearchOptions = {}
+        { withSections = false }: SearchOptions = {}
     ): Promise<GuideResult[]> {
         const url = new URL(this.site.at(GUIDE_ASK_PATH));
         url.searchParams.set('q', question);
-        if (sections) url.searchParams.set(GUIDE_ASK_SECTIONS_PARAM, '');
+        if (withSections) url.searchParams.set(GUIDE_ASK_SECTIONS_PARAM, '');
         const hits = await readJson<GuideHit[]>(url.href, (path) => fetchAnswer(path, signal));
         return hits.map((hit) => guideResult(hit, { by: 'meaning' }, this.site));
     }

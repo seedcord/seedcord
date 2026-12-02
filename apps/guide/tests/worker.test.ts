@@ -14,6 +14,8 @@ import { parse } from 'jsonc-parser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { GuideAnswers } from '#lib/GuideAnswers';
+import { PAGE_SECTIONS } from '#lib/pageSections';
+import { TwinSections } from '#lib/TwinSections';
 
 // eslint-disable-next-line no-restricted-imports -- the app root has no alias
 import handler from '../worker';
@@ -312,15 +314,18 @@ describe('the ask endpoint', () => {
     function searching({
         allowed = true,
         aiError,
-        twin = true
-    }: { allowed?: boolean; aiError?: Error; twin?: boolean } = {}): Env & {
+        sections = true
+    }: { allowed?: boolean; aiError?: Error; sections?: boolean } = {}): Env & {
         embedded: string[];
     } {
         const embedded: string[] = [];
         const files: Record<string, () => Response> = {
             [`/guide${GUIDE_SECTIONS_PATH}`]: () => Response.json(SECTIONS),
             [`/guide${GUIDE_VECTORS_PATH}`]: () => new Response(new Float32Array([...toward(0), ...toward(1)]).buffer),
-            ...(twin && { '/guide/llms/checks/cooldown.md': () => new Response(COOLDOWN_TWIN) })
+            ...(sections && {
+                [`/guide${PAGE_SECTIONS.exportPath('/checks/cooldown')}`]: () =>
+                    Response.json(new TwinSections(COOLDOWN_TWIN, 1000).cut())
+            })
         };
         return {
             embedded,
@@ -353,6 +358,12 @@ describe('the ask endpoint', () => {
 
     it('reads sections from the path its route exports to', () => {
         expect(existsSync(resolve(import.meta.dirname, `../src/app${GUIDE_SECTIONS_PATH}/route.ts`))).toBe(true);
+    });
+
+    it('reads the text of each page from the path its route exports to', () => {
+        const route = `../src/app/${PAGE_SECTIONS.directory}/[...slug]/route.ts`;
+
+        expect(existsSync(resolve(import.meta.dirname, route))).toBe(true);
     });
 
     it('answers with the closest sections and lets any site read them', async () => {
@@ -388,7 +399,7 @@ describe('the ask endpoint', () => {
         expect(await response.json()).toEqual([expect.objectContaining({ section: expect.any(Object) as unknown })]);
     });
 
-    it("answers without a hit whose section another hit's section already contains", async () => {
+    it('folds a hit into the hit whose section prints it, at the better of the two ranks', async () => {
         const hit = (path: string, heading?: string): GuideHit => ({
             path,
             tab: 'Checks',
@@ -402,13 +413,13 @@ describe('the ask endpoint', () => {
         ]);
 
         expect(answer.map(({ path, section }) => [path, section?.markdown])).toEqual([
-            ['/checks/cooldown', 'Limit a command.'],
-            ['/checks/cooldown#the-duration', THE_DURATION]
+            ['/checks/cooldown#the-duration', THE_DURATION],
+            ['/checks/cooldown', 'Limit a command.']
         ]);
     });
 
-    it("answers a hit without its section when the page's twin is missing", async () => {
-        const env = searching({ twin: false });
+    it("answers a hit without its section when the build didn't write its page's sections", async () => {
+        const env = searching({ sections: false });
 
         const response = await get(`/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`, env);
 

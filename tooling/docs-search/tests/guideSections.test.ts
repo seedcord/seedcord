@@ -1,6 +1,6 @@
 import { expect, it } from 'vite-plus/test';
 
-import { guideSections } from '#src/guideSections';
+import { guideAnchor, guideSections } from '#src/guideSections';
 
 it('throws when text sits under a heading the page does not list', () => {
     expect(() =>
@@ -43,5 +43,19 @@ it('gives the page intro and each heading its own section, with the text under i
             heading: 'Every key',
             text: 'root sets the folder.\noutDir sets the build folder.'
         }
+    ]);
+});
+
+it('reads back the page and the heading id from the path of each section it writes', () => {
+    const [intro, heading] = guideSections({
+        path: '/build/config/',
+        tab: 'Build & deploy',
+        title: 'seedcord.config.ts',
+        structuredData: { headings: [{ id: 'every-key', content: 'Every key' }], contents: [] }
+    });
+
+    expect([intro, heading].map((section) => guideAnchor(section?.path ?? ''))).toEqual([
+        { page: '/build/config/', id: undefined },
+        { page: '/build/config/', id: 'every-key' }
     ]);
 });

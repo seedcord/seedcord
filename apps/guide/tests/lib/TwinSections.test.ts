@@ -3,9 +3,10 @@ import { frontmatter } from 'fumadocs-core/content/md/frontmatter';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { TwinSections } from '#lib/TwinSections';
-
 import { pageAnchors, readGuidePages } from '#tests/linkGate';
 import { twinOf } from '#tests/twinPipeline';
+
+import type { PageSections } from '#lib/pageSections';
 
 const BODY = [
     'Throw a `Notice` to refuse a command.',
@@ -20,52 +21,52 @@ const BODY = [
 
 const TWIN = twinDocument({ title: 'Throwing', description: 'Refuse a command with a notice.', body: BODY });
 
-const sections = (markdown = TWIN): TwinSections => new TwinSections(markdown, { cap: 1000 });
+const cut = (maxChars = 1000, markdown = TWIN): PageSections => new TwinSections(markdown, maxChars).cut();
 
-describe('a section cut from a twin', () => {
-    it('runs from below its heading to the next heading of the same or a higher level', () => {
-        expect(sections().section('writing-a-notice')).toEqual({
-            markdown: 'A notice takes a message.\n\n### Its options\n\nPass `ephemeral` to hide it.',
-            cut: false
+describe('the sections cut from a twin', () => {
+    it('runs a section from below its heading to the next heading of the same or a higher level', () => {
+        expect(cut().headings['writing-a-notice']).toEqual({
+            section: {
+                markdown: 'A notice takes a message.\n\n### Its options\n\nPass `ephemeral` to hide it.',
+                cut: false
+            },
+            contains: ['its-options']
         });
     });
 
-    it('gives a page matched without a heading the description and text above its first heading', () => {
-        expect(sections().section(undefined)?.markdown).toBe(
-            'Refuse a command with a notice.\n\nThrow a `Notice` to refuse a command.'
-        );
+    it('gives the intro the description and the text above the first heading', () => {
+        expect(cut().intro.markdown).toBe('Refuse a command with a notice.\n\nThrow a `Notice` to refuse a command.');
     });
 
     it('finds a heading with code in it by the anchor the page gives it, and skips a heading inside a fence', () => {
-        expect(sections().section('reading-it-from-a-notice')?.markdown).toBe(
+        expect(cut().headings['reading-it-from-a-notice']?.section.markdown).toBe(
             '```md title="notes.md"\n## not a heading\n```'
         );
     });
 
     it('slugs a heading that repeats the page title the way the page does', () => {
-        expect(sections().section('throwing')).toEqual({ markdown: '', cut: false });
+        expect(cut().headings.throwing?.section).toEqual({ markdown: '', cut: false });
     });
 
-    it('stops at the last whole block that fits under the cap and marks the section cut', () => {
-        const short = new TwinSections(TWIN, { cap: 'A notice takes a message.'.length });
+    it('keeps a # heading in the body as a section of its own', () => {
+        const sections = cut(1000, '# Title\n\nintro\n\n# Second\n\nafter\n');
 
-        expect(short.section('writing-a-notice')).toEqual({ markdown: 'A notice takes a message.', cut: true });
+        expect(sections.intro.markdown).toBe('intro');
+        expect(sections.headings.second?.section.markdown).toBe('after');
     });
 
-    it('keeps the first block whole even when it runs past the cap', () => {
-        const tiny = new TwinSections(TWIN, { cap: 1 });
-
-        expect(tiny.section('writing-a-notice')).toEqual({ markdown: 'A notice takes a message.', cut: true });
+    it('stops at the last whole block that fits under the limit and marks the section cut', () => {
+        expect(cut('A notice takes a message.'.length).headings['writing-a-notice']).toEqual({
+            section: { markdown: 'A notice takes a message.', cut: true },
+            contains: []
+        });
     });
 
-    it('picks out the ids whose section another listed section already contains', () => {
-        expect(sections().nested(['its-options', 'writing-a-notice', 'throwing', 'not-a-heading'])).toEqual(
-            new Set(['its-options'])
-        );
-    });
-
-    it("returns undefined for an id the page doesn't have", () => {
-        expect(sections().section('not-a-heading')).toBeUndefined();
+    it('keeps the first block whole even when it runs past the limit', () => {
+        expect(cut(1).headings['writing-a-notice']?.section).toEqual({
+            markdown: 'A notice takes a message.',
+            cut: true
+        });
     });
 });
 
@@ -79,15 +80,12 @@ describe('the twin of every guide page', () => {
             const missing: string[] = [];
             let checked = 0;
             for (const [route, source] of await readGuidePages()) {
-                const { content, data } = frontmatter(source);
-                // justified: every guide page's frontmatter sets a title, and the docs build rejects one without
-                const { title } = data as { title: string };
-                const twin = twinDocument({ title, body: await twinOf(content, { resolveRefs: false }) });
-                const cut = new TwinSections(twin, { cap: Number.POSITIVE_INFINITY });
+                const body = await twinOf(frontmatter(source).content, { resolveRefs: false });
+                const { headings } = new TwinSections(twinDocument({ title: route, body }), Infinity).cut();
 
                 for (const id of pageAnchors(source)) {
                     checked++;
-                    if (cut.section(id) === undefined) missing.push(`${route}#${id}`);
+                    if (!(id in headings)) missing.push(`${route}#${id}`);
                 }
             }
 

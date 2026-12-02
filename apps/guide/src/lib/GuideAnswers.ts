@@ -1,10 +1,20 @@
 import { PRODUCTION_ORIGIN } from '@seedcord/brand';
-import { embedding, guideResult, loadOnce, parseQuestion, QUESTION_RULE, SectionIndex } from '@seedcord/docs-search';
-import { TWIN } from '@seedcord/ui/PageAsset';
+import {
+    embedding,
+    guideAnchor,
+    guideResult,
+    loadOnce,
+    parseQuestion,
+    QUESTION_RULE,
+    SectionIndex
+} from '@seedcord/docs-search';
 import { GUIDE } from '@seedcord/ui/sites';
 
 import { ERROR_CODES } from '#lib/errorCodes';
-import { TwinSections } from '#lib/TwinSections';
+import { PAGE_SECTIONS } from '#lib/pageSections';
+import { SectionedHits } from '#lib/SectionedHits';
+
+import type { PageSections } from '#lib/pageSections';
 
 import type { GuideAnswer, GuideHit, GuideService, Question } from '@seedcord/docs-search';
 import type { Assets } from '@seedcord/ui/fetchAsset';
@@ -18,8 +28,6 @@ export interface AnswerEnv {
 type Ranked = { hits: ReturnType<SectionIndex['rank']> } | ExtractStrict<GuideAnswer, { retryAfterSeconds: number }>;
 
 const RESULTS = 8;
-// 4 of the guide's 730 sections ran past this when it was set, the longest at about 11,000
-const SECTION_CAP = 6_000;
 const SECOND_MS = 1000;
 const DAY_MS = 86_400_000;
 
@@ -34,11 +42,6 @@ const readAsset = (env: AnswerEnv, path: string): Promise<Response> =>
     env.ASSETS.fetch(new Request(new URL(GUIDE.path + path, PRODUCTION_ORIGIN)));
 
 const indexFor = loadOnce((env: AnswerEnv) => SectionIndex.load((path) => readAsset(env, path)));
-
-function anchorOf(path: string): { page: string; id: string | undefined } {
-    const hash = path.indexOf('#');
-    return hash === -1 ? { page: path, id: undefined } : { page: path.slice(0, hash), id: path.slice(hash + 1) };
-}
 
 export class GuideAnswers implements GuideService {
     constructor(private readonly env: AnswerEnv) {}
@@ -61,33 +64,16 @@ export class GuideAnswers implements GuideService {
         return { hits: index.rank(vector, RESULTS) };
     }
 
-    // the answer skips a hit inside another hit's section because that section already prints its text
     async withSections(hits: readonly GuideHit[]): Promise<GuideHit[]> {
-        const pages = Map.groupBy(hits, (hit) => anchorOf(hit.path).page);
-        const twins = new Map(
-            await Promise.all(
-                [...pages].map(async ([page, onPage]) => {
-                    const twin = await this.twin(page);
-                    const nested = twin?.nested(onPage.flatMap((hit) => anchorOf(hit.path).id ?? []));
-                    return [page, { twin, nested }] as const;
-                })
-            )
-        );
-
-        return hits.flatMap((hit) => {
-            const { page, id } = anchorOf(hit.path);
-            // every hit's page is a key, and twin is undefined only when the page's twin is missing
-            const { twin, nested } = twins.get(page) ?? {};
-            if (twin === undefined) return [hit];
-            if (id !== undefined && nested?.has(id) === true) return [];
-            const section = twin.section(id);
-            return [section === undefined ? hit : { ...hit, section }];
-        });
+        const pages = [...new Set(hits.map((hit) => guideAnchor(hit.path).page))];
+        const sections = await Promise.all(pages.map(async (page) => [page, await this.sectionsOf(page)] as const));
+        return new SectionedHits(hits, new Map(sections)).answer();
     }
 
-    private async twin(page: string): Promise<TwinSections | undefined> {
-        const response = await readAsset(this.env, TWIN.exportPath(page));
-        return response.ok ? new TwinSections(await response.text(), { cap: SECTION_CAP }) : undefined;
+    private async sectionsOf(page: string): Promise<PageSections | undefined> {
+        const response = await readAsset(this.env, PAGE_SECTIONS.exportPath(page));
+        // justified: the page-sections route writes this file from PageSections
+        return response.ok ? ((await response.json()) as PageSections) : undefined;
     }
 
     // the calling worker limits its own users

@@ -50,7 +50,7 @@ describe('GuideSearch', () => {
         };
         const asked = answering(Response.json([hit]));
 
-        const [result] = await new GuideSearch(SITE).search(askedQuestion('button'), SIGNAL, { sections: true });
+        const [result] = await new GuideSearch(SITE).search(askedQuestion('button'), SIGNAL, { withSections: true });
 
         expect(result?.section).toEqual(hit.section);
         expect(asked).toEqual([`${ENDPOINT}?q=button&${GUIDE_ASK_SECTIONS_PARAM}=`]);

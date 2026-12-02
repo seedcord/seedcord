@@ -11,7 +11,7 @@ import { fakeTerminal } from '#tests/fakeTerminal';
 import type { AskFormat } from '#commands/ask/AskPresenter';
 import type { GuideResult, GuideSearch } from '@seedcord/docs-search';
 
-type Search = (...args: Parameters<GuideSearch['search']>) => Promise<GuideResult[]>;
+type Search = GuideSearch['search'];
 
 function hit(path: string, page: string, heading?: string): GuideResult {
     return {
@@ -28,11 +28,16 @@ const THROWING = hit('/replying/throwing/', 'Throwing');
 const NOTICE = hit('/replying/throwing/#writing-a-notice', 'Throwing', 'Writing a Notice');
 const FAULTS = hit('/replying/faults/#reporting', 'Faults', 'Reporting');
 
-async function ask(text: string, search: Search, format: AskFormat = FOR_PERSON, sections = false): Promise<string> {
+async function ask(
+    text: string,
+    search: Search,
+    format: AskFormat = FOR_PERSON,
+    printSections = false
+): Promise<string> {
     const stdout = fakeTerminal();
     const printer = new StepPrinter({ command: 'ask', labels: ASK_STEPS, verbose: false, stdout, stderr: stdout });
 
-    await new AskRunner(NEXT_GUIDE, { search }).run(printer, format, text, { sections });
+    await new AskRunner(NEXT_GUIDE, { search }).run(printer, format, text, { printSections });
     return stdout.text();
 }
 
@@ -84,7 +89,7 @@ describe('seedcord ask', () => {
         await ask('refuse', search);
         await ask('refuse', search, FOR_PERSON, true);
 
-        expect(asked).toEqual([{ sections: false }, { sections: true }]);
+        expect(asked).toEqual([{ withSections: false }, { withSections: true }]);
     });
 
     it("prints each section's markdown under its link for a person, and where the rest is when it stops", async () => {
@@ -113,20 +118,26 @@ describe('seedcord ask', () => {
         );
     });
 
-    it("prints each section's markdown as is under its heading for an agent", async () => {
+    it("prints each section's markdown under its heading for an agent, and sends it to the markdown for the rest", async () => {
         const output = await ask('refuse', () => Promise.resolve(WITH_SECTIONS), FOR_AGENT, true);
 
         expect(output).toContain(
             [
                 `Throwing (Replying): ${NEXT_GUIDE.url}/replying/throwing.md`,
                 '',
-                '  Throw a `Notice`.',
+                '      Throw a `Notice`.',
                 '',
                 '    - Writing a Notice',
                 '',
-                '  ```ts',
-                '  throw new Notice();',
-                '  ```'
+                '      ```ts',
+                '      throw new Notice();',
+                '      ```',
+                '',
+                '      It replies.',
+                '',
+                `      The section continues at ${NEXT_GUIDE.url}/replying/throwing.md`,
+                '',
+                ''
             ].join('\n')
         );
     });

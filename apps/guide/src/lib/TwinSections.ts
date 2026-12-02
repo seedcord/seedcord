@@ -2,6 +2,7 @@ import { remarkHeading } from 'fumadocs-core/mdx-plugins/remark-heading';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
+import type { HeadingSection, PageSections } from '#lib/pageSections';
 import type { SectionText } from '@seedcord/docs-search';
 import type { RootContent } from 'mdast';
 
@@ -14,15 +15,9 @@ interface Block {
     heading?: { id: string; depth: number };
 }
 
-// the block indexes of a section's body, from `from` up to and not including `to`
-interface Body {
-    from: number;
-    to: number;
-}
-
-interface TwinSectionsOptions {
-    // the most characters a section prints before it stops at a block boundary
-    cap: number;
+interface Printed {
+    section: SectionText;
+    blocks: Block[];
 }
 
 function blockOf(node: RootContent): Block {
@@ -30,69 +25,58 @@ function blockOf(node: RootContent): Block {
     if (start?.offset === undefined || end?.offset === undefined) throw new Error('remark-parse left a block unplaced');
     if (node.type !== 'heading') return { start: start.offset, end: end.offset };
 
-    // mdast-util-to-hast declares hProperties, and the worker's type program doesn't load it
-    const properties: unknown = Reflect.get(node.data ?? {}, 'hProperties');
-    const id: unknown =
-        typeof properties === 'object' && properties !== null ? Reflect.get(properties, 'id') : undefined;
+    const id = node.data?.hProperties?.id;
     if (typeof id !== 'string') throw new Error('remarkHeading left a heading without an id');
     return { start: start.offset, end: end.offset, heading: { id, depth: node.depth } };
 }
 
-/** Cuts the sections of one page out of its `.md` twin, keyed by the anchor ids of the page's headings. */
+/** Cuts every section of one page out of its `.md` twin, keyed by the anchor ids of the page's headings. */
 export class TwinSections {
     private readonly blocks: Block[];
 
     constructor(
         private readonly markdown: string,
-        private readonly options: TwinSectionsOptions
+        private readonly maxChars: number
     ) {
         const tree = parser.parse(markdown);
-        // twinDocument opens with the page title, which the page itself renders without slugging it
-        tree.children = tree.children.filter((node) => !(node.type === 'heading' && node.depth === 1));
+        // this is the title twinDocument adds, which the page itself renders without an anchor
+        const [title] = tree.children;
+        if (title?.type === 'heading' && title.depth === 1) tree.children.shift();
         parser.runSync(tree);
         this.blocks = tree.children.map(blockOf);
     }
 
-    /** The section under the heading with this id, or the intro above the first heading when `id` is undefined. */
-    section(id: string | undefined): SectionText | undefined {
-        const body = this.bodyOf(id);
-        return body === undefined ? undefined : this.cut(this.blocks.slice(body.from, body.to));
-    }
-
-    /** The ids whose section the section of another id in the list already contains. */
-    nested(ids: readonly string[]): Set<string> {
-        const bodies = ids.flatMap((id) => {
-            const body = this.bodyOf(id);
-            return body === undefined ? [] : [{ id, heading: body.from - 1, body }];
-        });
-        const inside = bodies.filter(({ heading }) =>
-            bodies.some(({ body }) => body.from <= heading && heading < body.to)
+    cut(): PageSections {
+        const headings = this.blocks.flatMap((block, at) =>
+            block.heading === undefined
+                ? []
+                : [[block.heading.id, this.headingSection(at, block.heading.depth)] as const]
         );
-        return new Set(inside.map(({ id }) => id));
+        return { intro: this.printed(-1, Number.POSITIVE_INFINITY).section, headings: Object.fromEntries(headings) };
     }
 
-    private bodyOf(id: string | undefined): Body | undefined {
-        if (id === undefined) return this.bodyAfter(-1, Number.POSITIVE_INFINITY);
-
-        const at = this.blocks.findIndex((block) => block.heading?.id === id);
-        const heading = this.blocks[at]?.heading;
-        return heading === undefined ? undefined : this.bodyAfter(at, heading.depth);
+    private headingSection(at: number, depth: number): HeadingSection {
+        const { section, blocks } = this.printed(at, depth);
+        return {
+            section,
+            contains: blocks.flatMap((block) => (block.heading === undefined ? [] : [block.heading.id]))
+        };
     }
 
-    // the blocks after index `at`, up to the next heading at `depth` or shallower
-    private bodyAfter(at: number, depth: number): Body {
+    // the blocks after index `at`, up to the next heading at `depth` or shallower, cut to maxChars
+    private printed(at: number, depth: number): Printed {
         const stop = this.blocks.findIndex(
             (block, index) => index > at && block.heading !== undefined && block.heading.depth <= depth
         );
-        return { from: at + 1, to: stop === -1 ? this.blocks.length : stop };
-    }
-
-    private cut(body: readonly Block[]): SectionText {
+        const body = this.blocks.slice(at + 1, stop === -1 ? undefined : stop);
         const [first] = body;
-        if (first === undefined) return { markdown: '', cut: false };
+        if (first === undefined) return { section: { markdown: '', cut: false }, blocks: [] };
 
-        const fits = body.filter((block, index) => index === 0 || block.end - first.start <= this.options.cap);
-        const last = fits.at(-1) ?? first;
-        return { markdown: this.markdown.slice(first.start, last.end), cut: fits.length < body.length };
+        const shown = body.filter((block, index) => index === 0 || block.end - first.start <= this.maxChars);
+        const last = shown.at(-1) ?? first;
+        return {
+            section: { markdown: this.markdown.slice(first.start, last.end), cut: shown.length < body.length },
+            blocks: shown
+        };
     }
 }

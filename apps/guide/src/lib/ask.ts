@@ -41,14 +41,14 @@ export async function ask(request: Request, env: GuideEnv, context: WorkerContex
     const question = parseQuestion(url.searchParams.get('q') ?? '');
     if (question === undefined) return refuse(BAD_REQUEST, `Pass a question as ?q=. It has to be ${QUESTION_RULE}.`);
 
-    const withSections = url.searchParams.has(GUIDE_ASK_SECTIONS_PARAM);
+    const wantsSections = url.searchParams.has(GUIDE_ASK_SECTIONS_PARAM);
 
     const answers = new GuideAnswers(env);
     const index = await answers.index();
     const key = new URL(url.pathname, url.origin);
     key.searchParams.set('v', index.version);
     key.searchParams.set('q', question);
-    if (withSections) key.searchParams.set(GUIDE_ASK_SECTIONS_PARAM, '');
+    if (wantsSections) key.searchParams.set(GUIDE_ASK_SECTIONS_PARAM, '');
 
     const cache = await caches.open('ask');
     const cached = await cache.match(key);
@@ -60,7 +60,7 @@ export async function ask(request: Request, env: GuideEnv, context: WorkerContex
     const ranked = await answers.rank(question, index);
     if ('retryAfterSeconds' in ranked) return refuseWithWait(ASK_WAIT_STATUS.outOfAllowance, ranked.retryAfterSeconds);
 
-    const hits = withSections ? await answers.withSections(ranked.hits) : ranked.hits;
+    const hits = wantsSections ? await answers.withSections(ranked.hits) : ranked.hits;
     const response = Response.json(hits, { headers: { ...CORS, 'cache-control': CACHE_CONTROL } });
     context.waitUntil(cache.put(key, response.clone()));
     return response;

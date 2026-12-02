@@ -9,14 +9,27 @@ export interface GuideSection {
     text: string;
 }
 
-// cut stops the markdown at a block boundary, short of the end of the section
+// cut is true when the markdown stops before the end of the section
 export interface SectionText {
     markdown: string;
     cut: boolean;
 }
 
-// the ask endpoint adds section only when the asker passes GUIDE_ASK_SECTIONS_PARAM
+// only the ask endpoint sets section, and only for GUIDE_ASK_SECTIONS_PARAM
 export type GuideHit = Pick<GuideSection, 'path' | 'tab' | 'page' | 'heading'> & { section?: SectionText };
+
+interface GuideAnchor {
+    page: string;
+    id: string | undefined;
+}
+
+// the reverse of this is guideAnchor
+const anchoredPath = (page: string, id: string): string => `${page}#${id}`;
+
+export function guideAnchor(path: string): GuideAnchor {
+    const hash = path.indexOf('#');
+    return hash === -1 ? { page: path, id: undefined } : { page: path.slice(0, hash), id: path.slice(hash + 1) };
+}
 
 export function guideHit({ path, tab, page, heading }: GuideSection): GuideHit {
     return { path, tab, page, ...(heading !== undefined && { heading }) };
@@ -37,7 +50,7 @@ export function guideSections({ path, tab, title, description, structuredData }:
     const headings = new Map(
         structuredData.headings.map(({ id, content }): [string, Collecting] => [
             id,
-            { path: `${path}#${id}`, tab, page: title, heading: content, lines: [] }
+            { path: anchoredPath(path, id), tab, page: title, heading: content, lines: [] }
         ])
     );
 

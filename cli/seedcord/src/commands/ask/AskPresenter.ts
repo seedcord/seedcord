@@ -1,4 +1,4 @@
-import { errorCodeQuestion, QUESTION_LENGTH } from '@seedcord/docs-search';
+import { errorCodeQuestion, guideAnchor, QUESTION_LENGTH } from '@seedcord/docs-search';
 import { paint } from '@seedcord/errors';
 import { TWIN } from '@seedcord/ui/PageAsset';
 
@@ -6,7 +6,7 @@ import { StepsPresenter } from '#core/output/StepsPresenter';
 
 import type { PresenterOutput } from '#core/output/StepsPresenter';
 import type { SiteAddress } from '@seedcord/brand';
-import type { CodeMentions, GuideResult, SectionText } from '@seedcord/docs-search';
+import type { CodeMentions, GuideResult } from '@seedcord/docs-search';
 
 export const ASK_STEPS = ['search'] as const;
 export type AskStep = (typeof ASK_STEPS)[number];
@@ -20,52 +20,61 @@ interface GuidePage {
 }
 
 export interface AskFormat {
-    pageLines: (page: GuidePage, site: SiteAddress) => string[];
+    pageLine: (page: GuidePage, site: SiteAddress) => string;
+    sectionHead: (result: GuideResult) => string[];
+    // where the rest of a cut section is
+    restOf: (result: GuideResult, page: GuidePage, site: SiteAddress) => string;
     wholeGuide: (site: SiteAddress) => string;
 }
 
-// a blank line on each side sets the markdown apart from the headings and links around it
-function sectionLines(section: SectionText | undefined, url: string, indent: string): string[] {
-    if (section === undefined || section.markdown === '') return [];
-    const markdown = section.markdown.split('\n').map((line) => (line === '' ? '' : `${indent}${line}`));
-    const rest = section.cut ? ['', `${indent}${paint.italic(`The section continues at ${paint.sky(url)}`)}`] : [];
-    return ['', ...markdown, ...rest, ''];
-}
-
-// the presenter prints its own blank line after each page
-function withoutTrailingBlank(lines: string[]): string[] {
-    return lines.at(-1) === '' ? lines.slice(0, -1) : lines;
-}
+const twinOf = (page: GuidePage, site: SiteAddress): string => site.at(TWIN.publicPath(page.path));
 
 export const FOR_PERSON: AskFormat = {
-    pageLines: ({ title, sections }) =>
-        withoutTrailingBlank([
-            paint.bold(title),
-            ...sections.flatMap(({ heading, url, section }) => [
-                ...(heading === undefined ? [] : [`  ${heading}`]),
-                `  ${paint.sky(url)}`,
-                ...sectionLines(section, url, '    ')
-            ])
-        ]),
+    pageLine: ({ title }) => paint.bold(title),
+    sectionHead: ({ heading, url }) => [...(heading === undefined ? [] : [`  ${heading}`]), `  ${paint.sky(url)}`],
+    restOf: ({ url }) => url,
     wholeGuide: (site) => site.url
 };
 
 export const FOR_AGENT: AskFormat = {
-    pageLines: ({ title, path, sections }, site) =>
-        withoutTrailingBlank([
-            `${paint.bold(title)}: ${paint.sky(site.at(TWIN.publicPath(path)))}`,
-            ...sections.flatMap(({ heading, url, section }) => [
-                ...(heading === undefined ? [] : [`  - ${heading}`]),
-                ...sectionLines(section, url, '')
-            ])
-        ]),
+    pageLine: (page, site) => `${paint.bold(page.title)}: ${paint.sky(twinOf(page, site))}`,
+    sectionHead: ({ heading }) => (heading === undefined ? [] : [`  - ${heading}`]),
+    restOf: (_result, page, site) => twinOf(page, site),
     wholeGuide: (site) => site.at('llms.txt')
 };
+
+// deep enough to sit under a section's heading in both formats
+const TEXT_INDENT = '    ';
+
+interface SectionBlock {
+    lines: string[];
+    hasText: boolean;
+}
+
+function sectionBlock(result: GuideResult, page: GuidePage, format: AskFormat, site: SiteAddress): SectionBlock {
+    const head = format.sectionHead(result);
+    const { section } = result;
+    if (section === undefined || section.markdown === '') return { lines: head, hasText: false };
+
+    const text = section.markdown.split('\n').map((line) => (line === '' ? '' : `${TEXT_INDENT}${line}`));
+    const rest = `The section continues at ${paint.sky(format.restOf(result, page, site))}`;
+    const restLines = section.cut ? ['', `${TEXT_INDENT}${paint.italic(rest)}`] : [];
+    return { lines: [...head, '', ...text, ...restLines], hasText: true };
+}
+
+// a blank line sets a section's text apart from the section after it
+function pageLines(page: GuidePage, format: AskFormat, site: SiteAddress): string[] {
+    const blocks = page.sections.map((result) => sectionBlock(result, page, format, site));
+    return [
+        format.pageLine(page, site),
+        ...blocks.flatMap((block, index) => (blocks[index - 1]?.hasText === true ? ['', ...block.lines] : block.lines))
+    ];
+}
 
 function pagesOf(results: readonly GuideResult[]): GuidePage[] {
     const pages = new Map<string, GuidePage>();
     for (const result of results) {
-        const path = result.path.replace(/#.*$/, '');
+        const { page: path } = guideAnchor(result.path);
         const title = result.page === result.tab ? result.page : `${result.page} (${result.tab})`;
         const page = pages.get(path) ?? { title, path, sections: [] };
         if (result.heading === undefined) page.sections.unshift(result);
@@ -103,7 +112,7 @@ export class AskPresenter extends StepsPresenter<AskStep> {
 
     public answer({ codes, shortened, results }: AskAnswer): void {
         const notes = [...codeNotes(codes), ...(shortened ? [SHORTENED] : [])];
-        const pages = pagesOf(results).map((page) => this.format.pageLines(page, this.site));
+        const pages = pagesOf(results).map((page) => pageLines(page, this.format, this.site));
         const answer = pages.length > 0 ? pages : [[this.noMatches()]];
 
         this.output.line();
