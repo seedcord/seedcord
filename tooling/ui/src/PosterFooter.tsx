@@ -79,7 +79,15 @@ export function PosterFooter({
             </div>
             {credit ? (
                 <div className={cn('border-t-[3px] border-(--seed-dark)')}>
-                    <div className={cn('mx-auto max-w-(--shell-max) px-5 py-6')}>
+                    <div
+                        className={cn(
+                            'mx-auto max-w-(--shell-max) px-5 py-6',
+                            // the jump-to-top button ends up over this bar at the bottom of the page. the press and the
+                            // socket offset are subtracted because PosterButton moves the button and its block down
+                            'md:flex md:items-center md:py-0',
+                            'md:min-h-[calc(2*var(--poster-jump-inset)+var(--poster-icon-size)-var(--poster-press)-var(--poster-socket-offset))]'
+                        )}
+                    >
                         <p className={cn('font-mono-code text-xs text-(--seed-dark)/70')}>{credit}</p>
                     </div>
                 </div>

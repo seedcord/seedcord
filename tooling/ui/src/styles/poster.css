@@ -3,6 +3,8 @@
 @layer base {
     :root {
         --blk-offset: 10px;
+        /* PosterFooter sizes its credit bar from this too */
+        --poster-jump-inset: 1.5rem;
     }
     body {
         background-color: var(--pith);

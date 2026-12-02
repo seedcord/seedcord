@@ -8,12 +8,17 @@ import type { ReactElement } from 'react';
 import type { ExcludeStrict } from 'type-fest';
 
 // the button translates over a fixed socket sibling.
-const slide = cn('motion-safe:translate-1', 'motion-safe:hover:translate-0.5', 'motion-safe:active:translate-1.5');
-// two buttons fit on one row on a phone because every size shares this padding there
-const SOCKET_BASE = tw`font-display px-4 py-2.5 text-base`;
+const slide = cn(
+    'motion-safe:translate-(--poster-press)',
+    'motion-safe:hover:translate-0.5',
+    'motion-safe:active:translate-1.5'
+);
+// two text buttons fit on one row on a phone because md and lg share this padding there
+const PHONE_TEXT = tw`px-4 py-2.5 text-base`;
 const SOCKET_SIZES = {
-    md: tw`sm:px-7 sm:py-3 sm:text-lg`,
-    lg: tw`sm:px-9 sm:py-4 sm:text-xl`
+    md: cn(PHONE_TEXT, 'sm:px-7 sm:py-3 sm:text-lg'),
+    lg: cn(PHONE_TEXT, 'sm:px-9 sm:py-4 sm:text-xl'),
+    icon: tw`size-(--poster-icon-size)`
 } as const;
 
 const VARIANTS = {
@@ -58,7 +63,10 @@ export function PosterButton({
             {socket ? (
                 <span
                     aria-hidden
-                    className={cn('pointer-events-none absolute inset-0 translate-2 rounded-sm', socket)}
+                    className={cn(
+                        'pointer-events-none absolute inset-0 translate-(--poster-socket-offset) rounded-sm',
+                        socket
+                    )}
                 />
             ) : null}
             <Slot
@@ -70,7 +78,7 @@ export function PosterButton({
                         ? cn(
                               'transition-[translate,background-color] duration-150 ease-out',
                               slide,
-                              SOCKET_BASE,
+                              'font-display',
                               SOCKET_SIZES[size]
                           )
                         : pressable,

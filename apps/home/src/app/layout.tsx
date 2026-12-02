@@ -1,5 +1,5 @@
 import { BRAND_COLORS } from '@seedcord/brand';
-import { AgentLinks, cn, HOME_URL, MotionProvider, seedcordJsonLd, SkipLink } from '@seedcord/ui';
+import { AgentLinks, cn, HOME_URL, MotionProvider, ScrollToTopButton, seedcordJsonLd, SkipLink } from '@seedcord/ui';
 import { JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 
 import './globals.css';
@@ -64,6 +64,7 @@ function RootLayout({ children }: RootLayoutProps): ReactNode {
                 <SkipLink />
                 <ConsoleGreeting />
                 <MotionProvider>{children}</MotionProvider>
+                <ScrollToTopButton variant="poster" />
             </body>
         </html>
     );
