@@ -2,4 +2,4 @@
 '@seedcord/errors': minor
 ---
 
-Added `CorePluginAroundDispatchThrew` and `CorePluginAroundDispatchNext`.
+Added the error codes that a plugin's `aroundDispatch` hook raises.

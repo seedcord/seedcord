@@ -131,7 +131,7 @@ const messages = {
     [SeedcordErrorCode.CorePluginKeyUnattached]: (key: string) =>
         `A contributed class points at ${paint.sky(key)}, but the bot doesn't have a plugin attached there. This is a bug in seedcord.`,
     [SeedcordErrorCode.CorePluginAroundDispatchThrew]: (plugin: string, reason: string) =>
-        `${plugin} threw from its ${paint.bold('aroundDispatch')} hook. ${sentence(reason)} Catch the error inside the hook. A handler's error reaches the hook through the result that ${paint.bold('next()')} resolves with.`,
+        `${plugin} threw from its ${paint.bold('aroundDispatch')} hook. ${sentence(reason)} Catch the error inside the hook. A handler's error never throws there because ${paint.bold('next()')} resolves with it.`,
     [SeedcordErrorCode.CorePluginAroundDispatchNext]: (
         plugin: string,
         mistake: 'never called next()' | 'called next() twice' | "didn't wait for next()"

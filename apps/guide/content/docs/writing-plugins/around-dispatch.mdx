@@ -7,7 +7,7 @@ OpenTelemetry keeps the current span in an [`AsyncLocalStorage`](https://nodejs.
 
 seedcord calls your plugin's [`aroundDispatch`](ref:core/Plugin.aroundDispatch), and the dispatch runs when your hook calls `next()`. When you call `next()` inside a store's `run()`, every step of the dispatch can read that store's value. So can every call those steps make.
 
-The method belongs on a plugin that runs code around each dispatch, like one that sets a tracing context or times each step. That plugin can be a package you publish or a class in your bot's `src/plugins/`.
+Use it in a plugin that sets a tracing context or times each step. That plugin can be a package you publish or a class in your bot's `src/plugins/`.
 
 ## A first hook
 
@@ -69,7 +69,7 @@ seedcord calls your hook once with `phase` set to `'dispatch'`, around everythin
 
 {/* prettier-ignore-end */}
 
-Autocomplete skips `'middleware'` and `'gates'` because Discord only takes a list of choices back from it. A gateway event gets one `'handler'` call for each of its handlers, and that call covers the handler's gates and its `execute()`.
+Autocomplete skips `'middleware'` and `'gates'` because Discord only takes a list of choices back from it. A gateway event runs several handlers, so it gets a `'gates'` call and a `'handler'` call for each one.
 
 <Callout type="transport" only="gateway">
 
@@ -77,7 +77,7 @@ Only a gateway bot receives events, so on an http bot every call comes from an i
 
 </Callout>
 
-To wrap only the whole dispatch, check `event.phase` and only call `next()` for the other phases, the way `DispatchIds` does. Wrap every phase when you want to see which step took the time, like a slow gate or a slow member function. seedcord calls the hook five times for a slash command then, so keep the work in it small.
+To wrap only the whole dispatch, check `event.phase` and pass every other phase straight to `next()`, the way `DispatchIds` does. Wrap every phase when you want to see which step took the time, like a slow gate or a slow member function. Then seedcord calls the hook five times for each slash command, so keep the work in it small.
 
 ## Reading the result
 
@@ -93,9 +93,9 @@ To wrap only the whole dispatch, check `event.phase` and only call `next()` for 
 
 {/* prettier-ignore-end */}
 
-On `'refused'` and `'failed'`, `caught` holds the thrown value. On a gateway event, the `'dispatch'` call reports the middleware chain alone. When a handler throws, its own `'handler'` call reports `'failed'`.
+On `'refused'` and `'failed'`, `caught` holds the thrown value. On a gateway event, the `'dispatch'` call's outcome only covers the middleware chain. When a handler throws, its own `'handler'` call reports `'failed'`.
 
-The hook can't hide or change an error. seedcord answers the user itself, and a failed step still stops the dispatch after the hook returns.
+The hook can't hide or change an error. seedcord answers the user itself after the hook returns. A failed step stops the rest of the dispatch, but a gateway event's other handlers keep running when one of them fails.
 
 Say you want a warning in your logs whenever a step takes longer than a second. The warning should also say how the step ended. The hook times `next()` and reads the result:
 
@@ -143,7 +143,7 @@ class SlowLog extends Plugin {}
 seedcord.attach('ids', DispatchIds).attach('slow', SlowLog);
 ```
 
-Here `SlowLog` runs inside the store that `DispatchIds` sets. Your log sink can read `currentDispatch` and add the dispatch id to each warning from `SlowLog`. Of the plugins with an `aroundDispatch`, attach the one that sets a context first. Hooks attached before it run outside its context. A plugin without the hook isn't part of this chain. Its place in the order doesn't matter here.
+Here `SlowLog` runs inside the store that `DispatchIds` sets. Your log sink can read `currentDispatch` and add the dispatch id to each warning from `SlowLog`. If several plugins have an `aroundDispatch`, attach the one that sets a context first. Hooks attached before it run outside its context. The order of plugins without the hook doesn't matter.
 
 ## Calling next()
 
@@ -151,7 +151,7 @@ Call `next()` exactly once and await it before the hook returns. seedcord throws
 
 The result depends on whether the hook failed before or after calling `next()`:
 
-- **Before `next()`:** the step never ran, and `interactionDispatched` or `eventDispatched` reports `'failed'`. An interaction gets the error card, or an empty list of choices if it's an autocomplete. A gateway event only gets the error logged.
+- **Before `next()`:** the step never ran. An interaction gets the error card, and an autocomplete gets an empty list of choices. `interactionDispatched` reports `'failed'`. On a gateway event, seedcord only reports the error. `eventDispatched` reports `'failed'` too, unless the hook broke on one handler's call. Then only that handler's entry in `handlers` fails, and the other handlers still run.
 - **After `next()`:** the step already finished, so seedcord only reports the hook's error.
 
 ## Timing

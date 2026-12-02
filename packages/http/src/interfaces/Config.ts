@@ -21,7 +21,7 @@ interface HttpBotConfig<Options> extends BotConfig {
     interactions: InteractionsConfig<UnhandledHandler>;
 
     /**
-     * Which mentions ping when a reply, an error card, or a notice doesn't set `allowedMentions`. seedcord
+     * Sets which mentions ping when a reply, an error card, or a notice doesn't set `allowedMentions`. seedcord
      * sends a reply's own `allowedMentions` in place of this one. Leave it out to get Discord's default,
      * which pings users but not roles or `@everyone`.
      */
