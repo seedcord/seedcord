@@ -49,7 +49,7 @@ function PostRow({ post }: { post: PostSummary }): ReactNode {
                     width={post.thumbnail.width}
                     height={post.thumbnail.height}
                     alt=""
-                    className={cn('hidden aspect-video w-full rounded-sm object-cover rule md:block')}
+                    className={cn('order-first aspect-video w-full rounded-sm object-cover rule md:order-0')}
                 />
             ) : null}
         </li>
@@ -99,7 +99,7 @@ export default async function BlogPage(): Promise<ReactNode> {
                             The first post is on its way.
                         </p>
                     ) : (
-                        <ol className={cn('mt-10 blk divide-y divide-(--seed-dark)/10 rounded-sm bg-(--pith) rule')}>
+                        <ol className={cn('mt-10 blk divide-y divide-(--seed-dark)/25 rounded-sm bg-(--pith) rule')}>
                             {posts.map((post) => (
                                 <PostRow key={post.slug} post={post} />
                             ))}
