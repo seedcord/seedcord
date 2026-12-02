@@ -61,7 +61,9 @@ function stubHandler(
     const core = { bus: stubBus(), [HostReader]: httpReader } as Core;
     const dispatch = new DispatchContext('slash', 'page');
     // justified: the fixture implements only the REST surface ReplySender reads
-    const sender = new ReplySender(ref, { post } as unknown as REST, dispatch, core.bus, isEphemeralByDefault);
+    const sender = new ReplySender(ref, { post } as unknown as REST, dispatch, core.bus, {
+        ephemeral: isEphemeralByDefault
+    });
     // justified: start reads only these three members off the handler
     return {
         core,

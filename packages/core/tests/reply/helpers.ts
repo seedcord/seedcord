@@ -3,6 +3,7 @@ import { replyFileInfo } from '#reply/responseReport';
 import { DispatchContext } from '#src/dispatch/DispatchContext';
 import { busWith } from '#tests/utils/busWith';
 
+import type { ReplyDefaults } from '#reply/BaseReplySender';
 import type { SentFile } from '#reply/responseReport';
 import type { Bus } from '#subscribers/Bus';
 import type { ReplyFile } from '@seedcord/types';
@@ -24,10 +25,10 @@ export class TestSender extends BaseReplySender<TestMessage> {
 
     public constructor(
         bus: Bus = busWith(),
-        isEphemeralByDefault = true,
+        defaults: ReplyDefaults = { ephemeral: true },
         dispatch: DispatchContext = new DispatchContext('slash', 'ping')
     ) {
-        super({ bus, dispatch, interactionId: 'i1' }, isEphemeralByDefault);
+        super({ bus, dispatch, interactionId: 'i1' }, defaults);
     }
 
     protected async writeReply(_response: unknown, flags: number): Promise<TestMessage> {

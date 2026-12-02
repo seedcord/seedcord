@@ -184,7 +184,7 @@ describe('a dispatch that is still running', () => {
     it("doesn't warn once the handler has responded", async () => {
         using logs = captureLogs();
         const config: InteractionRunConfig = runningConfig(async () => {
-            await new TestSender(config.core.bus, true, config.dispatch).defer();
+            await new TestSender(config.core.bus, { ephemeral: true }, config.dispatch).defer();
             await never();
         });
 

@@ -98,7 +98,7 @@ To send an embed or a poll, use discord.js's own methods on `this.event`. That s
 
 ### Mentions inside your components
 
-seedcord sends `allowedMentions` only when you set one. Discord's default for an interaction reply is `{ parse: ['users'] }`, so a `<@id>` in your text pings that person. A role or `@everyone` mention is plain text.
+[Discord's default](https://docs.discord.com/developers/resources/message#allowed-mentions-object-default-settings-for-allowed-mentions) for an interaction reply is `{ parse: ['users'] }`, so a `<@id>` in your text pings that person. A role or `@everyone` mention is plain text. Set `allowedMentions` on a reply, or [once for every reply](#set-allowed-mentions-by-default), to change that.
 
 ```ts twoslash
 import {
@@ -139,6 +139,53 @@ export class Ban extends SlashHandler<'ban'> {
 | `roles` | up to 100 ids | only those roles ping |
 
 {/* prettier-ignore-end */}
+
+### Set allowed mentions by default
+
+If your bot should never ping anyone, writing `allowedMentions: { parse: [] }` on each reply gets repetitive. On gateway, set it once in `bot.clientOptions` to apply it to every reply without its own.
+
+```ts twoslash title="src/bot.ts"
+import { Seedcord } from '@seedcord/gateway';
+import { GatewayIntentBits } from 'discord.js';
+
+export const seedcord = new Seedcord({
+    bot: {
+        clientOptions: {
+            intents: [GatewayIntentBits.Guilds],
+            allowedMentions: { parse: [] }
+        },
+        interactions: { path: './handlers' },
+        commands: { path: null },
+        events: { path: null }
+    },
+    subscribers: { path: null }
+});
+```
+
+discord.js sends it with every message that doesn't set its own, including your replies, error cards, notices, and a `channel.send()` in an event handler.
+
+A reply's own `allowedMentions` replaces the default, so list every kind of mention that reply should ping.
+
+<Callout type="transport">
+
+An http bot doesn't run a discord.js client, so set `allowedMentions` on `bot` itself.
+
+```ts twoslash title="src/bot.ts"
+import { Seedcord } from '@seedcord/http';
+
+export default new Seedcord({
+    bot: {
+        interactions: { path: './handlers' },
+        commands: { path: null },
+        allowedMentions: { parse: [] }
+    },
+    subscribers: { path: null }
+});
+```
+
+seedcord sends it with every reply, follow-up, edit, error card, and notice. A message you post yourself through `this.api` doesn't get it, so pass `allowed_mentions` on that call.
+
+</Callout>
 
 ## Only the person who ran the command sees it
 

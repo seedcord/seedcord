@@ -136,6 +136,8 @@ export type { SlashOptions } from '#inputs/SlashOptions';
 export type { AutocompletableNames, ChoiceValueOf, EntryFor, FocusedField } from '#inputs/AutocompleteOptions';
 
 export { PAGE_MAX, pageCursor, type PageCursor } from '#pagination/cursor';
+export { PaginatorBase } from '#pagination/PaginatorBase';
+export { ArraySourceBase, CursorSourceBase } from '#pagination/sources';
 
 export { checkAckLegality, type AckState, type ReplyMethod } from '#reply/ackLegality';
 export { AckTrace } from '#reply/AckTrace';
@@ -144,6 +146,7 @@ export { isEphemeralByDefault } from '#reply/flags';
 export { replyFileInfo, type ReplyTelemetry, type SentFile } from '#reply/responseReport';
 export { translateSerializationError } from '#reply/translateSerialization';
 export { serializeReply, type SerializedReply } from '#reply/serializeReply';
+export { BaseReplySender, type ReplyDefaults } from '#reply/BaseReplySender';
 
 export { type StoredSubscriberCtor } from '#subscribers/Bus';
 export { ReportThrottle } from '#subscribers/ReportThrottle';

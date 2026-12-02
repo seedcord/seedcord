@@ -1,10 +1,9 @@
-import { BaseReplySender } from '@seedcord/core';
-import { replyFileInfo } from '@seedcord/core/internal';
+import { BaseReplySender, replyFileInfo } from '@seedcord/core/internal';
 import { InteractionResponseType, MessageFlags, Routes } from 'discord-api-types/v10';
 
 import type { REST, RawFile } from '@discordjs/rest';
 import type { Bus, DispatchContext } from '@seedcord/core';
-import type { SentFile, SerializedReply } from '@seedcord/core/internal';
+import type { ReplyDefaults, SentFile, SerializedReply } from '@seedcord/core/internal';
 import type { ReplyFile, ReplyResponse } from '@seedcord/types';
 import type { APIMessage, APIModalInteractionResponseCallbackData } from 'discord-api-types/v10';
 import type { Except } from 'type-fest';
@@ -65,8 +64,8 @@ function callbackData(reply: SerializedReply, flags: number): MessageBody {
 }
 
 /**
- * Writes interaction responses over the Discord REST callback and webhook endpoints. Construction is
- * internal to the repliable handler bases and the dispatcher.
+ * Writes interaction responses over the Discord REST callback and webhook endpoints. Only the dispatcher
+ * constructs it.
  */
 export class ReplySender extends BaseReplySender<SentMessage> {
     public constructor(
@@ -74,9 +73,9 @@ export class ReplySender extends BaseReplySender<SentMessage> {
         private readonly rest: REST,
         dispatch: DispatchContext,
         bus: Bus,
-        isEphemeralByDefault: boolean
+        defaults: ReplyDefaults
     ) {
-        super({ bus, dispatch, interactionId: ref.id }, isEphemeralByDefault);
+        super({ bus, dispatch, interactionId: ref.id }, defaults);
     }
 
     protected async writeReply(reply: SerializedReply, flags: number): Promise<SentMessage | undefined> {
