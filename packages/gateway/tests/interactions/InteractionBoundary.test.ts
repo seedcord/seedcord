@@ -1,5 +1,3 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
-
 import { InteractionKind, Fault, Silence } from '@seedcord/core';
 import { InteractionRun } from '@seedcord/core/internal';
 import { PluginHost } from '@seedcord/core/plugin';
@@ -12,7 +10,6 @@ import { autocompleteRunConfig, repliableRunConfig } from '#bot/controllers/gate
 import { UnhandledAutocomplete, UnhandledRepliable } from '#bot/defaults';
 import { gatewayReader } from '#handlers/gatewayReader';
 import { InteractionHandler } from '#handlers/interaction/InteractionHandler';
-import { Plugin } from '#src/Plugin';
 import { harmlessError } from '#tests/utils/harmlessError';
 import { pluginWithMembers } from '#tests/utils/pluginWithMembers';
 import { stubBus } from '#tests/utils/stubBus';
@@ -21,7 +18,7 @@ import { TestNotice } from '#tests/utils/TestNotice';
 import type { HandlerSlots } from '#handlers/constructors';
 import type { Core } from '#interfaces/Core';
 import type { Repliables, ValidInteractionTypes } from '#src/handlers/interactionTypes';
-import type { DispatchEvent, DispatchResult, SubscriptionData } from '@seedcord/core';
+import type { SubscriptionData } from '@seedcord/core';
 import type { InteractionRunConfig } from '@seedcord/core/internal';
 import type { Config, InteractionsConfig } from '@seedcord/types';
 import type { AutocompleteInteraction, ChatInputCommandInteraction } from 'discord.js';
@@ -356,30 +353,5 @@ describe('plugin members on a gateway interaction', () => {
         await runSlash(Reads, asSlash(Object.assign(mockInteraction(), { locale: 'pl' })), core);
 
         expect(seen).toBe('g1:pl');
-    });
-
-    it('runs the handler inside a plugin aroundDispatch hook', async () => {
-        const trace = new AsyncLocalStorage<string>();
-        let seen: string | undefined;
-        class Reads extends UnhandledRepliable {
-            override execute(): Promise<void> {
-                seen = trace.getStore();
-                return Promise.resolve();
-            }
-        }
-        class Tracing extends Plugin {
-            public override async aroundDispatch(
-                event: DispatchEvent,
-                next: () => Promise<DispatchResult>
-            ): Promise<void> {
-                await trace.run(`${event.handler} ${event.dispatch.routeId}`, next);
-            }
-        }
-        const core = mockCore([]);
-        core.attach('tracing', Tracing);
-
-        await runSlash(Reads, asSlash(mockInteraction()), core);
-
-        expect(seen).toBe('Reads slash:test');
     });
 });

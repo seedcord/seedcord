@@ -1,6 +1,4 @@
-import { Logger } from '@seedcord/logger';
 import { captureLogs } from '@seedcord/logger/internal';
-import { HostPlugins } from '@seedcord/types/internal';
 import { Envapter, PortableSource } from 'envapt';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -8,40 +6,13 @@ import { defineGate } from '#gates/Gate';
 import { DispatchContext } from '#src/dispatch/DispatchContext';
 import { InteractionRun } from '#src/dispatch/InteractionRun';
 import { GatedMetadataKey, InteractionKind } from '#src/metadataKeys';
-import { PluginRegistry } from '#src/plugin/PluginRegistry';
 import { Silence } from '#stops/Silence';
 import { TestSender } from '#tests/reply/helpers';
-import { busWith } from '#tests/utils/busWith';
+import { interactionRunConfig } from '#tests/utils/interactionRunConfig';
 
 import type { GateContextBase } from '#gates/Gate';
-import type { CoreBase } from '#interfaces/CoreBase';
 import type { InteractionRunConfig } from '#src/dispatch/InteractionRun';
 import type { SubscriptionData } from '#subscribers/types/Subscriptions';
-
-function configFor(
-    kind: InteractionKind,
-    HandlerCtor: InteractionRunConfig['HandlerCtor'],
-    target: InteractionRunConfig['target']
-): InteractionRunConfig {
-    return {
-        dispatch: new DispatchContext(kind, 'probe'),
-        // justified: the run reads only core.config.errors, core.bus, and the members
-        core: { bus: busWith(), config: {}, [HostPlugins]: new PluginRegistry() } as unknown as CoreBase,
-        HandlerCtor,
-        logger: new Logger('Test'),
-        interactionId: 'i1',
-        origin: { userId: 'u1', guildId: null, channelId: null, userLocale: null, guildLocale: null },
-        customId: null,
-        target,
-        faultDetails: () => ({
-            origin: 'probe',
-            source: null,
-            guild: undefined,
-            user: undefined,
-            metadata: {}
-        })
-    };
-}
 
 describe('InteractionRun', () => {
     it('still runs after() when reporting a refusal throws', async () => {
@@ -60,7 +31,7 @@ describe('InteractionRun', () => {
         Reflect.defineMetadata(GatedMetadataKey, [gate], Refused);
 
         const config = {
-            ...configFor(InteractionKind.Slash, Refused, {
+            ...interactionRunConfig(InteractionKind.Slash, Refused, {
                 // justified: runInteractionGates reads only dispatch from this context
                 gateContext: () =>
                     ({ dispatch: new DispatchContext(InteractionKind.Slash, 'probe') }) as GateContextBase,
@@ -86,7 +57,7 @@ describe('InteractionRun', () => {
         }
         using logs = captureLogs();
         const config = {
-            ...configFor(InteractionKind.Button, Unhandled, {
+            ...interactionRunConfig(InteractionKind.Button, Unhandled, {
                 responder: { clear: vi.fn() },
                 handler: () => new Unhandled()
             }),
@@ -103,7 +74,7 @@ describe('InteractionRun', () => {
         class Done {
             execute = vi.fn();
         }
-        const config = configFor(InteractionKind.Autocomplete, Done, {
+        const config = interactionRunConfig(InteractionKind.Autocomplete, Done, {
             responder: { clear: vi.fn() },
             handler: () => new Done()
         });
@@ -129,7 +100,10 @@ describe('InteractionRun', () => {
         const clear = vi.fn().mockResolvedValue(undefined);
 
         await new InteractionRun(
-            configFor(InteractionKind.Autocomplete, Quiet, { responder: { clear }, handler: () => new Quiet() })
+            interactionRunConfig(InteractionKind.Autocomplete, Quiet, {
+                responder: { clear },
+                handler: () => new Quiet()
+            })
         ).run();
 
         expect(clear).toHaveBeenCalledOnce();
@@ -144,7 +118,7 @@ describe('a dispatch that is still running', () => {
         class Hangs {
             execute = execute;
         }
-        return configFor(InteractionKind.Autocomplete, Hangs, {
+        return interactionRunConfig(InteractionKind.Autocomplete, Hangs, {
             responder: { clear: vi.fn() },
             handler: () => new Hangs()
         });

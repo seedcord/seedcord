@@ -24,55 +24,73 @@ function brokeAroundDispatch(caught: unknown): boolean {
     );
 }
 
+// each hook call gets its own instance because the checks count only this hook's calls to next()
+class HookCall<Result extends DispatchResult> {
+    private calls = 0;
+    private settled: Settled<Result> | undefined;
+
+    constructor(
+        private readonly label: string,
+        private readonly inner: () => Promise<Result>
+    ) {}
+
+    public next(): Promise<Result> {
+        const running = this.run();
+        // node crashes on an unhandled rejection if the hook never awaits this.
+        // result() still throws the "didn't wait" error
+        running.catch(() => undefined);
+        return running;
+    }
+
+    public rejectedWith(caught: unknown): boolean {
+        return this.settled !== undefined && 'rejected' in this.settled && this.settled.rejected === caught;
+    }
+
+    public result(): Result {
+        if (this.calls === 0) throw this.broke('never called next()');
+        // run() throws on a second call, but the hook can catch that error and return normally
+        if (this.calls > 1) throw this.broke('called next() twice');
+        if (!this.settled) throw this.broke("didn't wait for next()");
+        if ('rejected' in this.settled) throw this.settled.rejected;
+        return this.settled.result;
+    }
+
+    private async run(): Promise<Result> {
+        this.calls++;
+        if (this.calls > 1) throw this.broke('called next() twice');
+        try {
+            const result = await this.inner();
+            this.settled = { result };
+            return result;
+        } catch (rejected) {
+            this.settled = { rejected };
+            throw rejected;
+        }
+    }
+
+    private broke(mistake: Mistake): SeedcordError {
+        return new SeedcordError(SeedcordErrorCode.CorePluginAroundDispatchNext, [this.label, mistake]);
+    }
+}
+
 function wrapped<Result extends DispatchResult>(
     label: string,
     hook: Hook,
     event: DispatchEvent,
     next: () => Promise<Result>
 ): () => Promise<Result> {
-    const broke = (mistake: Mistake): SeedcordError =>
-        new SeedcordError(SeedcordErrorCode.CorePluginAroundDispatchNext, [label, mistake]);
-
     return async () => {
-        let calls = 0;
-        let settled: Settled<Result> | undefined;
-        const run = async (): Promise<Result> => {
-            calls++;
-            if (calls > 1) throw broke('called next() twice');
-            try {
-                const result = await next();
-                settled = { result };
-                return result;
-            } catch (rejected) {
-                settled = { rejected };
-                throw rejected;
-            }
-        };
-        const once = (): Promise<Result> => {
-            const running = run();
-            // node crashes on an unhandled rejection if the hook never awaits this. the checks below still report the hook
-            running.catch(() => undefined);
-            return running;
-        };
-
+        const call = new HookCall(label, next);
         try {
-            await hook(event, once);
+            await hook(event, () => call.next());
         } catch (caught) {
             // a rejection from next() passes through unchanged because an inner plugin or core raised it
-            if ((settled && 'rejected' in settled && settled.rejected === caught) || brokeAroundDispatch(caught)) {
-                throw caught;
-            }
+            if (call.rejectedWith(caught) || brokeAroundDispatch(caught)) throw caught;
             throw new SeedcordError(SeedcordErrorCode.CorePluginAroundDispatchThrew, [label, asError(caught).message], {
                 cause: caught
             });
         }
-
-        if (calls === 0) throw broke('never called next()');
-        // the throw inside once() doesn't stop a hook that catches it
-        if (calls > 1) throw broke('called next() twice');
-        if (!settled) throw broke("didn't wait for next()");
-        if ('rejected' in settled) throw settled.rejected;
-        return settled.result;
+        return call.result();
     };
 }
 
