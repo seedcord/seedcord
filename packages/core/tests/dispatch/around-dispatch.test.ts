@@ -32,7 +32,6 @@ class Tracing extends Plugin {
     }
 }
 
-// one log per phase keeps each test's expected list short
 function recording(name: string, log: string[], phase: DispatchEvent['phase'] = 'dispatch'): PluginClass {
     return class extends Plugin {
         public override async aroundDispatch(event: DispatchEvent, next: Next): Promise<void> {

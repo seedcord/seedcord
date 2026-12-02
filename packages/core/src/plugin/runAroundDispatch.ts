@@ -22,7 +22,6 @@ function brokeAroundDispatch(caught: unknown): boolean {
     );
 }
 
-// each hook call gets its own instance because the checks count only this hook's calls to next()
 class HookCall<Result extends DispatchResult> {
     private calls = 0;
     private settled: PromiseSettledResult<Result> | undefined;

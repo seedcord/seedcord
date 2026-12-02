@@ -278,8 +278,8 @@ export abstract class Plugin<
 
     /**
      * Wraps each dispatch, so `dispatchMembers`, the middleware, the gates, and the handler run inside any
-     * `AsyncLocalStorage` value the hook sets, like an OpenTelemetry span. seedcord calls it once for the whole dispatch and once more for
-     * each step.
+     * `AsyncLocalStorage` value the hook sets, like an OpenTelemetry span. seedcord calls it once around the
+     * whole dispatch, then once around each step.
      *
      * Call `next()` exactly once and await it. It resolves with that step's {@link DispatchResult}.
      */

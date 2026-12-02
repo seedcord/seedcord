@@ -11,7 +11,7 @@ import { restClients } from '#tests/helpers/restClients';
 
 import { capturingCtx, readyEngine, routedHandler, signedRequest, slashPayload } from './harness';
 
-// a gate moves the fake clock because the warning times gates with performance.now(). the test doesn't wait
+// each gate advances the fake clock since the slow-gate warning reads performance.now()
 async function slowWarnings(gateMs: Record<string, number>, production = false): Promise<(gate: string) => number> {
     const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     vi.useFakeTimers({ toFake: ['performance'] });
