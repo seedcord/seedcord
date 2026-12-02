@@ -87,8 +87,8 @@ export class InteractionRun extends DispatchRun<DispatchResult, RunnableMiddlewa
         this.boundary.report(caught);
     }
 
-    protected publish(result: DispatchResult): void {
-        this.telemetry.finish(result.outcome);
+    protected publish(result: DispatchResult, durationMs: number): void {
+        this.telemetry.finish(result.outcome, durationMs);
     }
 
     private warnIfUnhandled(): void {

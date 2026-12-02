@@ -41,6 +41,8 @@ export interface DispatchScope {
 // one dispatch of an interaction or an event. the subclass sets the order of the steps and how a throw gets answered
 export abstract class DispatchRun<Result extends DispatchResult, Middleware extends AnyHandler & Afterable<Result>> {
     private readonly ran: Middleware[] = [];
+    // a hook that breaks before work() starts leaves this null
+    private workStartedAt: number | null = null;
     // an event fault reports this as the handler that threw
     private step = 'aroundDispatch';
 
@@ -67,7 +69,8 @@ export abstract class DispatchRun<Result extends DispatchResult, Middleware exte
     // the user already has an answer coming when this runs
     protected abstract report(caught: unknown, step: string): void;
 
-    protected abstract publish(result: Result): void;
+    // durationMs counts from the start of work(). the outer dispatch call's hooks run before that
+    protected abstract publish(result: Result, durationMs: number): void;
 
     protected around<Outcome extends DispatchResult>(
         phase: Phase,
@@ -108,6 +111,7 @@ export abstract class DispatchRun<Result extends DispatchResult, Middleware exte
     }
 
     private async work(): Promise<Result> {
+        this.workStartedAt = performance.now();
         let result: Result;
         try {
             result = await this.steps();
@@ -129,7 +133,7 @@ export abstract class DispatchRun<Result extends DispatchResult, Middleware exte
     }
 
     private async settle(result: Result): Promise<void> {
-        this.publish(result);
+        this.publish(result, this.workStartedAt === null ? 0 : performance.now() - this.workStartedAt);
         await runAfter(this.ran, result, this.scope.logger);
     }
 }

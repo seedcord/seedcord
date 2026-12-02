@@ -43,8 +43,6 @@ export class EventRun<Name extends ValidNonInteractionKeys> extends DispatchRun<
     EventDispatchResult,
     RunnableMiddleware
 > {
-    private readonly startedAt = performance.now();
-
     constructor(private readonly config: EventRunConfig<Name>) {
         super(
             {
@@ -87,8 +85,8 @@ export class EventRun<Name extends ValidNonInteractionKeys> extends DispatchRun<
         handleEventFault(caught, { handlerName: step, args, dispatch: this.scope.dispatch }, core);
     }
 
-    protected publish(result: EventDispatchResult): void {
-        reportEventDispatched(this.config.core, this.scope.dispatch.id, this.config.name, result, this.startedAt);
+    protected publish(result: EventDispatchResult, durationMs: number): void {
+        reportEventDispatched(this.config.core, this.scope.dispatch.id, this.config.name, result, durationMs);
     }
 
     // each handler gets its own result because the others keep running when one fails

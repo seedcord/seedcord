@@ -56,7 +56,7 @@ describe('dispatch timing', () => {
     it('puts the line on the interactions channel at trace', () => {
         using logs = captureLogs();
 
-        started().telemetry.finish('handled');
+        started().telemetry.finish('handled', 0);
 
         expect(logs.records.find((record) => record.label === 'Dispatch')).toMatchObject({
             channel: 'interactions',
@@ -64,14 +64,11 @@ describe('dispatch timing', () => {
         });
     });
 
-    it('traces the route, the outcome, and the elapsed dispatch', () => {
+    it('traces the route, the outcome, and the rounded duration', () => {
         using logs = captureLogs();
-        let clock = 1000;
-        vi.spyOn(performance, 'now').mockImplementation(() => clock);
         const { telemetry } = started();
-        clock += 142;
 
-        telemetry.finish('refused');
+        telemetry.finish('refused', 141.6);
 
         const traces = logs.at('trace');
         expect(traces).toHaveLength(1);
@@ -83,21 +80,12 @@ describe('dispatch timing', () => {
 });
 
 describe('interactionDispatched', () => {
-    it('reports the route, the actor, and the time from start to finish', () => {
-        let clock = 1000;
-        vi.spyOn(performance, 'now').mockImplementation(() => clock);
+    it('reports the route and the actor', () => {
         const { telemetry, dispatched } = started('i1', { userId: 'u1', guildId: 'g1' });
-        clock += 250;
 
-        telemetry.finish('handled');
+        telemetry.finish('handled', 0);
 
-        expect(dispatched[0]).toMatchObject({
-            routeId: 'slash:ping',
-            kind: 'slash',
-            userId: 'u1',
-            guildId: 'g1',
-            durationMs: 250
-        });
+        expect(dispatched[0]).toMatchObject({ routeId: 'slash:ping', kind: 'slash', userId: 'u1', guildId: 'g1' });
     });
 
     it('reports the queue time measured at start', () => {
@@ -107,7 +95,7 @@ describe('interactionDispatched', () => {
         // the handler chain runs for five seconds before the report publishes
         now += 5000;
 
-        telemetry.finish('handled');
+        telemetry.finish('handled', 0);
 
         expect(dispatched[0]?.queuedMs).toBe(1234);
     });
@@ -115,7 +103,7 @@ describe('interactionDispatched', () => {
     it('reports a zero queue time for an id that is not a snowflake', () => {
         const { telemetry, dispatched } = started('int-1');
 
-        telemetry.finish('handled');
+        telemetry.finish('handled', 0);
 
         expect(dispatched[0]?.queuedMs).toBe(0);
     });
@@ -132,7 +120,7 @@ describe('the slow ack warning', () => {
         vi.advanceTimersByTime(1);
 
         expect(logs.at('warn')).toEqual([expect.stringContaining('It reached your bot after 1s.')]);
-        telemetry.finish('handled');
+        telemetry.finish('handled', 0);
     });
 
     it.each([
@@ -147,7 +135,7 @@ describe('the slow ack warning', () => {
         vi.advanceTimersByTime(2500);
 
         expect(logs.at('warn')).toEqual([expect.stringContaining('slash:ping')]);
-        telemetry.finish('handled');
+        telemetry.finish('handled', 0);
     });
 
     it('stops listening for writes once it warns', () => {

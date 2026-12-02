@@ -27,15 +27,6 @@ function engineFor(classes: BotClasses, production: boolean): ReturnType<typeof 
     return readyEngine(classes, production ? { env: { ENVIRONMENT: 'production' } } : {});
 }
 
-// this clock moves only when a gate body advances it
-function fakeClock(): (ms: number) => void {
-    let now = 0;
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    return (ms) => {
-        now += ms;
-    };
-}
-
 type WarnSpy = MockInstance<Logger['warn']>;
 
 function slowWarnCount(warn: WarnSpy, gateName: string): number {
@@ -47,6 +38,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     Envapter.useSource(new PortableSource({}));
 });
@@ -54,8 +46,10 @@ afterEach(() => {
 describe('slow-gate dev warning', () => {
     it('warns once when a gate check runs past the 750ms threshold', async () => {
         const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-        const advance = fakeClock();
-        const slow = defineGate('slowgate', () => advance(800));
+        vi.useFakeTimers({ toFake: ['performance'] });
+        const slow = defineGate('slowgate', () => {
+            vi.advanceTimersByTime(800);
+        });
         using engine = await engineFor(guarded([slow]), false);
         const { handle, signer } = engine;
         const request = await signedRequest(signer, slashPayload('guarded'));
@@ -69,9 +63,13 @@ describe('slow-gate dev warning', () => {
 
     it('warns once when several gate checks sum past the threshold together', async () => {
         const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-        const advance = fakeClock();
-        const first = defineGate('firstgate', () => advance(400));
-        const second = defineGate('secondgate', () => advance(400));
+        vi.useFakeTimers({ toFake: ['performance'] });
+        const first = defineGate('firstgate', () => {
+            vi.advanceTimersByTime(400);
+        });
+        const second = defineGate('secondgate', () => {
+            vi.advanceTimersByTime(400);
+        });
         using engine = await engineFor(guarded([first, second]), false);
         const { handle, signer } = engine;
         const request = await signedRequest(signer, slashPayload('guarded'));
@@ -86,8 +84,10 @@ describe('slow-gate dev warning', () => {
 
     it('does not warn when a gate check runs under the threshold', async () => {
         const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-        const advance = fakeClock();
-        const fast = defineGate('fastgate', () => advance(10));
+        vi.useFakeTimers({ toFake: ['performance'] });
+        const fast = defineGate('fastgate', () => {
+            vi.advanceTimersByTime(10);
+        });
         using engine = await engineFor(guarded([fast]), false);
         const { handle, signer } = engine;
         const request = await signedRequest(signer, slashPayload('guarded'));
@@ -101,8 +101,10 @@ describe('slow-gate dev warning', () => {
 
     it('never warns in production, even for a slow gate', async () => {
         const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-        const advance = fakeClock();
-        const slow = defineGate('slowgate', () => advance(800));
+        vi.useFakeTimers({ toFake: ['performance'] });
+        const slow = defineGate('slowgate', () => {
+            vi.advanceTimersByTime(800);
+        });
         using engine = await engineFor(guarded([slow]), true);
         const { handle, signer } = engine;
         const request = await signedRequest(signer, slashPayload('guarded'));

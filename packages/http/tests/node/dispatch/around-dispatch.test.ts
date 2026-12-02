@@ -5,7 +5,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { defineGate, InteractionKind, RegisterInteractionMiddleware, Silence } from '@seedcord/core';
 import { GatedMetadataKey } from '@seedcord/core/internal';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
-import { beforeEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { InteractionMiddleware } from '#handlers/interaction/InteractionMiddleware';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
@@ -55,6 +55,7 @@ function replies(): HandlerConstructor {
 
 interface Dispatched {
     readonly outcomes: SubscriptionData<'interactionDispatched'>['outcome'][];
+    readonly durations: number[];
     readonly faults: unknown[];
     readonly posts: number;
 }
@@ -65,13 +66,17 @@ async function dispatchWith(
     middleware: readonly InteractionMiddlewareConstructor[] = []
 ): Promise<Dispatched> {
     const outcomes: Dispatched['outcomes'] = [];
+    const durations: number[] = [];
     const faults: unknown[] = [];
     using engine = await readyEngine(
         { ...routedHandler(InteractionKind.Slash, 'probe', handler), middleware },
         {
             attach: (bot) => {
                 plugins.forEach((PluginClass, index) => bot.attach(`hook${String(index)}`, PluginClass));
-                bot.bus.on('interactionDispatched', ({ outcome }) => outcomes.push(outcome));
+                bot.bus.on('interactionDispatched', ({ outcome, durationMs }) => {
+                    outcomes.push(outcome);
+                    durations.push(durationMs);
+                });
                 bot.bus.on('unknownException', ({ error }) => faults.push(error));
             }
         }
@@ -79,7 +84,7 @@ async function dispatchWith(
     const ctx = capturingCtx();
     await engine.handle(await signedRequest(engine.signer, slashPayload('probe')), ctx);
     await ctx.settled();
-    return { outcomes, faults, posts: restClients()[0]?.post.mock.calls.length ?? 0 };
+    return { outcomes, durations, faults, posts: restClients()[0]?.post.mock.calls.length ?? 0 };
 }
 
 beforeEach(() => {
@@ -337,5 +342,32 @@ describe('a hook that breaks', () => {
 
         // a second wrap by the outer hook would make the cause a seedcord error
         expect(faults).toEqual([expect.objectContaining({ cause: new Error('inner broke') })]);
+    });
+});
+
+describe('the time core measures', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('counts the time the handler takes in durationMs, and only that', async () => {
+        vi.useFakeTimers({ toFake: ['performance'] });
+        class Slow extends Plugin {
+            public override async aroundDispatch(event: DispatchEvent, next: Next): Promise<void> {
+                if (event.phase === 'dispatch') vi.advanceTimersByTime(1000);
+                await next();
+                if (event.phase === 'dispatch') vi.advanceTimersByTime(1000);
+            }
+        }
+        class Takes250 extends SlashHandler<never> {
+            async execute(): Promise<void> {
+                vi.advanceTimersByTime(250);
+                await this.reply('ok');
+            }
+        }
+
+        const { durations } = await dispatchWith([Slow], Takes250);
+
+        expect(durations).toEqual([250]);
     });
 });
