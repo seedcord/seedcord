@@ -13,30 +13,33 @@ export function Hero(): ReactNode {
         <section className={cn('relative overflow-hidden bg-(--pith)')}>
             <div
                 className={cn(
-                    'mx-auto grid max-w-(--shell-max) items-center gap-8 px-5 py-12 lg:grid-cols-[1.05fr_0.95fr] lg:py-16'
+                    'mx-auto grid max-w-(--shell-max) items-center gap-x-8 gap-y-6 px-5 py-12 lg:grid-cols-[1.05fr_0.95fr] lg:py-16'
                 )}
             >
-                <div className={cn('relative z-10')}>
-                    <div
+                <h1
+                    className={cn(
+                        'font-display text-[clamp(2.9rem,7vw,5.75rem)] leading-[0.94] font-semibold tracking-tight text-balance text-(--seed-dark) max-sm:text-[10.5vw] lg:col-span-2'
+                    )}
+                >
+                    The whole Discord bot, <br className={cn('max-lg:hidden')} />
+                    <span className={cn('text-(--rind-deep)')}>typed</span>{' '}
+                    <span className={cn('whitespace-nowrap')}>
+                        <span className={cn('text-(--flesh-deep)')}>end to end</span>.
+                    </span>
+                </h1>
+                <div className={cn('relative z-10 lg:self-start')}>
+                    <p
                         className={cn(
-                            'font-mono-code mb-6 hidden items-center gap-2 rounded-sm bg-(--seed-dark) px-3 py-1.5 text-sm font-semibold text-(--pith) sm:inline-flex'
+                            'font-display max-w-xl text-xl/tight font-semibold text-pretty text-(--seed-dark) sm:text-2xl/tight md:text-3xl'
                         )}
                     >
-                        typescript · gateway/http bot framework
-                    </div>
-                    <h1
-                        className={cn(
-                            'font-display text-[clamp(2.9rem,7vw,5.75rem)] leading-[0.94] font-semibold tracking-tight text-balance text-(--seed-dark)'
-                        )}
-                    >
-                        The whole Discord bot, <span className={cn('text-(--rind-deep)')}>typed</span>{' '}
-                        <span className={cn('whitespace-nowrap')}>
-                            <span className={cn('text-(--flesh-deep)')}>end to end</span>.
-                        </span>
-                    </h1>
-                    <p className={cn('mt-7 max-w-xl text-lg/snug font-medium text-(--seed-dark)/85 md:text-xl')}>
-                        <span className={cn('font-semibold text-(--seed-dark) sm:hidden')}>
-                            A TypeScript framework for Discord bots.{' '}
+                        Easy to write correctly,{' '}
+                        <span className={cn('whitespace-nowrap text-(--rind-deep)')}>by hand</span> or with{' '}
+                        <span className={cn('whitespace-nowrap text-(--flesh-deep)')}>your coding agent</span>.
+                    </p>
+                    <p className={cn('mt-5 max-w-xl text-lg/snug font-medium text-(--seed-dark)/85 md:text-xl')}>
+                        <span className={cn('font-semibold text-(--seed-dark)')}>
+                            A TypeScript framework and library for gateway and http Discord bots.{' '}
                         </span>
                         A wrong route or option name is a compile error, before the bot ever connects. Every command,
                         button, and event goes to a class you write, with reusable checks, any Vite plugin, hot reload,

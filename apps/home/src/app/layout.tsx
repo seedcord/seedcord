@@ -5,7 +5,7 @@ import { JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 
 import { ConsoleGreeting } from '#components/ConsoleGreeting';
-import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '#lib/site';
+import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_HEADLINE, SITE_NAME, SITE_URL } from '#lib/site';
 
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
@@ -13,7 +13,7 @@ import type { ReactNode } from 'react';
 const display = Space_Grotesk({ variable: '--font-display', subsets: ['latin'], display: 'swap' });
 const monoCode = JetBrains_Mono({ variable: '--font-mono', subsets: ['latin'], display: 'swap' });
 
-const TITLE = 'seedcord, a TypeScript framework for Discord bots, typed end to end';
+const TITLE = `${SITE_NAME}: ${SITE_HEADLINE}`;
 
 export const metadata: Metadata = {
     metadataBase: new URL(SITE_URL),
