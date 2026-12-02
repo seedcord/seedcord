@@ -5,8 +5,8 @@ import { asError } from '@seedcord/utils/internal';
 import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
 import type { DispatchResult } from '#src/dispatch/dispatchResult';
 import type { PluginLike } from './Plugin';
+import type { Promisable } from 'type-fest';
 
-type Next = () => Promise<DispatchResult>;
 type Hook = NonNullable<PluginLike['aroundDispatch']>;
 type Mistake = SeedcordErrorArguments<SeedcordErrorCode.CorePluginAroundDispatchNext>[1];
 
@@ -15,23 +15,28 @@ interface HookedPlugin {
     readonly instance: PluginLike;
 }
 
-type Settled = { readonly result: DispatchResult } | { readonly rejected: unknown };
+type Settled<Result> = { readonly result: Result } | { readonly rejected: unknown };
 
-export function brokeAroundDispatch(caught: unknown): boolean {
+function brokeAroundDispatch(caught: unknown): boolean {
     return (
         isSeedcordError(caught, undefined, SeedcordErrorCode.CorePluginAroundDispatchThrew) ||
         isSeedcordError(caught, undefined, SeedcordErrorCode.CorePluginAroundDispatchNext)
     );
 }
 
-function wrapped(label: string, hook: Hook, event: DispatchEvent, next: Next): Next {
+function wrapped<Result extends DispatchResult>(
+    label: string,
+    hook: Hook,
+    event: DispatchEvent,
+    next: () => Promise<Result>
+): () => Promise<Result> {
     const broke = (mistake: Mistake): SeedcordError =>
         new SeedcordError(SeedcordErrorCode.CorePluginAroundDispatchNext, [label, mistake]);
 
     return async () => {
         let calls = 0;
-        let settled: Settled | undefined;
-        const once: Next = async () => {
+        let settled: Settled<Result> | undefined;
+        const once = async (): Promise<Result> => {
             calls++;
             if (calls > 1) throw broke('called twice');
             try {
@@ -65,16 +70,36 @@ function wrapped(label: string, hook: Hook, event: DispatchEvent, next: Next): N
     };
 }
 
-// the first plugin ends up outermost because reduceRight builds the chain from the inside
-export function runAroundDispatch(
+export interface BrokenHook<Result> {
+    // nothing has answered the user when a hook breaks before work starts
+    fail(caught: unknown): Promisable<Result>;
+    // the dispatch keeps the result of work because its answer is already on the way
+    report(caught: unknown): void;
+}
+
+export async function runAroundDispatch<Result extends DispatchResult>(
     plugins: readonly HookedPlugin[],
     event: () => DispatchEvent,
-    work: Next
-): Promise<DispatchResult> {
+    work: () => Promise<Result>,
+    broken: BrokenHook<Result>
+): Promise<Result> {
     const hooks = plugins.flatMap(({ label, instance }) =>
         instance.aroundDispatch ? [{ label, hook: instance.aroundDispatch.bind(instance) }] : []
     );
     if (hooks.length === 0) return work();
     const built = event();
-    return hooks.reduceRight<Next>((next, { label, hook }) => wrapped(label, hook, built, next), work)();
+    const ran: { running?: Promise<Result> } = {};
+    // the first plugin ends up outermost because reduceRight builds the chain from the inside
+    const chain = hooks.reduceRight<() => Promise<Result>>(
+        (next, { label, hook }) => wrapped(label, hook, built, next),
+        () => (ran.running = work())
+    );
+    try {
+        return await chain();
+    } catch (caught) {
+        if (!brokeAroundDispatch(caught)) throw caught;
+        if (!ran.running) return broken.fail(caught);
+        broken.report(caught);
+        return ran.running;
+    }
 }

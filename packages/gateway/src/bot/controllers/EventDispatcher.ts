@@ -30,7 +30,7 @@ import type {
 import type { EventMiddleware } from '#handlers/event';
 import type { ValidNonInteractionKeys } from '#handlers/interactionTypes';
 import type { Core } from '#interfaces/Core';
-import type { HandlerResult } from '@seedcord/core';
+import type { DispatchResult, HandlerResult } from '@seedcord/core';
 import type { Initializeable, MiddlewareRegistrationOf, RegisterEventMetadataEntry } from '@seedcord/core/internal';
 import type { InFlight } from '@seedcord/core/node/internal';
 import type { EventFrequency, HmrAware, HmrUpdateEvent } from '@seedcord/types';
@@ -45,6 +45,13 @@ const eventMiddleware: MiddlewareRegistrationOf<EventMiddlewareConstructor, Vali
 interface RegisteredEventHandlerEntry {
     readonly ctor: EventHandlerConstructor;
     readonly frequency: EventFrequency;
+}
+
+// eventDispatched and the middleware after() calls read these once the event finishes
+interface EventRun {
+    readonly ran: EventMiddleware[];
+    readonly handlers: HandlerResult[];
+    stopped: { caught: unknown } | null;
 }
 
 /**
@@ -250,28 +257,72 @@ export class EventDispatcher implements Initializeable, HmrAware {
         const dispatch = new DispatchContext('event', eventName);
         reportEventDispatching(this.core, dispatch.id, eventName, args);
 
-        const ran: EventMiddleware[] = [];
-        const handlers: HandlerResult[] = [];
-        let stopped: { caught: unknown } | null = null;
+        const eventRun: EventRun = { ran: [], handlers: [], stopped: null };
+        const reportHook = (caught: unknown): void =>
+            handleEventFault(caught, { handlerName: 'aroundDispatch', args, dispatch }, this.core);
 
         try {
-            stopped =
-                (await this.buildMembers(args, dispatch)) ??
-                (await this.runMiddlewares(eventName, args, dispatch, ran));
-            if (stopped) return;
-
-            // another dispatch may have claimed a once handler during the runMiddlewares await
-            const claimed = handlersToExecute.filter((entry) => this.onceRuns.claim(entry, eventName));
-            const results = claimed.map((entry) => this.processHandler(eventName, entry.ctor, args, dispatch));
-            handlers.push(...(await Promise.all(results)));
+            await this.core[HostPlugins].aroundDispatch(
+                () => ({ phase: 'dispatch', handler: null, dispatch }),
+                () => this.runEvent(eventName, args, dispatch, handlersToExecute, eventRun),
+                {
+                    fail: (caught) => {
+                        reportHook(caught);
+                        eventRun.stopped = { caught };
+                        return resultFor(caught);
+                    },
+                    report: reportHook
+                }
+            );
         } finally {
-            const result = eventResultFor(stopped, handlers);
+            const result = eventResultFor(eventRun.stopped, eventRun.handlers);
             reportEventDispatched(this.core, dispatch.id, eventName, result, startedAt);
-            await runAfter(ran, result, this.logger);
+            await runAfter(eventRun.ran, result, this.logger);
         }
     }
 
-    private async processHandler<KeyOfEvents extends ValidNonInteractionKeys>(
+    // next() gets the middleware chain's outcome. the handlers array holds each handler's own result
+    private async runEvent<KeyOfEvents extends ValidNonInteractionKeys>(
+        eventName: KeyOfEvents,
+        args: ClientEvents[KeyOfEvents],
+        dispatch: DispatchContext,
+        entries: readonly RegisteredEventHandlerEntry[],
+        eventRun: EventRun
+    ): Promise<DispatchResult> {
+        eventRun.stopped =
+            (await this.buildMembers(args, dispatch)) ??
+            (await this.runMiddlewares(eventName, args, dispatch, eventRun.ran));
+        if (eventRun.stopped) return resultFor(eventRun.stopped.caught);
+
+        // another dispatch may have claimed a once handler during the runMiddlewares await
+        const claimed = entries.filter((entry) => this.onceRuns.claim(entry, eventName));
+        const results = claimed.map((entry) => this.processHandler(eventName, entry.ctor, args, dispatch));
+        eventRun.handlers.push(...(await Promise.all(results)));
+        return { outcome: 'handled' };
+    }
+
+    private processHandler<KeyOfEvents extends ValidNonInteractionKeys>(
+        eventName: KeyOfEvents,
+        Ctor: EventHandlerConstructor,
+        args: ClientEvents[KeyOfEvents],
+        dispatch: DispatchContext
+    ): Promise<HandlerResult> {
+        const reportHook = (caught: unknown): void =>
+            handleEventFault(caught, { handlerName: Ctor.name, args, dispatch }, this.core);
+        return this.core[HostPlugins].aroundDispatch(
+            () => ({ phase: 'handler', handler: Ctor.name, dispatch }),
+            () => this.runHandler(eventName, Ctor, args, dispatch),
+            {
+                fail: (caught) => {
+                    reportHook(caught);
+                    return { handler: Ctor.name, ...resultFor(caught) };
+                },
+                report: reportHook
+            }
+        );
+    }
+
+    private async runHandler<KeyOfEvents extends ValidNonInteractionKeys>(
         eventName: KeyOfEvents,
         Ctor: EventHandlerConstructor,
         args: ClientEvents[KeyOfEvents],

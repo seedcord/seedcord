@@ -3,51 +3,56 @@ import { HostPlugins } from '@seedcord/types/internal';
 
 import { runInteractionGates } from '#gates/runGates';
 import { FaultBoundary } from '#src/notices/FaultBoundary';
-import { brokeAroundDispatch } from '#src/plugin/runAroundDispatch';
 
 import { DispatchTelemetry } from './DispatchTelemetry';
 import { resultFor, runAfter } from './runAfter';
 
 import type { GateContextBase } from '#gates/Gate';
+import type { AnyHandler, AnyHandlerCtor } from '#gates/matching';
 import type { CoreBase } from '#interfaces/CoreBase';
+import type { InteractionMiddleware } from '#src/handlers/interaction/InteractionMiddleware';
 import type { FaultDetails, FaultSender } from '#src/notices/FaultBoundary';
 import type { InteractionDispatch } from './DispatchContext';
+import type { DispatchEvent } from './DispatchEvent';
 import type { DispatchOrigin } from './DispatchOrigin';
 import type { DispatchResult } from './dispatchResult';
 import type { Logger } from '@seedcord/logger';
 import type { Promisable, SetNonNullable } from 'type-fest';
 
-interface RunnableHandler {
-    execute(): Promisable<void>;
-}
-
-interface RunnableMiddleware extends RunnableHandler {
-    after?(result: DispatchResult): Promisable<void>;
-}
+type RunnableMiddleware = Pick<InteractionMiddleware, 'execute' | 'after'>;
 
 type Answer = (caught: unknown) => Promise<void>;
 
 const HANDLED: DispatchResult = { outcome: 'handled' };
 
+async function settledStep(step: () => Promisable<void>): Promise<DispatchResult> {
+    try {
+        await step();
+        return HANDLED;
+    } catch (caught) {
+        return resultFor(caught);
+    }
+}
+
 // the transport builds these where the event and the class still have their kind's types
 interface RepliableTarget {
     readonly sender: FaultSender;
     gateContext(): GateContextBase;
-    handler(): RunnableHandler;
+    handler(): AnyHandler;
     readonly middlewares: readonly (() => RunnableMiddleware)[];
 }
 
 // discord doesn't give autocomplete a reply target
 interface AutocompleteTarget {
     readonly responder: { clear(): Promise<void> };
-    handler(): RunnableHandler;
+    handler(): AnyHandler;
 }
 
 export interface InteractionRunConfig {
     readonly dispatch: InteractionDispatch;
     readonly core: CoreBase;
     readonly customId: string | null;
-    readonly HandlerCtor: { readonly name: string };
+    readonly HandlerCtor: AnyHandlerCtor;
     readonly logger: Logger;
     readonly interactionId: string;
     readonly origin: SetNonNullable<DispatchOrigin, 'userId'>;
@@ -57,7 +62,6 @@ export interface InteractionRunConfig {
 
 export class InteractionRun {
     private readonly ran: RunnableMiddleware[] = [];
-    private started = false;
     private readonly telemetry: DispatchTelemetry;
     private readonly boundary: FaultBoundary;
     private readonly answer: Answer;
@@ -75,22 +79,26 @@ export class InteractionRun {
     }
 
     public async run(): Promise<void> {
+        await this.around(
+            'dispatch',
+            () => this.work(),
+            (caught) => this.finish(caught)
+        );
+    }
+
+    private around(
+        phase: DispatchEvent['phase'],
+        work: () => Promise<DispatchResult>,
+        fail: (caught: unknown) => Promisable<DispatchResult>
+    ): Promise<DispatchResult> {
         const { core, dispatch, HandlerCtor } = this.config;
-        try {
-            await core[HostPlugins].aroundDispatch(
-                () => ({ phase: 'dispatch', handler: HandlerCtor.name, dispatch }),
-                () => this.work()
-            );
-        } catch (caught) {
-            if (!brokeAroundDispatch(caught)) throw caught;
-            // only report a hook that broke after the work answered the user
-            if (this.started) this.boundary.report(caught);
-            else await this.finish(caught);
-        }
+        return core[HostPlugins].aroundDispatch(() => ({ phase, handler: HandlerCtor.name, dispatch }), work, {
+            fail,
+            report: (caught) => this.boundary.report(caught)
+        });
     }
 
     private async work(): Promise<DispatchResult> {
-        this.started = true;
         this.warnIfUnhandled();
         try {
             await this.steps();
@@ -105,13 +113,20 @@ export class InteractionRun {
     private async steps(): Promise<void> {
         const { HandlerCtor, core, dispatch, logger, origin, target } = this.config;
         logger.trace(`Processing ${paint.sky.bold(dispatch.routeId)} with ${paint.mute(HandlerCtor.name)}`);
-        await core[HostPlugins].buildMembers(dispatch, origin);
+        await this.phase('members', () => core[HostPlugins].buildMembers(dispatch, origin));
+        // built before the middleware so a constructor that throws skips the chain
         const handler = core[HostPlugins].assertMembersKept(target.handler(), dispatch);
         if (!('responder' in target)) {
-            await this.runMiddlewares(target.middlewares);
-            await runInteractionGates(HandlerCtor, target.gateContext());
+            await this.phase('middleware', () => this.runMiddlewares(target.middlewares));
+            await this.phase('gates', () => runInteractionGates(HandlerCtor, target.gateContext()));
         }
-        await handler.execute();
+        await this.phase('handler', () => handler.execute());
+    }
+
+    // a failed step throws again here so work() answers it
+    private async phase(phase: DispatchEvent['phase'], step: () => Promisable<void>): Promise<void> {
+        const result = await this.around(phase, () => settledStep(step), resultFor);
+        if (result.outcome !== 'handled') throw result.caught;
     }
 
     private warnIfUnhandled(): void {

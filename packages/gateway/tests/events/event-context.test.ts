@@ -1,8 +1,11 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 import { PublishDefault } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { GuildMember } from 'discord.js';
 import { afterEach, beforeEach, describe, expect, vi } from 'vite-plus/test';
 
+import { Plugin } from '#src/Plugin';
 import { dispatcherOf } from '#tests/utils/dispatcherOf';
 import { pluginWithMembers } from '#tests/utils/pluginWithMembers';
 import { seedcordPath } from '#tests/utils/source-path';
@@ -10,7 +13,7 @@ import { testConfig } from '#tests/utils/test-config';
 import { it } from '#tests/utils/test-env';
 
 import type { Seedcord } from '#src/Seedcord';
-import type { DispatchOrigin } from '@seedcord/core';
+import type { DispatchEvent, DispatchOrigin, DispatchResult } from '@seedcord/core';
 import type { MockInstance } from 'vite-plus/test';
 
 // a global is the only channel back to the test since the fixture compiles into a temp dir
@@ -455,5 +458,94 @@ describe('the per-dispatch event context', () => {
         await expect(events.processEvent('messageCreate', [{ reply: vi.fn() }])).resolves.toBeUndefined();
 
         expect(fireCalls()).toEqual(['after:failed']);
+    });
+
+    withBoot('calls aroundDispatch once for the event and once for each handler', async ({ boot }) => {
+        const trace = new AsyncLocalStorage<string>();
+        Object.assign(globalThis, { trace });
+        using _trace = { [Symbol.dispose]: () => Reflect.deleteProperty(globalThis, 'trace') };
+        const calls: string[] = [];
+        class Tracing extends Plugin {
+            public override async aroundDispatch(
+                event: DispatchEvent,
+                next: () => Promise<DispatchResult>
+            ): Promise<void> {
+                const call = `${event.phase}:${String(event.handler)}`;
+                calls.push(call);
+                const { outcome } = await trace.run(call, next);
+                calls.push(`${call} ${outcome}`);
+            }
+        }
+        const events = await boot(
+            `
+            import { EventHandler, RegisterEvent } from '${seedcordPath}';
+            import { Events } from 'discord.js';
+
+            @RegisterEvent(['messageCreate'])
+            export class Greets extends EventHandler<Events.MessageCreate> {
+                public async execute() {
+                    globalThis.fireCalls.push(globalThis.trace.getStore());
+                }
+            }
+
+            @RegisterEvent(['messageCreate'])
+            export class Fails extends EventHandler<Events.MessageCreate> {
+                public async execute() {
+                    throw new Error('handler exploded');
+                }
+            }
+            `,
+            undefined,
+            (bot) => bot.attach('tracing', Tracing)
+        );
+
+        await events.processEvent('messageCreate', [{ reply: vi.fn() }]);
+
+        expect(fireCalls()).toEqual(['handler:Greets']);
+        expect(calls[0]).toBe('dispatch:null');
+        expect(calls.at(-1)).toBe('dispatch:null handled');
+        expect(calls).toEqual(
+            expect.arrayContaining([
+                'handler:Greets',
+                'handler:Greets handled',
+                'handler:Fails',
+                'handler:Fails failed'
+            ])
+        );
+    });
+
+    withBoot('stops the event and reports a hook that throws before next()', async ({ boot }) => {
+        let publish: MockInstance | undefined;
+        class Broken extends Plugin {
+            public override aroundDispatch(): Promise<void> {
+                throw new Error('span setup failed');
+            }
+        }
+        const events = await boot(
+            `
+            import { EventHandler, RegisterEvent } from '${seedcordPath}';
+            import { Events } from 'discord.js';
+
+            @RegisterEvent(['messageCreate'])
+            export class Greets extends EventHandler<Events.MessageCreate> {
+                public async execute() {
+                    globalThis.fireCalls.push('handler');
+                }
+            }
+            `,
+            undefined,
+            (bot) => {
+                publish = vi.spyOn(bot.bus, PublishDefault);
+                bot.attach('broken', Broken);
+            }
+        );
+
+        await events.processEvent('messageCreate', [{ reply: vi.fn() }]);
+
+        expect(fireCalls()).toEqual([]);
+        const reported = publish?.mock.calls.find(([event]) => event === 'unknownException');
+        expect(reported?.[1]).toMatchObject({ error: { code: SeedcordErrorCode.CorePluginAroundDispatchThrew } });
+        const dispatched = publish?.mock.calls.find(([event]) => event === 'eventDispatched');
+        expect(dispatched?.[1]).toMatchObject({ outcome: 'failed' });
     });
 });
