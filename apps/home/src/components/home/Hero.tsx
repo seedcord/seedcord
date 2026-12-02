@@ -50,7 +50,7 @@ export function Hero(): ReactNode {
                             A TypeScript framework and library for gateway and http Discord bots.{' '}
                         </span>
                         A wrong route or option name is a compile error. Every command, component, and event goes to a
-                        class you write. Checks, Vite plugins, hot reload, and more come built in.
+                        class you write. Checks, Vite plugins, hot reload, and lots more come built in.
                     </p>
                     <HeroStart />
                     <div className={cn('mt-3 flex flex-wrap items-center gap-3')}>
