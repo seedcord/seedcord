@@ -1,7 +1,7 @@
 @layer utilities {
     /* two identical tracks slid -50% make the loop restart without a visible jump */
     .marquee-anim {
-        animation: marquee-x 200s linear infinite;
+        animation: marquee-x 170s linear infinite;
     }
 
     .shot-settle {
@@ -48,6 +48,14 @@
 @media (prefers-reduced-motion: reduce) {
     .marquee-anim {
         animation: none;
+    }
+    /* a still strip cuts off most items. scrolling by hand reaches them without any motion */
+    .marquee-frame {
+        overflow-x: auto;
+    }
+    /* the copy only exists to hide the loop seam while the strip moves */
+    .marquee-copy {
+        display: none;
     }
     .shot-settle {
         animation: none;

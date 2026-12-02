@@ -23,10 +23,14 @@ function Track({ items }: { items: readonly string[] }): ReactNode {
 export function FeatureMarquee({ items }: { items: readonly string[] }): ReactNode {
     return (
         // a border-b on the hero shows a light seam at fractional heights
-        <div className={cn('overflow-hidden border-t-[3px] border-(--seed-dark) bg-(--seed-dark) text-(--pith)')}>
+        <div
+            className={cn(
+                'marquee-frame overflow-hidden border-t-[3px] border-(--seed-dark) bg-(--seed-dark) text-(--pith)'
+            )}
+        >
             <MarqueeStrip>
                 <Track items={items} />
-                <span aria-hidden className={cn('flex')}>
+                <span aria-hidden className={cn('marquee-copy flex')}>
                     <Track items={items} />
                 </span>
             </MarqueeStrip>
