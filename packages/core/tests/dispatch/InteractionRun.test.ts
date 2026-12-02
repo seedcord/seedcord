@@ -66,7 +66,7 @@ describe('InteractionRun', () => {
                     ({ dispatch: new DispatchContext(InteractionKind.Slash, 'probe') }) as GateContextBase,
                 sender: { send: vi.fn().mockResolvedValue(undefined) },
                 handler: () => new Refused(),
-                middlewares: [() => new Audit()]
+                middlewares: [{ name: 'Audit', build: () => new Audit() }]
             }),
             faultDetails: () => {
                 throw new Error('details failed');

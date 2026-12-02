@@ -159,6 +159,7 @@ export {
     VerifyWebhooks
 } from '#subscribers/slots';
 export { DispatchContext, type InteractionDispatch } from '#src/dispatch/DispatchContext';
+export { DispatchRun, type MiddlewareStep } from '#src/dispatch/DispatchRun';
 export { InteractionRun, type InteractionRunConfig } from '#src/dispatch/InteractionRun';
 export { HandlerLoader } from '#src/dispatch/HandlerLoader';
 export {

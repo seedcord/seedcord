@@ -460,7 +460,7 @@ describe('the per-dispatch event context', () => {
         expect(fireCalls()).toEqual(['after:failed']);
     });
 
-    withBoot('calls aroundDispatch once for the event and once for each handler', async ({ boot }) => {
+    withBoot('calls aroundDispatch for the event, its members and middleware, and each handler', async ({ boot }) => {
         const trace = new AsyncLocalStorage<string>();
         Object.assign(globalThis, { trace });
         using _trace = { [Symbol.dispose]: () => Reflect.deleteProperty(globalThis, 'trace') };
@@ -506,6 +506,8 @@ describe('the per-dispatch event context', () => {
         expect(calls.at(-1)).toBe('dispatch:null handled');
         expect(calls).toEqual(
             expect.arrayContaining([
+                'members:null',
+                'middleware:null',
                 'handler:Greets',
                 'handler:Greets handled',
                 'handler:Fails',

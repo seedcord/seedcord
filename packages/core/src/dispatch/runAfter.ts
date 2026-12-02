@@ -6,7 +6,7 @@ import type { DispatchResult, EventDispatchResult, HandlerResult } from './dispa
 import type { Logger } from '@seedcord/logger';
 import type { Promisable } from 'type-fest';
 
-interface Afterable<Result> {
+export interface Afterable<Result> {
     after?(result: Result): Promisable<void>;
 }
 

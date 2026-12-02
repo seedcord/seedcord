@@ -12,13 +12,13 @@ export interface DispatchEvent {
      * and `handler` runs the handler's `execute()`.
      *
      * Autocomplete skips `middleware` and `gates` because Discord gives it no reply to send a refusal through.
-     * A gateway event runs `dispatch` once. Inside it, `handler`
-     * runs once for each of the event's handlers.
+     * A gateway event runs `handler` once for each of its handlers. Each of those calls runs that handler's
+     * gates too.
      */
     readonly phase: 'dispatch' | 'members' | 'middleware' | 'gates' | 'handler';
     /**
-     * The class name of the handler that runs, like `BanCommand`. It's `null` on the `dispatch` call of a
-     * gateway event. That call runs several handlers.
+     * The class name of the handler that runs, like `BanCommand`. A gateway event runs several handlers, so
+     * only its `handler` calls get a name. Its other calls get `null`.
      */
     readonly handler: string | null;
     /** The dispatch's context, for the hook to read. A plugin hands values to handlers through `dispatchMembers`. */

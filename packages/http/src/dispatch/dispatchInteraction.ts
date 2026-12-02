@@ -49,7 +49,10 @@ function repliableRunConfig<Kind extends MiddlewareKind>(
         sender,
         gateContext: () => interactionGateContext(event, core, dispatch),
         handler: () => new Ctor(event, core, dispatch, sender),
-        middlewares: middlewares.map((Middleware) => () => new Middleware(event, core, dispatch, sender))
+        middlewares: middlewares.map((Middleware) => ({
+            name: Middleware.name,
+            build: () => new Middleware(event, core, dispatch, sender)
+        }))
     });
 }
 
