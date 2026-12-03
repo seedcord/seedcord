@@ -1,0 +1,49 @@
+---
+title: Running work after the reply
+description: Keep work running after your bot replies with waitUntil(), like a usage stat or a call to another service, on Cloudflare Workers and through a node shutdown.
+---
+
+Say a `/daily` command also records a usage stat for your analytics. Your handler doesn't await it because the user doesn't need to wait for that stat. On Cloudflare Workers, seedcord answers Discord first and keeps the request open while your handler runs. [Cloudflare stops a request's work](https://developers.cloudflare.com/workers/runtime-apis/context/#waituntil) once the response is out and everything passed to its `waitUntil` has settled, so the stat can stop halfway after your handler returns. [`waitUntil`](ref:core/waitUntil) keeps the request open until the promise you pass it settles.
+
+```ts twoslash title="src/handlers/Daily.ts"
+import {
+    SlashHandler,
+    SlashRoute,
+    waitUntil
+} from '@seedcord/http';
+// ---cut-start---
+declare function claimDaily(userId: string): Promise<number>;
+declare function trackUsage(
+    command: string,
+    userId: string
+): Promise<void>;
+// ---cut-end---
+
+@SlashRoute('daily')
+export class Daily extends SlashHandler<'daily'> {
+    public async execute(): Promise<void> {
+        const coins = await claimDaily(this.event.user.id);
+        waitUntil(trackUsage('daily', this.event.user.id));
+        await this.reply(`You got ${String(coins)} coins`);
+    }
+}
+```
+
+The handler awaits `claimDaily` because the reply shows its result, and the user has to hear about it if the claim fails. The handler passes `trackUsage` to `waitUntil` since only you need to hear about its failure. A rejection inside `waitUntil` never reaches the user.
+
+`@seedcord/gateway` exports the same `waitUntil`. On node, a request is the interaction or event your bot is handling, and `waitUntil` keeps that work running when the bot shuts down. When the bot shuts down gracefully, seedcord waits up to 5 seconds for it in the [`Drain` shutdown phase](/plugins/lifecycle). seedcord logs a warning for any work still running after that, and the process exits without waiting for it.
+
+## What seedcord keeps open for you
+
+You only need `waitUntil` for a promise of your own that you don't await. seedcord already keeps the request open for these:
+
+- the handler, gate, and middleware that run for the interaction or event
+- every [subscriber](/events/bus) and `bus.on` listener the dispatch publishes to, async ones included
+- every async [log sink](/built-ins/logger-config#writing-your-own-sink)
+- every Discord call through `this.core.rest`, and the ones discord.js makes for a gateway bot, whether you await them or not
+
+## When the work fails
+
+A rejected promise doesn't crash the bot or reach the process. seedcord logs it on the `errors` channel and publishes it as [`unknownException`](/events/default-keys#the-fault-keys) with `origin` set to `waitUntil` and `dispatchId` set to `null`, so any subscriber you wrote for `unknownException` receives it.
+
+`waitUntil` also works outside a request, like in a timer that a plugin starts in `ready()`. It doesn't keep anything open there, but it still reports a rejection.

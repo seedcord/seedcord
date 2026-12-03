@@ -1,5 +1,15 @@
 {
     "title": "Built-ins",
     "root": true,
-    "pages": ["---Key-value store---", "index", "drivers", "your-driver", "---Logging---", "logging", "logger-config"]
+    "pages": [
+        "---Key-value store---",
+        "index",
+        "drivers",
+        "your-driver",
+        "---Logging---",
+        "logging",
+        "logger-config",
+        "---Requests---",
+        "wait-until"
+    ]
 }
