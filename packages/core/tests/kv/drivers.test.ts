@@ -266,20 +266,43 @@ describe('a record that JSON cannot hold', () => {
             cause: { name: 'TypeError' }
         });
     });
+
+    it('reads back a record stored as undefined', async () => {
+        const notes = new Kv(new MemoryDriver()).collection<string | undefined>('note');
+
+        await notes.set('k', undefined);
+
+        await expect(notes.get('k')).resolves.toBeUndefined();
+    });
+
+    it.each([Infinity, Number.NaN])('throws CoreKvTtlInvalid on a ttl of %s', async (ttlMs) => {
+        const notes = new Kv(new MemoryDriver()).collection<string>('note');
+
+        await expect(notes.set('k', 'v', ttlMs)).rejects.toMatchObject({ code: SeedcordErrorCode.CoreKvTtlInvalid });
+        await expect(
+            notes.update(
+                'k',
+                () => 'v',
+                () => ttlMs
+            )
+        ).rejects.toMatchObject({
+            code: SeedcordErrorCode.CoreKvTtlInvalid
+        });
+    });
 });
 
-describe('a stored record that a kv collection did not write', () => {
-    async function storedAs(raw: string): Promise<{ driver: MemoryDriver; notes: KvCollection<string> }> {
+describe("a stored record that a kv collection can't parse", () => {
+    async function storedAs(raw: string): Promise<KvCollection<string>> {
         const driver = new MemoryDriver();
         const notes = new Kv(driver).collection<string>('note');
         await notes.set('k', 'whole');
         for (const [key] of driver.entries('')) driver.set(key, raw);
-        return { driver, notes };
+        return notes;
     }
 
     it('throws CoreKvUnparsable from get, update, and entries when the text is cut off', async () => {
-        // what unstorage's fs driver leaves when another process reads mid-write without `atomic`
-        const { notes } = await storedAs('{"value":"who');
+        // what unstorage's fs driver returns while another process is still writing the file without `atomic`
+        const notes = await storedAs('{"value":"who');
 
         const unparsable = { code: SeedcordErrorCode.CoreKvUnparsable, cause: { name: 'SyntaxError' } };
         await expect(notes.get('k')).rejects.toMatchObject(unparsable);
@@ -287,13 +310,15 @@ describe('a stored record that a kv collection did not write', () => {
         await expect(Array.fromAsync(notes.entries())).rejects.toMatchObject(unparsable);
     });
 
-    it.each(['null', '5', '{"note":"whole"}', '{"value":"whole","expiresAt":"soon"}'])(
-        'throws CoreKvUnparsable and keeps the record when it reads %s',
+    it.each(['null', '[]', '{"value":"whole","expiresAt":"soon"}'])(
+        'throws CoreKvNotARecord and keeps the record when it reads %s',
         async (raw) => {
-            const { driver, notes } = await storedAs(raw);
+            const notes = await storedAs(raw);
+            const notARecord = { code: SeedcordErrorCode.CoreKvNotARecord };
 
-            await expect(notes.get('k')).rejects.toMatchObject({ code: SeedcordErrorCode.CoreKvUnparsable });
-            expect([...driver.entries('')].map(([, stored]) => stored)).toEqual([raw]);
+            await expect(notes.get('k')).rejects.toMatchObject(notARecord);
+            // a deleted record would read back as undefined
+            await expect(notes.get('k')).rejects.toMatchObject(notARecord);
         }
     );
 });

@@ -73,9 +73,11 @@ The default [kv driver](/built-ins/drivers) keeps everything in memory, so a res
 
 Leave `keepTokens` out when a member's values never change after they connect. The plugin then doesn't save anything about them.
 
+`atomic: true` stops a process from reading a file that another process is still writing. [Drivers](/built-ins/drivers#keyv-or-unstorage) covers the option.
+
 <Callout type="transport" only="edge">
 
-With `atomic: true`, a process never reads a half-written file. [Drivers](/built-ins/drivers#keyv-or-unstorage) explains why. The `fs` driver in the sample needs a disk, which a worker doesn't have. Use [D1 through unstorage](/built-ins/drivers#on-cloudflare-workers) there.
+The `fs` driver in the sample needs a disk, which a worker doesn't have. Use [D1 through unstorage](/built-ins/drivers#on-cloudflare-workers) there.
 
 </Callout>
 

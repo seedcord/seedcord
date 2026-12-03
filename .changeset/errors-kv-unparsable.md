@@ -2,4 +2,4 @@
 '@seedcord/errors': minor
 ---
 
-Added the error code a kv collection throws when a stored record isn't valid JSON.
+Added the error codes a kv collection throws when it can't read a stored record, or gets a ttl that JSON can't store.

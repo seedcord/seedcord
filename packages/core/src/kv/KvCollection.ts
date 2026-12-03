@@ -1,5 +1,5 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
+import { SeedcordError, SeedcordRangeError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { asError, isPlainObject } from '@seedcord/utils/internal';
 
 import type { KvDriver } from '@seedcord/types';
@@ -30,25 +30,19 @@ function serialized(key: string, envelope: Envelope<unknown>): string {
     }
 }
 
-// this can't check what `value` holds because the record type only exists at compile time
-function isEnvelope<TValue>(stored: unknown): stored is Envelope<TValue> {
-    return (
-        isPlainObject(stored) &&
-        'value' in stored &&
-        (stored.expiresAt === undefined || typeof stored.expiresAt === 'number')
-    );
+// JSON.stringify writes `{}` for a record stored as undefined, with no `value` key
+function isEnvelope(stored: unknown): stored is Envelope<unknown> {
+    return isPlainObject(stored) && (stored.expiresAt === undefined || typeof stored.expiresAt === 'number');
 }
 
-function parsed<TValue>(key: string, raw: string): Envelope<TValue> {
+function parsed(key: string, raw: string): Envelope<unknown> {
     let stored: unknown;
     try {
         stored = JSON.parse(raw);
     } catch (error) {
         throw new SeedcordError(SeedcordErrorCode.CoreKvUnparsable, [key, asError(error).message], { cause: error });
     }
-    if (!isEnvelope<TValue>(stored)) {
-        throw new SeedcordError(SeedcordErrorCode.CoreKvUnparsable, [key, "it's JSON, but not a kv record"]);
-    }
+    if (!isEnvelope(stored)) throw new SeedcordError(SeedcordErrorCode.CoreKvNotARecord, [key]);
     return stored;
 }
 
@@ -80,7 +74,12 @@ export class KvCollection<TRecord> {
         this.#updates = updates;
     }
 
-    /** Reads the record stored under `id`. Resolves to `undefined` when nothing is there or the record expired. */
+    /**
+     * Reads the record stored under `id`. Resolves to `undefined` when nothing is there or the record expired.
+     *
+     * @throws A **SeedcordError** with `CoreKvUnparsable` when the stored text isn't valid JSON, like a file that another process was still writing.
+     * @throws A **SeedcordError** with `CoreKvNotARecord` when the stored JSON isn't a record that a kv collection wrote.
+     */
     public async get(id: string): Promise<Stored<TRecord> | undefined> {
         const key = this.#prefix + id;
         const raw = await this.#updates.read(key, async () => this.#driver.get(key));
@@ -93,6 +92,7 @@ export class KvCollection<TRecord> {
      * Stores `value` under `id` and replaces whatever was there.
      *
      * @param ttlMs - How long the record lasts, in milliseconds. Leave it out to keep the record until you delete it.
+     * @throws A **SeedcordRangeError** with `CoreKvTtlInvalid` when the ttl isn't a finite number.
      */
     public async set(id: string, value: TRecord, ttlMs?: number): Promise<void> {
         const key = this.#prefix + id;
@@ -115,6 +115,9 @@ export class KvCollection<TRecord> {
      * before either writes.
      *
      * @param ttlMs - How many milliseconds the stored record lasts. Pass a function to work it out from the record. Leave it out to keep the record until you delete it.
+     * @throws A **SeedcordError** with `CoreKvUnparsable` when the stored text isn't valid JSON, like a file that another process was still writing.
+     * @throws A **SeedcordError** with `CoreKvNotARecord` when the stored JSON isn't a record that a kv collection wrote.
+     * @throws A **SeedcordRangeError** with `CoreKvTtlInvalid` when the ttl isn't a finite number.
      * @example
      * ```ts
      * // counts a run of the command and resolves to the new count
@@ -139,6 +142,8 @@ export class KvCollection<TRecord> {
      * back what the bot saved before a restart.
      *
      * @throws A **SeedcordError** when the backend can't list its keys, like `@keyv/memcache`.
+     * @throws A **SeedcordError** with `CoreKvUnparsable` when the stored text isn't valid JSON, like a file that another process was still writing.
+     * @throws A **SeedcordError** with `CoreKvNotARecord` when the stored JSON isn't a record that a kv collection wrote.
      * @example
      * ```ts
      * // schedules every saved reminder again after a restart
@@ -166,6 +171,9 @@ export class KvCollection<TRecord> {
     }
 
     async #write(key: string, value: TRecord, ttlMs: number | undefined): Promise<void> {
+        if (ttlMs !== undefined && !Number.isFinite(ttlMs)) {
+            throw new SeedcordRangeError(SeedcordErrorCode.CoreKvTtlInvalid, [key, ttlMs]);
+        }
         const envelope: Envelope<TRecord> = ttlMs === undefined ? { value } : { value, expiresAt: Date.now() + ttlMs };
         await this.#driver.set(key, serialized(key, envelope), ttlMs);
     }
@@ -180,8 +188,9 @@ export class KvCollection<TRecord> {
 
     #liveValue(key: string, raw: string | undefined): Stored<TRecord> | undefined {
         if (raw === undefined) return undefined;
-        const envelope = parsed<Stored<TRecord>>(key, raw);
+        const envelope = parsed(key, raw);
         if (envelope.expiresAt !== undefined && envelope.expiresAt <= Date.now()) return undefined;
-        return envelope.value;
+        // justified: nothing can check `value` against TRecord because the type only exists at compile time
+        return envelope.value as Stored<TRecord>;
     }
 }

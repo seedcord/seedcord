@@ -138,8 +138,12 @@ export enum SeedcordErrorCode {
     CorePluginAroundDispatchThrew = 1247,
     /** A plugin's `aroundDispatch` didn't call `next()`, called it twice, or returned before `next()` settled. */
     CorePluginAroundDispatchNext = 1248,
-    /** A kv collection read a record that it didn't write, like a file that another process was still writing. */
+    /** A kv collection read a record that isn't valid JSON, like a file that another process was still writing. */
     CoreKvUnparsable = 1249,
+    /** A kv collection read JSON that isn't one of its records, like a value something else wrote under its key. */
+    CoreKvNotARecord = 1250,
+    /** A kv collection's `set()` or `update()` got a ttl that isn't a finite number, like `Infinity`. */
+    CoreKvTtlInvalid = 1251,
 
     /** A command class has `@RegisterCommand` twice. */
     DecoratorCommandAlreadyRegistered = 1301,

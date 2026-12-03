@@ -102,7 +102,11 @@ const messages = {
     [SeedcordErrorCode.CoreKvUnserializable]: (key: string, reason: string) =>
         `The record for ${paint.sky(key)} can't be stored because ${paint.bold('JSON.stringify')} threw: ${reason}. ${paint.bold('config.kv')} stores every record as JSON. Remove the circular reference, or convert the value to a type that JSON supports, like a ${paint.bold('bigint')} to a string.`,
     [SeedcordErrorCode.CoreKvUnparsable]: (key: string, reason: string) =>
-        `The record under ${paint.sky(key)} isn't one that a kv collection wrote: ${reason}. Another process that shares the storage was probably still writing it, or something other than seedcord wrote to that key. With unstorage's fs driver, pass ${paint.sky('atomic: true')} to ${paint.bold('fsDriver')} so a reader never sees a half-written file. On Windows, use ${paint.bold('KeyvDriver')} over SQLite instead, because the fs driver's rename fails while the file is open. If no other process writes to this storage, the record is broken, so delete it.`,
+        `seedcord can't read the record under ${paint.sky(key)} because it isn't valid JSON: ${reason}. Another process that shares the storage was probably still writing it. With unstorage's fs driver, pass ${paint.sky('atomic: true')} to ${paint.bold('fsDriver')} so a reader never sees a half-written file. On Windows, use ${paint.bold('KeyvDriver')} over SQLite instead, because the fs driver's rename fails while the file is open.`,
+    [SeedcordErrorCode.CoreKvNotARecord]: (key: string) =>
+        `The value under ${paint.sky(key)} is JSON, but not a record that a kv collection wrote. Something other than seedcord writes to that key. Give the other writer its own storage or prefix, then remove the value with the collection's ${paint.bold('delete()')}.`,
+    [SeedcordErrorCode.CoreKvTtlInvalid]: (key: string, ttlMs: number) =>
+        `The ttl for ${paint.sky(key)} is ${paint.iris(ttlMs)}, which JSON can't store. Pass a finite number of milliseconds, or leave the ttl out to keep the record until you delete it.`,
     [SeedcordErrorCode.CoreBotMemberMissing]: (guildId: string) =>
         `The member cache of guild ${paint.sky(guildId)} doesn't hold the bot's member, so seedcord can't read the bot's permissions there. If ${paint.bold('clientOptions.makeCache')} limits ${paint.bold('GuildMemberManager')}, keep the bot's member with ${paint.sky('keepOverLimit: (member) => member.id === member.client.user.id')}.`,
     [SeedcordErrorCode.CoreBuiltModuleRanDirectly]: () =>
