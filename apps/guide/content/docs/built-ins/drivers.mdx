@@ -43,7 +43,7 @@ export const seedcord = new Seedcord({
 export default seedcord;
 ```
 
-The records go into `kv.sqlite`, in the folder you start the bot from. `busyTimeout` makes your bot wait up to 5 seconds when another copy of your bot has the file locked. Your bot pauses while it waits because `@keyv/sqlite` reads and writes the file synchronously. Without `busyTimeout`, the call throws `CoreKvDriverFailed` at once.
+The records go into `kv.sqlite`, in the folder you start the bot from. `busyTimeout` makes your bot wait up to 5 seconds when another copy of your bot has the file locked. Your bot pauses while it waits because `@keyv/sqlite` reads and writes the file synchronously. Without `busyTimeout`, a call can throw `CoreKvDriverFailed` while another copy of your bot holds the lock.
 
 If you swap `KeyvSqlite` for another adapter, like `@keyv/redis` or `@keyv/postgres`, you don't change the rest of your bot.
 
@@ -51,7 +51,7 @@ If you swap `KeyvSqlite` for another adapter, like `@keyv/redis` or `@keyv/postg
 
 <Callout type="warning">
 
-If you listen for Keyv's `error` event, Keyv stops throwing when the store fails. While the store is down, every read returns `undefined` as if the record didn't exist. An `update` at that moment starts from `undefined` and writes over the real record. A failed write still throws `CoreKvDriverFailed`.
+If you listen for Keyv's `error` event, Keyv stops throwing when the store fails. While the store is down, `get()` returns `undefined` for every id as if the record didn't exist. An `update` at that moment starts from `undefined` and writes over the real record. A failed write still throws `CoreKvDriverFailed`.
 
 </Callout>
 
@@ -137,7 +137,7 @@ export default new Seedcord({
 
 `createDatabase` doesn't touch D1 yet. db0 looks for the binding when it runs its first query, and queries only run inside the Workers runtime. That matters because [`seedcord codegen`](/tooling/codegen) and the build load `bot.ts` in node, where `DB` doesn't exist. A query at the top level of `bot.ts` would run there too and fail to find the binding, so keep queries inside handlers and tasks.
 
-D1 gives every isolate the same records. Two isolates can still update one record at the same moment, and then one change is lost, as [the kv store](/built-ins/#changing-a-record-two-interactions-share) explains.
+Every isolate reads the same records from D1. Two isolates can still update one record at the same moment. The second write then replaces the first one's change. [The kv store](/built-ins/#changing-a-record-two-interactions-share) explains why.
 
 <Callout type="warning">
 
