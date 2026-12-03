@@ -32,10 +32,8 @@ const withDatabase = new Seedcord({
     botColor: '#fe565a',
     server: { url: 'http://localhost:6967', port: 6967 },
     logger: {
-        sinks: [
-            new WinstonConsoleSink({ format: 'json' }),
-            new WinstonFileSink({ filename: 'http-mock-{timestamp}.log' })
-        ]
+        console: new WinstonConsoleSink({ format: 'json' }),
+        file: new WinstonFileSink({ filename: 'http-mock-{timestamp}.log' })
     }
 })
     .attach('stats.uptime', Uptime)

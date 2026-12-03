@@ -139,7 +139,7 @@ describe('the edge Seedcord', () => {
         // what seedcord dev's codegen copy shares with the CLI
         LoggerChannelRegistry.instance.configure({
             level: 'info',
-            sinks: [{ kind: 'file', onLog: (record) => written.push(record.message) }]
+            console: { kind: 'console', onLog: (record) => written.push(record.message) }
         });
         using seedcord = new EdgeBot({ ...edgeConfig(), logger: { level: 'warn' } });
 

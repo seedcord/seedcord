@@ -207,7 +207,7 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
 
         const runtime = new ServerDevRuntime();
         await runtime.start(devContextFor(dir, 'index.ts'));
-        registry.configure({ level: 'warn', sinks: [botSink] });
+        registry.configure({ level: 'warn', console: botSink });
         await runtime.stop();
         registry.dispatch({ level: 'error', message: 'after', label: 'Dev', channel: 'cli', timestamp: 0 });
 

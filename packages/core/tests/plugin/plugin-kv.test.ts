@@ -22,7 +22,7 @@ let sink: FakeSink;
 beforeEach(() => {
     LoggerChannelRegistry.instance.reset();
     sink = new FakeSink();
-    LoggerChannelRegistry.instance.configure({ level: 'trace', sinks: [sink] });
+    LoggerChannelRegistry.instance.configure({ level: 'trace', console: sink });
 });
 
 class Notes extends Plugin {

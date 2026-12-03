@@ -13,7 +13,6 @@ import { Seedcord } from '#src/Seedcord';
 import { readyOnLogin } from './utils/readyOnLogin';
 import { testConfig } from './utils/test-config';
 
-import type { ILogSink } from '@seedcord/types';
 import type { Client } from 'discord.js';
 
 // port 0 has node pick a free port
@@ -152,8 +151,10 @@ describe('Seedcord host', () => {
 
     it("sends logs to config.logger's sinks once it starts, and not while only constructed", async () => {
         const seen: string[] = [];
-        const sinks: ILogSink[] = [{ kind: 'console', onLog: (record) => void seen.push(record.message) }];
-        const seedcord = new Seedcord({ ...testConfig(), logger: { sinks } });
+        const seedcord = new Seedcord({
+            ...testConfig(),
+            logger: { console: { kind: 'console', onLog: (record) => void seen.push(record.message) } }
+        });
 
         new Logger('probe').info('constructed');
         await seedcord.start().catch(() => undefined);

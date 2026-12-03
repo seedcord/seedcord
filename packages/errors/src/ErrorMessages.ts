@@ -271,6 +271,8 @@ const messages = {
         `assertNever() ran with ${value}, which its types ruled out. Something passed a value outside the union.`,
     [SeedcordErrorCode.LoggerFileNameHasFolder]: (filename: string, logsFolder: string) =>
         `${paint.bold('WinstonFileSink')} got ${paint.path(filename)} as its ${paint.bold('filename')}, which has a folder in it. File logs always go in ${paint.path(logsFolder)}. Pass only the file name, like ${paint.sky("'bot-{date}.log'")}.`,
+    [SeedcordErrorCode.LoggerConsoleSinkInSinks]: (where: string) =>
+        `The logger config lists a console sink in ${paint.bold(where)}. seedcord already prints to the console, so every line would print twice. Pass your console sink as ${paint.bold('console')} to replace seedcord's.`,
 
     [SeedcordErrorCode.PluginOptionsRejected]: (pluginName: string, reason: string) =>
         `${paint.sky(pluginName)} rejected its options. ${sentence(capitalized(reason))}`,

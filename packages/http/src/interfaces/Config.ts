@@ -4,6 +4,7 @@ import type { RESTOptions } from '@discordjs/rest';
 import type {
     BotConfig,
     Config,
+    EdgeLoggerConfig,
     InteractionsConfig,
     ReplyResponse,
     ServerConfig,
@@ -47,6 +48,7 @@ export interface HttpEdgeConfig extends Config {
     bot: HttpBotConfig<Partial<Except<RESTOptions, EdgeSweeperKey>>>;
     /** A Worker only sets its `url` because Cloudflare runs the server. */
     server?: Pick<ServerConfig, 'url'>;
+    logger?: EdgeLoggerConfig;
     // an isolate does not run a coordinated shutdown
     lifecycle?: never;
 }

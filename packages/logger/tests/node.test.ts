@@ -196,7 +196,7 @@ describe('winston sinks', () => {
         ['json', 'task'],
         ['json-ansi', `${DIM}task`]
     ] as const)('the %s console format writes the message as %j and an error once, in stack', (format, message) => {
-        registry.configure({ sinks: [new WinstonConsoleSink({ format })] });
+        registry.configure({ console: new WinstonConsoleSink({ format }) });
 
         const line = JSON.parse(consoleOutputOf({ message: `${DIM}task`, args: [new TypeError('boom')] })) as object;
 
@@ -381,20 +381,21 @@ describe('installNodeDefaults', () => {
         expect(captured.map((r) => r.message)).toEqual(['kept']);
     });
 
-    it('replaces the config sinks when overrides provide them', () => {
+    it('replaces the node console when overrides provide one', () => {
         const seen: LogRecord[] = [];
-        const sink: ILogSink = { kind: 'console', onLog: (r) => void seen.push(r) };
-        installNodeDefaults({ sinks: [sink] });
+        installNodeDefaults({ console: { kind: 'console', onLog: (r) => void seen.push(r) } });
 
         registry.dispatch(record({ level: 'error', message: 'to-custom' }));
         expect(seen.map((r) => r.message)).toContain('to-custom');
     });
 
-    it('skips the default file sink when overrides provide sinks', () => {
+    it('skips the development log file with file: false', async () => {
         using _dev = inDevelopment();
         using folder = workingFolder();
 
-        installNodeDefaults({ sinks: [{ kind: 'console', onLog: () => undefined }] });
+        installNodeDefaults({ console: false, file: false });
+        registry.dispatch(record({ message: 'nowhere' }));
+        await registry.close();
 
         expect(existsSync(folder.logs)).toBe(false);
     });

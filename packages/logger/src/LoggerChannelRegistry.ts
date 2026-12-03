@@ -1,20 +1,42 @@
+import { SeedcordErrorCode } from '@seedcord/errors';
+import { SeedcordTypeError } from '@seedcord/errors/internal';
+
 import { defaultLevel, passesLevel } from './levels';
 import { ObjectConsoleSink } from './ObjectConsoleSink';
 
-import type { ILogSink, LogLevel, LogRecord, LoggerConfig, LogSinkHandle } from '@seedcord/types';
+import type { ILogSink, LogLevel, LogRecord, LoggerChannelId, LoggerConfig, LogSinkHandle } from '@seedcord/types';
 
 interface CaptureEntry {
     readonly sink: ILogSink;
     readonly muteConsole: boolean;
 }
 
-// the node entry replaces this default through setDefaultSinks
-function objectConsoleSinks(): ILogSink[] {
-    return [new ObjectConsoleSink()];
+interface Route {
+    readonly level: LogLevel;
+    readonly sinks: readonly ILogSink[];
 }
 
-function channelSinks(channels: NonNullable<LoggerConfig['channels']>): ILogSink[] {
-    return Object.values(channels).flatMap((override) => override?.sinks ?? []);
+// ObjectConsoleSink runs on any runtime. the node entry swaps in winston through setDefaultConsole
+function objectConsoleSink(): ILogSink<'console'> {
+    return new ObjectConsoleSink();
+}
+
+function sinksOf(
+    consoleSink: ILogSink<'console'> | false,
+    fileSink: ILogSink<'file'> | false,
+    rest: readonly ILogSink[]
+): ILogSink[] {
+    return [consoleSink, fileSink, ...rest].filter((sink) => sink !== false);
+}
+
+function sinksIn(route: Route, channels: Map<LoggerChannelId, Route>): Set<ILogSink> {
+    return new Set([route, ...channels.values()].flatMap(({ sinks }) => sinks));
+}
+
+function assertNoConsoleSink(where: string, sinks: readonly ILogSink[] = []): void {
+    if (sinks.some((sink) => sink.kind === 'console')) {
+        throw new SeedcordTypeError(SeedcordErrorCode.LoggerConsoleSinkInSinks, [where]);
+    }
 }
 
 /**
@@ -27,10 +49,9 @@ function channelSinks(channels: NonNullable<LoggerConfig['channels']>): ILogSink
 export class LoggerChannelRegistry {
     private static _instance: LoggerChannelRegistry | null = null;
 
-    private level: LogLevel = defaultLevel();
-    private buildDefaultSinks = objectConsoleSinks;
-    private sinks: ILogSink[] = this.buildDefaultSinks();
-    private channels: NonNullable<LoggerConfig['channels']> = {};
+    private buildDefaultConsole = objectConsoleSink;
+    private route: Route = { level: defaultLevel(), sinks: [this.buildDefaultConsole()] };
+    private channels = new Map<LoggerChannelId, Route>();
 
     private nextCaptureId = 1;
     private readonly captures = new Map<number, CaptureEntry>();
@@ -41,23 +62,45 @@ export class LoggerChannelRegistry {
         return (this._instance ??= new LoggerChannelRegistry());
     }
 
-    /** Full-replaces the config layer. Omitted fields reset to their defaults. */
+    /**
+     * Replaces the whole config layer. seedcord uses the default for each field you leave out.
+     *
+     * @throws A **SeedcordTypeError** when `sinks`, or a channel's `sinks`, holds a console sink.
+     */
     public configure(config: LoggerConfig): void {
-        const nextSinks = config.sinks ?? this.buildDefaultSinks();
-        const nextChannels = config.channels ?? {};
-        const retained = new Set<ILogSink>([...nextSinks, ...channelSinks(nextChannels)]);
+        const overrides = Object.entries(config.channels ?? {});
+        assertNoConsoleSink('sinks', config.sinks);
+        for (const [id, override] of overrides) assertNoConsoleSink(`channels.${id}.sinks`, override.sinks);
+
+        const consoleSink = config.console ?? this.buildDefaultConsole();
+        const fileSink = config.file ?? false;
+        const shared = config.sinks ?? [];
+        const level = config.level ?? defaultLevel();
+
+        const route: Route = { level, sinks: sinksOf(consoleSink, fileSink, shared) };
+        const channels = new Map<LoggerChannelId, Route>();
+        for (const [id, override] of overrides) {
+            channels.set(id, {
+                level: override.level ?? level,
+                sinks: sinksOf(override.console ?? consoleSink, override.file ?? fileSink, [
+                    ...shared,
+                    ...(override.sinks ?? [])
+                ])
+            });
+        }
+
+        const retained = sinksIn(route, channels);
         // winston file handles close on dispose
         for (const sink of this.configSinks) {
             if (!retained.has(sink)) void sink.dispose?.();
         }
-        this.level = config.level ?? defaultLevel();
-        this.sinks = nextSinks;
-        this.channels = nextChannels;
+        this.route = route;
+        this.channels = channels;
     }
 
     /** @internal */
-    public setDefaultSinks(build: () => ILogSink[]): void {
-        this.buildDefaultSinks = build;
+    public setDefaultConsole(build: () => ILogSink<'console'>): void {
+        this.buildDefaultConsole = build;
     }
 
     /** @internal the host keeps the request that logged open for each sink run */
@@ -66,11 +109,11 @@ export class LoggerChannelRegistry {
     }
 
     public dispatch(record: LogRecord): void {
-        const override = this.channels[record.channel];
-        if (!passesLevel(record.level, override?.level ?? this.level)) return;
+        const route = this.channels.get(record.channel) ?? this.route;
+        if (!passesLevel(record.level, route.level)) return;
 
         const muted = this.isConsoleMuted();
-        for (const sink of override?.sinks ?? this.sinks) {
+        for (const sink of route.sinks) {
             if (muted && sink.kind === 'console') continue;
             this.emit(sink, record);
         }
@@ -124,17 +167,16 @@ export class LoggerChannelRegistry {
     public reset(): void {
         // dispose the config-layer sinks so a reset after a live install closes winston handles
         for (const sink of this.configSinks) void sink.dispose?.();
-        this.level = defaultLevel();
-        this.buildDefaultSinks = objectConsoleSinks;
-        this.sinks = this.buildDefaultSinks();
-        this.channels = {};
+        this.buildDefaultConsole = objectConsoleSink;
+        this.route = { level: defaultLevel(), sinks: [this.buildDefaultConsole()] };
+        this.channels = new Map();
         this.onSinkRun = () => undefined;
         this.captures.clear();
         this.nextCaptureId = 1;
     }
 
     private get configSinks(): Set<ILogSink> {
-        return new Set([...this.sinks, ...channelSinks(this.channels)]);
+        return sinksIn(this.route, this.channels);
     }
 
     private isConsoleMuted(): boolean {
