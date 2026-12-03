@@ -310,7 +310,13 @@ describe("a stored record that a kv collection can't parse", () => {
         await expect(Array.fromAsync(notes.entries())).rejects.toMatchObject(unparsable);
     });
 
-    it.each(['null', '[]', '{"value":"whole","expiresAt":"soon"}'])(
+    it('reads a record with a null expiresAt as expired, which earlier versions wrote for an Infinity ttl', async () => {
+        const notes = await storedAs('{"value":"whole","expiresAt":null}');
+
+        await expect(notes.get('k')).resolves.toBeUndefined();
+    });
+
+    it.each(['null', '[]', '{"name":"other app"}', '{"value":"whole","expiresAt":"soon"}'])(
         'throws CoreKvNotARecord and keeps the record when it reads %s',
         async (raw) => {
             const notes = await storedAs(raw);

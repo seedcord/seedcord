@@ -36,7 +36,7 @@ function text(raw: string | Bytes | null): string | undefined {
  *
  * @example
  * ```ts
- * new Seedcord({ ...config, kv: new UnstorageDriver(createStorage({ driver: fsDriver({ base: './.kv', atomic: true }) })) });
+ * new Seedcord({ ...config, kv: new UnstorageDriver(createStorage({ driver: fsDriver({ base: './.kv' }) })) });
  * ```
  */
 export class UnstorageDriver<TStorage extends StorageLike> implements KvDriver, AsyncDisposable {

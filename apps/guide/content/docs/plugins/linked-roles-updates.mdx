@@ -73,7 +73,7 @@ The default [kv driver](/built-ins/drivers) keeps everything in memory, so a res
 
 Leave `keepTokens` out when a member's values never change after they connect. The plugin then doesn't save anything about them.
 
-`atomic: true` stops a process from reading a file that another process is still writing. [Drivers](/built-ins/drivers#keyv-or-unstorage) covers the option.
+`atomic: true` keeps one process from reading a file that another is still writing. [Drivers](/built-ins/drivers#keyv-or-unstorage) covers the option.
 
 <Callout type="transport" only="edge">
 

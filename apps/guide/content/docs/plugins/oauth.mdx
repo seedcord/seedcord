@@ -56,7 +56,7 @@ export default seedcord;
 
 The default kv driver keeps everything in memory, so a restart deletes every user's tokens. That's why the plugin refuses to start on it.
 
-`atomic: true` stops a process from reading a file that another process is still writing. [Drivers](/built-ins/drivers#keyv-or-unstorage) covers the option.
+`atomic: true` keeps one process from reading a file that another is still writing. [Drivers](/built-ins/drivers#keyv-or-unstorage) covers the option.
 
 <Callout type="transport" only="edge">
 

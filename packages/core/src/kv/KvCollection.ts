@@ -30,12 +30,23 @@ function serialized(key: string, envelope: Envelope<unknown>): string {
     }
 }
 
-// JSON.stringify writes `{}` for a record stored as undefined, with no `value` key
-function isEnvelope(stored: unknown): stored is Envelope<unknown> {
-    return isPlainObject(stored) && (stored.expiresAt === undefined || typeof stored.expiresAt === 'number');
+// an Envelope as it reads back from the driver
+interface ParsedEnvelope {
+    // JSON.stringify writes `{}` for a record stored as undefined
+    value?: unknown;
+    // versions before the ttl check stored null for a ttl of Infinity
+    expiresAt?: number | null;
 }
 
-function parsed(key: string, raw: string): Envelope<unknown> {
+function isEnvelope(stored: unknown): stored is ParsedEnvelope {
+    return (
+        isPlainObject(stored) &&
+        Object.keys(stored).every((field) => field === 'value' || field === 'expiresAt') &&
+        (stored.expiresAt === undefined || stored.expiresAt === null || typeof stored.expiresAt === 'number')
+    );
+}
+
+function parsed(key: string, raw: string): ParsedEnvelope {
     let stored: unknown;
     try {
         stored = JSON.parse(raw);
@@ -189,7 +200,8 @@ export class KvCollection<TRecord> {
     #liveValue(key: string, raw: string | undefined): Stored<TRecord> | undefined {
         if (raw === undefined) return undefined;
         const envelope = parsed(key, raw);
-        if (envelope.expiresAt !== undefined && envelope.expiresAt <= Date.now()) return undefined;
+        const { expiresAt } = envelope;
+        if (expiresAt === null || (expiresAt !== undefined && expiresAt <= Date.now())) return undefined;
         // justified: nothing can check `value` against TRecord because the type only exists at compile time
         return envelope.value as Stored<TRecord>;
     }

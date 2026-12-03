@@ -15,7 +15,7 @@ import { Uptime } from './plugins/Uptime';
 const Login = OAuth.with({ scopes: ['guilds'] });
 
 const withDatabase = new Seedcord({
-    kv: new UnstorageDriver(createStorage({ driver: fsDriver({ base: './.kv', atomic: true }) })),
+    kv: new UnstorageDriver(createStorage({ driver: fsDriver({ base: './.kv' }) })),
     bot: {
         interactions: {
             path: './handlers',

@@ -43,7 +43,7 @@ export const seedcord = new Seedcord({
 export default seedcord;
 ```
 
-The records go into `kv.sqlite`, in the folder you start the bot from. If another copy of your bot has the file locked, `busyTimeout` makes your bot wait up to 5 seconds for the lock. Your bot pauses while it waits because `@keyv/sqlite` uses Node's synchronous `node:sqlite`. Without it, the call throws `CoreKvDriverFailed` at once. With 4 copies of a bot starting on one file, a 1-second wait still let some calls fail, and 5 seconds let none fail.
+The records go into `kv.sqlite`, in the folder you start the bot from. `busyTimeout` makes your bot wait up to 5 seconds when another copy of your bot has the file locked. Your bot pauses while it waits because `@keyv/sqlite` uses Node's synchronous `node:sqlite`. Without `busyTimeout`, the call throws `CoreKvDriverFailed` at once. With 4 copies of a bot starting on one file, a 1-second wait still let some calls fail, and 5 seconds let none fail.
 
 If you swap `KeyvSqlite` for another adapter, like `@keyv/redis` or `@keyv/postgres`, you don't change the rest of your bot.
 
@@ -86,7 +86,7 @@ export default seedcord;
 
 Each record becomes a file under `.kv`. `UnstorageDriver` takes a storage from unstorage 1 or 2.
 
-With `atomic: true`, the fs driver writes each record to a temporary file, then renames it over the old one. Without it, a process can read a record while another process is still writing it. That read gets part of the file, and the call throws `CoreKvUnparsable`. unstorage 1's fs driver doesn't have the option, so upgrade to unstorage 2 to use it.
+With `atomic: true`, the fs driver writes each record to a temporary file, then renames it over the old one. Without `atomic`, one process can read a record while another is still writing it. That read gets part of the file, so the call throws `CoreKvUnparsable`. The option needs unstorage 2.
 
 On Windows, the rename fails while any read of the file is still open, even one from the same bot, and the write throws `CoreKvDriverFailed`. Use Keyv over SQLite there instead.
 
