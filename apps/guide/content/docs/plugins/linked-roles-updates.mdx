@@ -53,7 +53,9 @@ export const seedcord = new Seedcord({
     server: { url: 'https://bot.example.com' },
     // keepTokens needs a driver that saves to a file or a database
     kv: new UnstorageDriver(
-        createStorage({ driver: fsDriver({ base: './.kv' }) })
+        createStorage({
+            driver: fsDriver({ base: './.kv', atomic: true })
+        })
     ),
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },

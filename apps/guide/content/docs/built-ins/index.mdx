@@ -121,6 +121,8 @@ Calls to `update`, `set`, and `delete` on one id run one after another, so the s
 
 That order holds inside one process. Two processes that share one driver's storage, like two copies of your bot, can both read a record before either one writes. The second write replaces the first one's change. Most bots run as one process, so `update` is exact for them.
 
+The [rate limiter](/checks/rate-limiter#keeping-counts-across-restarts) and every `Cooldown` gate record each use with `update`. The same race lets two copies of your bot both charge the last free use, so the key ends up past its limit.
+
 </Callout>
 
 ## Reading every record

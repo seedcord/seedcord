@@ -101,6 +101,8 @@ const messages = {
         `The driver in ${paint.bold('config.kv')} failed to ${operation} ${paint.sky(key)}. Check that the storage it connects to is reachable.`,
     [SeedcordErrorCode.CoreKvUnserializable]: (key: string, reason: string) =>
         `The record for ${paint.sky(key)} can't be stored because ${paint.bold('JSON.stringify')} threw: ${reason}. ${paint.bold('config.kv')} stores every record as JSON. Remove the circular reference, or convert the value to a type that JSON supports, like a ${paint.bold('bigint')} to a string.`,
+    [SeedcordErrorCode.CoreKvUnparsable]: (key: string, reason: string) =>
+        `The record under ${paint.sky(key)} isn't valid JSON: ${reason}. ${paint.bold('config.kv')} writes every record as JSON, so the stored text is probably a partial write from another process that shares the storage. If you use unstorage's fs driver, pass ${paint.sky('atomic: true')} to ${paint.bold('fsDriver')} so a reader never sees a half-written file. If nothing else writes to this storage, delete the record.`,
     [SeedcordErrorCode.CoreBotMemberMissing]: (guildId: string) =>
         `The member cache of guild ${paint.sky(guildId)} doesn't hold the bot's member, so seedcord can't read the bot's permissions there. If ${paint.bold('clientOptions.makeCache')} limits ${paint.bold('GuildMemberManager')}, keep the bot's member with ${paint.sky('keepOverLimit: (member) => member.id === member.client.user.id')}.`,
     [SeedcordErrorCode.CoreBuiltModuleRanDirectly]: () =>

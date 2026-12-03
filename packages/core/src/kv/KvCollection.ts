@@ -1,5 +1,5 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordTypeError } from '@seedcord/errors/internal';
+import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { asError } from '@seedcord/utils/internal';
 
 import type { KvDriver } from '@seedcord/types';
@@ -27,6 +27,15 @@ function serialized(key: string, envelope: Envelope<unknown>): string {
         throw new SeedcordTypeError(SeedcordErrorCode.CoreKvUnserializable, [key, asError(error).message], {
             cause: error
         });
+    }
+}
+
+function parsed<TValue>(key: string, raw: string): Envelope<TValue> {
+    try {
+        // justified: this collection writes every record under its prefix as an Envelope
+        return JSON.parse(raw) as Envelope<TValue>;
+    } catch (error) {
+        throw new SeedcordError(SeedcordErrorCode.CoreKvUnparsable, [key, asError(error).message], { cause: error });
     }
 }
 
@@ -62,7 +71,7 @@ export class KvCollection<TRecord> {
     public async get(id: string): Promise<Stored<TRecord> | undefined> {
         const key = this.#prefix + id;
         const raw = await this.#updates.read(key, async () => this.#driver.get(key));
-        const value = this.#liveValue(raw);
+        const value = this.#liveValue(key, raw);
         if (raw !== undefined && value === undefined) await this.#deleteExpired(key);
         return value;
     }
@@ -106,7 +115,7 @@ export class KvCollection<TRecord> {
     ): Promise<TRecord> {
         const key = this.#prefix + id;
         return this.#updates.run(key, async () => {
-            const value = next(this.#liveValue(await this.#driver.get(key)));
+            const value = next(this.#liveValue(key, await this.#driver.get(key)));
             await this.#write(key, value, typeof ttlMs === 'function' ? ttlMs(value) : ttlMs);
             return value;
         });
@@ -132,7 +141,7 @@ export class KvCollection<TRecord> {
                 const raw = writes.overlaps(key)
                     ? await this.#updates.read(key, async () => this.#driver.get(key))
                     : listed;
-                const value = this.#liveValue(raw);
+                const value = this.#liveValue(key, raw);
                 if (value === undefined) expired.push(key);
                 else yield [key.slice(this.#prefix.length), value];
             }
@@ -152,14 +161,13 @@ export class KvCollection<TRecord> {
     async #deleteExpired(key: string): Promise<void> {
         await this.#updates.run(key, async () => {
             const raw = await this.#driver.get(key);
-            if (raw !== undefined && this.#liveValue(raw) === undefined) await this.#driver.delete(key);
+            if (raw !== undefined && this.#liveValue(key, raw) === undefined) await this.#driver.delete(key);
         });
     }
 
-    #liveValue(raw: string | undefined): Stored<TRecord> | undefined {
+    #liveValue(key: string, raw: string | undefined): Stored<TRecord> | undefined {
         if (raw === undefined) return undefined;
-        // justified: only this collection writes under its prefix
-        const envelope = JSON.parse(raw) as Envelope<Stored<TRecord>>;
+        const envelope = parsed<Stored<TRecord>>(key, raw);
         if (envelope.expiresAt !== undefined && envelope.expiresAt <= Date.now()) return undefined;
         return envelope.value;
     }

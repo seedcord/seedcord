@@ -267,6 +267,21 @@ describe('a record that JSON cannot hold', () => {
     });
 });
 
+describe('a stored record that is not JSON', () => {
+    it('throws CoreKvUnparsable from get, update, and entries, with what JSON.parse threw as the cause', async () => {
+        const driver = new MemoryDriver();
+        const notes = new Kv(driver).collection<string>('note');
+        await notes.set('k', 'whole');
+        // another process cut off mid-write, the way unstorage's fs driver leaves a file without atomic
+        for (const [key] of driver.entries('')) driver.set(key, '{"value":"who');
+
+        const unparsable = { code: SeedcordErrorCode.CoreKvUnparsable, cause: { name: 'SyntaxError' } };
+        await expect(notes.get('k')).rejects.toMatchObject(unparsable);
+        await expect(notes.update('k', (note) => `${note}!`)).rejects.toMatchObject(unparsable);
+        await expect(Array.fromAsync(notes.entries())).rejects.toMatchObject(unparsable);
+    });
+});
+
 describe('a driver that writes in two steps', () => {
     it('reads the finished record when a get or an entries call arrives during a set', async () => {
         const records = new Map<string, string>();
