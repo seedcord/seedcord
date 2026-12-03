@@ -106,7 +106,9 @@ A generic list longer than three parameters usually means the abstraction is wro
 
 ## Rule 5: Prefer built-in utility types over manual mappings
 
-TypeScript ships `Partial`, `Required`, `Readonly`, `Pick`, `Omit`, `ReturnType`, `Parameters`, `Awaited`, `NonNullable`, `Extract`, and `Exclude`. Use them over hand-written mapped types.
+TypeScript ships `Partial`, `Required`, `Readonly`, `Pick`, `ReturnType`, `Parameters`, `Awaited`, and `NonNullable`. Use them over hand-written mapped types.
+
+`Omit`, `Extract`, and `Exclude` accept a key or a member that the source type doesn't have, so a typo still compiles. Use type-fest's `Except`, `ExtractStrict`, and `ExcludeStrict`, which check it. Before you use any other built-in, check whether type-fest exports a stricter version.
 
 ```ts
 // Bad: manual mapped type
@@ -119,7 +121,7 @@ type PartialUser = Partial<User>;
 type ApiResult = Awaited<ReturnType<typeof fetchUser>>;
 
 // Specific keys made optional
-type UserDraft = Omit<User, 'id'> & Partial<Pick<User, 'id'>>;
+type UserDraft = Except<User, 'id'> & Partial<Pick<User, 'id'>>;
 ```
 
 ### type-fest
