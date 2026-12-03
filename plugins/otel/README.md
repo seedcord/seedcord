@@ -25,7 +25,7 @@
 
 OpenTelemetry traces, metrics, and logs for seedcord bots.
 
-Until v1.0.0, minor versions can break.
+seedcord is in beta, so a minor version can break your bot. Each release's changelog says what changed and how to update.
 
 ## Installation
 
