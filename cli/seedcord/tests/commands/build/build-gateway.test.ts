@@ -14,7 +14,7 @@ describe('seedcord build on a gateway bot', () => {
     beforeAll(async () => {
         await quickBuildRunner().run(GATEWAY_BOT);
         output = await smoke('gateway', process.execPath, [join(GATEWAY_BOT, 'dist/index.mjs')]);
-    }, 120_000);
+    });
 
     it('loads its handlers', () => {
         expect(output).toContain('fixture:handlers-loaded');
@@ -24,13 +24,9 @@ describe('seedcord build on a gateway bot', () => {
         expect(output).toContain('fixture:env beside the config');
     });
 
-    it.skipIf(!compilesBunBinaries())(
-        'loads its handlers as a bun binary moved away from dist',
-        async () => {
-            const binaryOutput = await smokeBunBinary('gateway', GATEWAY_BOT);
+    it.skipIf(!compilesBunBinaries())('loads its handlers as a bun binary moved away from dist', async () => {
+        const binaryOutput = await smokeBunBinary('gateway', GATEWAY_BOT);
 
-            expect(binaryOutput).toContain('fixture:handlers-loaded');
-        },
-        120_000
-    );
+        expect(binaryOutput).toContain('fixture:handlers-loaded');
+    });
 });

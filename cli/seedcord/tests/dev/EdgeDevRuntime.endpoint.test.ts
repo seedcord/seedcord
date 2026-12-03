@@ -103,7 +103,7 @@ describe('EdgeDevRuntime endpoint', () => {
             port = started.port();
             const owned = cleanup.move();
             return () => owned.disposeAsync();
-        }, 120_000);
+        });
 
         it('reports the port the system picked for port 0 once the worker has started', async () => {
             const unsigned = await fetch(`http://localhost:${port}/`, { method: 'POST', body: '{}' });
@@ -146,7 +146,7 @@ describe('EdgeDevRuntime endpoint', () => {
             code: SeedcordErrorCode.PortInUse,
             message: expect.stringContaining('seedcord.config.ts') as string
         });
-    }, 120_000);
+    });
 
     it('runs the saved version of a handler in the worker', async () => {
         await using project = await edgeProject();
@@ -173,7 +173,7 @@ describe('EdgeDevRuntime endpoint', () => {
             },
             { timeout: 20_000, interval: 500 }
         );
-    }, 120_000);
+    });
 
     // cloudflare/workers-sdk#16251. this fails over the dev channel because the empty 202 ends the request before a hot.send finishes
     it('reaches the CLI with every line that a handler logs during one request', async () => {
@@ -191,7 +191,7 @@ describe('EdgeDevRuntime endpoint', () => {
         await fetch(`http://localhost:${started.port()}/`, { method: 'POST', body, headers: await sign(body) });
 
         await vi.waitFor(() => expect(messagesOf(logs)).toEqual(expect.arrayContaining(lines)), { timeout: 10_000 });
-    }, 120_000);
+    });
 
     // cloudflare/workers-sdk#16339
     it('logs the error a plugin throws with a circular field when a handler reload fails', async () => {
@@ -215,7 +215,7 @@ describe('EdgeDevRuntime endpoint', () => {
             },
             { timeout: 20_000, interval: 250 }
         );
-    }, 120_000);
+    });
 
     it('asks for a restart when a file that bot.ts imports is saved, and keeps the bot answering', async () => {
         await using project = await edgeProject();
@@ -235,7 +235,7 @@ describe('EdgeDevRuntime endpoint', () => {
         });
         const unsigned = await fetch(`http://localhost:${started.port()}/`, { method: 'POST', body: '{}' });
         expect(unsigned.status).toBe(401);
-    }, 120_000);
+    });
 
     it("answers with a plugin's new code after its file is saved", async () => {
         await using project = await edgeProject();
@@ -259,7 +259,7 @@ describe('EdgeDevRuntime endpoint', () => {
 
         await vi.waitFor(async () => expect(await greeting()).toBe('after'), { timeout: 20_000, interval: 250 });
         expect(events).not.toContainEqual({ type: 'restart-required' });
-    }, 120_000);
+    });
 
     it('reloads a handler saved after a file that bot.ts imports', async () => {
         await using project = await edgeProject();
@@ -292,7 +292,7 @@ describe('EdgeDevRuntime endpoint', () => {
             },
             { timeout: 20_000, interval: 500 }
         );
-    }, 120_000);
+    });
 
     it('keeps the bot answering after bot.ts itself is saved', async () => {
         await using project = await edgeProject();
@@ -309,7 +309,7 @@ describe('EdgeDevRuntime endpoint', () => {
         });
         const unsigned = await fetch(`http://localhost:${started.port()}/`, { method: 'POST', body: '{}' });
         expect(unsigned.status).toBe(401);
-    }, 120_000);
+    });
 
     it('keeps a durable object from bot.ts answering after a file that bot.ts imports is saved', async () => {
         await using project = await edgeProject();
@@ -344,7 +344,7 @@ describe('EdgeDevRuntime endpoint', () => {
         await wave('2');
 
         await vi.waitFor(() => expect(counterReplies()).toBe(2), { timeout: 10_000 });
-    }, 120_000);
+    });
 
     describe('on one started bot in mode staging', () => {
         const events: DevEvent[] = [];
@@ -361,7 +361,7 @@ describe('EdgeDevRuntime endpoint', () => {
             port = started.port();
             const owned = cleanup.move();
             return () => owned.disposeAsync();
-        }, 120_000);
+        });
 
         it.each(['.dev.vars', '.env', '.env.staging', 'cloudflare.config.ts'])(
             'reports a restart is required when %s changes, and keeps the bot answering',

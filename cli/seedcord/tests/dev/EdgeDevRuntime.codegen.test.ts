@@ -45,7 +45,7 @@ describe('EdgeDevRuntime codegen', () => {
             },
             { timeout: 20_000, interval: 500 }
         );
-    }, 120_000);
+    });
 
     it('prompts for a saved command and deploys it once the session says so', async () => {
         await using project = await edgeProject();
@@ -76,5 +76,5 @@ describe('EdgeDevRuntime codegen', () => {
         await vi.waitFor(() => {
             expect(discord.deployedNames).toEqual([['wave'], ['salute']]);
         });
-    }, 120_000);
+    });
 });

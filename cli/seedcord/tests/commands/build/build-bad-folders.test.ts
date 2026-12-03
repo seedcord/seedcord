@@ -19,5 +19,5 @@ describe('seedcord build on a bot with several bad folders', () => {
                 expect.objectContaining({ code: SeedcordErrorCode.CoreDirectorySkipped })
             ]
         });
-    }, 120_000);
+    });
 });

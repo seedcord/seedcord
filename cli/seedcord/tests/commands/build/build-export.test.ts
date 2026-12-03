@@ -97,7 +97,7 @@ describe('seedcord build without build.start on an http bot', () => {
         ({ nextCommands } = await quickBuildRunner().run(projectDir));
         const owned = cleanup.move();
         return () => owned.disposeAsync();
-    }, 120_000);
+    });
 
     it('points at build.start in the summary', () => {
         expect(nextCommands.flat().join(' ')).toContain('build.start');
@@ -108,7 +108,7 @@ describe('seedcord build without build.start on an http bot', () => {
 
         expect(output).toContain('fixture:text hello from the text table');
         expect(output).not.toContain('only exports your bot');
-    }, 120_000);
+    });
 
     it('warns when you run dist/index.mjs itself because nothing starts the bot', () => {
         const { status, stderr } = spawnSync(process.execPath, [join(projectDir, 'dist/index.mjs')], {
@@ -118,7 +118,7 @@ describe('seedcord build without build.start on an http bot', () => {
 
         expect(status, stderr).toBe(0);
         expect(stderr).toContain('only exports your bot');
-    }, 120_000);
+    });
 
     it('still loads its folders once a bundler replaces import.meta.dirname with undefined', async () => {
         const outDir = join(projectDir, 'bundled');
@@ -132,7 +132,7 @@ describe('seedcord build without build.start on an http bot', () => {
         const output = await smoke('http', process.execPath, [join(outDir, 'server.js')]);
 
         expect(output).toContain('fixture:text hello from the text table');
-    }, 120_000);
+    });
 
     it('types the default export of dist/index.mjs for an app that imports it', async () => {
         await writeFile(join(projectDir, 'app.mts'), TYPED_APP);
@@ -141,7 +141,7 @@ describe('seedcord build without build.start on an http bot', () => {
 
         expect(result.stdout + result.stderr).toBe('');
         expect(result.exitCode).toBe(0);
-    }, 120_000);
+    });
 });
 
 describe('seedcord build without build.start on a gateway bot', () => {
@@ -165,7 +165,7 @@ describe('seedcord build without build.start on a gateway bot', () => {
         await quickBuildRunner(targetBuildFor, new ShellMode(), recording).run(projectDir);
         const owned = cleanup.move();
         return () => owned.disposeAsync();
-    }, 120_000);
+    });
 
     it('writes the types in a step after the bundle', () => {
         expect(labels.slice(-2)).toEqual(['bundle', 'write types']);
@@ -175,11 +175,11 @@ describe('seedcord build without build.start on a gateway bot', () => {
         const output = await smoke('gateway', process.execPath, [join(projectDir, 'server.mjs')]);
 
         expect(output).toContain('fixture:env beside the config');
-    }, 120_000);
+    });
 
     it('reads the .env beside the config when the app imports seedcord before the bot', async () => {
         const output = await smoke('gateway', process.execPath, [join(projectDir, 'seedcord-first.mjs')]);
 
         expect(output).toContain('fixture:env beside the config');
-    }, 120_000);
+    });
 });

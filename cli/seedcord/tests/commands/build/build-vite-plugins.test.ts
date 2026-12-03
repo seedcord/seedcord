@@ -22,7 +22,7 @@ describe('seedcord build with vitePlugins', () => {
         await quickBuildRunner().run(projectDir);
 
         expect(await builtSource(join(projectDir, 'dist'))).toContain(GREETING);
-    }, 120_000);
+    });
 
     // the load bot step runs vite as serve
     it.each([
@@ -31,13 +31,11 @@ describe('seedcord build with vitePlugins', () => {
             'buildStart',
             "configResolved: (config) => { command = config.command; }, buildStart: () => { if (command === 'build') throw new Error('bad build option'); }"
         ]
-    ])(
-        'throws CoreVitePluginThrew for a plugin that throws in %s while bundling',
-        async (hook, hooks) => {
-            const projectDir = await copyFixture(GATEWAY_BOT);
-            await writeFile(
-                join(projectDir, 'seedcord.config.ts'),
-                `let command;
+    ])('throws CoreVitePluginThrew for a plugin that throws in %s while bundling', async (hook, hooks) => {
+        const projectDir = await copyFixture(GATEWAY_BOT);
+        await writeFile(
+            join(projectDir, 'seedcord.config.ts'),
+            `let command;
 
 export default {
     root: './src',
@@ -46,18 +44,16 @@ export default {
     vitePlugins: () => [{ name: 'breaks-the-build', ${hooks} }]
 };
 `
-            );
+        );
 
-            const caught: unknown = await quickBuildRunner()
-                .run(projectDir)
-                .catch((error: unknown) => error);
+        const caught: unknown = await quickBuildRunner()
+            .run(projectDir)
+            .catch((error: unknown) => error);
 
-            assert(isSeedcordError(caught, 'SeedcordError', SeedcordErrorCode.CoreVitePluginThrew));
-            expect(caught.message).toContain('breaks-the-build');
-            expect(caught.message).toContain(hook);
-        },
-        120_000
-    );
+        assert(isSeedcordError(caught, 'SeedcordError', SeedcordErrorCode.CoreVitePluginThrew));
+        expect(caught.message).toContain('breaks-the-build');
+        expect(caught.message).toContain(hook);
+    });
 
     it('throws CoreVitePluginThrew for a plugin that throws while an edge bot bundles', async () => {
         const projectDir = await copyEdgeBotForTest();
@@ -85,7 +81,7 @@ export default {
 
         assert(isSeedcordError(caught, 'SeedcordError', SeedcordErrorCode.CoreVitePluginThrew));
         expect(caught.message).toContain('breaks-the-worker');
-    }, 120_000);
+    });
 
     it("runs them on an edge bot's code", async () => {
         const projectDir = await copyEdgeBotForTest();
@@ -98,5 +94,5 @@ export default {
         const { bundle } = await edgeBuildRunner().run(projectDir);
 
         expect(await builtSource(dirname(bundle.entry))).toContain(GREETING);
-    }, 120_000);
+    });
 });
