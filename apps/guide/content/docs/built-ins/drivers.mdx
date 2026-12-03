@@ -43,7 +43,7 @@ export const seedcord = new Seedcord({
 export default seedcord;
 ```
 
-The records go into `kv.sqlite`, in the folder you start the bot from. `busyTimeout` makes your bot wait up to 5 seconds when another copy of your bot has the file locked. Your bot pauses while it waits because `@keyv/sqlite` uses Node's synchronous `node:sqlite`. Without `busyTimeout`, the call throws `CoreKvDriverFailed` at once. With 4 copies of a bot starting on one file, a 1-second wait still let some calls fail, and 5 seconds let none fail.
+The records go into `kv.sqlite`, in the folder you start the bot from. `busyTimeout` makes your bot wait up to 5 seconds when another copy of your bot has the file locked. Your bot pauses while it waits because `@keyv/sqlite` reads and writes the file synchronously. Without `busyTimeout`, the call throws `CoreKvDriverFailed` at once.
 
 If you swap `KeyvSqlite` for another adapter, like `@keyv/redis` or `@keyv/postgres`, you don't change the rest of your bot.
 

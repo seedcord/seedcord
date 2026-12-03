@@ -267,12 +267,13 @@ describe('a record that JSON cannot hold', () => {
         });
     });
 
-    it('reads back a record stored as undefined', async () => {
+    it('keeps a record stored as undefined after get() reads it', async () => {
         const notes = new Kv(new MemoryDriver()).collection<string | undefined>('note');
 
         await notes.set('k', undefined);
 
         await expect(notes.get('k')).resolves.toBeUndefined();
+        await expect(Array.fromAsync(notes.entries())).resolves.toEqual([['k', undefined]]);
     });
 
     it.each([Infinity, Number.NaN])('throws CoreKvTtlInvalid on a ttl of %s', async (ttlMs) => {
@@ -385,7 +386,7 @@ describe('a driver that writes in two steps', () => {
             [Symbol.asyncDispose]: () => Promise.resolve()
         };
         const notes = new Kv(driver).collection<string>('note');
-        // the collection holds one record, stored as a json envelope
+        // reads the map directly because notes.get() would wait for the queued set. join('') needs the map to hold one key
         const storedValue = (): unknown => (JSON.parse([...records.values()].join('')) as { value: unknown }).value;
         await notes.set('k', 'old');
 
