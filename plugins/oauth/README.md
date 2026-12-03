@@ -53,7 +53,7 @@ const Login = OAuth.with({
 
 export default new Seedcord({
     server: { url: 'https://bot.example.com' },
-    kv: new UnstorageDriver(createStorage({ driver: fsDriver({ base: './.kv' }) })),
+    kv: new UnstorageDriver(createStorage({ driver: fsDriver({ base: './.kv', atomic: true }) })),
     bot: {
         interactions: { path: './handlers' },
         commands: { path: './commands' }
