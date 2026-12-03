@@ -1,5 +1,5 @@
 import { REST } from '@discordjs/rest';
-import { bindBotColor, busLoggerOf, HostHmr } from '@seedcord/core/internal';
+import { bindBotColor, busLoggerOf, HostHmr, waitForRestCalls } from '@seedcord/core/internal';
 import { CoordinatedShutdown, CoordinatedStartup, ServerHost } from '@seedcord/core/node';
 import { StartupPhase } from '@seedcord/core/node/internal';
 import { Logger } from '@seedcord/logger';
@@ -54,7 +54,7 @@ export class Seedcord extends ServerHost<'http'> implements SeedcordInstance {
 
         bindBotColor(() => this.config.botColor);
 
-        this.#service = new InteractionsService(this, config, new REST(config.bot.restOptions));
+        this.#service = new InteractionsService(this, config, waitForRestCalls(new REST(config.bot.restOptions)));
         this.rest = this.#service.rest;
 
         this.#registerStartupTasks();

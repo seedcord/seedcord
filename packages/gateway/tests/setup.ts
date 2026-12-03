@@ -27,6 +27,8 @@ function buildMockClient(): unknown {
             put: vi.fn().mockResolvedValue([]),
             get: vi.fn().mockResolvedValue({}),
             post: vi.fn().mockResolvedValue({}),
+            // the framework wraps this to keep each request open
+            queueRequest: vi.fn().mockResolvedValue(new Response('{}')),
             on: vi.fn(),
             off: vi.fn()
         }

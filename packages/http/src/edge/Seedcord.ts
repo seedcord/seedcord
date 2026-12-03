@@ -11,6 +11,7 @@ import {
     HostHmr,
     InFlight,
     installLinks,
+    waitForRestCalls,
     PluginLifecycle,
     publicUrl,
     requestScope,
@@ -125,7 +126,8 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
         this.startup = { addTask: this.#startup.addTask.bind(this.#startup) };
         bindBotColor(() => this.config.botColor);
 
-        this.#service = new InteractionsService(this, config, new RequestRest(edgeRestOptions(config.bot.restOptions)));
+        const rest = waitForRestCalls(new RequestRest(edgeRestOptions(config.bot.restOptions)));
+        this.#service = new InteractionsService(this, config, rest);
         this.rest = this.#service.rest;
 
         const cli = getDevChannel();
