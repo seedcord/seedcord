@@ -1,5 +1,4 @@
-import { MemoryDriver } from '@seedcord/core';
-import { keepRequestOpenFor } from '@seedcord/core/internal';
+import { MemoryDriver, waitUntil } from '@seedcord/core';
 import { Plugin } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordTypeError } from '@seedcord/errors/internal';
@@ -192,7 +191,7 @@ export abstract class OAuth<TScopes extends OAuthScope = never, TExtra extends O
             baseUrl: this.core.url,
             scopes: this.options.scopes,
             extraScopes: this.options.extraScopes,
-            keepOpen: keepRequestOpenFor
+            keepOpen: waitUntil
         });
         return this.#built;
     }

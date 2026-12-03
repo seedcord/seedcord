@@ -1,4 +1,5 @@
-import { keepRequestOpenFor, PublishDefault, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '@seedcord/core/internal';
+import { waitUntil } from '@seedcord/core';
+import { PublishDefault, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '@seedcord/core/internal';
 import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
 import { asError } from '@seedcord/utils/internal';
@@ -104,7 +105,7 @@ export class InteractionEngine {
             if (resolved) {
                 const run = dispatchInteraction({ resolved, core: this.core, middlewares: this.middlewares });
                 // without this catch the rejection reaches the process unhandled
-                keepRequestOpenFor(run.catch((caught: unknown) => this.rootFault(caught, interaction.id)));
+                waitUntil(run.catch((caught: unknown) => this.rootFault(caught, interaction.id)));
             }
         } catch (caught) {
             // handle() has to return the 202 either way or discord fails the interaction
