@@ -3,6 +3,7 @@ import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
 import type { HeadingSection, PageSections } from '#lib/pageSections';
+import type { PageText } from '#lib/pageTwin';
 import type { SectionText } from '@seedcord/docs-search';
 import type { RootContent } from 'mdast';
 
@@ -15,12 +16,7 @@ interface Block {
     heading?: { id: string; depth: number };
 }
 
-interface PageText {
-    description?: string | undefined;
-    body: string;
-}
-
-interface Printed {
+interface Fitted {
     section: SectionText;
     nextBlock: number;
 }
@@ -35,19 +31,14 @@ function blockOf(node: RootContent): Block {
     return { start: start.offset, end: end.offset, heading: { id, depth: node.depth } };
 }
 
-// cuts every section of one page out of its description and body, keyed by the anchor ids of its headings
 export class TwinSections {
     private readonly blocks: Block[];
-    private readonly description: string | undefined;
-    private readonly body: string;
 
     constructor(
-        { description, body }: PageText,
+        private readonly page: Pick<PageText, 'description' | 'body'>,
         private readonly maxChars: number
     ) {
-        this.description = description;
-        this.body = body;
-        this.blocks = parser.runSync(parser.parse(body)).children.map(blockOf);
+        this.blocks = parser.runSync(parser.parse(page.body)).children.map(blockOf);
     }
 
     cut(): PageSections {
@@ -60,15 +51,15 @@ export class TwinSections {
     }
 
     private intro(): SectionText {
-        const description = this.description ?? '';
+        const description = this.page.description ?? '';
         const firstHeading = this.blocks.findIndex((block) => block.heading !== undefined);
         const stop = firstHeading === -1 ? this.blocks.length : firstHeading;
-        const { markdown, truncated } = this.printed(0, stop, this.maxChars - description.length).section;
+        const { markdown, truncated } = this.fitted(0, stop, this.maxChars - description.length).section;
         return { markdown: [description, markdown].filter((part) => part !== '').join('\n\n'), truncated };
     }
 
     private headingSection(at: number, depth: number): HeadingSection {
-        const { section, nextBlock } = this.printed(at + 1, this.nextHeadingAtOrAbove(at, depth));
+        const { section, nextBlock } = this.fitted(at + 1, this.nextHeadingAtOrAbove(at, depth));
         const wholeSubsections = this.blocks.slice(at + 1, nextBlock).flatMap((block, offset) => {
             const { heading } = block;
             const whole =
@@ -85,8 +76,7 @@ export class TwinSections {
         return next === -1 ? this.blocks.length : next;
     }
 
-    // the blocks from `from` up to `stop`, cut to fit the budget
-    private printed(from: number, stop: number, budget = this.maxChars): Printed {
+    private fitted(from: number, stop: number, budget = this.maxChars): Fitted {
         const blocks = this.blocks.slice(from, stop);
         const [first] = blocks;
         if (first === undefined) return { section: { markdown: '', truncated: false }, nextBlock: from };
@@ -102,7 +92,7 @@ export class TwinSections {
 
         const end = Math.max(...shown.map((block) => block.end));
         return {
-            section: { markdown: this.body.slice(first.start, end), truncated: shown.length < blocks.length },
+            section: { markdown: this.page.body.slice(first.start, end), truncated: shown.length < blocks.length },
             nextBlock: from + shown.length
         };
     }

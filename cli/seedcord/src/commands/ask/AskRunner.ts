@@ -8,13 +8,11 @@ import { AskPresenter } from './AskPresenter';
 import type { PresenterOutput } from '#core/output/StepsPresenter';
 import type { AskFormat, AskStep } from './AskPresenter';
 import type { SiteAddress } from '@seedcord/brand';
-import type { GuideResult, GuideSearch, Question } from '@seedcord/docs-search';
+import type { GuideResult, GuideSearch, GuideSearchOptions, Question } from '@seedcord/docs-search';
 
 const SEARCH_TIMEOUT_MS = 10_000;
 
 const CODE_READER = new ErrorCodeReader(SeedcordErrorCode);
-
-type SearchOptions = NonNullable<Parameters<GuideSearch['search']>[2]>;
 
 export class AskRunner {
     constructor(
@@ -26,7 +24,7 @@ export class AskRunner {
         output: PresenterOutput<AskStep>,
         format: AskFormat,
         text: string,
-        options: SearchOptions
+        options: GuideSearchOptions
     ): Promise<void> {
         const { question, shortened } = questionFromText(text);
         if (question === undefined) {
@@ -39,7 +37,7 @@ export class AskRunner {
         presenter.answer({ codes: CODE_READER.read(question), shortened, results });
     }
 
-    private async search(question: Question, options: SearchOptions): Promise<GuideResult[]> {
+    private async search(question: Question, options: GuideSearchOptions): Promise<GuideResult[]> {
         try {
             return await this.guide.search(question, AbortSignal.timeout(SEARCH_TIMEOUT_MS), options);
         } catch (error: unknown) {

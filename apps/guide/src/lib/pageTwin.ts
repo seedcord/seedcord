@@ -5,7 +5,7 @@ import type { InferPageType } from 'fumadocs-core/source';
 
 type GuidePage = InferPageType<typeof source>;
 
-interface PageText {
+export interface PageText {
     title: string;
     description: string | undefined;
     body: string;

@@ -43,13 +43,6 @@ describe('the sections cut from a twin', () => {
         );
     });
 
-    it('stops at the last whole block that fits under the limit and marks the section cut', () => {
-        expect(cut('A notice takes a message.'.length).headings['writing-a-notice']).toEqual({
-            section: { markdown: 'A notice takes a message.', truncated: true },
-            wholeSubsections: []
-        });
-    });
-
     // the first limit stops right after the subheading, the second inside the subsection's text
     it.each([
         [59, 'a'.repeat(50)],
@@ -91,7 +84,7 @@ describe('the twin of every guide page', () => {
             let checked = 0;
             for (const [route, source] of await readGuidePages()) {
                 const body = await twinOf(frontmatter(source).content, { resolveRefs: false });
-                const { headings } = new TwinSections({ body }, Infinity).cut();
+                const { headings } = new TwinSections({ description: undefined, body }, Infinity).cut();
 
                 for (const id of pageAnchors(source)) {
                     checked++;

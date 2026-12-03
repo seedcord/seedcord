@@ -18,7 +18,7 @@ async function fetchAnswer(url: string, signal: AbortSignal): Promise<Response> 
     return response;
 }
 
-interface SearchOptions {
+export interface GuideSearchOptions {
     withSections?: boolean;
 }
 
@@ -28,7 +28,7 @@ export class GuideSearch {
     async search(
         question: Question,
         signal: AbortSignal,
-        { withSections = false }: SearchOptions = {}
+        { withSections = false }: GuideSearchOptions = {}
     ): Promise<GuideResult[]> {
         const url = new URL(this.site.at(GUIDE_ASK_PATH));
         url.searchParams.set('q', question);

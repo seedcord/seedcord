@@ -5,7 +5,7 @@ import type { GuideHit, SectionText } from '@seedcord/docs-search';
 
 type AnchoredHit = ReturnType<typeof guideAnchor> & { hit: GuideHit };
 
-// adds each hit's section text. When one hit's section prints another hit's text, the answer keeps only the outer hit
+// when one hit's section contains another hit's whole section, the answer keeps only the outer hit
 export class SectionedHits {
     private constructor(
         private readonly anchored: readonly AnchoredHit[],

@@ -9,7 +9,7 @@ import { StepPrinter } from '#core/output/StepPrinter';
 import { fakeTerminal } from '#tests/fakeTerminal';
 
 import type { AskFormat } from '#commands/ask/AskPresenter';
-import type { GuideResult, GuideSearch } from '@seedcord/docs-search';
+import type { GuideResult, GuideSearch, GuideSearchOptions } from '@seedcord/docs-search';
 
 type Search = GuideSearch['search'];
 
@@ -32,12 +32,12 @@ async function ask(
     text: string,
     search: Search,
     format: AskFormat = FOR_PERSON,
-    withSections = false
+    options: GuideSearchOptions = {}
 ): Promise<string> {
     const stdout = fakeTerminal();
     const printer = new StepPrinter({ command: 'ask', labels: ASK_STEPS, verbose: false, stdout, stderr: stdout });
 
-    await new AskRunner(NEXT_GUIDE, { search }).run(printer, format, text, { withSections });
+    await new AskRunner(NEXT_GUIDE, { search }).run(printer, format, text, options);
     return stdout.text();
 }
 
@@ -83,12 +83,21 @@ describe('seedcord ask', () => {
         expect(output.match(/throwing\.md/g)).toHaveLength(1);
     });
 
-    it('prints only the links when it was not asked for the sections', async () => {
-        expect(await ask('refuse', sectioned)).not.toContain('Throw a `Notice`.');
+    it('prints only the links, one after another, when it was not asked for the sections', async () => {
+        expect(await ask('refuse', sectioned)).toContain(
+            [
+                'Throwing (Replying)',
+                `    ${NEXT_GUIDE.url}/replying/throwing/`,
+                '    Writing a Notice',
+                `    ${NEXT_GUIDE.url}/replying/throwing/#writing-a-notice`,
+                '',
+                ''
+            ].join('\n')
+        );
     });
 
     it("prints each section's markdown under its link for a person, and where the rest is when it stops", async () => {
-        const output = await ask('refuse', sectioned, FOR_PERSON, true);
+        const output = await ask('refuse', sectioned, FOR_PERSON, { withSections: true });
 
         expect(output).toContain(
             [
@@ -114,7 +123,7 @@ describe('seedcord ask', () => {
     });
 
     it("prints each section's markdown under its heading for an agent, and sends it to the markdown for the rest", async () => {
-        const output = await ask('refuse', sectioned, FOR_AGENT, true);
+        const output = await ask('refuse', sectioned, FOR_AGENT, { withSections: true });
 
         expect(output).toContain(
             [

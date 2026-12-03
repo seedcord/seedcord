@@ -42,7 +42,7 @@ export const FOR_AGENT: AskFormat = {
     wholeGuide: (site) => site.at('llms.txt')
 };
 
-// deep enough to sit under a section's heading in both formats
+// indents the text past the heading in both formats
 const TEXT_INDENT = '    ';
 
 interface SectionBlock {
@@ -102,7 +102,6 @@ export class AskPresenter extends StepsPresenter<AskStep> {
         }
     }
 
-    // a blank line follows a section that printed text
     private pageLines(page: GuidePage): string[] {
         const blocks = page.sections.map((result) => this.sectionBlock(result, page));
         return [
