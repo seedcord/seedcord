@@ -1,23 +1,25 @@
 import { guideAnchor } from '@seedcord/docs-search';
 
-import type { PageSections } from '#lib/pageSections';
-import type { GuideHit } from '@seedcord/docs-search';
+import type { HeadingSection, PageSections } from '#lib/pageSections';
+import type { GuideHit, SectionText } from '@seedcord/docs-search';
 
-interface AnchoredHit {
-    hit: GuideHit;
-    page: string;
-    id: string | undefined;
-}
+type AnchoredHit = ReturnType<typeof guideAnchor> & { hit: GuideHit };
 
-/** Adds each hit's section text. When one hit's section prints another hit's text, the answer keeps only the outer hit. */
+// adds each hit's section text. When one hit's section prints another hit's text, the answer keeps only the outer hit
 export class SectionedHits {
-    private readonly anchored: AnchoredHit[];
+    private constructor(
+        private readonly anchored: readonly AnchoredHit[],
+        private readonly loaded: ReadonlyMap<string, PageSections>
+    ) {}
 
-    constructor(
+    static async load(
         hits: readonly GuideHit[],
-        private readonly pages: ReadonlyMap<string, PageSections>
-    ) {
-        this.anchored = hits.map((hit) => ({ hit, ...guideAnchor(hit.path) }));
+        read: (page: string) => Promise<PageSections>
+    ): Promise<SectionedHits> {
+        const anchored = hits.map((hit) => ({ hit, ...guideAnchor(hit.path) }));
+        const pages = [...new Set(anchored.map(({ page }) => page))];
+        const loaded = await Promise.all(pages.map(async (page) => [page, await read(page)] as const));
+        return new SectionedHits(anchored, new Map(loaded));
     }
 
     // a folded hit lends its rank to the hit that prints it
@@ -25,7 +27,7 @@ export class SectionedHits {
         const answer = new Map<AnchoredHit, GuideHit>();
         for (const anchored of this.anchored) {
             const shown = this.outermost(anchored);
-            if (!answer.has(shown)) answer.set(shown, this.withText(shown));
+            if (!answer.has(shown)) answer.set(shown, { ...shown.hit, section: this.textOf(shown) });
         }
         return [...answer.values()];
     }
@@ -36,20 +38,28 @@ export class SectionedHits {
     }
 
     private containerOf({ page, id }: AnchoredHit): AnchoredHit | undefined {
-        const headings = this.pages.get(page)?.headings;
-        if (headings === undefined || id === undefined) return undefined;
-
+        if (id === undefined) return undefined;
         return this.anchored.find(
             (other) =>
-                other.page === page && other.id !== undefined && headings[other.id]?.contains.includes(id) === true
+                other.page === page &&
+                other.id !== undefined &&
+                this.headingOf(page, other.id).wholeSubsections.includes(id)
         );
     }
 
-    private withText({ hit, page, id }: AnchoredHit): GuideHit {
-        const sections = this.pages.get(page);
-        if (sections === undefined) throw new Error(`${page} is missing from the loaded sections`);
+    private textOf({ page, id }: AnchoredHit): SectionText {
+        return id === undefined ? this.sectionsOf(page).intro : this.headingOf(page, id).section;
+    }
 
-        const section = id === undefined ? sections.intro : sections.headings[id]?.section;
-        return section === undefined ? hit : { ...hit, section };
+    private sectionsOf(page: string): PageSections {
+        const sections = this.loaded.get(page);
+        if (sections === undefined) throw new Error(`${page} is missing from the loaded sections`);
+        return sections;
+    }
+
+    private headingOf(page: string, id: string): HeadingSection {
+        const heading = this.sectionsOf(page).headings[id];
+        if (heading === undefined) throw new Error(`${page}#${id} is missing from the page's sections file`);
+        return heading;
     }
 }

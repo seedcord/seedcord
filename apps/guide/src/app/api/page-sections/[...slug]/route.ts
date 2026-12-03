@@ -1,10 +1,11 @@
 import { PAGE_SECTIONS } from '#lib/pageSections';
+import { pageText } from '#lib/pageTwin';
 import { source } from '#lib/source';
 import { TwinSections } from '#lib/TwinSections';
 
 export const dynamic = 'force-static';
 
-// 4 of the guide's 730 sections ran past this when it was set, the longest at about 11,000
+// 4 of the guide's 730 sections ran past this when it was set, the longest at about 11,000 characters
 const SECTION_MAX_CHARS = 6000;
 const NOT_FOUND = 404;
 
@@ -18,6 +19,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     const page = slugs === undefined ? undefined : source.getPage(slugs);
 
     if (!page) return Response.json({ error: 'Not found' }, { status: NOT_FOUND });
-    const text = { description: page.data.description, body: await page.data.getText('processed') };
-    return Response.json(new TwinSections(text, SECTION_MAX_CHARS).cut());
+    return Response.json(new TwinSections(await pageText(page), SECTION_MAX_CHARS).cut());
 }

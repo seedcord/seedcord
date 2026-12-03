@@ -1,6 +1,6 @@
 ---
 title: Searching the guide
-description: Search the guide from your terminal with seedcord ask, using a question, a pasted error, or an error code, and get links to the sections that match.
+description: Search the guide from your terminal with seedcord ask, using a question, a pasted error, or an error code, and get the matching sections as links or text.
 ---
 
 `seedcord ask` searches the guide from your terminal. Use it to look up an error you just hit, or to check whether seedcord already ships something before you write it yourself. A coding agent can run it too.
@@ -25,7 +25,7 @@ Without `--verbose`, the answer only links each section, and you'd have to open 
 
 <Shell exec="seedcord ask --verbose how do i stop someone spamming a command" />
 
-A section runs from its heading to the next heading of the same level or higher, so it includes its subsections. A page that matched as a whole prints its description and the text above its first heading. The text is the Markdown from the page's `.md` copy. A long section stops at the last paragraph, list, or code block that fits under the length limit, and a line after it links the rest. If one matching section's text includes another, the answer prints only the outer one.
+A section runs from its heading to the next heading of the same level or higher, so it includes its subsections. For a page that matched as a whole, the answer prints its description and the text above its first heading. The text is the Markdown from the page's `.md` copy. A long section stops between two blocks, like paragraphs or code blocks, near the length limit, and a link to the rest follows it. If one matching section prints all of another, the answer prints only the outer one.
 
 `--verbose` also prints which guide the command searched.
 

@@ -49,7 +49,7 @@ export async function ask(request: Request, env: GuideEnv, context: WorkerContex
     const key = new URL(url.pathname, url.origin);
     key.searchParams.set('v', index.version);
     key.searchParams.set('q', question);
-    // the build cuts the section text, and the index version only changes with the index
+    // the section text can change with any deploy, but the index version changes only with the index
     if (wantsSections) key.searchParams.set(GUIDE_ASK_SECTIONS_PARAM, env.CF_VERSION_METADATA.id);
 
     const cache = await caches.open('ask');

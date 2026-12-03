@@ -3,7 +3,7 @@ import type { Command, CommandUnknownOpts } from '@commander-js/extra-typings';
 export function addVerboseOption(program: Command): Command {
     return program.option(
         '--verbose',
-        'Print the resolved config, full stack traces, and the text of each section that ask matches'
+        'Print the resolved config, full stack traces, and, for ask, the text of each matching section'
     );
 }
 

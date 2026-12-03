@@ -29,7 +29,7 @@ describe('the sections cut from a twin', () => {
                 markdown: 'A notice takes a message.\n\n### Its options\n\nPass `ephemeral` to hide it.',
                 truncated: false
             },
-            contains: ['its-options']
+            wholeSubsections: ['its-options']
         });
     });
 
@@ -46,23 +46,31 @@ describe('the sections cut from a twin', () => {
     it('stops at the last whole block that fits under the limit and marks the section cut', () => {
         expect(cut('A notice takes a message.'.length).headings['writing-a-notice']).toEqual({
             section: { markdown: 'A notice takes a message.', truncated: true },
-            contains: []
+            wholeSubsections: []
         });
     });
 
     // the first limit stops right after the subheading, the second inside the subsection's text
-    it.each([59, 71])(
-        'counts a subheading as printed only when its whole section prints, at %i characters',
-        (limit) => {
-            const body = ['## Parent', 'a'.repeat(50), '### Sub', 'b'.repeat(10), 'c'.repeat(100), '## Next'].join(
-                '\n\n'
-            );
-            const parent = cut(limit, body).headings.parent;
+    it.each([
+        [59, 'a'.repeat(50)],
+        [71, `${'a'.repeat(50)}\n\n### Sub\n\n${'b'.repeat(10)}`]
+    ])('counts a subheading as printed only when its whole section prints, at %i characters', (limit, markdown) => {
+        const body = ['## Parent', 'a'.repeat(50), '### Sub', 'b'.repeat(10), 'c'.repeat(100), '## Next'].join('\n\n');
 
-            expect(parent?.contains).toEqual([]);
-            expect(parent?.section.markdown.endsWith('### Sub')).toBe(false);
-        }
-    );
+        expect(cut(limit, body).headings.parent).toEqual({
+            section: { markdown, truncated: true },
+            wholeSubsections: []
+        });
+    });
+
+    it('prints a subheading that opens a section with the text under it, even past the limit', () => {
+        const body = ['## Parent', '### Sub', 'x'.repeat(100), '## Next'].join('\n\n');
+
+        expect(cut(20, body).headings.parent?.section).toEqual({
+            markdown: `### Sub\n\n${'x'.repeat(100)}`,
+            truncated: false
+        });
+    });
 
     it('keeps the first block whole even when it runs past the limit', () => {
         expect(cut(1).headings['writing-a-notice']?.section).toEqual({
@@ -72,7 +80,7 @@ describe('the sections cut from a twin', () => {
     });
 });
 
-// it reads and compiles every page in the guide
+// it runs the twin pipeline on every page in the guide
 const WHOLE_GUIDE_TIMEOUT_MS = 30_000;
 
 describe('the twin of every guide page', () => {

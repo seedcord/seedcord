@@ -1,7 +1,6 @@
 import { PRODUCTION_ORIGIN } from '@seedcord/brand';
 import {
     embedding,
-    guideAnchor,
     guideResult,
     loadOnce,
     parseQuestion,
@@ -39,10 +38,10 @@ const isOutForTheDay = (error: unknown): boolean => error instanceof Error && er
 const secondsUntilReset = (now: number): number => Math.ceil((DAY_MS - (now % DAY_MS)) / SECOND_MS);
 
 // the assets binding reads only the path
-const readAsset = (env: AnswerEnv, path: string): Promise<Response> =>
+const fetchGuideAsset = (env: AnswerEnv, path: string): Promise<Response> =>
     env.ASSETS.fetch(new Request(new URL(GUIDE.path + path, PRODUCTION_ORIGIN)));
 
-const indexFor = loadOnce((env: AnswerEnv) => SectionIndex.load((path) => readAsset(env, path)));
+const indexFor = loadOnce((env: AnswerEnv) => SectionIndex.load((path) => fetchGuideAsset(env, path)));
 
 export class GuideAnswers implements GuideService {
     constructor(private readonly env: AnswerEnv) {}
@@ -66,13 +65,10 @@ export class GuideAnswers implements GuideService {
     }
 
     async withSections(hits: readonly GuideHit[]): Promise<GuideHit[]> {
-        const pages = [...new Set(hits.map((hit) => guideAnchor(hit.path).page))];
-        const sections = await Promise.all(pages.map(async (page) => [page, await this.sectionsOf(page)] as const));
-        return new SectionedHits(hits, new Map(sections)).answer();
-    }
-
-    private sectionsOf(page: string): Promise<PageSections> {
-        return readJson<PageSections>(PAGE_SECTIONS.exportPath(page), (path) => readAsset(this.env, path));
+        const sectioned = await SectionedHits.load(hits, (page) =>
+            readJson<PageSections>(PAGE_SECTIONS.exportPath(page), (path) => fetchGuideAsset(this.env, path))
+        );
+        return sectioned.answer();
     }
 
     // the calling worker limits its own users

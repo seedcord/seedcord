@@ -5,7 +5,17 @@ import type { InferPageType } from 'fumadocs-core/source';
 
 type GuidePage = InferPageType<typeof source>;
 
+interface PageText {
+    title: string;
+    description: string | undefined;
+    body: string;
+}
+
+export async function pageText(page: GuidePage): Promise<PageText> {
+    const { title, description } = page.data;
+    return { title, description, body: await page.data.getText('processed') };
+}
+
 export async function pageTwin(page: GuidePage): Promise<string> {
-    const body = await page.data.getText('processed');
-    return twinDocument({ title: page.data.title, description: page.data.description, body });
+    return twinDocument(await pageText(page));
 }

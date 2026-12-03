@@ -4,11 +4,10 @@ import type { SectionText } from '@seedcord/docs-search';
 
 export interface HeadingSection {
     section: SectionText;
-    // the subheadings that this section prints in full
-    contains: string[];
+    wholeSubsections: string[];
 }
 
-/** The text of every section on one page, keyed by heading id. The build writes it for the ask endpoint. */
+// the text of every section on one page, keyed by heading id. The build writes it for the ask endpoint
 export interface PageSections {
     intro: SectionText;
     headings: Record<string, HeadingSection>;

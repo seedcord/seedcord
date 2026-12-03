@@ -299,7 +299,7 @@ describe('the ask endpoint', () => {
     const SECTIONS = [
         { path: '/components/buttons', tab: 'Components', page: 'Buttons', text: 'buttons' },
         {
-            path: '/checks/cooldown#the-duration',
+            path: '/checks/cooldown/#the-duration',
             tab: 'Checks',
             page: 'Cooldowns',
             heading: 'The duration',
@@ -323,7 +323,7 @@ describe('the ask endpoint', () => {
         const files: Record<string, () => Response> = {
             [`/guide${GUIDE_SECTIONS_PATH}`]: () => Response.json(SECTIONS),
             [`/guide${GUIDE_VECTORS_PATH}`]: () => new Response(new Float32Array([...toward(0), ...toward(1)]).buffer),
-            [`/guide${PAGE_SECTIONS.exportPath('/checks/cooldown')}`]: () =>
+            [`/guide${PAGE_SECTIONS.exportPath('/checks/cooldown/')}`]: () =>
                 Response.json(new TwinSections(COOLDOWN, 1000).cut())
         };
         return {
@@ -371,7 +371,7 @@ describe('the ask endpoint', () => {
 
         expect(response.headers.get('access-control-allow-origin')).toBe('*');
         expect(await response.json()).toEqual([
-            { path: '/checks/cooldown#the-duration', tab: 'Checks', page: 'Cooldowns', heading: 'The duration' }
+            { path: '/checks/cooldown/#the-duration', tab: 'Checks', page: 'Cooldowns', heading: 'The duration' }
         ]);
     });
 
@@ -380,7 +380,7 @@ describe('the ask endpoint', () => {
 
         expect(await response.json()).toEqual([
             {
-                path: '/checks/cooldown#the-duration',
+                path: '/checks/cooldown/#the-duration',
                 tab: 'Checks',
                 page: 'Cooldowns',
                 heading: 'The duration',
@@ -419,14 +419,14 @@ describe('the ask endpoint', () => {
             ...(heading !== undefined && { heading })
         });
         const answer = await new GuideAnswers(searching()).withSections([
-            hit('/checks/cooldown#in-seconds', 'In seconds'),
-            hit('/checks/cooldown'),
-            hit('/checks/cooldown#the-duration', 'The duration')
+            hit('/checks/cooldown/#in-seconds', 'In seconds'),
+            hit('/checks/cooldown/'),
+            hit('/checks/cooldown/#the-duration', 'The duration')
         ]);
 
         expect(answer.map(({ path, section }) => [path, section?.markdown])).toEqual([
-            ['/checks/cooldown#the-duration', THE_DURATION],
-            ['/checks/cooldown', 'Limit a command.']
+            ['/checks/cooldown/#the-duration', THE_DURATION],
+            ['/checks/cooldown/', 'Limit a command.']
         ]);
     });
 
@@ -476,11 +476,11 @@ describe('the ask endpoint', () => {
         await expect(new GuideAnswers(env).ask(' how long is  a cooldown ')).resolves.toEqual({
             hits: [
                 {
-                    path: '/checks/cooldown#the-duration',
+                    path: '/checks/cooldown/#the-duration',
                     tab: 'Checks',
                     page: 'Cooldowns',
                     heading: 'The duration',
-                    url: guideSite.at('/checks/cooldown#the-duration'),
+                    url: guideSite.at('/checks/cooldown/#the-duration'),
                     by: 'meaning'
                 }
             ]
