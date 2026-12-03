@@ -1,6 +1,6 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
-import { asError } from '@seedcord/utils/internal';
+import { asError, isPlainObject } from '@seedcord/utils/internal';
 
 import type { KvDriver } from '@seedcord/types';
 import type { KeyedQueue } from '@seedcord/utils/internal';
@@ -30,13 +30,26 @@ function serialized(key: string, envelope: Envelope<unknown>): string {
     }
 }
 
+// this can't check what `value` holds because the record type only exists at compile time
+function isEnvelope<TValue>(stored: unknown): stored is Envelope<TValue> {
+    return (
+        isPlainObject(stored) &&
+        'value' in stored &&
+        (stored.expiresAt === undefined || typeof stored.expiresAt === 'number')
+    );
+}
+
 function parsed<TValue>(key: string, raw: string): Envelope<TValue> {
+    let stored: unknown;
     try {
-        // justified: this collection writes every record under its prefix as an Envelope
-        return JSON.parse(raw) as Envelope<TValue>;
+        stored = JSON.parse(raw);
     } catch (error) {
         throw new SeedcordError(SeedcordErrorCode.CoreKvUnparsable, [key, asError(error).message], { cause: error });
     }
+    if (!isEnvelope<TValue>(stored)) {
+        throw new SeedcordError(SeedcordErrorCode.CoreKvUnparsable, [key, "it's JSON, but not a kv record"]);
+    }
+    return stored;
 }
 
 /**

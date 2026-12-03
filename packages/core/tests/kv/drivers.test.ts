@@ -15,6 +15,7 @@ import { Kv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
 import { UnstorageDriver } from '#src/kv/UnstorageDriver';
 
+import type { KvCollection } from '#src/kv/KvCollection';
 import type { Config } from '@seedcord/types';
 
 interface Job {
@@ -267,19 +268,34 @@ describe('a record that JSON cannot hold', () => {
     });
 });
 
-describe('a stored record that is not JSON', () => {
-    it('throws CoreKvUnparsable from get, update, and entries, with what JSON.parse threw as the cause', async () => {
+describe('a stored record that a kv collection did not write', () => {
+    async function storedAs(raw: string): Promise<{ driver: MemoryDriver; notes: KvCollection<string> }> {
         const driver = new MemoryDriver();
         const notes = new Kv(driver).collection<string>('note');
         await notes.set('k', 'whole');
-        // another process cut off mid-write, the way unstorage's fs driver leaves a file without atomic
-        for (const [key] of driver.entries('')) driver.set(key, '{"value":"who');
+        for (const [key] of driver.entries('')) driver.set(key, raw);
+        return { driver, notes };
+    }
+
+    it('throws CoreKvUnparsable from get, update, and entries when the text is cut off', async () => {
+        // what unstorage's fs driver leaves when another process reads mid-write without `atomic`
+        const { notes } = await storedAs('{"value":"who');
 
         const unparsable = { code: SeedcordErrorCode.CoreKvUnparsable, cause: { name: 'SyntaxError' } };
         await expect(notes.get('k')).rejects.toMatchObject(unparsable);
         await expect(notes.update('k', (note) => `${note}!`)).rejects.toMatchObject(unparsable);
         await expect(Array.fromAsync(notes.entries())).rejects.toMatchObject(unparsable);
     });
+
+    it.each(['null', '5', '{"note":"whole"}', '{"value":"whole","expiresAt":"soon"}'])(
+        'throws CoreKvUnparsable and keeps the record when it reads %s',
+        async (raw) => {
+            const { driver, notes } = await storedAs(raw);
+
+            await expect(notes.get('k')).rejects.toMatchObject({ code: SeedcordErrorCode.CoreKvUnparsable });
+            expect([...driver.entries('')].map(([, stored]) => stored)).toEqual([raw]);
+        }
+    );
 });
 
 describe('a driver that writes in two steps', () => {

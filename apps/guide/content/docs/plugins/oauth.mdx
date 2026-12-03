@@ -58,7 +58,7 @@ The default kv driver keeps everything in memory, so a restart deletes every use
 
 <Callout type="transport" only="edge">
 
-The `fs` driver in the sample needs a disk, which a worker doesn't have. Use [D1 through unstorage](/built-ins/drivers#on-cloudflare-workers) there.
+With `atomic: true`, a process never reads a half-written file. [Drivers](/built-ins/drivers#keyv-or-unstorage) explains why. The `fs` driver in the sample needs a disk, which a worker doesn't have. Use [D1 through unstorage](/built-ins/drivers#on-cloudflare-workers) there.
 
 </Callout>
 

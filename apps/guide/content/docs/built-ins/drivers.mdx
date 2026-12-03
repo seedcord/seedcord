@@ -43,7 +43,7 @@ export const seedcord = new Seedcord({
 export default seedcord;
 ```
 
-The records go into `kv.sqlite`, in the folder you start the bot from. `busyTimeout` makes a call wait up to 5 seconds while another process holds the file. Without it, a second copy of your bot on the same file gets `database is locked` back, and the call throws `CoreKvDriverFailed`.
+The records go into `kv.sqlite`, in the folder you start the bot from. With `busyTimeout`, a call waits up to 5 seconds for another process to release the file. Without it, a call that finds the file locked throws `CoreKvDriverFailed` right away.
 
 If you swap `KeyvSqlite` for another adapter, like `@keyv/redis` or `@keyv/postgres`, you don't change the rest of your bot.
 
@@ -86,9 +86,9 @@ export default seedcord;
 
 Each record becomes a file under `.kv`. `UnstorageDriver` takes a storage from unstorage 1 or 2.
 
-`atomic: true` writes each record to a temporary file and renames it over the old one. Without it, a process can read a record while another process writes it and get half the file. `get` then throws `CoreKvUnparsable`. unstorage 1's fs driver doesn't have the option.
+With `atomic: true`, the fs driver writes each record to a temporary file, then renames it over the old one. Without it, a process that reads a record while another process writes it gets half the file, and `get` throws `CoreKvUnparsable`. unstorage 1's fs driver doesn't have the option, so upgrade to unstorage 2 to use it.
 
-On Windows, the rename can fail when another process uses the file at the same moment, and that write throws `CoreKvDriverFailed`. To run more than one copy of your bot on Windows, use Keyv over SQLite.
+On Windows, the rename fails while any read of the file is still open, even one from the same bot, and the write throws `CoreKvDriverFailed`. Use Keyv over SQLite there instead.
 
 </Tab>
 </Tabs>

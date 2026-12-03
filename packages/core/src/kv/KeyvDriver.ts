@@ -23,7 +23,7 @@ interface KeyvLike {
  *
  * @example
  * ```ts
- * new Seedcord({ ...config, kv: new KeyvDriver(new Keyv(new KeyvSqlite({ uri: 'sqlite://./kv.sqlite', busyTimeout: 5 * 1000 }))) });
+ * new Seedcord({ ...config, kv: new KeyvDriver(new Keyv(new KeyvSqlite('sqlite://./kv.sqlite'))) });
  * ```
  */
 export class KeyvDriver<TKeyv extends KeyvLike> implements KvDriver, AsyncDisposable {

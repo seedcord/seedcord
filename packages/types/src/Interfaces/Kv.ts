@@ -34,7 +34,7 @@ export type KvEntry = [key: string, value: string];
  * @example
  * ```ts
  * // src/kv.ts
- * export const driver = new KeyvDriver(new Keyv(new KeyvSqlite({ uri: 'sqlite://./kv.sqlite', busyTimeout: 5 * 1000 })));
+ * export const driver = new KeyvDriver(new Keyv(new KeyvSqlite('sqlite://./kv.sqlite')));
  *
  * declare module '@seedcord/gateway' {
  *     interface KvTypes {
