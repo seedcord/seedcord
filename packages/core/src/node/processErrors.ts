@@ -1,33 +1,16 @@
-import crypto from 'node:crypto';
-
-import { Logger } from '@seedcord/logger';
-import { asError } from '@seedcord/utils/internal';
-
-import { logUnknownFault } from '#src/notices/logUnknownFault';
-import { PublishDefault } from '#subscribers/publishDefault';
+import { reportUnknownFault } from '#src/notices/reportUnknownFault';
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { CoordinatedShutdown } from '#node/Lifecycle/CoordinatedShutdown';
 
-const logger = new Logger('Faults', { channel: 'errors' });
-
 /** @internal */
 export function registerProcessErrors(core: CoreBase, shutdown: CoordinatedShutdown): () => void {
-    function report(caught: unknown, origin: string): void {
-        const error = asError(caught);
-        const uuid = crypto.randomUUID();
-
-        logUnknownFault(logger, uuid, error, core.config.errors);
-
-        core.bus[PublishDefault]('unknownException', { uuid, dispatchId: null, error, origin });
-    }
-
     const onRejection = (reason: unknown): void => {
-        report(reason, 'process:unhandledRejection');
+        reportUnknownFault(core, reason, 'process:unhandledRejection');
     };
 
     const onException = (caught: unknown): void => {
-        report(caught, 'process:uncaughtException');
+        reportUnknownFault(core, caught, 'process:uncaughtException');
         // node does not exit on its own once a listener is registered
         void shutdown.run(1);
     };

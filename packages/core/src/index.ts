@@ -49,6 +49,7 @@ export type { BaseReplySender, ModalLike } from '#reply/BaseReplySender';
 export type { CoreBase } from '#interfaces/CoreBase';
 
 export { ShutdownPhase, StartupPhase } from '#src/lifecycle/phases';
+export { waitUntil } from '#src/requestScope';
 
 export { defineEffectGate, defineGate } from '#gates/Gate';
 export type {

@@ -30,6 +30,11 @@ vi.mock('@discordjs/rest', async (importOriginal) => {
         public constructor(public readonly options: Partial<DiscordRest.RESTOptions> = {}) {
             FakeRest.instances.push(this);
         }
+
+        // edge's RequestRest overrides this. an own field would hide that override
+        public queueRequest(): Promise<Response> {
+            return Promise.resolve(new Response('{}'));
+        }
     }
     return { ...(await importOriginal<typeof DiscordRest>()), REST: FakeRest };
 });

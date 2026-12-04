@@ -20,7 +20,7 @@ let sink: FakeSink;
 beforeEach(() => {
     registry.reset();
     sink = new FakeSink();
-    registry.configure({ level: 'trace', sinks: [sink] });
+    registry.configure({ level: 'trace', console: sink });
 });
 
 // a typo in a channel literal is still fine because `LoggerChannelId` is a LiteralUnion.

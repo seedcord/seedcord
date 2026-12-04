@@ -11,7 +11,7 @@ describe('latestEntitySegments', () => {
         return { tone, slug, rawSegments };
     }
 
-    it('keeps the directory a symbol still lives under', () => {
+    it('keeps the directory for a symbol whose kind is the same', () => {
         expect(latestEntitySegments(entities, parsed('class', 'logger', ['classes', 'logger']))).toEqual([
             'classes',
             'logger'

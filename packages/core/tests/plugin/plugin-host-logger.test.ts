@@ -20,7 +20,7 @@ let sink: FakeSink;
 beforeEach(() => {
     registry.reset();
     sink = new FakeSink();
-    registry.configure({ level: 'trace', sinks: [sink] });
+    registry.configure({ level: 'trace', console: sink });
 });
 
 class Database extends Plugin {

@@ -102,7 +102,7 @@ These two keys carry a fault out of your bot, to a log service or a Discord chan
 | field | type | what it holds |
 | --- | --- | --- |
 | `uuid` | `UUID` | this fault, and the id the error card shows the user |
-| `dispatchId` | `string \| null` | the dispatch it came from, null on a process-level throw such as an unhandled rejection |
+| `dispatchId` | `string \| null` | the dispatch it came from, null on a process-level throw such as an unhandled rejection, and on a rejection inside [`waitUntil`](/built-ins/wait-until) |
 | `error` | `Error` | the throw itself |
 | `origin` | `string` | where it came from, for example `slash:ban` or `event:messageCreate:AutoMod` |
 | `guild` | `{ id, name }` | optional, the guild the dispatch ran in |

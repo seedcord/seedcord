@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { Logger } from '#src/Logger';
 import { LoggerChannelRegistry } from '#src/LoggerChannelRegistry';
 
-import type { ILogSink, LogRecord } from '@seedcord/types';
+import type { ILogSink, LogRecord, LoggerConfig } from '@seedcord/types';
 
-class FakeSink implements ILogSink {
+class FakeSink<Kind extends ILogSink['kind']> implements ILogSink<Kind> {
     public readonly records: LogRecord[] = [];
-    public constructor(public readonly kind: ILogSink['kind'] = 'console') {}
+    public constructor(public readonly kind: Kind) {}
     public onLog(record: LogRecord): void {
         this.records.push(record);
     }
@@ -19,8 +19,8 @@ beforeEach(() => registry.reset());
 
 describe('Logger dispatch', () => {
     it('builds a record with level, message, label, channel, and args', () => {
-        const sink = new FakeSink();
-        registry.configure({ level: 'trace', sinks: [sink] });
+        const sink = new FakeSink('console');
+        registry.configure({ level: 'trace', console: sink });
 
         new Logger('Bot').info('pong sent', { user: '42' });
 
@@ -36,8 +36,8 @@ describe('Logger dispatch', () => {
     });
 
     it('omits args when none are passed', () => {
-        const sink = new FakeSink();
-        registry.configure({ level: 'trace', sinks: [sink] });
+        const sink = new FakeSink('console');
+        registry.configure({ level: 'trace', console: sink });
 
         new Logger('Bot').info('bare');
 
@@ -45,8 +45,8 @@ describe('Logger dispatch', () => {
     });
 
     it('routes withChannel, withLabel, and setChannel to the record', () => {
-        const sink = new FakeSink();
-        registry.configure({ level: 'trace', sinks: [sink] });
+        const sink = new FakeSink('console');
+        registry.configure({ level: 'trace', console: sink });
 
         const base = new Logger('Bot');
         base.withChannel('hmr').warn('a');
@@ -64,8 +64,8 @@ describe('Logger dispatch', () => {
 
 describe('level gate', () => {
     it('filters out records below the global level', () => {
-        const sink = new FakeSink();
-        registry.configure({ level: 'warn', sinks: [sink] });
+        const sink = new FakeSink('console');
+        registry.configure({ level: 'warn', console: sink });
 
         const log = new Logger('X');
         log.error('e');
@@ -77,8 +77,8 @@ describe('level gate', () => {
     });
 
     it('applies a per-channel level override', () => {
-        const sink = new FakeSink();
-        registry.configure({ level: 'info', sinks: [sink], channels: { events: { level: 'trace' } } });
+        const sink = new FakeSink('console');
+        registry.configure({ level: 'info', console: sink, channels: { events: { level: 'trace' } } });
 
         new Logger('X', { channel: 'events' }).trace('verbose');
         new Logger('X').trace('dropped');
@@ -87,12 +87,111 @@ describe('level gate', () => {
     });
 
     it('dispatches a debug record under a trace floor', () => {
-        const sink = new FakeSink();
-        registry.configure({ level: 'trace', sinks: [sink] });
+        const sink = new FakeSink('console');
+        registry.configure({ level: 'trace', console: sink });
 
         new Logger('X').debug('dbg');
 
         expect(sink.records.map((r) => r.message)).toEqual(['dbg']);
+    });
+});
+
+describe('default sinks', () => {
+    it('adds sinks on top of the default console', () => {
+        using consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const extra = new FakeSink('file');
+        registry.configure({ level: 'trace', sinks: [extra] });
+
+        new Logger('X').error('to both');
+
+        expect(consoleError).toHaveBeenCalledOnce();
+        expect(extra.records.map((r) => r.message)).toEqual(['to both']);
+    });
+
+    it('replaces the default console with the sink passed as console', () => {
+        using consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const own = new FakeSink('console');
+        registry.configure({ level: 'trace', console: own });
+
+        new Logger('X').error('to own');
+
+        expect(consoleError).not.toHaveBeenCalled();
+        expect(own.records.map((r) => r.message)).toEqual(['to own']);
+    });
+
+    it('turns the console off with console: false', () => {
+        using consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        registry.configure({ level: 'trace', console: false });
+
+        new Logger('X').error('nowhere');
+
+        expect(consoleError).not.toHaveBeenCalled();
+    });
+});
+
+describe('channels', () => {
+    it("adds a channel's sinks to the top-level ones, and the capture layer still receives", () => {
+        const consoleSink = new FakeSink('console');
+        const globalSink = new FakeSink('file');
+        const channelSink = new FakeSink('file');
+        const capture = new FakeSink('capture');
+        registry.configure({
+            level: 'trace',
+            console: consoleSink,
+            sinks: [globalSink],
+            channels: { errors: { sinks: [channelSink] } }
+        });
+        registry.installSink(capture, { muteConsole: false });
+
+        new Logger('X', { channel: 'errors' }).info('boom');
+        new Logger('X').info('elsewhere');
+
+        expect(consoleSink.records.map((r) => r.message)).toEqual(['boom', 'elsewhere']);
+        expect(globalSink.records.map((r) => r.message)).toEqual(['boom', 'elsewhere']);
+        expect(channelSink.records.map((r) => r.message)).toEqual(['boom']);
+        expect(capture.records).toHaveLength(2);
+    });
+
+    it('sends a record once to a sink listed both at the top level and on its channel', () => {
+        const shared = new FakeSink('file');
+        registry.configure({
+            level: 'trace',
+            console: false,
+            sinks: [shared],
+            channels: { errors: { sinks: [shared] } }
+        });
+
+        new Logger('X', { channel: 'errors' }).info('boom');
+
+        expect(shared.records.map((r) => r.message)).toEqual(['boom']);
+    });
+
+    it('uses the top-level sinks for a channel that is set to undefined', () => {
+        const consoleSink = new FakeSink('console');
+        // justified: a bot without exactOptionalPropertyTypes can pass undefined here
+        const channels = { errors: undefined } as unknown as NonNullable<LoggerConfig['channels']>;
+        registry.configure({ level: 'trace', console: consoleSink, channels });
+
+        new Logger('X', { channel: 'errors' }).info('boom');
+
+        expect(consoleSink.records.map((r) => r.message)).toEqual(['boom']);
+    });
+
+    it("turns off a default for one channel with that channel's console or file key", () => {
+        const consoleSink = new FakeSink('console');
+        const fileSink = new FakeSink('file');
+        registry.configure({
+            level: 'trace',
+            console: consoleSink,
+            file: fileSink,
+            channels: { hmr: { console: false }, events: { file: false } }
+        });
+
+        new Logger('X', { channel: 'hmr' }).info('hmr');
+        new Logger('X', { channel: 'events' }).info('events');
+
+        expect(consoleSink.records.map((r) => r.message)).toEqual(['events']);
+        expect(fileSink.records.map((r) => r.message)).toEqual(['hmr']);
     });
 });
 
@@ -101,7 +200,7 @@ describe('two layers and muteConsole', () => {
         const consoleSink = new FakeSink('console');
         const fileSink = new FakeSink('file');
         const capture = new FakeSink('capture');
-        registry.configure({ level: 'trace', sinks: [consoleSink, fileSink] });
+        registry.configure({ level: 'trace', console: consoleSink, file: fileSink });
         registry.installSink(capture, { muteConsole: true });
 
         new Logger('X').info('hi');
@@ -113,7 +212,7 @@ describe('two layers and muteConsole', () => {
 
     it('un-mutes the console once the muting capture disposes', () => {
         const consoleSink = new FakeSink('console');
-        registry.configure({ level: 'trace', sinks: [consoleSink] });
+        registry.configure({ level: 'trace', console: consoleSink });
         const handle = registry.installSink(new FakeSink('capture'), { muteConsole: true });
 
         new Logger('X').info('muted');
@@ -123,36 +222,9 @@ describe('two layers and muteConsole', () => {
         expect(consoleSink.records.map((r) => r.message)).toEqual(['shown']);
     });
 
-    it('applies per-channel sink overrides, capture layer still receives', () => {
-        const globalSink = new FakeSink();
-        const channelSink = new FakeSink();
-        const capture = new FakeSink('capture');
-        registry.configure({ level: 'trace', sinks: [globalSink], channels: { errors: { sinks: [channelSink] } } });
-        registry.installSink(capture, { muteConsole: false });
-
-        new Logger('X', { channel: 'errors' }).info('boom');
-
-        expect(globalSink.records).toHaveLength(0);
-        expect(channelSink.records).toHaveLength(1);
-        expect(capture.records).toHaveLength(1);
-    });
-
-    it('does not retro-mute a console sink when a capture installs muting mid-dispatch', () => {
-        const second = new FakeSink('console');
-        const installer: ILogSink = {
-            kind: 'console',
-            onLog: () => void registry.installSink(new FakeSink('capture'), { muteConsole: true })
-        };
-        registry.configure({ level: 'trace', sinks: [installer, second] });
-
-        new Logger('X').info('hi');
-
-        expect(second.records).toHaveLength(1);
-    });
-
     it('leaves the console unmuted when muteConsole is not passed', () => {
         const consoleSink = new FakeSink('console');
-        registry.configure({ level: 'trace', sinks: [consoleSink] });
+        registry.configure({ level: 'trace', console: consoleSink });
         registry.installSink(new FakeSink('capture'));
 
         new Logger('X').info('shown');
@@ -162,10 +234,10 @@ describe('two layers and muteConsole', () => {
 
 describe('configure and reset', () => {
     it('full-replaces the config layer', () => {
-        const first = new FakeSink();
-        const second = new FakeSink();
-        registry.configure({ level: 'trace', sinks: [first] });
-        registry.configure({ level: 'trace', sinks: [second] });
+        const first = new FakeSink('console');
+        const second = new FakeSink('console');
+        registry.configure({ level: 'trace', console: first });
+        registry.configure({ level: 'trace', console: second });
 
         new Logger('X').info('hi');
 
@@ -174,9 +246,9 @@ describe('configure and reset', () => {
     });
 
     it('reset clears config and capture layers', () => {
-        const sink = new FakeSink();
+        const sink = new FakeSink('console');
         const capture = new FakeSink('capture');
-        registry.configure({ level: 'trace', sinks: [sink] });
+        registry.configure({ level: 'trace', console: sink });
         registry.installSink(capture, { muteConsole: false });
 
         registry.reset();
@@ -187,46 +259,36 @@ describe('configure and reset', () => {
     });
 
     it('delegates Logger.configure to the registry', () => {
-        const sink = new FakeSink();
-        Logger.configure({ level: 'trace', sinks: [sink] });
+        const sink = new FakeSink('console');
+        Logger.configure({ level: 'trace', console: sink });
 
         new Logger('X').info('via static');
 
         expect(sink.records.map((r) => r.message)).toEqual(['via static']);
     });
 
-    it('falls back to a default sink when configure omits sinks', () => {
-        const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        registry.configure({ level: 'trace' });
-
-        new Logger('X').error('to default');
-
-        expect(spy).toHaveBeenCalledOnce();
-        spy.mockRestore();
-    });
-
     it('disposes a global sink evicted on reconfigure', () => {
         const dispose = vi.fn();
-        registry.configure({ level: 'trace', sinks: [{ kind: 'console', onLog: () => undefined, dispose }] });
-        registry.configure({ level: 'trace', sinks: [] });
+        registry.configure({ level: 'trace', console: { kind: 'console', onLog: () => undefined, dispose } });
+        registry.configure({ level: 'trace', console: false });
 
         expect(dispose).toHaveBeenCalledOnce();
     });
 
     it('disposes a channel-override sink removed on reconfigure', () => {
         const dispose = vi.fn();
-        const channelSink: ILogSink = { kind: 'file', onLog: () => undefined, dispose };
-        registry.configure({ level: 'trace', sinks: [], channels: { errors: { sinks: [channelSink] } } });
-        registry.configure({ level: 'trace', sinks: [] });
+        const channelSink: ILogSink<'file'> = { kind: 'file', onLog: () => undefined, dispose };
+        registry.configure({ level: 'trace', console: false, channels: { errors: { sinks: [channelSink] } } });
+        registry.configure({ level: 'trace', console: false });
 
         expect(dispose).toHaveBeenCalledOnce();
     });
 
     it('keeps a sink reused across configures open', () => {
         const dispose = vi.fn();
-        const shared: ILogSink = { kind: 'console', onLog: () => undefined, dispose };
-        registry.configure({ level: 'trace', sinks: [shared] });
-        registry.configure({ level: 'trace', sinks: [shared] });
+        const shared: ILogSink<'console'> = { kind: 'console', onLog: () => undefined, dispose };
+        registry.configure({ level: 'trace', console: shared });
+        registry.configure({ level: 'trace', console: shared });
 
         expect(dispose).not.toHaveBeenCalled();
     });
@@ -247,7 +309,7 @@ describe('dispatch re-entrancy', () => {
             kind: 'capture',
             onLog: () => void registry.installSink(late, { muteConsole: false })
         };
-        registry.configure({ level: 'trace', sinks: [] });
+        registry.configure({ level: 'trace', console: false });
         registry.installSink(installer, { muteConsole: false });
 
         new Logger('X').info('first');
@@ -257,11 +319,11 @@ describe('dispatch re-entrancy', () => {
 
     it('reaches a capture a config sink installs mid-dispatch', () => {
         const late = new FakeSink('capture');
-        const installer: ILogSink = {
+        const installer: ILogSink<'console'> = {
             kind: 'console',
             onLog: () => void registry.installSink(late, { muteConsole: false })
         };
-        registry.configure({ level: 'trace', sinks: [installer] });
+        registry.configure({ level: 'trace', console: installer });
 
         new Logger('X').info('first');
 
@@ -272,7 +334,7 @@ describe('dispatch re-entrancy', () => {
 describe('disposable handle', () => {
     it('uninstalls the capture sink on scope exit via using', () => {
         const capture = new FakeSink('capture');
-        registry.configure({ level: 'trace', sinks: [] });
+        registry.configure({ level: 'trace', console: false });
         {
             using _handle = registry.installSink(capture, { muteConsole: false });
             new Logger('X').info('inside');
@@ -284,8 +346,8 @@ describe('disposable handle', () => {
 });
 
 class ThrowingSink implements ILogSink {
+    public readonly kind = 'console';
     public calls = 0;
-    public constructor(public readonly kind: ILogSink['kind'] = 'console') {}
     public onLog(): void {
         this.calls++;
         throw new Error('sink exploded');
@@ -293,7 +355,7 @@ class ThrowingSink implements ILogSink {
 }
 
 class RejectingSink implements ILogSink {
-    public readonly kind: ILogSink['kind'] = 'console';
+    public readonly kind = 'console';
     // eslint-disable-next-line @typescript-eslint/require-await -- an async method that rejects is the case under test
     public async onLog(): Promise<void> {
         throw new Error('sink exploded later');
@@ -302,14 +364,14 @@ class RejectingSink implements ILogSink {
 
 describe('a sink that throws', () => {
     it('keeps the throw away from whatever logged', () => {
-        registry.configure({ level: 'trace', sinks: [new ThrowingSink()] });
+        registry.configure({ level: 'trace', console: new ThrowingSink() });
 
         expect(() => new Logger('Bot').info('ping')).not.toThrow();
     });
 
     it('still reaches the sinks after it', () => {
-        const healthy = new FakeSink();
-        registry.configure({ level: 'trace', sinks: [new ThrowingSink(), healthy] });
+        const healthy = new FakeSink('file');
+        registry.configure({ level: 'trace', console: new ThrowingSink(), sinks: [healthy] });
 
         new Logger('Bot').info('ping');
 
@@ -318,7 +380,7 @@ describe('a sink that throws', () => {
 
     it('keeps a throwing config sink away from the captures', () => {
         const capture = new FakeSink('capture');
-        registry.configure({ level: 'trace', sinks: [new ThrowingSink()] });
+        registry.configure({ level: 'trace', console: new ThrowingSink() });
         registry.installSink(capture);
 
         new Logger('Bot').info('ping');
@@ -329,7 +391,7 @@ describe('a sink that throws', () => {
     it('stops sending records to a sink that threw', () => {
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         const broken = new ThrowingSink();
-        registry.configure({ level: 'trace', sinks: [broken] });
+        registry.configure({ level: 'trace', console: broken });
 
         new Logger('Bot').info('first');
         new Logger('Bot').info('second');
@@ -341,8 +403,8 @@ describe('a sink that throws', () => {
 
     it('keeps the healthy sinks running after a neighbour is removed', () => {
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        const healthy = new FakeSink();
-        registry.configure({ level: 'trace', sinks: [new ThrowingSink(), healthy] });
+        const healthy = new FakeSink('file');
+        registry.configure({ level: 'trace', console: new ThrowingSink(), sinks: [healthy] });
 
         new Logger('Bot').info('first');
         new Logger('Bot').info('second');
@@ -353,7 +415,7 @@ describe('a sink that throws', () => {
 
     it('reports an async sink that rejects, and reports it once', async () => {
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        registry.configure({ level: 'trace', sinks: [new RejectingSink()] });
+        registry.configure({ level: 'trace', console: new RejectingSink() });
 
         new Logger('Bot').info('first');
         new Logger('Bot').info('second');

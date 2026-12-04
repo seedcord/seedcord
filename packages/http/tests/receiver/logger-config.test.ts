@@ -49,7 +49,7 @@ beforeEach(() => {
 
 describe('config.logger on an edge bot', () => {
     it('sends records to a sink the config names', async () => {
-        await startBot(edgeConfig({ level: 'trace', sinks: [sink] }));
+        await startBot(edgeConfig({ level: 'trace', console: sink }));
 
         new Logger('edge').info('hello');
 
@@ -57,7 +57,7 @@ describe('config.logger on an edge bot', () => {
     });
 
     it('keeps a record below the configured level out of the sink', async () => {
-        await startBot(edgeConfig({ level: 'error', sinks: [sink] }));
+        await startBot(edgeConfig({ level: 'error', console: sink }));
         const logger = new Logger('edge');
 
         logger.info('quiet');
@@ -69,7 +69,7 @@ describe('config.logger on an edge bot', () => {
     });
 
     it('returns to the default sink when a later bot omits logger', async () => {
-        await startBot(edgeConfig({ level: 'trace', sinks: [sink] }));
+        await startBot(edgeConfig({ level: 'trace', console: sink }));
         await startBot(edgeConfig());
 
         new Logger('edge').info('after');

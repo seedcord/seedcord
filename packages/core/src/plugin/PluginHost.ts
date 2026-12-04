@@ -7,8 +7,9 @@ import { forwardLogsToCli } from '#hmr/forwardLogsToCli';
 import { connectDevChannel, HmrManager } from '#hmr/HmrManager';
 import { Kv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
+import { reportUnknownFault } from '#src/notices/reportUnknownFault';
 import { KvRateLimiter } from '#src/rateLimiter/KvRateLimiter';
-import { keepRequestOpenFor } from '#src/requestScope';
+import { reportWaitUntilRejections, waitUntil } from '#src/requestScope';
 import { Bus } from '#subscribers/Bus';
 
 import { extendsThisCorePlugin } from './Plugin';
@@ -69,7 +70,8 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
         this[HostHmr] = HmrManager.listenTo(cli);
         this.#scope = { transport, runtime };
         this.bus = new Bus(this);
-        LoggerChannelRegistry.instance.trackSinkRuns(keepRequestOpenFor);
+        LoggerChannelRegistry.instance.trackSinkRuns(waitUntil);
+        reportWaitUntilRejections((caught) => reportUnknownFault(this, caught, 'waitUntil'));
         const kvDriver = driver ?? new MemoryDriver();
         this.kv = new Kv(kvDriver, 'app');
         this.rateLimiter = new KvRateLimiter(new Kv(kvDriver, 'seedcord'));

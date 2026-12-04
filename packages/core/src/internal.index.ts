@@ -30,7 +30,8 @@ export {
 } from '#src/webConstants';
 export { publicUrl } from '#src/publicUrl';
 export { answerPluginsOrInteractions, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerPluginsOrInteractions';
-export { keepRequestOpenFor, requestScope } from '#src/requestScope';
+export { requestScope } from '#src/requestScope';
+export { waitForRestCalls } from '#src/rest/waitForRestCalls';
 export { HostHmr, sealAttachments } from '#src/plugin/PluginHost';
 export { addViteClient, transformPage } from '#src/hmr/transformPage';
 export { PluginRegistry } from '#src/plugin/PluginRegistry';

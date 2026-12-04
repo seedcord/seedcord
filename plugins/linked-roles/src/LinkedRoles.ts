@@ -1,5 +1,4 @@
-import { MemoryDriver } from '@seedcord/core';
-import { keepRequestOpenFor } from '@seedcord/core/internal';
+import { MemoryDriver, waitUntil } from '@seedcord/core';
 import { Plugin } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordTypeError } from '@seedcord/errors/internal';
@@ -375,7 +374,7 @@ export abstract class LinkedRoles<
             baseUrl: this.core.url,
             routes: { login: 'linked-roles/verify', callback: 'linked-roles/callback' },
             scopes: ['role_connections.write', ...(this.options.scopes ?? [])],
-            keepOpen: keepRequestOpenFor
+            keepOpen: waitUntil
         });
         return this.#built;
     }

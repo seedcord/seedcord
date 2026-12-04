@@ -74,10 +74,10 @@ describe('nextSteps', () => {
     });
 
     it('keeps a range whole when a shell reads a pending command', () => {
-        const pending = [{ command: 'pnpm', args: ['add', '-D', 'vite@^8.3.4'] }];
+        const pending = [{ command: 'pnpm', args: ['add', '-D', 'vite@^8.4.0'] }];
         const [, add = ''] = nextSteps(GATEWAY, { manager: PNPM, pending });
 
-        expect(add).toContain('"vite@^8.3.4"');
+        expect(add).toContain('"vite@^8.4.0"');
     });
 
     it('asks for nothing in .env when every secret was pasted', () => {

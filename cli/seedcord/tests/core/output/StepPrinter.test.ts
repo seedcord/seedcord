@@ -93,7 +93,7 @@ describe('StepPrinter', () => {
         const registry = LoggerChannelRegistry.instance;
         const consoleSink = new ConsoleSink();
         registry.reset();
-        registry.configure({ level: 'trace', sinks: [consoleSink] });
+        registry.configure({ level: 'trace', console: consoleSink });
 
         await printer().step('config', () => {
             new Logger('Bot').info('connecting to the database');
@@ -107,7 +107,7 @@ describe('StepPrinter', () => {
     it('prints a warning from inside a step while the step still runs', async () => {
         const registry = LoggerChannelRegistry.instance;
         registry.reset();
-        registry.configure({ level: 'trace', sinks: [new ConsoleSink()] });
+        registry.configure({ level: 'trace', console: new ConsoleSink() });
         let shownDuringStep = '';
 
         await printer().step('config', () => {
@@ -123,7 +123,7 @@ describe('StepPrinter', () => {
     it('clears the spinner line before it prints a warning on a terminal', async () => {
         const registry = LoggerChannelRegistry.instance;
         registry.reset();
-        registry.configure({ level: 'trace', sinks: [new ConsoleSink()] });
+        registry.configure({ level: 'trace', console: new ConsoleSink() });
         let raw = '';
         stdout = { ...fakeTerminal(80), write: (chunk) => (raw += String(chunk)).length > 0 };
 
@@ -138,7 +138,7 @@ describe('StepPrinter', () => {
     it('shows logger output below info under a step only with --verbose', async () => {
         const registry = LoggerChannelRegistry.instance;
         registry.reset();
-        registry.configure({ level: 'trace', sinks: [new ConsoleSink()] });
+        registry.configure({ level: 'trace', console: new ConsoleSink() });
         const warmCache = (): Promise<void> => {
             new Logger('Bot').debug('cache warmed');
             return Promise.resolve();

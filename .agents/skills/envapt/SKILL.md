@@ -13,7 +13,7 @@ envapt has two surfaces. They read the same values through the same cache. Pick 
 
 - **Default to the functional `Envapter` readers.** They work in JS and TS without a build step or compiler flags, on every runtime envapt supports (Node, Bun, Deno, Cloudflare Workers, the browser). Off Node you bind a source first (see the Runtimes and sources section below).
 - **The `@Envapt` decorators are TypeScript-only.** The default import is a TC39 Stage 3 accessor decorator, so it doesn't need an `experimentalDecorators` flag. It runs on any runtime that supports Stage 3 decorators, including Bun and Deno executing a `.ts` file directly. Use it to put config on typed fields in a TS project.
-- **Legacy decorators live at `envapt/legacy`.** Use them when the project already runs on `experimentalDecorators`. They keep the old `static readonly` / `declare readonly` form and need that flag set in `tsconfig.json`.
+- **`envapt/legacy` exports the legacy decorators.** Use them when the project already runs on `experimentalDecorators`. They keep the old `static readonly` / `declare readonly` form and need that flag set in `tsconfig.json`.
 
 ## Functional API (the portable default)
 
