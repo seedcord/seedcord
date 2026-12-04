@@ -193,7 +193,7 @@ import { Seedcord } from '@seedcord/gateway';
 import type { GatewayConfig, ILogSink } from '@seedcord/gateway';
 
 declare const paths: GatewayConfig['bot'];
-declare const HttpSink: new () => ILogSink;
+declare const HttpSink: new () => ILogSink<'capture'>;
 // ---cut-end---
 export const seedcord = new Seedcord({
     bot: paths,

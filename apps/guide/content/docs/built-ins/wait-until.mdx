@@ -3,7 +3,7 @@ title: Running work after the reply
 description: Keep work running after your bot replies with waitUntil(), like a usage stat or a call to another service, on Cloudflare Workers and through a node shutdown.
 ---
 
-Say a `/daily` command also records a usage stat for your analytics. Your handler doesn't await it because the user doesn't need to wait for that stat. On Cloudflare Workers, seedcord answers Discord first and keeps the request open while your handler runs. [Cloudflare stops a request's work](https://developers.cloudflare.com/workers/runtime-apis/context/#waituntil) once the response is out and everything passed to its `waitUntil` has settled, so the stat can stop halfway after your handler returns. [`waitUntil`](ref:core/waitUntil) keeps the request open until the promise you pass it settles.
+Suppose your `/daily` command also records a usage stat, and your handler doesn't await it. On Cloudflare Workers, [Cloudflare stops a request's work](https://developers.cloudflare.com/workers/runtime-apis/context/#waituntil) once seedcord has answered and your handler has returned, so the stat can stop halfway. [`waitUntil`](ref:core/waitUntil) takes a promise and keeps the request open until that promise settles, for up to 30 seconds after the response.
 
 ```ts twoslash title="src/handlers/Daily.ts"
 import {
@@ -22,8 +22,8 @@ declare function trackUsage(
 @SlashRoute('daily')
 export class Daily extends SlashHandler<'daily'> {
     public async execute(): Promise<void> {
-        const coins = await claimDaily(this.event.user.id);
-        waitUntil(trackUsage('daily', this.event.user.id));
+        const coins = await claimDaily(this.user.id);
+        waitUntil(trackUsage('daily', this.user.id));
         await this.reply(`You got ${String(coins)} coins`);
     }
 }

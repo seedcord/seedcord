@@ -1,4 +1,5 @@
 import { settleWithin } from '@seedcord/core/internal';
+import { asError } from '@seedcord/utils/internal';
 
 import { CodegenRunner } from '#commands/codegen/CodegenRunner';
 import { cliLogger } from '#core/cliLogger';
@@ -93,7 +94,7 @@ export class DevRunner {
     private async parkError(error: unknown): Promise<void> {
         const { store } = this.deps;
         store.setPhase('error');
-        store.setError(Error.isError(error) ? error : new Error(String(error)));
+        store.setError(asError(error));
         store.setStatus('Press r to restart.');
         store.setBusy(false);
         await this.waitForSignal();

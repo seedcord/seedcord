@@ -61,11 +61,10 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
     static #liveProcessErrors?: (() => void) | undefined;
 
     constructor(transport: BotT, shutdown: CoordinatedShutdown, startup: CoordinatedStartup, driver: Config['kv']) {
+        if (ServerHost.#isInstantiated) throw new SeedcordError(SeedcordErrorCode.CoreSingletonViolation);
         // a `sideEffects: false` build would remove the same call from the node entry
         const runtime = assertDeclaredRuntime();
         super(transport, 'server', driver);
-
-        if (ServerHost.#isInstantiated) throw new SeedcordError(SeedcordErrorCode.CoreSingletonViolation);
 
         // init() opens the log file
         installNodeConsole();

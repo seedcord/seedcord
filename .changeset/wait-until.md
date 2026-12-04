@@ -4,4 +4,4 @@
 '@seedcord/http': minor
 ---
 
-Added `waitUntil()`, which keeps the request open until a promise settles and publishes a rejection as `unknownException`. seedcord now also keeps the request open for a Discord call you don't await, so it finishes on Cloudflare Workers and before a node bot shuts down.
+Added `waitUntil()`, which keeps the request open until a promise settles. If the promise rejects while the bot runs, seedcord publishes the error as `unknownException`. seedcord now also keeps the request open for a Discord call that you don't await.

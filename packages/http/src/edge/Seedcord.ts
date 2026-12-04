@@ -117,8 +117,8 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
     static #isInstantiated = false;
 
     constructor(config: HttpEdgeConfig) {
-        super('http', 'edge', config.kv);
         if (Seedcord.#isInstantiated) throw new SeedcordError(SeedcordErrorCode.CoreSingletonViolation);
+        super('http', 'edge', config.kv);
         Seedcord.#isInstantiated = true;
 
         this.config = config;

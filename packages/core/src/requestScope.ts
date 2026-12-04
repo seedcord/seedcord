@@ -42,7 +42,7 @@ export function logWaitUntilRejections(): void {
  * import { waitUntil } from '@seedcord/http';
  *
  * // the user doesn't need to wait for the usage stat
- * waitUntil(trackUsage('daily', this.event.user.id));
+ * waitUntil(trackUsage('daily', this.user.id));
  * await this.reply('Claimed');
  * ```
  *

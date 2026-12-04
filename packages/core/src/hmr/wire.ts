@@ -1,6 +1,6 @@
 import { LEVEL_COLOR } from '@seedcord/logger';
 import { filterCirculars } from '@seedcord/utils';
-import { isPlainObject } from '@seedcord/utils/internal';
+import { asError, isPlainObject } from '@seedcord/utils/internal';
 
 import type { LogLevel, LogRecord } from '@seedcord/types';
 import type { WireError } from '@seedcord/types/internal';
@@ -18,7 +18,7 @@ export function toWireError(thrown: unknown): WireError {
 }
 
 function encodeError(thrown: unknown, sent: Set<Error>): WireError {
-    if (!Error.isError(thrown)) return { name: 'Error', message: String(thrown) };
+    if (!Error.isError(thrown)) return { name: 'Error', message: asError(thrown).message };
     sent.add(thrown);
     const unsent = (value: unknown): boolean => !Error.isError(value) || !sent.has(value);
     const { cause } = thrown;

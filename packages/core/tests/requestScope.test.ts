@@ -47,6 +47,23 @@ describe('waitUntil', () => {
         expect(logs.at('error')).toContain('work passed to waitUntil() rejected');
     });
 
+    it('keeps reporting to the live host after a second host fails to construct', async () => {
+        const host = new TestServerHost();
+        const reported: SubscriptionData<'unknownException'>[] = [];
+        host.bus.on('unknownException', (data) => reported.push(data));
+        expect(() => new TestServerHost()).toThrow();
+        const inFlight = admitted();
+
+        await inFlight.admit(() => {
+            waitUntil(Promise.reject(new Error('save failed')));
+            return Promise.resolve();
+        });
+        await inFlight.drain(WINDOW_MS);
+        TestServerHost.resetHost();
+
+        expect(reported).toHaveLength(1);
+    });
+
     it('keeps the drain waiting for the work it was given', async () => {
         const inFlight = admitted();
         const finished: string[] = [];

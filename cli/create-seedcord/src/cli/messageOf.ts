@@ -1,3 +1,5 @@
+import { asError } from '@seedcord/utils/internal';
+
 export function messageOf(error: unknown): string {
-    return Error.isError(error) ? error.message : String(error);
+    return asError(error).message;
 }

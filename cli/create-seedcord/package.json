@@ -59,6 +59,7 @@
         "@seedcord/tsconfig": "workspace:^",
         "@seedcord/tsdown-config": "workspace:^",
         "@seedcord/types": "workspace:^",
+        "@seedcord/utils": "workspace:^",
         "@seedcord/vite-config": "workspace:^",
         "discord.js": "catalog:peer",
         "handlebars": "catalog:deps",

@@ -8,7 +8,8 @@ import {
     RegisterCommand,
     StartupPhase,
     Subscribe,
-    Subscriber
+    Subscriber,
+    waitUntil
 } from '@seedcord/core';
 import { PublishDefault, storeInteractionRoute } from '@seedcord/core/internal';
 import { Plugin } from '@seedcord/core/plugin';
@@ -419,12 +420,18 @@ describe('the edge Seedcord', () => {
         expect(seedcord.applicationId).toBe(APP_ID);
     });
 
-    it('allows one Seedcord per isolate', () => {
-        using _first = new EdgeBot(edgeConfig());
+    it('allows one Seedcord per isolate, and the first one keeps getting waitUntil reports', async () => {
+        using _env = await signedEnv();
+        using first = new EdgeBot(edgeConfig());
+        const reported: unknown[] = [];
+        first.bus.on('unknownException', ({ error }) => reported.push(error));
 
         expect(() => new Seedcord(edgeConfig())).toThrow(
             expect.objectContaining({ code: SeedcordErrorCode.CoreSingletonViolation })
         );
+        const failure = new Error('save failed');
+        waitUntil(Promise.reject(failure));
+        await vi.waitFor(() => expect(reported).toEqual([failure]));
     });
 
     describe('after a plugin init times out', () => {

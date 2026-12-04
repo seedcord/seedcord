@@ -152,6 +152,20 @@ describe('channels', () => {
         expect(capture.records).toHaveLength(2);
     });
 
+    it('sends a record once to a sink listed both at the top level and on its channel', () => {
+        const shared = new FakeSink('file');
+        registry.configure({
+            level: 'trace',
+            console: false,
+            sinks: [shared],
+            channels: { errors: { sinks: [shared] } }
+        });
+
+        new Logger('X', { channel: 'errors' }).info('boom');
+
+        expect(shared.records.map((r) => r.message)).toEqual(['boom']);
+    });
+
     it('uses the top-level sinks for a channel that is set to undefined', () => {
         const consoleSink = new FakeSink('console');
         // justified: a bot without exactOptionalPropertyTypes can pass undefined here
