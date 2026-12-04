@@ -140,7 +140,9 @@ export class LoggerChannelRegistry {
         const id = this.nextCaptureId++;
         this.captures.set(id, { sink, muteConsole: options?.muteConsole ?? false });
         const handle: LogSinkHandle = {
-            dispose: () => void this.captures.delete(id),
+            dispose: () => {
+                if (this.captures.delete(id)) void sink.dispose?.();
+            },
             [Symbol.dispose]: () => handle.dispose()
         };
         return handle;
@@ -148,13 +150,12 @@ export class LoggerChannelRegistry {
 
     /** @internal shutdown awaits this before the process exits */
     public async close(): Promise<void> {
-        await Promise.all([...this.configSinks].map(async (sink) => sink.dispose?.()));
+        await Promise.all([...this.heldSinks].map(async (sink) => sink.dispose?.()));
     }
 
     /** @internal */
     public reset(): void {
-        // dispose the config-layer sinks so a reset after a live install closes winston handles
-        for (const sink of this.configSinks) void sink.dispose?.();
+        for (const sink of this.heldSinks) void sink.dispose?.();
         this.buildDefaultConsole = objectConsoleSink;
         this.route = this.defaultRoute();
         this.channels = new Map();
@@ -169,6 +170,10 @@ export class LoggerChannelRegistry {
 
     private get configSinks(): Set<ILogSink> {
         return sinksIn(this.route, this.channels);
+    }
+
+    private get heldSinks(): Set<ILogSink> {
+        return this.configSinks.union(new Set(this.captures.values().map(({ sink }) => sink)));
     }
 
     private isConsoleMuted(): boolean {

@@ -293,12 +293,13 @@ describe('configure and reset', () => {
         expect(dispose).not.toHaveBeenCalled();
     });
 
-    it('disposes config sinks on reset', () => {
+    it('disposes config sinks and capture sinks on reset', () => {
         const dispose = vi.fn();
         registry.configure({ level: 'trace', sinks: [{ kind: 'file', onLog: () => undefined, dispose }] });
+        registry.installSink({ kind: 'capture', onLog: () => undefined, dispose });
         registry.reset();
 
-        expect(dispose).toHaveBeenCalledOnce();
+        expect(dispose).toHaveBeenCalledTimes(2);
     });
 });
 
@@ -332,8 +333,8 @@ describe('dispatch re-entrancy', () => {
 });
 
 describe('disposable handle', () => {
-    it('uninstalls the capture sink on scope exit via using', () => {
-        const capture = new FakeSink('capture');
+    it('uninstalls and disposes the capture sink on scope exit via using', () => {
+        const capture = Object.assign(new FakeSink('capture'), { dispose: vi.fn() });
         registry.configure({ level: 'trace', console: false });
         {
             using _handle = registry.installSink(capture, { muteConsole: false });
@@ -342,6 +343,16 @@ describe('disposable handle', () => {
         new Logger('X').info('after');
 
         expect(capture.records.map((r) => r.message)).toEqual(['inside']);
+        expect(capture.dispose).toHaveBeenCalledOnce();
+    });
+
+    it('disposes a capture sink that is still installed when the registry closes', async () => {
+        const dispose = vi.fn();
+        registry.installSink({ kind: 'capture', onLog: () => undefined, dispose });
+
+        await registry.close();
+
+        expect(dispose).toHaveBeenCalledOnce();
     });
 });
 
