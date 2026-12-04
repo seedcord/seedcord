@@ -10,5 +10,5 @@ export function dedent(code: string): string {
     const width = commonIndent(code);
     if (!Number.isFinite(width) || width === 0) return code;
 
-    return code.replace(new RegExp(`^[ \\t]{${String(width)}}`, 'gm'), '');
+    return code.replace(new RegExp(String.raw`^[ \t]{${String(width)}}`, 'gm'), '');
 }

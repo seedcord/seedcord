@@ -3,7 +3,7 @@ import { Badge } from '@seedcord/ui';
 import type { ReactElement } from 'react';
 
 export function TagPills({ tags }: { tags: readonly string[] }): ReactElement | null {
-    if (!tags.length) return null;
+    if (tags.length === 0) return null;
 
     return (
         <>

@@ -1,5 +1,5 @@
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vite-plus/test';
+import { assert, describe, expect, it } from 'vite-plus/test';
 
 import createConfig, { type SeedcordConfigOptions } from '#src/index';
 
@@ -10,15 +10,15 @@ async function resolveRules(options: SeedcordConfigOptions, file: string): Promi
         overrideConfigFile: true,
         overrideConfig: createConfig({ tsconfigRootDir: process.cwd(), ...options })
     });
-    // ESLint types calculateConfigForFile as `any`, narrow it to the resolved config shape
-    const config = (await eslint.calculateConfigForFile(file)) as Linter.Config;
+    const config = await eslint.calculateConfigForFile(file);
+    assert(config);
     return config.rules ?? {};
 }
 
 describe('createConfig plugin toggles', () => {
     it('removes plugin rules when the plugin is disabled', async () => {
         // regression: a disabled plugin left its import-x/* rules in the config. eslint then threw
-        // "rule not found" for the eslint-9 apps that don't register an import-x plugin.
+        // "rule not found" for the apps that don't register an import-x plugin.
         const rules = await resolveRules({ registerImportPlugin: 'off' }, 'src/example.ts');
         expect(Object.keys(rules).filter((name) => name.startsWith('import-x/'))).toEqual([]);
     });

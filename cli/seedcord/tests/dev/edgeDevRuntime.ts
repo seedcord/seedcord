@@ -188,7 +188,8 @@ export async function startedRuntime(
     const { module } = await runtime.loadEntry();
     const instance = toSeedcordInstance(await resolveDefaultExport(module), config.instance);
     const port = (): number => {
-        if (typeof listening !== 'number') throw new Error('The endpoint is not listening yet. Await startBot first.');
+        if (listening === undefined || listening === false)
+            throw new Error('The endpoint is not listening yet. Await startBot first.');
         return listening;
     };
     const owned = cleanup.move();

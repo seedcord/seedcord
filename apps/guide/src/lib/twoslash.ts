@@ -53,7 +53,7 @@ function hoverInfo(text: string): string {
     const processed = defaultHoverInfoProcessor(text);
     if (processed) return processed;
 
-    return text.replace(LEADING_MODIFIER, '').replace(IMPORT_STATEMENT, '').trim();
+    return text.replaceAll(LEADING_MODIFIER, '').replace(IMPORT_STATEMENT, '').trim();
 }
 
 const rich = rendererRich({

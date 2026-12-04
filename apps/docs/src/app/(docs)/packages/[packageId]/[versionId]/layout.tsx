@@ -18,7 +18,8 @@ async function PackageLayout({
     const [catalog, route] = await Promise.all([loadDocsCatalog(), params]);
     const { entry, version, versionSegment } = await getCatalogContext(route);
 
-    const categories = (await loadActiveVersion(entry.id, versionSegment))?.categories ?? [];
+    const activeVersion = await loadActiveVersion(entry.id, versionSegment);
+    const categories = activeVersion?.categories ?? [];
     const filled = { ...version, categories };
     const shown = versionSegment === DEFAULT_VERSION ? servedAtLatest(filled, entry.manifestName) : filled;
 

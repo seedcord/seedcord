@@ -7,7 +7,8 @@ export const dynamic = 'force-static';
 
 // a versioned page has a canonical pointing to its latest url
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    return (await docsRoutes()).reduce<MetadataRoute.Sitemap>(
+    const routes = await docsRoutes();
+    return routes.reduce<MetadataRoute.Sitemap>(
         (entries, route) => {
             if (route.isLatest) entries.push({ url: canonicalUrl(route.path) });
             return entries;

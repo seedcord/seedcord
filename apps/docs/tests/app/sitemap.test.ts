@@ -42,7 +42,8 @@ const { default: sitemap } = await import('#src/app/sitemap');
 
 describe('sitemap', () => {
     it('lists each package page at its latest url and leaves re-exports to their own package', async () => {
-        const urls = (await sitemap()).map((entry) => entry.url);
+        const entries = await sitemap();
+        const urls = entries.map((entry) => entry.url);
 
         expect(urls).toEqual([
             'https://seedcord.org/docs',

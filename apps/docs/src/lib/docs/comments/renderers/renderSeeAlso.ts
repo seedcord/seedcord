@@ -71,16 +71,16 @@ export function renderSeeAlso(comment: DocComment, context: FormatContext): SeeA
 
         for (const nm of names) {
             const see: SeeAlsoEntry = { name: nm };
-            if (typeof href === 'string' && href.length) {
+            if (typeof href === 'string' && href.length > 0) {
                 see.href = href;
                 if (opensInNewTab(href, context.manifestPackage)) see.external = true;
             }
-            if (typeof entry.target !== 'undefined') see.target = entry.target;
+            if (entry.target !== undefined) see.target = entry.target;
             results.push(see);
         }
     }
 
-    return results.length ? results : undefined;
+    return results.length > 0 ? results : undefined;
 }
 
 interface PartAccumulator {
@@ -90,19 +90,19 @@ interface PartAccumulator {
 }
 
 function applyInlineTagPart(part: InlineTagPart, acc: PartAccumulator): void {
-    if (!acc.name && part.text.trim().length) acc.name = part.text.trim();
+    if (!acc.name && part.text.trim().length > 0) acc.name = part.text.trim();
     if (part.url?.trim().length) acc.href = toPageHref(part.url.trim());
     if (part.target) acc.target = part.target;
 }
 
 function applyTextPart(part: DocCommentPart, acc: PartAccumulator): void {
-    if (!acc.name && part.text.trim().length) acc.name = part.text.trim();
+    if (!acc.name && part.text.trim().length > 0) acc.name = part.text.trim();
 }
 
 function extractSeeEntry(tag: DocCommentBlockTag): SeeAlsoEntryWithoutTarget | null {
     const initialName = tag.text.trim();
     const acc: PartAccumulator = {
-        name: initialName.length ? initialName : undefined,
+        name: initialName.length > 0 ? initialName : undefined,
         href: undefined,
         target: undefined
     };
@@ -132,5 +132,5 @@ function collectSeeAlsoFromBlockTags(comment: DocComment): SeeAlsoEntry[] | unde
         if (entry) collected.push(entry);
     }
 
-    return collected.length ? collected : undefined;
+    return collected.length > 0 ? collected : undefined;
 }

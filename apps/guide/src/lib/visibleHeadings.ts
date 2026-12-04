@@ -65,10 +65,12 @@ function nearestHeading(
 
     for (const [id, element] of elements) {
         const distance = Math.abs(viewportTop - element.getBoundingClientRect().top);
-        if (distance < nearestDistance) {
-            nearestDistance = distance;
-            nearestId = id;
+        if (!(distance < nearestDistance)) {
+            continue;
         }
+
+        nearestDistance = distance;
+        nearestId = id;
     }
 
     return nearestId === undefined ? new Set() : new Set([nearestId]);

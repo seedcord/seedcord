@@ -20,9 +20,9 @@ export async function loadEntityModel(
 ): Promise<EntityModel | null> {
     const node = findEntityNode(engine, {
         manifestPackage,
-        ...(lookup.slug ? { slug: lookup.slug } : {}),
-        ...(lookup.symbol ? { symbol: lookup.symbol } : {}),
-        ...(lookup.qualifiedName ? { qualifiedName: lookup.qualifiedName } : {}),
+        ...(lookup.slug && { slug: lookup.slug }),
+        ...(lookup.symbol && { symbol: lookup.symbol }),
+        ...(lookup.qualifiedName && { qualifiedName: lookup.qualifiedName }),
         kind: lookup.kind ? resolveEntityTone(lookup.kind) : null
     });
 

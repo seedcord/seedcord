@@ -14,7 +14,7 @@ export function useSidebarSelection(
     versionOptions: readonly PackageVersionCatalog[];
 } {
     const activePackage = useMemo(() => {
-        if (!catalog.length) {
+        if (catalog.length === 0) {
             return null;
         }
 

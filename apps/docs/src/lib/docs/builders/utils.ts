@@ -74,7 +74,7 @@ export function stripDuplicateDescription(
     paragraphs: readonly CommentParagraph[],
     description: CommentParagraph | null
 ): CommentParagraph[] {
-    if (description && paragraphs.length && paragraphs[0] === description) {
+    if (description && paragraphs.length > 0 && paragraphs[0] === description) {
         return paragraphs.slice(1);
     }
 

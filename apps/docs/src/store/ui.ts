@@ -31,7 +31,7 @@ export const useUIStore = create<UIStore>((set) => ({
     setMemberAccessLevel: (level) => {
         log('Member access filter changed', { level: formatMemberAccessLabel(level) });
         if (typeof window !== 'undefined') {
-            window.localStorage.setItem('docs.memberAccessLevel', level);
+            globalThis.localStorage.setItem('docs.memberAccessLevel', level);
         }
         set({ memberAccessLevel: level });
     }

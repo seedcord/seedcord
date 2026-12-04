@@ -135,7 +135,8 @@ export class DocsWorker {
         const version = versionSegment.slice(0, versionSegment.length - extension.length);
         if (version === DEFAULT_VERSION) return null;
 
-        const entry = (await this.index())?.packages[packageId];
+        const index = await this.index();
+        const entry = index?.packages[packageId];
         const replacement = entry ? replacementVersion(entry, version) : null;
         if (replacement === null) return null;
 

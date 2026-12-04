@@ -141,8 +141,8 @@ export default defineConfig({
                 rules: ['react-doctor/async-await-in-loop']
             },
             {
-                // bulk deletes go one call at a time to keep under discord's rate limit
-                files: ['**/commands/DiscordSession.ts'],
+                // bulk deletes and emoji calls go one at a time to keep under discord's rate limit
+                files: ['**/commands/DiscordSession.ts', '**/commands/emojis/outcome.ts'],
                 rules: ['react-doctor/async-await-in-loop']
             },
             {

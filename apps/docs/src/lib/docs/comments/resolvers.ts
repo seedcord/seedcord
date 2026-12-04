@@ -15,7 +15,7 @@ function listPackageCandidates(engine: VersionedDocsEngine, currentPackage: stri
         ordered.add(pkgName);
     }
 
-    return Array.from(ordered);
+    return [...ordered];
 }
 
 function resolveNodeById(engine: VersionedDocsEngine, id: number, currentPackage: string): DocNode | null {

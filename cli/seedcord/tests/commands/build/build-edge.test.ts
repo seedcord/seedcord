@@ -132,8 +132,9 @@ if (navigator.userAgent === 'Cloudflare-Workers' && !pinned) throw new Error('im
         });
         try {
             const url = server.resolvedUrls?.local[0] ?? '';
+            const headers = await sign(PING);
             const [response, page] = await Promise.all([
-                fetch(url, { method: 'POST', headers: await sign(PING), body: PING }),
+                fetch(url, { method: 'POST', headers, body: PING }),
                 fetch(new URL('page/', url)).then((answer) => answer.text())
             ]);
             const scriptPath = /src="(\/assets\/[^"]+\.js)"/.exec(page)?.[1] ?? '';

@@ -55,7 +55,7 @@ function readmeMarked(folderUrl: string | undefined): Marked {
 // the browser picks the <picture> wordmark by OS prefers-color-scheme, and the site's data-theme
 // toggle can't override that. this rewrites it into data-theme-gated imgs, styled in globals.css.
 function themeWordmarkPictures(html: string): string {
-    return html.replace(/<picture>([\s\S]*?)<\/picture>/gi, (whole, inner: string) => {
+    return html.replaceAll(/<picture>([\s\S]*?)<\/picture>/gi, (whole, inner: string) => {
         const darkSource = /<source\b[^>]*prefers-color-scheme:\s*dark[^>]*>/i.exec(inner);
         const img = /<img\b[^>]*>/i.exec(inner);
         if (!darkSource || !img) return whole;

@@ -20,7 +20,7 @@ function paragraphs(parts: readonly CommentParagraph[] | undefined): string {
 }
 
 function inline(parts: readonly CommentParagraph[] | undefined): string {
-    return paragraphs(parts).replace(/\s+/g, ' ').trim();
+    return paragraphs(parts).replaceAll(/\s+/g, ' ').trim();
 }
 
 function fence(code: CodeRepresentation | undefined): string {
@@ -62,7 +62,7 @@ function classLikeSections(entity: ClassLikeEntityModel): string[] {
 }
 
 function enumSection(entity: EnumEntityModel): string[] {
-    if (!entity.members.length) return [];
+    if (entity.members.length === 0) return [];
     const rows = entity.members.map((member) => {
         const signature = member.signature.text ? ` \`${member.signature.text}\`` : '';
         const summary = inline(member.summary);
@@ -80,7 +80,7 @@ function functionSections(entity: FunctionEntityModel): string[] {
         if (code) out.push(code, '');
         const summary = paragraphs(signature.summary);
         if (summary) out.push(summary, '');
-        if (signature.parameters.length) {
+        if (signature.parameters.length > 0) {
             out.push('Parameters.', '');
             for (const parameter of signature.parameters) {
                 const optional = parameter.optional ? '?' : '';
@@ -140,27 +140,32 @@ export function entityToMarkdown(entity: EntityModel, selfUrl?: string): string 
 
     switch (entity.kind) {
         case 'class':
-        case 'interface':
+        case 'interface': {
             lines.push(...classLikeSections(entity));
             break;
-        case 'enum':
+        }
+        case 'enum': {
             lines.push(...enumSection(entity));
             break;
-        case 'function':
+        }
+        case 'function': {
             lines.push(...functionSections(entity));
             break;
-        case 'type':
+        }
+        case 'type': {
             lines.push(...typeSection(entity));
             break;
+        }
         case 'variable':
-        default:
+        default: {
             break;
+        }
     }
 
     lines.push(...references(entity));
 
     return `${lines
         .join('\n')
-        .replace(/\n{3,}/g, '\n\n')
+        .replaceAll(/\n{3,}/g, '\n\n')
         .trim()}\n`;
 }

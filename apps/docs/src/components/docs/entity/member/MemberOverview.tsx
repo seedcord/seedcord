@@ -18,7 +18,7 @@ export function MemberOverview({
     memberAccessLevel,
     showAccessControls = false
 }: MemberOverviewProps): ReactElement | null {
-    if (!columns.length) {
+    if (columns.length === 0) {
         return null;
     }
 

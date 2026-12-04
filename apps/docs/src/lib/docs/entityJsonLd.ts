@@ -29,7 +29,7 @@ export function entityJsonLd(resolved: ResolvedEntity, latestPath?: string): Rec
                 '@type': 'APIReference',
                 '@id': `${url}#api`,
                 name: entity.name,
-                ...(summary ? { description: summary } : {}),
+                ...(summary && { description: summary }),
                 url,
                 programmingLanguage: 'TypeScript',
                 executableLibraryName: entity.displayPackage,

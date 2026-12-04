@@ -92,9 +92,13 @@ export function propertyKeyIs(prop: TSESTree.Property, name: string): boolean {
     return key.value === name;
 }
 
-export function getProperty(node: TSESTree.ObjectExpression, name: string): TSESTree.Property | undefined {
+export function getProperty(
+    node: TSESTree.ObjectExpression,
+    name: string
+): TSESTree.ObjectExpressionProperty | undefined {
     return node.properties.find(
-        (prop): prop is TSESTree.Property => prop.type === AST_NODE_TYPES.Property && propertyKeyIs(prop, name)
+        (prop): prop is TSESTree.ObjectExpressionProperty =>
+            prop.type === AST_NODE_TYPES.Property && propertyKeyIs(prop, name)
     );
 }
 

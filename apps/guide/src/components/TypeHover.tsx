@@ -223,12 +223,14 @@ export function TypeHover({ children }: { children: ReactNode }): ReactElement {
             if (!token) return;
 
             const next = readToken(token);
-            if (next) {
-                hold();
-                mark(token);
-                setShown(next);
-                setOpen(true);
+            if (!next) {
+                return;
             }
+
+            hold();
+            mark(token);
+            setShown(next);
+            setOpen(true);
         },
         [hold, mark]
     );

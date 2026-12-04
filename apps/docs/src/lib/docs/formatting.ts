@@ -65,7 +65,7 @@ async function safeHighlight(
     let previous: string;
     do {
         previous = sanitized;
-        sanitized = sanitized.replace(EMPTY_ANCHOR, '');
+        sanitized = sanitized.replaceAll(EMPTY_ANCHOR, '');
     } while (sanitized !== previous);
     return sanitized;
 }

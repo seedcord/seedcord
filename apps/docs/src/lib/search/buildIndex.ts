@@ -116,14 +116,15 @@ function toIndexEntry(links: SearchLinks, entry: DocSearchEntry): SearchIndexEnt
         path: breadcrumb(entry),
         href: links.href(entry, kind),
         kind,
-        ...(summary ? { description: summary } : {}),
-        ...(value ? { value } : {})
+        ...(summary && { description: summary }),
+        ...(value && { value })
     };
     return { ...scored, action };
 }
 
 export async function searchPackages(): Promise<SearchPackage[]> {
-    return (await loadDocsCatalog()).map(({ id, label, manifestName, versions }) => ({
+    const catalog = await loadDocsCatalog();
+    return catalog.map(({ id, label, manifestName, versions }) => ({
         id,
         label,
         fullName: manifestName,
@@ -134,7 +135,8 @@ export async function searchPackages(): Promise<SearchPackage[]> {
 
 export async function searchIndexFor(packageId: string, versionId: string): Promise<SearchIndexEntry[] | null> {
     const engine = await getDocsEngine();
-    const pkg = (await engine.listPackages()).find(({ folder }) => folder === packageId);
+    const packages = await engine.listPackages();
+    const pkg = packages.find(({ folder }) => folder === packageId);
     if (!pkg) return null;
 
     await engine.setVersion(pkg.folder, versionId);

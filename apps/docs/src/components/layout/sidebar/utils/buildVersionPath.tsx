@@ -2,7 +2,7 @@
 import type { PackageVersionCatalog } from '#lib/docs/types';
 
 export function buildVersionPath(version: PackageVersionCatalog, restSegments: readonly string[]): string {
-    if (!restSegments.length) {
+    if (restSegments.length === 0) {
         return version.basePath;
     }
 

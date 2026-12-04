@@ -30,7 +30,8 @@ function missing(): ImageResponse {
 }
 
 export async function generateStaticParams(): Promise<{ path: string[] }[]> {
-    return (await docsRoutes()).reduce(
+    const routes = await docsRoutes();
+    return routes.reduce(
         (params, route) => {
             if (route.isLatest) params.push({ path: CARD.fileSegments(route.segments) });
             return params;

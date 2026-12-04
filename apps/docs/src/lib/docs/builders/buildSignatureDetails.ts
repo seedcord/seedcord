@@ -114,7 +114,7 @@ async function appendParameterComments(
     context: FormatContext,
     documentation: CommentParagraph[]
 ): Promise<void> {
-    if (!sig.parameters.length) return;
+    if (sig.parameters.length === 0) return;
     for (const param of sig.parameters) {
         const formatted = param.comment ? await formatCommentRich(param.comment, context) : undefined;
         const defaultParts = param.defaultValue ? await renderInlineValue(param.defaultValue, context) : undefined;
@@ -134,18 +134,22 @@ async function appendTypeParameterComments(
     context: FormatContext,
     documentation: CommentParagraph[]
 ): Promise<void> {
-    if (!sig.typeParameters.length) return;
+    if (sig.typeParameters.length === 0) return;
     for (const tp of sig.typeParameters) {
-        if (tp.comment) {
-            const formatted = await formatCommentRich(tp.comment, context);
-            if (formatted.paragraphs.length) {
-                documentation.push({
-                    plain: `Type parameter: ${tp.name}`,
-                    html: `<strong>Type parameter:</strong> <code>${tp.name}</code>`
-                });
-                documentation.push(...formatted.paragraphs);
-            }
+        if (!tp.comment) {
+            continue;
         }
+
+        const formatted = await formatCommentRich(tp.comment, context);
+        if (formatted.paragraphs.length === 0) {
+            continue;
+        }
+
+        documentation.push({
+            plain: `Type parameter: ${tp.name}`,
+            html: `<strong>Type parameter:</strong> <code>${tp.name}</code>`
+        });
+        documentation.push(...formatted.paragraphs);
     }
 }
 
@@ -165,7 +169,7 @@ async function appendThrowsComments(
         }
     }
 
-    if (!tags.length) return;
+    if (tags.length === 0) return;
 
     const uniqueTags = new Map<string, DocCommentBlockTag>();
     tags.forEach((t) => uniqueTags.set(t.text, t));
@@ -180,7 +184,7 @@ async function appendThrowsComments(
         };
 
         const formatted = await formatCommentRich(fakeComment, context);
-        if (formatted.paragraphs.length) {
+        if (formatted.paragraphs.length > 0) {
             documentation.push(...formatted.paragraphs);
         }
     }

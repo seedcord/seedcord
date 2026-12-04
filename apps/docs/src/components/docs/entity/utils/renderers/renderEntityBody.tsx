@@ -9,16 +9,21 @@ import type { ReactElement } from 'react';
 export function renderEntityBody(model: EntityModel): ReactElement | null {
     switch (model.kind) {
         case 'class':
-        case 'interface':
+        case 'interface': {
             return renderClassLike(model);
-        case 'enum':
+        }
+        case 'enum': {
             return renderEnum(model);
-        case 'type':
+        }
+        case 'type': {
             return renderType(model);
-        case 'function':
+        }
+        case 'function': {
             return renderFunction(model);
+        }
         case 'variable':
-        default:
+        default: {
             return null;
+        }
     }
 }

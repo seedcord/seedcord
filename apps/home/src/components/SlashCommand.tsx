@@ -37,7 +37,7 @@ function isEditable(target: EventTarget | null): boolean {
 function runCommand(command: SlashCommandDef, onReply: (text: string) => void): void {
     if (command.href) {
         if (linkKind(command.href) === 'external') window.open(command.href, '_blank', 'noreferrer');
-        else window.location.assign(command.href);
+        else globalThis.location.assign(command.href);
         return;
     }
     const started = performance.now();
@@ -137,11 +137,13 @@ function Palette({ query, selected, onSelect, onChange, onRun }: PaletteProps): 
             onSelect((selected + step + matches.length) % matches.length);
             return;
         }
-        if (event.key === 'Tab') {
-            event.preventDefault();
-            onChange(`/${matches[selected]?.name ?? ''}`);
-            onSelect(0);
+        if (!(event.key === 'Tab')) {
+            return;
         }
+
+        event.preventDefault();
+        onChange(`/${matches[selected]?.name ?? ''}`);
+        onSelect(0);
     };
 
     const onInput = (value: string): void => {
@@ -210,8 +212,8 @@ export function SlashCommand(): ReactNode {
             setQuery('/');
             setSelected(0);
         };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
+        globalThis.addEventListener('keydown', onKeyDown);
+        return () => globalThis.removeEventListener('keydown', onKeyDown);
     }, []);
 
     const run = (command: SlashCommandDef): void => {

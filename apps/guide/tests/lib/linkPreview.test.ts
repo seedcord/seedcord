@@ -10,7 +10,7 @@ const ORDER = [
 ];
 
 function page(url: string, title: string): { url: string; path: string; data: { title: string; description: string } } {
-    return { url, path: `${url.replace(/^\/|\/$/g, '') || 'index'}.mdx`, data: { title, description: 'A page.' } };
+    return { url, path: `${url.replaceAll(/^\/|\/$/g, '') || 'index'}.mdx`, data: { title, description: 'A page.' } };
 }
 
 describe('guidePreview', () => {

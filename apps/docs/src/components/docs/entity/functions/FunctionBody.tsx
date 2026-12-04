@@ -86,7 +86,7 @@ export function FunctionBody({ model }: { model: FunctionEntityModel }): ReactEl
         [signatures, activeSignatureId]
     );
 
-    if (!signatures.length || !activeSignature) return null;
+    if (signatures.length === 0 || !activeSignature) return null;
 
     const rawTypeParams = activeSignature.typeParameters ?? [];
     const typeParameterItems: EntityMemberSummary[] = rawTypeParams.map((tp) => buildTypeParamMember(tp));

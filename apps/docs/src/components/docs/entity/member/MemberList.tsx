@@ -15,7 +15,7 @@ interface MemberListProps {
 }
 
 export function MemberList({ items, prefix, onNavigate }: MemberListProps): ReactElement | null {
-    if (!items.length) {
+    if (items.length === 0) {
         return null;
     }
 

@@ -1,3 +1,1 @@
-import { NotFound } from '#components/docs/NotFound';
-
-export default NotFound;
+export { NotFound as default } from '#components/docs/NotFound';

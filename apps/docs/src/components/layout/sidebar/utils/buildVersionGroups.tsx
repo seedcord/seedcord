@@ -25,7 +25,7 @@ const NO_STABLE_OPTION: DropdownOption = {
 const toOption = (version: PackageVersionCatalog): DropdownOption => ({
     value: version.id,
     label: version.label,
-    ...(version.badge ? { trailing: BADGES[version.badge] } : {})
+    ...(version.badge && { trailing: BADGES[version.badge] })
 });
 
 // callers must order versions before passing them in because this doesn't sort
@@ -39,9 +39,9 @@ export function buildVersionGroups(versions: readonly PackageVersionCatalog[]): 
     );
 
     const groups: DropdownGroup[] = [
-        { id: 'stable', options: byChannel.stable.length ? byChannel.stable : [NO_STABLE_OPTION] }
+        { id: 'stable', options: byChannel.stable.length > 0 ? byChannel.stable : [NO_STABLE_OPTION] }
     ];
-    if (byChannel.prerelease.length) {
+    if (byChannel.prerelease.length > 0) {
         groups.push({ id: 'prerelease', label: 'pre-release', options: byChannel.prerelease });
     }
 

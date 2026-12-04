@@ -63,7 +63,8 @@ export class LinkChecker {
 
     // each distinct link, with the first page that has it
     private async links(): Promise<FoundLink[]> {
-        const pages = (await readdir(this.root, { recursive: true })).filter((file) => file.endsWith('.html'));
+        const files = await readdir(this.root, { recursive: true });
+        const pages = files.filter((file) => file.endsWith('.html'));
         const links = new Map<string, FoundLink>();
         for (const page of pages.sort()) {
             const html = await readFile(path.join(this.root, page), 'utf8');

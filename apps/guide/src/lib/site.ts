@@ -47,7 +47,7 @@ function priorityOf(filePath: string): number {
 export function sitemapEntries(pages: readonly SitemapPage[]): MetadataRoute.Sitemap {
     return pages.map(({ url, path, data }) => ({
         url: canonicalUrl(url),
-        ...(data.lastModified ? { lastModified: data.lastModified } : {}),
+        ...(data.lastModified && { lastModified: data.lastModified }),
         changeFrequency: 'weekly' as const,
         priority: priorityOf(path)
     }));

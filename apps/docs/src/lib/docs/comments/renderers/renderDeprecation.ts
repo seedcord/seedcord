@@ -19,5 +19,5 @@ export async function renderDeprecation(
     };
 
     const paragraphs = await renderParagraphs(asComment, context);
-    return paragraphs.length ? paragraphs : undefined;
+    return paragraphs.length > 0 ? paragraphs : undefined;
 }
