@@ -6,23 +6,25 @@ import { StepsPresenter } from '#core/output/StepsPresenter';
 
 import type { PresenterOutput } from '#core/output/StepsPresenter';
 import type { SiteAddress } from '@seedcord/brand';
-import type { CodeMentions, GuideResult } from '@seedcord/docs-search';
+import type { CodeMentions, GuideResult, SectionedHit } from '@seedcord/docs-search';
 
 export const ASK_STEPS = ['search'] as const;
 export type AskStep = (typeof ASK_STEPS)[number];
+
+export type AskResult = GuideResult | GuideResult<SectionedHit>;
 
 const SHORTENED = `Your text is over ${QUESTION_LENGTH.max} characters, so seedcord ask searched only the start of it.`;
 
 interface GuidePage {
     title: string;
     path: string;
-    sections: GuideResult[];
+    sections: AskResult[];
 }
 
 export interface AskFormat {
     pageLine: (page: GuidePage, site: SiteAddress) => string;
-    sectionHead: (result: GuideResult) => string[];
-    continuesAt: (result: GuideResult, page: GuidePage, site: SiteAddress) => string;
+    sectionHead: (result: AskResult) => string[];
+    continuesAt: (result: AskResult, page: GuidePage, site: SiteAddress) => string;
     wholeGuide: (site: SiteAddress) => string;
 }
 
@@ -50,7 +52,7 @@ interface SectionBlock {
     hasText: boolean;
 }
 
-function pagesOf(results: readonly GuideResult[]): GuidePage[] {
+function pagesOf(results: readonly AskResult[]): GuidePage[] {
     const pages = new Map<string, GuidePage>();
     for (const result of results) {
         const { page: path } = guideAnchor(result.path);
@@ -77,7 +79,7 @@ function codeNotes({ swapped, hints }: CodeMentions): string[] {
 interface AskAnswer {
     codes: CodeMentions;
     shortened: boolean;
-    results: readonly GuideResult[];
+    results: readonly AskResult[];
 }
 
 export class AskPresenter extends StepsPresenter<AskStep> {
@@ -112,10 +114,10 @@ export class AskPresenter extends StepsPresenter<AskStep> {
         ];
     }
 
-    private sectionBlock(result: GuideResult, page: GuidePage): SectionBlock {
+    private sectionBlock(result: AskResult, page: GuidePage): SectionBlock {
         const head = this.format.sectionHead(result);
+        if (!('section' in result) || result.section.markdown === '') return { lines: head, hasText: false };
         const { section } = result;
-        if (section === undefined || section.markdown === '') return { lines: head, hasText: false };
 
         const text = section.markdown.split('\n').map((line) => (line === '' ? '' : `${TEXT_INDENT}${line}`));
         const rest = `The section continues at ${paint.sky(this.format.continuesAt(result, page, this.site))}`;

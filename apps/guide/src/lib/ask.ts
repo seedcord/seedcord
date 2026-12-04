@@ -9,11 +9,10 @@ import {
 import { GuideAnswers } from '#lib/GuideAnswers';
 
 import type { AnswerEnv } from '#lib/GuideAnswers';
-import type { AskWaitStatus } from '@seedcord/docs-search';
+import type { AskWaitStatus, GuideHit, Question } from '@seedcord/docs-search';
 
 export interface GuideEnv extends AnswerEnv {
     ASK_LIMIT: { limit(options: { key: string }): Promise<{ success: boolean }> };
-    CF_VERSION_METADATA: { id: string };
 }
 
 export interface WorkerContext {
@@ -37,20 +36,39 @@ function refuseWithWait(status: AskWaitStatus, seconds: number): Response {
     return refuse(status, waitMessage(status, seconds), { 'retry-after': String(seconds) });
 }
 
+const answerWith = (hits: readonly GuideHit[]): Response =>
+    Response.json(hits, { headers: { ...CORS, 'cache-control': CACHE_CONTROL } });
+
 export async function ask(request: Request, env: GuideEnv, context: WorkerContext): Promise<Response> {
     const url = new URL(request.url);
     const question = parseQuestion(url.searchParams.get('q') ?? '');
     if (question === undefined) return refuse(BAD_REQUEST, `Pass a question as ?q=. It has to be ${QUESTION_RULE}.`);
 
-    const wantsSections = url.searchParams.has(GUIDE_ASK_SECTIONS_PARAM);
-
     const answers = new GuideAnswers(env);
+    const ranked = await rankedAnswer(request, question, { env, answers, context });
+    if (!ranked.ok || !url.searchParams.has(GUIDE_ASK_SECTIONS_PARAM)) return ranked;
+
+    // a deploy can change the sections without changing the index version that keys the cached ranking
+    const hits: GuideHit[] = await ranked.json();
+    return answerWith(await answers.withSections(hits));
+}
+
+interface Asking {
+    env: GuideEnv;
+    answers: GuideAnswers;
+    context: WorkerContext;
+}
+
+async function rankedAnswer(
+    request: Request,
+    question: Question,
+    { env, answers, context }: Asking
+): Promise<Response> {
+    const url = new URL(request.url);
     const index = await answers.index();
     const key = new URL(url.pathname, url.origin);
     key.searchParams.set('v', index.version);
     key.searchParams.set('q', question);
-    // the section text can change with any deploy, but the index version changes only with the index
-    if (wantsSections) key.searchParams.set(GUIDE_ASK_SECTIONS_PARAM, env.CF_VERSION_METADATA.id);
 
     const cache = await caches.open('ask');
     const cached = await cache.match(key);
@@ -62,8 +80,7 @@ export async function ask(request: Request, env: GuideEnv, context: WorkerContex
     const ranked = await answers.rank(question, index);
     if ('retryAfterSeconds' in ranked) return refuseWithWait(ASK_WAIT_STATUS.outOfAllowance, ranked.retryAfterSeconds);
 
-    const hits = wantsSections ? await answers.withSections(ranked.hits) : ranked.hits;
-    const response = Response.json(hits, { headers: { ...CORS, 'cache-control': CACHE_CONTROL } });
+    const response = answerWith(ranked.hits);
     context.waitUntil(cache.put(key, response.clone()));
     return response;
 }

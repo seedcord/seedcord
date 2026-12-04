@@ -18,6 +18,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     const page = await ROUTE.pageAt(params);
     if (!page) return Response.json({ error: 'Not found' }, { status: NOT_FOUND });
 
-    // the build cuts the sections because parsing 8 twins in the worker took about 130ms of cpu, and a free-plan worker gets 10ms per request
+    // cut at build time because parsing the pages for one answer took the worker about 130ms of cpu, and the free plan allows 10ms
     return Response.json(new TwinSections(await pageText(page), SECTION_MAX_CHARS).cut());
 }

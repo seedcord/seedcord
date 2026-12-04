@@ -1,7 +1,7 @@
 import { guideAnchor } from '@seedcord/docs-search';
 
 import type { HeadingSection, PageSections } from '#lib/pageSections';
-import type { GuideHit, SectionText } from '@seedcord/docs-search';
+import type { GuideHit, SectionedHit, SectionText } from '@seedcord/docs-search';
 
 type AnchoredHit = ReturnType<typeof guideAnchor> & { hit: GuideHit };
 
@@ -22,9 +22,9 @@ export class SectionedHits {
         return new SectionedHits(anchored, new Map(loaded));
     }
 
-    // a folded hit lends its rank to the hit that prints it
-    answer(): GuideHit[] {
-        const answer = new Map<AnchoredHit, GuideHit>();
+    // the outer hit keeps the better rank of the two
+    answer(): SectionedHit[] {
+        const answer = new Map<AnchoredHit, SectionedHit>();
         for (const anchored of this.anchored) {
             const shown = this.outermost(anchored);
             if (!answer.has(shown)) answer.set(shown, { ...shown.hit, section: this.textOf(shown) });

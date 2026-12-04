@@ -229,10 +229,10 @@ describe('the agent instructions', () => {
         expect(await renderOne(GATEWAY, 'AGENTS.md')).toContain('pnpm run codegen');
     });
 
-    it('passes --verbose through the npm script to seedcord ask', async () => {
+    it('passes --full through the npm script to seedcord ask', async () => {
         const npm = await renderOne(GATEWAY, 'AGENTS.md', new PackageManager('npm'));
 
-        expect(npm).toContain('`npm run ask -- --verbose "<what you need>"`');
+        expect(npm).toContain('`npm run ask -- --full "<what you need>"`');
     });
 
     // a symlink here breaks on a windows checkout

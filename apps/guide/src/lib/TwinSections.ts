@@ -27,7 +27,7 @@ function blockOf(node: RootContent): Block {
     if (node.type !== 'heading') return { start: start.offset, end: end.offset };
 
     const id = node.data?.hProperties?.id;
-    if (typeof id !== 'string') throw new Error('remarkHeading left a heading without an id');
+    if (typeof id !== 'string') throw new TypeError('remarkHeading left a heading without an id');
     return { start: start.offset, end: end.offset, heading: { id, depth: node.depth } };
 }
 
@@ -90,7 +90,7 @@ export class TwinSections {
         const shown =
             over === -1 ? kept : kept.slice(0, kept.findLastIndex((block) => block.heading === undefined) + 1);
 
-        const end = Math.max(...shown.map((block) => block.end));
+        const end = (shown.at(-1) ?? first).end;
         return {
             section: { markdown: this.page.body.slice(first.start, end), truncated: shown.length < blocks.length },
             nextBlock: from + shown.length

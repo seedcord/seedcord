@@ -16,7 +16,7 @@ import { SectionedHits } from '#lib/SectionedHits';
 
 import type { PageSections } from '#lib/pageSections';
 
-import type { GuideAnswer, GuideHit, GuideService, Question } from '@seedcord/docs-search';
+import type { GuideAnswer, GuideHit, GuideService, Question, SectionedHit } from '@seedcord/docs-search';
 import type { Assets } from '@seedcord/ui/fetchAsset';
 import type { ExtractStrict } from 'type-fest';
 
@@ -64,7 +64,7 @@ export class GuideAnswers implements GuideService {
         return { hits: index.rank(vector, RESULTS) };
     }
 
-    async withSections(hits: readonly GuideHit[]): Promise<GuideHit[]> {
+    async withSections(hits: readonly GuideHit[]): Promise<SectionedHit[]> {
         const sectioned = await SectionedHits.load(hits, (page) =>
             readJson<PageSections>(PAGE_SECTIONS.exportPath(page), (path) => fetchGuideAsset(this.env, path))
         );

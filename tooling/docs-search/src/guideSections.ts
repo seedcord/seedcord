@@ -14,8 +14,9 @@ export interface SectionText {
     truncated: boolean;
 }
 
-// only the ask endpoint sets section, and only for GUIDE_ASK_SECTIONS_PARAM
-export type GuideHit = Pick<GuideSection, 'path' | 'tab' | 'page' | 'heading'> & { section?: SectionText };
+export type GuideHit = Pick<GuideSection, 'path' | 'tab' | 'page' | 'heading'>;
+
+export type SectionedHit = GuideHit & { section: SectionText };
 
 interface GuideAnchor {
     page: string;

@@ -13,7 +13,7 @@ The answer lists each matching page with its matching sections, and a link to ea
 
 <Callout type="warning">
 
-Quote the question if it contains a flag that the CLI reads, like `--help`, `-h`, `--version`, `-V`, or `--verbose`. Quote it too if it has a character that your shell treats as special, like `?` or `[` in zsh. The CLI treats other words that look like flags as part of the question.
+Quote the question if it contains a flag that the CLI reads, like `--help`, `-h`, `--version`, `-V`, `--verbose`, or `--full`. Quote it too if it has a character that your shell treats as special, like `?` or `[` in zsh. The CLI treats other words that look like flags as part of the question.
 
 </Callout>
 
@@ -21,13 +21,9 @@ A stable release of the CLI searches `seedcord.org/guide`. A prerelease, a versi
 
 ## Printing the matching sections
 
-Without `--verbose`, the answer only links each section, and you'd have to open each link to read it. Pass the global `--verbose` flag to print the text of each matching section under its heading.
+Pass `--full` to also print the text of each matching section under its link.
 
-<Shell exec="seedcord ask --verbose how do i stop someone spamming a command" />
-
-A section runs from its heading to the next heading of the same level or higher, so it includes its subsections. For a page that matched as a whole, the answer prints its description and the text above its first heading. The text is the Markdown from the page's `.md` copy. A long section stops between two blocks, like paragraphs or code blocks, near the length limit, and a link to the rest follows it. If one matching section contains all of another, the answer prints only the outer one.
-
-`--verbose` also prints which guide the command searched.
+<Shell exec="seedcord ask --full how do i stop someone spamming a command" />
 
 ## Pasting an error
 
@@ -51,7 +47,7 @@ The answer starts with `3116 is CliDependencyMissing`. Inside a longer question,
 
 ## Running it from a script or an agent
 
-Without a terminal attached, or with `CI` set, `seedcord ask` prints only the answer. Each page in the answer links to its Markdown copy and lists the matching headings so that a coding agent can read the page without its HTML. With `--verbose`, the answer also prints each section's Markdown, so the agent only has to open a page when a section is cut short. If nothing matches, the answer links `llms.txt`, the list of every page in the guide, and the command exits with code 0. Every failure below exits with code 1.
+Without a terminal attached, or with `CI` set, `seedcord ask` prints only the answer. Each page in the answer links to its Markdown copy and lists the matching headings so that a coding agent can read the page without its HTML. With `--full`, the answer also prints each section's Markdown. If nothing matches, the answer links `llms.txt`, the list of every page in the guide, and the command exits with code 0. Every failure below exits with code 1.
 
 A project from `create-seedcord` tells coding agents to use this command in its `AGENTS.md`.
 

@@ -7,7 +7,7 @@ import { ASK_WAIT_STATUS, SearchUnavailable } from '#src/SearchUnavailable';
 
 import { askedQuestion } from './askedQuestion';
 
-import type { GuideHit } from '#src/guideSections';
+import type { GuideHit, SectionedHit } from '#src/guideSections';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -40,8 +40,8 @@ describe('GuideSearch', () => {
         expect(asked).toEqual([`${ENDPOINT}?q=how+do+i+make+a+button`]);
     });
 
-    it('asks for the text of each section when told to, and keeps it on the result', async () => {
-        const hit: GuideHit = {
+    it('asks for the text of each section with searchWithSections, and keeps it on the result', async () => {
+        const hit: SectionedHit = {
             path: '/components/buttons#one-handler',
             tab: 'Components',
             page: 'Buttons',
@@ -50,7 +50,7 @@ describe('GuideSearch', () => {
         };
         const asked = answering(Response.json([hit]));
 
-        const [result] = await new GuideSearch(SITE).search(askedQuestion('button'), SIGNAL, { withSections: true });
+        const [result] = await new GuideSearch(SITE).searchWithSections(askedQuestion('button'), SIGNAL);
 
         expect(result?.section).toEqual(hit.section);
         expect(asked).toEqual([`${ENDPOINT}?q=button&${GUIDE_ASK_SECTIONS_PARAM}=`]);

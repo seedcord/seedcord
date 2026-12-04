@@ -27,8 +27,7 @@ type Env = Parameters<typeof handler.fetch>[1];
 
 const PAGES_ONLY = {
     AI: { run: () => Promise.reject(new Error('a page request embedded a question')) },
-    ASK_LIMIT: { limit: () => Promise.reject(new Error('a page request was rate limited')) },
-    CF_VERSION_METADATA: { id: 'pages' }
+    ASK_LIMIT: { limit: () => Promise.reject(new Error('a page request was rate limited')) }
 };
 
 function serving(response: Response): Env {
@@ -310,13 +309,12 @@ describe('the ask endpoint', () => {
         Array.from({ length: embedding.dimensions }, (_, index) => (index === axis ? 1 : 0));
 
     const THE_DURATION = 'Pass `ms` to set it.\n\n### In seconds\n\nDivide by 1000.';
-    const COOLDOWN = { description: 'Limit a command.', body: `## The duration\n\n${THE_DURATION}\n` };
 
     function searching({
         allowed = true,
         aiError,
-        deploy = 'first'
-    }: { allowed?: boolean; aiError?: Error; deploy?: string } = {}): Env & {
+        duration = THE_DURATION
+    }: { allowed?: boolean; aiError?: Error; duration?: string } = {}): Env & {
         embedded: string[];
     } {
         const embedded: string[] = [];
@@ -324,7 +322,12 @@ describe('the ask endpoint', () => {
             [`/guide${GUIDE_SECTIONS_PATH}`]: () => Response.json(SECTIONS),
             [`/guide${GUIDE_VECTORS_PATH}`]: () => new Response(new Float32Array([...toward(0), ...toward(1)]).buffer),
             [`/guide${PAGE_SECTIONS.exportPath('/checks/cooldown/')}`]: () =>
-                Response.json(new TwinSections(COOLDOWN, 1000).cut())
+                Response.json(
+                    new TwinSections(
+                        { description: 'Limit a command.', body: `## The duration\n\n${duration}\n` },
+                        1000
+                    ).cut()
+                )
         };
         return {
             embedded,
@@ -339,8 +342,7 @@ describe('the ask endpoint', () => {
                     return Promise.resolve({ data: [{ embedding: toward(1) }] });
                 }
             },
-            ASK_LIMIT: { limit: () => Promise.resolve({ success: allowed }) },
-            CF_VERSION_METADATA: { id: deploy }
+            ASK_LIMIT: { limit: () => Promise.resolve({ success: allowed }) }
         };
     }
 
@@ -389,26 +391,20 @@ describe('the ask endpoint', () => {
         ]);
     });
 
-    it('caches the answer with sections apart from the one without', async () => {
-        const env = searching();
+    it.each([
+        ['without', '/api/ask?q=how+long+is+a+cooldown'],
+        ['with', `/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`]
+    ])('reuses the ranking cached %s sections, and reads the sections the current deploy has', async (_, first) => {
+        const redeployed = searching({ duration: 'Pass `seconds` to set it.' });
 
-        await get('/api/ask?q=how+long+is+a+cooldown', env);
+        await get(first, searching());
         await Promise.all(pending.splice(0));
-        const response = await get(`/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`, env);
+        const response = await get(`/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`, redeployed);
 
-        expect(await response.json()).toEqual([expect.objectContaining({ section: expect.any(Object) as unknown })]);
-    });
-
-    it("answers with sections from a new deploy instead of the last deploy's cache", async () => {
-        const first = searching();
-        const next = searching({ deploy: 'second' });
-        const asked = `/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`;
-
-        await get(asked, first);
-        await Promise.all(pending.splice(0));
-        await get(asked, next);
-
-        expect(next.embedded).toHaveLength(1);
+        expect(redeployed.embedded).toEqual([]);
+        expect(await response.json()).toEqual([
+            expect.objectContaining({ section: { markdown: 'Pass `seconds` to set it.', truncated: false } })
+        ]);
     });
 
     it('folds a hit into the hit whose section prints it, at the better of the two ranks', async () => {
@@ -424,7 +420,7 @@ describe('the ask endpoint', () => {
             hit('/checks/cooldown/#the-duration', 'The duration')
         ]);
 
-        expect(answer.map(({ path, section }) => [path, section?.markdown])).toEqual([
+        expect(answer.map(({ path, section }) => [path, section.markdown])).toEqual([
             ['/checks/cooldown/#the-duration', THE_DURATION],
             ['/checks/cooldown/', 'Limit a command.']
         ]);
