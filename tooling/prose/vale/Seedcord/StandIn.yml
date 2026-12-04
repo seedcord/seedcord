@@ -4,7 +4,8 @@ message: "'%s' stands in for what actually happens. Write who does what, like 't
 level: error
 ignorecase: true
 tokens:
-  - '(?<!-)(?:lives?|living) (?:in|on|inside)'
+  # a person can live with a limit, as in "the reader still lives with it"
+  - '(?<!-)(?<!\b(?:you|we|they|reader|readers|user|users|people|member|members|developer|developers)(?: still)? )(?:lives?|lived|living) (?:in|on|at|inside|outside|within|here|there|under|beside|behind|near|next|alongside|with)\b'
   - 'sits? (?:on|in|inside)'
   - 'lands?'
   - 'landed'

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { compileGuideMdx } from '#tests/mdxPipeline';
 
 describe('a link to another guide page', () => {
-    it('gains the trailing slash the page lives at', async () => {
+    it('adds the trailing slash that the page url ends in', async () => {
         const code = await compileGuideMdx('Read [cooldowns](/checks/cooldown) first.');
 
         expect(code).toContain('href="/checks/cooldown/"');

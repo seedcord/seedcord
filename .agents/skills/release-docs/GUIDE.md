@@ -15,7 +15,7 @@ Done when the maintainer signs off on the page list. Settle where shared facts l
 ## 2. Set up the run
 
 1. Fix the path of every new tab and page before any writer starts, so cross-links point at the right place from the first draft. A tab is any folder whose `meta.json` sets `"root": true`, so a new folder works without a code change.
-2. Start the guide dev server with twoslash in the background, sandbox off, on a free port, and leave it running. Pages live under `/guide/`. Stop any other dev server first since twoslash needs the memory. Restart it when `curl` fails.
+2. Start the guide dev server with twoslash in the background, sandbox off, on a free port, and leave it running. The server serves the pages under `/guide/`. Stop any other dev server first since twoslash needs the memory. Restart it when `curl` fails.
 3. Write one shared writer brief to the scratchpad. [PROMPTS.md](PROMPTS.md#guide-writer-brief) has the template. Each writer's prompt then adds only its own tab, its files, and what the release changed there.
 4. Start a run log beside it: what the maintainer settled, the tab order with a status for each, and what to re-read after a compaction.
 5. Pick a backup folder that a reboot doesn't clear, outside `/tmp`. Copy the run log, the brief, the notes file and the research reports there now, and again at every snapshot.

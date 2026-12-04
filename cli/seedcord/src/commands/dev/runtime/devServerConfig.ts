@@ -15,7 +15,7 @@ import type { BotLayout } from '@seedcord/utils/internal';
 import type { Server } from 'node:http';
 import type { InlineConfig, ServerOptions, UserConfig } from 'vite';
 
-// a linked workspace package lives outside root
+// a linked workspace package's files are outside root
 const OUTSIDE_ROOT_IGNORES = ['node_modules', 'dist', '.git', STATE_FOLDER].map((folder) => `**/${folder}{,/**}`);
 
 export function devWatchOptions(layout: BotLayout, clientDir: string): NonNullable<ServerOptions['watch']> {
