@@ -226,8 +226,6 @@ export enum SeedcordErrorCode {
 
     /** `WinstonFileSink` got a `filename` with a folder in it. File logs always go in the logs folder. */
     LoggerFileNameHasFolder = 1971,
-    /** The logger config lists a console sink in `sinks`. seedcord's console sink and yours never both print because only `console` sets the logger's console sink. */
-    LoggerConsoleSinkInSinks = 1972,
 
     /** A plugin's constructor called `rejectOptions` on the options it got. */
     PluginOptionsRejected = 2001,

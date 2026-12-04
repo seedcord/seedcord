@@ -1,4 +1,3 @@
-import { SeedcordErrorCode } from '@seedcord/errors';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { Logger } from '#src/Logger';
@@ -127,18 +126,6 @@ describe('default sinks', () => {
         new Logger('X').error('nowhere');
 
         expect(consoleError).not.toHaveBeenCalled();
-    });
-
-    it.each([
-        ['sinks', { sinks: [new FakeSink('console')] }],
-        ['channels.errors.sinks', { channels: { errors: { sinks: [new FakeSink('console')] } } }]
-    ])('throws LoggerConsoleSinkInSinks for a console sink in %s', (where, config) => {
-        expect(() => registry.configure(config)).toThrow(
-            expect.objectContaining({
-                code: SeedcordErrorCode.LoggerConsoleSinkInSinks,
-                message: expect.stringContaining(where) as unknown
-            })
-        );
     });
 });
 
@@ -276,7 +263,7 @@ describe('configure and reset', () => {
 
     it('disposes a channel-override sink removed on reconfigure', () => {
         const dispose = vi.fn();
-        const channelSink: ILogSink = { kind: 'file', onLog: () => undefined, dispose };
+        const channelSink: ILogSink<'file'> = { kind: 'file', onLog: () => undefined, dispose };
         registry.configure({ level: 'trace', console: false, channels: { errors: { sinks: [channelSink] } } });
         registry.configure({ level: 'trace', console: false });
 

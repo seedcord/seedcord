@@ -134,7 +134,7 @@ export const seedcord = new Seedcord({
 });
 ```
 
-seedcord uses the `WinstonFileSink` you pass as `file` in every mode, production included. Without `file`, seedcord keeps its default file sink, which only writes in development.
+If you pass a file sink as `file`, seedcord uses it in every mode, production included. Without `file`, seedcord writes its own log file in development only. If you put a `WinstonFileSink` in `sinks` instead, you get two files in development: yours and seedcord's. Pass it as `file` to get only yours.
 
 <Callout type="transport">
 
@@ -204,7 +204,7 @@ export const seedcord = new Seedcord({
 });
 ```
 
-`HttpSink` has `kind: 'capture'`, so seedcord accepts it in `sinks`. If the top-level `sinks` or a channel's `sinks` holds a sink with `kind: 'console'`, seedcord throws [`LoggerConsoleSinkInSinks`](ref:errors/SeedcordErrorCode) because every line would print twice. A node bot throws it when it starts, and an edge bot throws it on its first request. Pass that sink as `console` to replace the default one.
+`sinks` takes any sink except one with `kind: 'console'`. TypeScript reports an error if you put one there, at the top level or on a channel. Pass that sink as `console` to replace the default one.
 
 Four things shape how seedcord treats your sink.
 

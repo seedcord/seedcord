@@ -19,11 +19,7 @@ export class Logger implements ILogger {
 
     public readonly utils: LoggerUtilities;
 
-    /**
-     * Replaces the whole logger configuration. seedcord uses the default for each field you leave out.
-     *
-     * @throws A **SeedcordTypeError** when `sinks`, or a channel's `sinks`, holds a console sink.
-     */
+    /** Replaces the whole logger configuration. seedcord uses the default for each field you leave out. */
     public static configure(config: LoggerConfig): void {
         LoggerChannelRegistry.instance.configure(config);
     }

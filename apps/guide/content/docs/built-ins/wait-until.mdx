@@ -29,9 +29,9 @@ export class Daily extends SlashHandler<'daily'> {
 }
 ```
 
-The handler awaits `claimDaily` because the reply shows its result, and the user has to hear about it if the claim fails. The handler passes `trackUsage` to `waitUntil` since only you need to hear about its failure. A rejection inside `waitUntil` never reaches the user.
+The handler awaits `claimDaily` because the reply shows its result, and the user has to hear about it if the claim fails. The handler passes `trackUsage` to `waitUntil` because only you need to hear if it fails. A rejection inside `waitUntil` never reaches the user.
 
-`@seedcord/gateway` exports the same `waitUntil`. On node, a request is the interaction or event your bot is handling, and `waitUntil` keeps that work running when the bot shuts down. When the bot shuts down gracefully, seedcord waits up to 5 seconds for it in the [`Drain` shutdown phase](/plugins/lifecycle). seedcord logs a warning for any work still running after that, and the process exits without waiting for it.
+`@seedcord/gateway` exports the same `waitUntil`. On node, a request is the interaction or event your bot is handling. When the bot shuts down gracefully, seedcord waits up to 5 seconds for that work in the [`Drain` shutdown phase](/plugins/lifecycle). seedcord logs a warning for any work still running after that, and the process exits without waiting for it.
 
 ## What seedcord keeps open for you
 

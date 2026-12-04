@@ -1,6 +1,3 @@
-import { SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordTypeError } from '@seedcord/errors/internal';
-
 import { defaultLevel, passesLevel } from './levels';
 import { ObjectConsoleSink } from './ObjectConsoleSink';
 
@@ -33,12 +30,6 @@ function sinksIn(route: Route, channels: Map<LoggerChannelId, Route>): Set<ILogS
     return new Set([route, ...channels.values()].flatMap(({ sinks }) => sinks));
 }
 
-function assertNoConsoleSink(where: string, sinks: readonly ILogSink[] = []): void {
-    if (sinks.some((sink) => sink.kind === 'console')) {
-        throw new SeedcordTypeError(SeedcordErrorCode.LoggerConsoleSinkInSinks, [where]);
-    }
-}
-
 /**
  * Process-global router for every {@link LogRecord}.
  *
@@ -62,18 +53,12 @@ export class LoggerChannelRegistry {
         return (this._instance ??= new LoggerChannelRegistry());
     }
 
-    /**
-     * Replaces the whole config layer. seedcord uses the default for each field you leave out.
-     *
-     * @throws A **SeedcordTypeError** when `sinks`, or a channel's `sinks`, holds a console sink.
-     */
+    /** Replaces the whole config layer. seedcord uses the default for each field you leave out. */
     public configure(config: LoggerConfig): void {
         // a bot without exactOptionalPropertyTypes can pass undefined for a channel
         const overrides = Object.entries(config.channels ?? {}).flatMap(([id, override]) =>
             override ? [[id, override] as const] : []
         );
-        assertNoConsoleSink('sinks', config.sinks);
-        for (const [id, override] of overrides) assertNoConsoleSink(`channels.${id}.sinks`, override.sinks);
 
         const consoleSink = config.console ?? this.buildDefaultConsole();
         const fileSink = config.file ?? false;

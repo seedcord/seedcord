@@ -1,5 +1,5 @@
 import type { ILogger } from './ILogger';
-import type { LiteralUnion, Promisable } from 'type-fest';
+import type { ExcludeStrict, LiteralUnion, Promisable } from 'type-fest';
 
 /** Severity of a log record, highest to lowest. */
 export type LogLevel = keyof ILogger;
@@ -60,18 +60,21 @@ interface DefaultSinks {
     file?: false | ILogSink<'file'>;
 }
 
+// with every console sink in `console`, setting it to false turns off all console output
+type ExtraSink = ILogSink<ExcludeStrict<LogSinkKind, 'console'>>;
+
 interface ChannelOverride extends DefaultSinks {
     level?: LogLevel;
     /** Extra destinations for this channel. It still writes to the top-level ones. */
-    sinks?: ILogSink[];
+    sinks?: ExtraSink[];
 }
 
 /** Global logger configuration. Passing it full-replaces the config layer. */
 export interface LoggerConfig extends DefaultSinks {
     /** Global floor. Defaults from the environment. */
     level?: LogLevel;
-    /** Extra sinks that get every record next to the console and the log file. Pass a console sink as `console` because one here throws. */
-    sinks?: ILogSink[];
+    /** Extra sinks that get every record next to the console and the log file. Pass a console sink as `console`. */
+    sinks?: ExtraSink[];
     /** Quiets a noisy channel or sends one channel somewhere extra. A channel's `console` and `file` apply to that channel only. */
     channels?: Partial<Record<LoggerChannelId, ChannelOverride>>;
 }
