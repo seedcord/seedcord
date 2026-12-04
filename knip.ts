@@ -8,7 +8,7 @@ const GENERATORS = 'turbo/generators/**/*.ts';
 const SITE_SOURCES = 'src/**/*.{ts,tsx,css,mdx}';
 const NEXT_ROUTES = 'src/app/**/{page,layout,route,not-found,sitemap}';
 const NEXT_ROUTES_WITH_DEV = `${NEXT_ROUTES}{,.dev}.{ts,tsx}`;
-const ESLINT_RUNTIME_DEPS = ['@types/eslint-plugin-security', '@typescript-eslint/parser'];
+const ESLINT_RUNTIME_DEPS = ['@typescript-eslint/parser'];
 
 const typeTestsOnly = { entry: [TYPE_TESTS] };
 const typeTestsAndFixtures = { entry: [TYPE_TESTS, 'tests/fixtures/**/*.ts'] };
@@ -16,7 +16,6 @@ const eslintPlugin = { ignore: [TEST_FIXTURES], ignoreDependencies: ['discord.js
 
 // unlisted workspaces get knip defaults
 export default {
-    ignoreDependencies: ['@commitlint/cli', 'ink'],
     ignoreWorkspaces: ['mocks/*'],
     rules: {
         optionalPeerDependencies: 'off'
@@ -27,7 +26,9 @@ export default {
     workspaces: {
         '.': {
             entry: [GENERATORS],
-            project: [GENERATORS]
+            project: [GENERATORS],
+            // codegen:check runs it with vp -C inside each mock
+            ignoreBinaries: ['seedcord']
         },
         scripts: {
             entry: [
@@ -38,7 +39,9 @@ export default {
                 'src/release/preview-release.ts',
                 'tests/**/*.test.ts'
             ],
-            project: ['**/*.ts']
+            project: ['**/*.ts'],
+            // docsSite.ts runs it inside apps/docs. apps/docs has it installed
+            ignoreBinaries: ['wrangler']
         },
         'apps/docs': {
             entry: [NEXT_ROUTES_WITH_DEV],
@@ -49,7 +52,6 @@ export default {
             entry: [NEXT_ROUTES_WITH_DEV, TEST_FILES],
             project: ['worker.ts', SITE_SOURCES, TEST_SOURCES],
             ignoreDependencies: [
-                'cloudflare',
                 '@seedcord/gateway',
                 '@seedcord/http',
                 '@discordjs/builders',
@@ -105,7 +107,7 @@ export default {
         'plugins/tasks': typeTestsAndFixtures,
         'cli/seedcord': {
             entry: [TYPE_TESTS, 'playground/**/*.{ts,tsx}', 'tests/fixtures/*/**/*.{ts,tsx,mts,js,jsx,mjs}'],
-            ignoreDependencies: ['cloudflare', '@leeoniya/ufuzzy', 'handlebars']
+            ignoreDependencies: ['@leeoniya/ufuzzy', 'handlebars']
         },
         'cli/create-seedcord': typeTestsOnly,
         'tooling/cli-prompts': { entry: ['playground/preview.ts'] },

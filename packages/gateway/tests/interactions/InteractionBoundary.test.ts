@@ -109,8 +109,7 @@ function asAutocomplete(mock: Mock): AutocompleteInteraction {
 }
 
 async function start(config: InteractionRunConfig): Promise<void> {
-    const started = await new InteractionRun(config).prepare();
-    await started?.();
+    await new InteractionRun(config).run();
 }
 
 function runSlash(

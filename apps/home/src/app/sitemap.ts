@@ -19,7 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         { url: canonicalUrl('/'), lastModified: new Date(), changeFrequency: 'monthly', priority: 1 },
         {
             url: canonicalUrl(BLOG_PATH),
-            ...(newest === undefined ? {} : { lastModified: postDate(newest) }),
+            ...(!(newest === undefined) && { lastModified: postDate(newest) }),
             changeFrequency: 'weekly',
             priority: 0.8
         },

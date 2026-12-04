@@ -22,7 +22,7 @@ export function useSidebarPersistence(
         (el: HTMLDivElement | null): (() => void) => {
             if (!el) return () => undefined;
 
-            const ls = typeof window !== 'undefined' ? window.localStorage : null;
+            const ls = typeof window !== 'undefined' ? globalThis.localStorage : null;
 
             if (ls) {
                 const saved = ls.getItem(scrollStorageKey);

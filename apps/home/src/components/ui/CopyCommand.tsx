@@ -67,7 +67,7 @@ function spawnParticle(container: HTMLElement, isSeed: boolean, pulpColor: strin
 }
 
 function burstSeeds(container: HTMLElement): void {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     for (let i = 0; i < SEED_COUNT; i += 1) spawnParticle(container, true, '');
     for (let i = 0; i < PULP_COUNT; i += 1) {
         spawnParticle(container, false, i % 2 === 0 ? 'var(--flesh-deep)' : 'var(--rind)');
@@ -76,7 +76,7 @@ function burstSeeds(container: HTMLElement): void {
 
 // match LabelSwap's 4px, blur-[2px] and duration-200
 const SWAP_OFFSET_PX = 4;
-const SWAP_SECONDS = 0.2;
+export const SWAP_SECONDS = 0.2;
 
 export type SwapDirection = 1 | -1;
 
@@ -88,13 +88,33 @@ const swapVariants = {
 
 interface CopyCommandProps {
     command: string;
+    // what the chip shows in place of the raw command, like a command with an animated part
+    display?: ReactNode;
+    // the chip plays its swap animation when this changes
+    swapKey?: string;
     label?: string;
     // 1 brings the next label in from the right; -1 from the left
     direction: SwapDirection;
     className?: string;
 }
 
-export function CopyCommand({ command, label, direction, className }: CopyCommandProps): ReactNode {
+function IdleLabel({ label, display }: { label: string | undefined; display: ReactNode }): ReactNode {
+    return (
+        <span className={cn('flex items-center gap-1.5')}>
+            <Icon icon={label === undefined ? DollarSign : Copy} size={14} className={cn('text-(--pith)/60')} />
+            {label ?? display}
+        </span>
+    );
+}
+
+export function CopyCommand({
+    command,
+    display = command,
+    swapKey = command,
+    label,
+    direction,
+    className
+}: CopyCommandProps): ReactNode {
     const burstRef = useRef<HTMLSpanElement>(null);
     const [copiedRecently, markCopied] = useTimedToggle(COPIED_RESET_MS);
     const [lastCopied, setLastCopied] = useState<string | null>(null);
@@ -141,7 +161,7 @@ export function CopyCommand({ command, label, direction, className }: CopyComman
                 <AnimatePresence initial={false} mode="popLayout" custom={direction}>
                     {/* motion scales children during a parent layout animation unless they take layout too */}
                     <m.span
-                        key={label ?? command}
+                        key={label ?? swapKey}
                         layout="position"
                         custom={direction}
                         variants={swapVariants}
@@ -153,16 +173,7 @@ export function CopyCommand({ command, label, direction, className }: CopyComman
                     >
                         <LabelSwap
                             active={copied}
-                            idleLabel={
-                                <span className={cn('flex items-center gap-1.5')}>
-                                    <Icon
-                                        icon={label === undefined ? DollarSign : Copy}
-                                        size={14}
-                                        className={cn('text-(--pith)/60')}
-                                    />
-                                    {label ?? command}
-                                </span>
-                            }
+                            idleLabel={<IdleLabel label={label} display={display} />}
                             activeLabel="copied!"
                             activeClassName={cn('text-center')}
                         />

@@ -6,6 +6,7 @@
         "---What a plugin adds---",
         "web-requests",
         "contributing",
+        "around-dispatch",
         "---Types---",
         "typing",
         "codegen",

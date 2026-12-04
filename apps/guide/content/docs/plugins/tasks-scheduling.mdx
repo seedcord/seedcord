@@ -223,7 +223,12 @@ import Keyv from 'keyv';
 
 export const seedcord = new Seedcord({
     kv: new KeyvDriver(
-        new Keyv(new KeyvSqlite('sqlite://./kv.sqlite'))
+        new Keyv(
+            new KeyvSqlite({
+                uri: 'sqlite://./kv.sqlite',
+                busyTimeout: 5 * 1000
+            })
+        )
     ),
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },

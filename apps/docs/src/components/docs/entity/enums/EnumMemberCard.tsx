@@ -27,6 +27,8 @@ function SignatureCell({
         </div>
     );
 
+    if (signatureHtml) return withHtml;
+
     const withValue = (
         <div className={cn('text-subtle truncate text-sm')}>
             <code className={cn('truncate font-mono')}>
@@ -35,14 +37,13 @@ function SignatureCell({
         </div>
     );
 
+    if (value !== undefined && !signatureText.includes(String(value))) return withValue;
+
     const plain = (
         <div className={cn('text-subtle truncate text-sm')}>
             <code className={cn('truncate font-mono')}>{label}</code>
         </div>
     );
-
-    if (signatureHtml) return withHtml;
-    if (value !== undefined && !signatureText.includes(String(value))) return withValue;
     return plain;
 }
 

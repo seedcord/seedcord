@@ -29,7 +29,7 @@ describe('seedcord build on an http bot', () => {
     beforeAll(async () => {
         result = await BuildRunner.create(quietSteps, new ShellMode()).run(HTTP_BOT);
         output = await smoke('http', process.execPath, [join(HTTP_BOT, 'dist/index.mjs')]);
-    }, 120_000);
+    });
 
     it('reports what it bundled for the summary', () => {
         expect(result.bundle).toEqual({
@@ -111,15 +111,11 @@ describe('seedcord build on an http bot', () => {
         expect(builtFilesContaining(marker)).toEqual([]);
     });
 
-    it.skipIf(!compilesBunBinaries())(
-        'still loads its files as a bun binary moved away from dist',
-        async () => {
-            const binaryOutput = await smokeBunBinary('http', HTTP_BOT);
+    it.skipIf(!compilesBunBinaries())('still loads its files as a bun binary moved away from dist', async () => {
+        const binaryOutput = await smokeBunBinary('http', HTTP_BOT);
 
-            expect(binaryOutput).toContain('fixture:text hello from the text table');
-            expect(binaryOutput).toMatch(/fixture:filename \S+\/handlers\/Echo\.js\n/);
-            expect(binaryOutput).toMatch(/fixture:url file:\/\/\S+\/handlers\/Echo\.js\n/);
-        },
-        120_000
-    );
+        expect(binaryOutput).toContain('fixture:text hello from the text table');
+        expect(binaryOutput).toMatch(/fixture:filename \S+\/handlers\/Echo\.js\n/);
+        expect(binaryOutput).toMatch(/fixture:url file:\/\/\S+\/handlers\/Echo\.js\n/);
+    });
 });

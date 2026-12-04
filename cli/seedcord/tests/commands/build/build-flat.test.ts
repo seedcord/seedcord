@@ -22,7 +22,7 @@ describe('seedcord build on a bot whose root holds dist, built twice with the se
         } finally {
             process.chdir(cwd);
         }
-    }, 120_000);
+    });
 
     it('leaves the last build and the project files out of the next one', () => {
         expect(existsSync(join(FLAT_BOT, 'dist/dist'))).toBe(false);
@@ -35,5 +35,5 @@ describe('seedcord build on a bot whose root holds dist, built twice with the se
         await expect(smoke('http', process.execPath, [join(FLAT_BOT, 'dist/index.mjs')])).resolves.toContain(
             'fixture:handlers-loaded'
         );
-    }, 120_000);
+    });
 });

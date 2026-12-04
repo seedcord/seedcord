@@ -10,26 +10,19 @@ export function useActiveSignature(member: EntityMemberSummary): SignatureSelect
 
     useEffect(() => {
         const first = member.signatures[0];
-        if (!first) return;
-        if (!activeSignatureId || !member.signatures.some((s) => s.id === activeSignatureId)) {
-            let t: number | undefined;
-            if (typeof window !== 'undefined') {
-                // justified: defers initial signature selection until after the signature list mounts so the <MemberRowHeader> ref is attached before scrolling.
-                t = window.setTimeout(() => setActiveSignatureId(first.id), 0);
-            }
+        if (!first) return undefined;
+        if (activeSignatureId && member.signatures.some((s) => s.id === activeSignatureId)) return undefined;
 
-            return () => {
-                if (typeof window !== 'undefined' && t !== undefined) window.clearTimeout(t);
-            };
-        }
-        return undefined;
+        // justified: defers initial signature selection until after the signature list mounts so the <MemberRowHeader> ref is attached before scrolling.
+        const t = globalThis.setTimeout(() => setActiveSignatureId(first.id), 0);
+        return () => globalThis.clearTimeout(t);
     }, [member.signatures, activeSignatureId]);
 
     useEffect(() => {
         if (typeof window === 'undefined') return undefined;
 
         const init = (): void => {
-            const hash = window.location.hash.slice(1);
+            const hash = globalThis.location.hash.slice(1);
             if (!hash) return;
             const matching = member.signatures.find((s) => s.id === hash || s.anchor === hash);
             if (matching && matching.id !== activeSignatureId) {
@@ -38,18 +31,18 @@ export function useActiveSignature(member: EntityMemberSummary): SignatureSelect
         };
 
         // justified: window.location.hash is unavailable during SSR. the timer schedules a post-hydration read so the URL hash sets the initial active signature.
-        const initTimeout = window.setTimeout(init, 0);
+        const initTimeout = globalThis.setTimeout(init, 0);
         const onHash = (): void => {
-            const hash = window.location.hash.slice(1);
+            const hash = globalThis.location.hash.slice(1);
             if (!hash) return;
             const matching = member.signatures.find((s) => s.id === hash || s.anchor === hash);
             if (matching) setActiveSignatureId(matching.id);
         };
 
-        window.addEventListener('hashchange', onHash);
+        globalThis.addEventListener('hashchange', onHash);
         return () => {
-            window.clearTimeout(initTimeout);
-            window.removeEventListener('hashchange', onHash);
+            globalThis.clearTimeout(initTimeout);
+            globalThis.removeEventListener('hashchange', onHash);
         };
     }, [member.signatures, activeSignatureId]);
 

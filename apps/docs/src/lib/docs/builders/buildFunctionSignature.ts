@@ -33,9 +33,9 @@ export async function buildFunctionSignature(
         parameters,
         typeParameters,
         summary: cloneCommentParagraphs(comment.paragraphs),
-        examples: comment.examples.slice(),
+        examples: [...comment.examples],
         deprecationStatus: buildDeprecationStatusFromNodeLike(signature, comment.deprecation),
-        throws: comment.throws?.slice() ?? []
+        throws: comment.throws ? [...comment.throws] : []
     };
 
     if (comment.seeAlso?.length) {

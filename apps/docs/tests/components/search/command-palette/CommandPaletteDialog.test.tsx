@@ -64,8 +64,8 @@ function combobox(): HTMLElement {
 describe('CommandPaletteDialog', () => {
     beforeEach(() => {
         searchHook.mockReturnValue({ results: RESULTS, status: 'success' });
-        window.HTMLElement.prototype.scrollIntoView = vi.fn();
-        window.HTMLElement.prototype.scrollTo = vi.fn();
+        globalThis.HTMLElement.prototype.scrollIntoView = vi.fn();
+        globalThis.HTMLElement.prototype.scrollTo = vi.fn();
     });
 
     afterEach(() => {

@@ -18,15 +18,13 @@ function buildEntityTags(node: DocNode): string[] {
     if (flags.isInternal) tags.add('internal');
     if (flags.isDecorator) tags.add('decorator');
 
-    if (node.signatures.length > 0) {
-        for (const sig of node.signatures) {
-            const sflags = sig.flags;
-            if (sflags.isInternal) tags.add('internal');
-            if (sflags.isDecorator) tags.add('decorator');
-        }
+    for (const sig of node.signatures) {
+        const sflags = sig.flags;
+        if (sflags.isInternal) tags.add('internal');
+        if (sflags.isDecorator) tags.add('decorator');
     }
 
-    return Array.from(tags);
+    return [...tags];
 }
 
 interface BuildBaseEntityModelParams extends WithThrows, WithSeeAlso {
@@ -56,7 +54,7 @@ export function buildBaseEntityModel(params: BuildBaseEntityModelParams): BaseEn
     };
 
     const entityTags = buildEntityTags(node);
-    if (entityTags.length) base.tags = entityTags;
+    if (entityTags.length > 0) base.tags = entityTags;
 
     if (node.packageVersion) base.version = node.packageVersion;
     if (node.condition) base.condition = node.condition;

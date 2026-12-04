@@ -32,7 +32,7 @@ const SECOND_MS = 1000;
 const DAY_MS = 86_400_000;
 
 // workers ai puts its error code first in the message. 4006 is the daily free allowance running out
-const isOutForTheDay = (error: unknown): boolean => error instanceof Error && error.message.startsWith('4006:');
+const isOutForTheDay = (error: unknown): boolean => Error.isError(error) && error.message.startsWith('4006:');
 
 // the free allowance resets at 00:00 UTC
 const secondsUntilReset = (now: number): number => Math.ceil((DAY_MS - (now % DAY_MS)) / SECOND_MS);

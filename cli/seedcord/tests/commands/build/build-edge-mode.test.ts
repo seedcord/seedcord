@@ -31,11 +31,11 @@ async function builtWorkerName(shell: ShellMode): Promise<string> {
 describe('seedcord build mode on an edge bot', () => {
     it("builds in production when the shell doesn't set a mode", async () => {
         await expect(builtWorkerName(new ShellMode())).resolves.toBe('edge-bot-production');
-    }, 120_000);
+    });
 
     it('builds in the mode the shell sets', async () => {
         const shell = new ShellMode({ key: 'ENVIRONMENT', value: 'staging' });
 
         await expect(builtWorkerName(shell)).resolves.toBe('edge-bot-staging');
-    }, 120_000);
+    });
 });

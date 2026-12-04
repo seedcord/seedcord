@@ -49,7 +49,10 @@ function repliableRunConfig<Kind extends MiddlewareKind>(
         sender,
         gateContext: () => interactionGateContext(event, core, dispatch),
         handler: () => new Ctor(event, core, dispatch, sender),
-        middlewares: middlewares.map((Middleware) => () => new Middleware(event, core, dispatch, sender))
+        middlewares: middlewares.map((Middleware) => ({
+            name: Middleware.name,
+            build: () => new Middleware(event, core, dispatch, sender)
+        }))
     });
 }
 
@@ -81,14 +84,10 @@ function runConfig<Kind extends InteractionKind>(
     };
 }
 
-export function dispatchInteraction({
-    resolved,
-    core,
-    middlewares
-}: DispatchArgs): ReturnType<InteractionRun['prepare']> {
+export function dispatchInteraction({ resolved, core, middlewares }: DispatchArgs): Promise<void> {
     const config =
         resolved.kind === InteractionKind.Autocomplete
             ? autocompleteRunConfig(resolved, core)
             : repliableRunConfig(resolved, core, middlewares.chainFor(resolved.kind));
-    return new InteractionRun(config).prepare();
+    return new InteractionRun(config).run();
 }

@@ -27,11 +27,11 @@ describe('seedcord build with a "use client" module', () => {
         const warnings = await warningsWhileBuilding(quickBuildRunner(), await copyFixture(GATEWAY_BOT));
 
         expect(warnings).not.toContain('use client');
-    }, 120_000);
+    });
 
     it("doesn't warn about the directive in an edge bot", async () => {
         const warnings = await warningsWhileBuilding(edgeBuildRunner(), await copyEdgeBotForTest());
 
         expect(warnings).not.toContain('use client');
-    }, 120_000);
+    });
 });

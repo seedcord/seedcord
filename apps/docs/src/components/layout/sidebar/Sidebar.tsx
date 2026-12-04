@@ -62,6 +62,10 @@ export function Sidebar({
         restSegments
     );
 
+    if (!activePackage || !activeVersion) {
+        return className ? <SidebarEmptyState className={cn(className)} /> : <SidebarEmptyState />;
+    }
+
     const onPackageChange = (value: string): void => {
         const nextPackage = catalog.find((entry) => entry.id === value) ?? null;
         const nextVersionId = nextPackage?.versions[0]?.id ?? null;
@@ -79,10 +83,6 @@ export function Sidebar({
 
         handleVersionChange(value);
     };
-
-    if (!activePackage || !activeVersion) {
-        return className ? <SidebarEmptyState className={cn(className)} /> : <SidebarEmptyState />;
-    }
 
     const isDesktop = variant === 'desktop';
 

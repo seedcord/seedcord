@@ -7,7 +7,7 @@ import type { CoreBase } from '#interfaces/CoreBase';
 import type { DispatchContext } from '#src/dispatch/DispatchContext';
 import type { Transport } from '#src/plugin/options';
 import type { DispatchMemberValues, LoggerChannelId } from '@seedcord/types';
-import type { Promisable } from 'type-fest';
+import type { AbstractConstructor, Promisable } from 'type-fest';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the class below merges with this to get the members
 export interface BaseHandler<Event, TCore extends CoreBase> extends DispatchMemberValues {}
@@ -58,3 +58,6 @@ export abstract class BaseHandler<Event, TCore extends CoreBase> {
      */
     abstract execute(): Promisable<void>;
 }
+
+export type AnyHandler = Pick<BaseHandler<unknown, CoreBase>, 'execute'>;
+export type AnyHandlerCtor = AbstractConstructor<AnyHandler, never[]>;

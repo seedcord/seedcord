@@ -5,7 +5,7 @@ import { opensInNewTab } from '#lib/docs/crossPackage';
 const ANCHOR_OPEN = /<a\s+href="([^"]*)"([^>]*)>/g;
 
 export function decorateProseLinks(html: string, currentPackage: string): string {
-    return html.replace(ANCHOR_OPEN, (match, href: string, rest: string) => {
+    return html.replaceAll(ANCHOR_OPEN, (match, href: string, rest: string) => {
         if (!opensInNewTab(href, currentPackage)) return match;
         if (/\b(?:class|target)=/.test(rest)) return match;
         return `<a href="${href}"${rest} target="_blank" rel="noopener noreferrer" class="cross-ref">`;

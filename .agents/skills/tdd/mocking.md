@@ -2,7 +2,7 @@
 
 Mock at system boundaries only:
 
-- The Discord gateway and REST client (the seedcord tests stub the client; the bots in `mocks/` run a real one).
+- The Discord gateway and REST client (the seedcord tests stub the client and the bots in `mocks/` run a real one).
 - Time and randomness (`vi.useFakeTimers()`).
 - The filesystem, sometimes.
 
@@ -14,7 +14,7 @@ Do not mock:
 
 ## Designing for mockability
 
-At a boundary, design the interface so it is easy to stand in for.
+At a boundary, design the interface so a test can stand in for it.
 
 **1. Inject the dependency**
 

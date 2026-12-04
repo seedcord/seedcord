@@ -59,7 +59,7 @@ async function buildSignature(): Promise<CodeRepresentation> {
             : []
     );
     const html = (await highlightSignatureToHtml(text, links)) ?? '';
-    return { text, html: sanitizeHtml(html).replace(EMPTY_ANCHOR, '') };
+    return { text, html: sanitizeHtml(html).replaceAll(EMPTY_ANCHOR, '') };
 }
 
 async function CrossPkgLinkPage(): Promise<ReactElement> {

@@ -85,8 +85,9 @@ function isRendered(packageId: string): boolean {
 export const loadDocsCatalog = cache(async (): Promise<DocsCatalog> => {
     const engine = await getDocsEngine();
     await engine.ready();
+    const packages = await engine.listPackages();
     const entries = await Promise.all(
-        (await engine.listPackages()).map(async ({ folder, fullName }): Promise<PackageCatalogEntry | null> => {
+        packages.map(async ({ folder, fullName }): Promise<PackageCatalogEntry | null> => {
             if (!isRendered(formatDisplayPackageName(fullName))) return null;
             const entry = await engine.getEntry(folder);
             return entry ? buildPackageEntry(fullName, entry) : null;
@@ -110,7 +111,8 @@ export interface CatalogContext {
 }
 
 export async function findPackageVersion(packageId: string, versionId: string): Promise<CatalogContext | undefined> {
-    const entry = (await loadDocsCatalog()).find((candidate) => candidate.id === packageId);
+    const catalog = await loadDocsCatalog();
+    const entry = catalog.find((candidate) => candidate.id === packageId);
     const version = entry ? findCatalogVersion(entry, versionId) : undefined;
     return entry && version ? { entry, version } : undefined;
 }

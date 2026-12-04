@@ -26,7 +26,7 @@ describe('seedcord build on a node bot with web pages', () => {
         });
         await quickBuildRunner().run(copy.path);
         return () => copy[Symbol.asyncDispose]();
-    }, 120_000);
+    });
 
     it('builds each page to its own folder, with the hashed script and stylesheet linked', async () => {
         const page = await readFile(join(clientDir, 'uptime/index.html'), 'utf8');
@@ -65,5 +65,5 @@ describe('seedcord build refusing a layout that would serve the wrong files', ()
             'code',
             SeedcordErrorCode.CliBuildClientFolderTaken
         );
-    }, 120_000);
+    });
 });

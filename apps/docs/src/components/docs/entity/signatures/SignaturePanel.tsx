@@ -27,8 +27,8 @@ export function SignaturePanel({ signature, isActive, parentDeprecationStatus }:
         >
             {signature.description?.length ? <CommentParagraphs paragraphs={signature.description} /> : null}
             <CodeBlock representation={signature.code} copyValue={null} />
-            {signature.documentation.length ? <CommentParagraphs paragraphs={signature.documentation} /> : null}
-            {signature.examples.length ? <CommentExamples examples={signature.examples} /> : null}
+            {signature.documentation.length > 0 ? <CommentParagraphs paragraphs={signature.documentation} /> : null}
+            {signature.examples.length > 0 ? <CommentExamples examples={signature.examples} /> : null}
         </section>
     );
 

@@ -98,13 +98,16 @@ describe('the docs worker', () => {
 
     it('reads a dotted version segment as a page', async () => {
         const env = bucket('packages/core/0.9.2.html');
-        expect((await get('/packages/core/0.9.2', env)).status).toBe(200);
+        const { status } = await get('/packages/core/0.9.2', env);
+
+        expect(status).toBe(200);
     });
 
     it('serves the docs root and its navigation payload', async () => {
         const env = bucket('index.html', 'index.txt');
 
-        expect((await get('', env)).status).toBe(200);
+        const root = await get('', env);
+        expect(root.status).toBe(200);
         const payload = await get('.txt', env);
         expect(payload.status).toBe(200);
         expect(payload.headers.get('content-type')).toBe('text/plain; charset=utf-8');
@@ -117,7 +120,8 @@ describe('the docs worker', () => {
         expect(page.status).toBe(308);
         expect(page.headers.get('location')).toBe('/docs/packages/core/latest');
 
-        expect((await get('/', env)).headers.get('location')).toBe('/docs');
+        const root = await get('/', env);
+        expect(root.headers.get('location')).toBe('/docs');
     });
 
     it('serves a twin and a card from the folders the export writes them to', async () => {
@@ -125,7 +129,8 @@ describe('the docs worker', () => {
 
         const twin = await get('/packages/core/latest.md', env);
         expect(twin.headers.get('content-type')).toBe('text/markdown; charset=utf-8');
-        expect((await get('/packages/core/latest.png', env)).headers.get('content-type')).toBe('image/png');
+        const card = await get('/packages/core/latest.png', env);
+        expect(card.headers.get('content-type')).toBe('image/png');
     });
 
     it('serves the extensionless favicon as a png', async () => {
@@ -141,7 +146,8 @@ describe('the docs worker', () => {
     });
 
     it('sends the site relations on a page outside the packages', async () => {
-        const link = (await get('', bucket('index.html'))).headers.get('link') ?? '';
+        const page = await get('', bucket('index.html'));
+        const link = page.headers.get('link') ?? '';
 
         expect(link).toContain('</docs/llms.txt>; rel="describedby"');
         expect(link).not.toContain('rel="alternate"');
@@ -150,8 +156,11 @@ describe('the docs worker', () => {
     it('caches hashed build files for a year and everything else briefly', async () => {
         const env = bucket('_next/static/chunks/app.js', 'index.html');
 
-        expect((await get('/_next/static/chunks/app.js', env)).headers.get('cache-control')).toContain('immutable');
-        expect((await get('', env)).headers.get('cache-control')).toBe('public, max-age=300');
+        const chunk = await get('/_next/static/chunks/app.js', env);
+        const page = await get('', env);
+
+        expect(chunk.headers.get('cache-control')).toContain('immutable');
+        expect(page.headers.get('cache-control')).toBe('public, max-age=300');
     });
 
     it('keeps search indexes out of search engines', async () => {
@@ -219,9 +228,13 @@ describe('the docs worker', () => {
             '404.html'
         );
 
-        expect((await get('/packages/core/latest', env)).status).toBe(200);
-        expect((await get('/packages/core/latest/__next.$d$packageId.txt', env)).status).toBe(200);
-        expect((await get('/packages/core/latest/classes/ghost', env)).status).toBe(404);
+        const page = await get('/packages/core/latest', env);
+        const payload = await get('/packages/core/latest/__next.$d$packageId.txt', env);
+        const ghost = await get('/packages/core/latest/classes/ghost', env);
+
+        expect(page.status).toBe(200);
+        expect(payload.status).toBe(200);
+        expect(ghost.status).toBe(404);
     });
 
     it('answers a missing page with the 404 page', async () => {

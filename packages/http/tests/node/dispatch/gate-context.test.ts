@@ -76,12 +76,11 @@ async function dispatchThrough(
     const middlewares = new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware);
     for (const ctor of ctors) middlewares.register(ctor);
 
-    const execute = await dispatchInteraction({
+    await dispatchInteraction({
         resolved: resolvedSlash('guarded', Handler),
         core: testCore(nullPathConfig, VALID_TOKEN),
         middlewares
     });
-    await execute?.();
 }
 
 beforeEach(() => {

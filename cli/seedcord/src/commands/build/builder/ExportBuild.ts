@@ -9,6 +9,7 @@ import { exportInstance } from './serverEntry';
 
 import type { BundleStats } from './output';
 import type { NextCommand } from './TargetBuild';
+import type { PluginOption } from 'vite';
 
 const DECLARATIONS_NAME = 'types';
 const ENTRY_DECLARATIONS_NAME = ENTRY_FILE_NAME.replace(/\.mjs$/, '.d.mts');
@@ -29,7 +30,10 @@ export class ExportBuild extends ServerBuild {
         const tsconfig = this.project.tsconfig();
         // loaded here so a start build never loads rolldown-plugin-dts or its native parser
         const { dts } = await import('rolldown-plugin-dts');
-        await this.buildBot([dts({ emitDtsOnly: true, ...(tsconfig !== undefined && { tsconfig }) })], {
+        // justified: the plugin is typed against npm rolldown and vite against its bundled copy. tsgo 7.0 runs out of stack comparing the two.
+        // remove the cast once tc runs on typescript 7.1. it has the fix from microsoft/typescript-go#4913
+        const declarations = dts({ dtsOnly: true, ...(tsconfig !== undefined && { tsconfig }) }) as PluginOption;
+        await this.buildBot([declarations], {
             outDir,
             emptyOutDir: false,
             rolldownOptions: {

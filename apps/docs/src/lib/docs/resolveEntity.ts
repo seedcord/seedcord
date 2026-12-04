@@ -40,7 +40,7 @@ export async function resolveEntity(params: PageParams): Promise<ResolvedEntity 
 
     const entity = await loadEntityModel(engine, entry.manifestName, {
         slug: parsed.slug,
-        ...(parsed.tone ? { kind: parsed.tone } : {})
+        ...(parsed.tone && { kind: parsed.tone })
     });
     if (!entity) return null;
 

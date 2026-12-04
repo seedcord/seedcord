@@ -1,6 +1,6 @@
 # Prompts
 
-Templates that worked on the Vite release. Fill in the `<angle brackets>`, and keep the rest as written. Each one already carries the hook-safe line.
+Templates that worked on the Vite release. Fill in the `<angle brackets>`, and keep the rest as written. Each one already includes the hook-safe line.
 
 ## Changesets
 
@@ -86,7 +86,7 @@ Job from <main session name>, approved by the maintainer: rewrite the remaining 
 3. Read <the cold reader and research reports>. They are input, not evidence, so check every claim in the code.
 
 ## Rules
-<paste "What a README carries", "Positioning" and "Facts that held" from READMES.md, updated for this release>
+<paste "What a README contains", "Positioning" and "Facts that held" from READMES.md, updated for this release>
 Prose: no em or en dashes, no semicolons in prose, no comma splices, no "not X, but Y" or "X, not Y" contrasts, no "names" as a verb, no anthropomorphism, no hype words.
 
 ## Batches. Stop after each one, SendMessage me, and wait for my go.

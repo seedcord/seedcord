@@ -20,13 +20,13 @@ export function reportEventDispatched(
     dispatchId: string,
     name: keyof ClientEvents,
     result: EventDispatchResult,
-    startedAt: number
+    durationMs: number
 ): void {
     core.bus[PublishDefault]('eventDispatched', {
         dispatchId,
         name,
         outcome: result.outcome,
         handlers: result.handlers.map(({ handler, outcome }) => ({ handler, outcome })),
-        durationMs: performance.now() - startedAt
+        durationMs
     });
 }

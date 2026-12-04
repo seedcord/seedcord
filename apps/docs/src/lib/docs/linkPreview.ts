@@ -30,10 +30,10 @@ const EXTRA_BLANK_LINES = /\n{3,}/g;
 
 function discordProse(prose: string): string {
     return prose
-        .replace(RELATIVE_LINK, (_, path: string) => `](${new URL(path, HOME_URL).href})`)
-        .replace(SOURCE_WRAP, ' ')
-        .replace(GAP_BETWEEN_ITEMS, '$1\n')
-        .replace(EXTRA_BLANK_LINES, '\n\n')
+        .replaceAll(RELATIVE_LINK, (_, path: string) => `](${new URL(path, HOME_URL).href})`)
+        .replaceAll(SOURCE_WRAP, ' ')
+        .replaceAll(GAP_BETWEEN_ITEMS, '$1\n')
+        .replaceAll(EXTRA_BLANK_LINES, '\n\n')
         .trim();
 }
 
@@ -60,7 +60,7 @@ function nonZero(parts: readonly [count: number, one: string, many?: string][]):
 function entityCounts(entity: EntityModel): string[] {
     switch (entity.kind) {
         case 'class':
-        case 'interface':
+        case 'interface': {
             return [
                 entity.kind,
                 ...nonZero([
@@ -69,15 +69,18 @@ function entityCounts(entity: EntityModel): string[] {
                     [entity.methods.length, 'method']
                 ])
             ];
-        case 'enum':
+        }
+        case 'enum': {
             return ['enum', ...nonZero([[entity.members.length, 'member']])];
+        }
         case 'function': {
             const [first] = entity.signatures;
             if (entity.signatures.length > 1) return ['function', counted(entity.signatures.length, 'overload')];
             return ['function', ...nonZero([[first?.parameters.length ?? 0, 'parameter']])];
         }
-        default:
+        default: {
             return [entity.kind];
+        }
     }
 }
 
@@ -153,7 +156,7 @@ export function packagePreview(source: PackagePreviewSource): PreviewCardProps {
         body: entry.description,
         extraText: kindRows(versionCategories),
         links,
-        ...(latestVersion ? { latestVersion } : {})
+        ...(latestVersion && { latestVersion })
     };
 }
 
@@ -177,6 +180,6 @@ export function symbolPreview(resolved: ResolvedEntity, latestPath: string | und
         body: summary ? discordMarkdown(summary) : page.card.description,
         subtext: entityCounts(entity),
         links,
-        ...(latestVersion ? { latestVersion } : {})
+        ...(latestVersion && { latestVersion })
     };
 }

@@ -99,7 +99,7 @@ function deriveListProps(
         showInitialHint,
         isSearching,
         results: searchState.results,
-        ...(resolvedError ? { errorMessage: resolvedError } : {})
+        ...(resolvedError && { errorMessage: resolvedError })
     };
 }
 

@@ -12,55 +12,55 @@ interface PackageOverride {
 const PACKAGE_OVERRIDES: Record<string, PackageOverride> = {
     '@seedcord/gateway': {
         displayName: 'gateway',
-        aliases: ['gateway', 'ws']
+        aliases: ['ws', 'discordjs', 'djs']
     },
     '@seedcord/core': {
-        displayName: 'core',
-        aliases: ['core']
+        displayName: 'core'
     },
     '@seedcord/http': {
         displayName: 'http',
-        aliases: ['http', 'edge']
+        aliases: ['edge', 'cloudflare']
     },
     '@seedcord/plugin-mongoose': {
         displayName: 'plugin-mongoose',
-        aliases: ['plugin-mongoose', 'mongoose', 'mongo', 'mongodb']
+        aliases: ['mongoose', 'mongo', 'mongodb']
     },
     '@seedcord/plugin-kysely': {
         displayName: 'plugin-kysely',
-        aliases: ['plugin-kysely', 'kysely', 'sql', 'sqlite', 'postgres', 'pg', 'mysql']
+        aliases: ['kysely', 'sql', 'sqlite', 'postgres', 'pg', 'mysql']
     },
     '@seedcord/plugin-tasks': {
         displayName: 'plugin-tasks',
-        aliases: ['plugin-tasks', 'tasks', 'cron', 'scheduler']
+        aliases: ['tasks', 'cron', 'scheduler']
     },
     '@seedcord/plugin-i18n': {
         displayName: 'plugin-i18n',
-        aliases: ['plugin-i18n', 'i18n', 'translations', 'fluent', 'localization']
+        aliases: ['i18n', 'translations', 'fluent', 'localization']
     },
     '@seedcord/plugin-oauth': {
         displayName: 'plugin-oauth',
-        aliases: ['plugin-oauth', 'oauth', 'oauth2', 'login', 'tokens']
+        aliases: ['oauth', 'oauth2', 'login', 'tokens']
     },
     '@seedcord/plugin-linked-roles': {
         displayName: 'plugin-linked-roles',
-        aliases: ['plugin-linked-roles', 'linked-roles', 'linked roles', 'role connections', 'verification']
+        aliases: ['linked-roles', 'linked roles', 'role connections', 'verification']
+    },
+    '@seedcord/plugin-otel': {
+        displayName: 'plugin-otel',
+        aliases: ['otel', 'opentelemetry', 'traces', 'metrics', 'spans', 'logs', 'telemetry', 'observability']
     },
     '@seedcord/types': {
-        displayName: 'types',
-        aliases: ['types']
+        displayName: 'types'
     },
     '@seedcord/utils': {
-        displayName: 'utils',
-        aliases: ['utils']
+        displayName: 'utils'
     },
     '@seedcord/eslint-config': {
         displayName: 'eslint-config',
-        aliases: ['eslint-config']
+        aliases: ['linting', 'eslint', 'prettier', 'formatting']
     },
     '@seedcord/eslint-plugin': {
-        displayName: 'eslint-plugin',
-        aliases: ['eslint-plugin']
+        displayName: 'eslint-plugin'
     },
     seedcord: {
         displayName: 'seedcord',
@@ -68,25 +68,22 @@ const PACKAGE_OVERRIDES: Record<string, PackageOverride> = {
     },
     '@seedcord/custom-id': {
         displayName: 'custom-id',
-        aliases: ['custom-id', 'customid']
+        aliases: ['customid', 'codec', 'packing']
     },
     '@seedcord/errors': {
-        displayName: 'errors',
-        aliases: ['errors']
+        displayName: 'errors'
     },
     '@seedcord/event-emitter': {
-        displayName: 'event-emitter',
-        aliases: ['event-emitter']
+        displayName: 'event-emitter'
     },
     '@seedcord/logger': {
-        displayName: 'logger',
-        aliases: ['logger']
+        displayName: 'logger'
     },
     'eslint-plugin-discordjs': {
-        aliases: ['eslint-plugin-discordjs', 'eslint-plugin-djs']
+        aliases: ['eslint-plugin-djs']
     },
     'discord-component-embed': {
-        aliases: ['discord-component-embed', 'component-embed', 'link-preview', 'Components V2', 'cv2']
+        aliases: ['discord-component-embeds', 'component-embed', 'link-preview', 'Components V2', 'cv2']
     }
 };
 

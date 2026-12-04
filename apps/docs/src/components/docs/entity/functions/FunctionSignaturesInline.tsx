@@ -12,7 +12,7 @@ export function FunctionSignaturesInline({
     signatures: readonly FunctionSignatureModel[];
 }): ReactElement | null {
     const [activeSignatureId, setActiveSignatureId] = useActiveSignatureList(signatures);
-    if (!signatures.length) return null;
+    if (signatures.length === 0) return null;
     return (
         <div>
             <SignatureSelector

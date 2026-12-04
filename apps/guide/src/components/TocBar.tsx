@@ -148,11 +148,11 @@ export function TocBar({ items, activeIds, currentId, pageTitle, className }: To
             if (heldFocus) triggerRef.current?.focus();
         };
 
-        window.addEventListener('pointerdown', onPointerDown);
-        window.addEventListener('keydown', onKeyDown);
+        globalThis.addEventListener('pointerdown', onPointerDown);
+        globalThis.addEventListener('keydown', onKeyDown);
         return () => {
-            window.removeEventListener('pointerdown', onPointerDown);
-            window.removeEventListener('keydown', onKeyDown);
+            globalThis.removeEventListener('pointerdown', onPointerDown);
+            globalThis.removeEventListener('keydown', onKeyDown);
         };
     }, [open]);
 

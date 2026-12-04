@@ -11,7 +11,7 @@ export function useMemberNavigation(): (anchorId: string) => void {
         const targetElement = document.getElementById(anchorId);
 
         if (targetElement) {
-            window.requestAnimationFrame(() => {
+            globalThis.requestAnimationFrame(() => {
                 targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
         }
@@ -23,17 +23,17 @@ export function useMemberNavigation(): (anchorId: string) => void {
                 return;
             }
 
-            const targetId = window.location.hash.replace(/^#/, '');
+            const targetId = globalThis.location.hash.replace(/^#/, '');
             if (targetId) {
                 openMemberSection(targetId);
             }
         };
 
         handleHashNavigation();
-        window.addEventListener('hashchange', handleHashNavigation);
+        globalThis.addEventListener('hashchange', handleHashNavigation);
 
         return () => {
-            window.removeEventListener('hashchange', handleHashNavigation);
+            globalThis.removeEventListener('hashchange', handleHashNavigation);
         };
     }, [openMemberSection]);
 

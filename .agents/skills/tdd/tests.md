@@ -33,7 +33,7 @@ Characteristics:
 - Checks the behavior that a caller depends on.
 - Uses the public API only.
 - Still passes after internal refactors.
-- Its name describes what the code does, and leaves out how.
+- Its name describes what the code does, and doesn't say how.
 - One logical assertion per test.
 
 ## Bad tests

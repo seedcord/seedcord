@@ -10,7 +10,7 @@ interface EnumMembersSectionProps {
 }
 
 export function EnumMembersSection({ members }: EnumMembersSectionProps): ReactElement | null {
-    if (!members.length) {
+    if (members.length === 0) {
         return null;
     }
 

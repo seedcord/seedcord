@@ -140,19 +140,17 @@ async function dispatchedFor(resolved: ResolvedInteraction): Promise<Subscriptio
     const published: SubscriptionData<'interactionDispatched'>[] = [];
     core.bus.on('interactionDispatched', (payload) => published.push(payload));
 
-    const execute = await dispatchInteraction({
+    await dispatchInteraction({
         resolved,
         core,
         middlewares: new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware)
     });
-    await execute?.();
     return published;
 }
 
-async function dispatchedThrough(middleware: InteractionMiddlewareConstructor): Promise<{
-    execute: (() => Promise<void>) | null;
-    published: SubscriptionData<'interactionDispatched'>[];
-}> {
+async function dispatchedThrough(
+    middleware: InteractionMiddlewareConstructor
+): Promise<SubscriptionData<'interactionDispatched'>[]> {
     Envapter.useSource(new PortableSource({}));
     const core = testCore(nullPathConfig, VALID_TOKEN);
     const published: SubscriptionData<'interactionDispatched'>[] = [];
@@ -161,8 +159,8 @@ async function dispatchedThrough(middleware: InteractionMiddlewareConstructor): 
     const middlewares = new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware);
     middlewares.register(middleware);
 
-    const execute = await dispatchInteraction({ resolved: resolvedSlash('ok', OkHandler), core, middlewares });
-    return { execute, published };
+    await dispatchInteraction({ resolved: resolvedSlash('ok', OkHandler), core, middlewares });
+    return published;
 }
 
 afterEach(() => {
@@ -191,19 +189,17 @@ describe('interactionDispatched from the http dispatcher', () => {
         const starts: SubscriptionData<'interactionDispatching'>[] = [];
         core.bus.on('interactionDispatching', (payload) => starts.push(payload));
 
-        const execute = await dispatchInteraction({
+        await dispatchInteraction({
             resolved: resolvedSlash('ok', OkHandler),
             core,
             middlewares: new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware)
         });
-        await execute?.();
 
         expect(starts[0]?.interactionId).toBe('int-1');
     });
 
     it('runs a registered middleware on a matching dispatch', async () => {
-        const { execute, published } = await dispatchedThrough(Audit);
-        await execute?.();
+        const published = await dispatchedThrough(Audit);
 
         expect(ran).toEqual(['Audit']);
         expect(published[0]).toMatchObject({ routeId: 'slash:ok', outcome: 'handled' });
@@ -211,23 +207,20 @@ describe('interactionDispatched from the http dispatcher', () => {
 
     it('shares one ack state between the chain and the handler', async () => {
         // a reply() after the chain's defer() is illegal on one shared sender
-        const { execute, published } = await dispatchedThrough(Defers);
-        await execute?.();
+        const published = await dispatchedThrough(Defers);
 
         expect(published[0]).toMatchObject({ routeId: 'slash:ok', outcome: 'failed' });
     });
 
     it('answers a Notice thrown from the chain the way a gate refusal answers', async () => {
-        const { execute, published } = await dispatchedThrough(Refuses);
+        const published = await dispatchedThrough(Refuses);
 
-        expect(execute).toBeNull();
         expect(published[0]).toMatchObject({ routeId: 'slash:ok', outcome: 'refused' });
     });
 
     it('skips a middleware whose kinds omit the dispatched kind', async () => {
         // justified: the chain only builds a kind-filtered middleware for the kind its ctor accepts
-        const { execute } = await dispatchedThrough(ButtonOnly as InteractionMiddlewareConstructor);
-        await execute?.();
+        await dispatchedThrough(ButtonOnly as InteractionMiddlewareConstructor);
 
         expect(ran).toEqual([]);
     });
@@ -245,12 +238,11 @@ describe('interactionDispatched from the http dispatcher', () => {
             guild_id: 'g1'
         };
 
-        const execute = await dispatchInteraction({
+        await dispatchInteraction({
             resolved: resolvedSlash('ok', OkHandler, payload),
             core,
             middlewares: new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware)
         });
-        await execute?.();
 
         expect(published[0]).toMatchObject({ userId: 'guild-user', guildId: 'g1' });
     });
@@ -263,12 +255,11 @@ describe('interactionDispatched from the http dispatcher', () => {
         core.bus.on('interactionDispatched', (payload) => dispatched.push(payload));
         core.bus.on('responseAttempted', (payload) => written.push(payload));
 
-        const execute = await dispatchInteraction({
+        await dispatchInteraction({
             resolved: { ...resolvedSlash('unregistered', OkHandler, slashPayload('ok')), fallback: true },
             core,
             middlewares: new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware)
         });
-        await execute?.();
 
         expect(dispatched).toHaveLength(1);
         expect(dispatched[0]).toMatchObject({ routeId: 'slash:unregistered', fallback: true });
@@ -343,12 +334,11 @@ describe('interactionDispatched from the http dispatcher', () => {
         const sent: SubscriptionData<'responseAttempted'>[] = [];
         core.bus.on('responseAttempted', (payload) => sent.push(payload));
 
-        const execute = await dispatchInteraction({
+        await dispatchInteraction({
             resolved: resolvedSlash('ok', OkHandler),
             core,
             middlewares: new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware)
         });
-        await execute?.();
 
         expect(sent).toHaveLength(1);
         expect(sent[0]).toMatchObject({
@@ -366,7 +356,7 @@ describe('interactionDispatched from the http dispatcher', () => {
         const sent: SubscriptionData<'responseAttempted'>[] = [];
         core.bus.on('responseAttempted', (payload) => sent.push(payload));
 
-        const execute = await dispatchInteraction({
+        await dispatchInteraction({
             resolved: {
                 kind: InteractionKind.Autocomplete,
                 route: 'search',
@@ -378,7 +368,6 @@ describe('interactionDispatched from the http dispatcher', () => {
             core,
             middlewares: new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware)
         });
-        await execute?.();
 
         expect(sent).toHaveLength(1);
         expect(sent[0]).toMatchObject({

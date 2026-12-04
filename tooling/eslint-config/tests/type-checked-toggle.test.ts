@@ -1,6 +1,6 @@
 import { ESLint } from 'eslint';
 import tseslint from 'typescript-eslint';
-import { describe, expect, it } from 'vite-plus/test';
+import { assert, describe, expect, it } from 'vite-plus/test';
 
 import createConfig, { type SeedcordConfigOptions } from '#src/index';
 
@@ -10,13 +10,14 @@ import type { Linter } from 'eslint';
 const TYPE_AWARE = '@typescript-eslint/no-floating-promises';
 const SYNTAX_ONLY = '@typescript-eslint/consistent-type-definitions';
 
-async function resolveConfig(options: SeedcordConfigOptions, file: string): Promise<Linter.Config> {
+async function resolveConfig(options: SeedcordConfigOptions, file: string): Promise<ESLint.CalculatedConfig> {
     const eslint = new ESLint({
         overrideConfigFile: true,
         overrideConfig: createConfig({ tsconfigRootDir: process.cwd(), ...options })
     });
-    // ESLint types calculateConfigForFile as `any`, narrow it to the resolved config shape
-    return (await eslint.calculateConfigForFile(file)) as Linter.Config;
+    const config = await eslint.calculateConfigForFile(file);
+    assert(config);
+    return config;
 }
 
 function severity(rules: Partial<Linter.RulesRecord>, name: string): unknown {

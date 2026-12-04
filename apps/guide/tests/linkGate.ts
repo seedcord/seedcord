@@ -46,11 +46,13 @@ function routeOf(file: string): string {
 }
 
 async function urlPathsUnder(dir: string): Promise<string[]> {
-    return (await readdir(dir, { recursive: true })).map((file) => file.split(path.sep).join('/'));
+    const entries = await readdir(dir, { recursive: true });
+    return entries.map((file) => file.split(path.sep).join('/'));
 }
 
 export async function readGuidePages(): Promise<Map<string, string>> {
-    const files = (await urlPathsUnder(CONTENT_DIR)).filter((file) => file.endsWith('.mdx'));
+    const urlPaths = await urlPathsUnder(CONTENT_DIR);
+    const files = urlPaths.filter((file) => file.endsWith('.mdx'));
     const pages = await Promise.all(
         files.map(async (file) => [routeOf(file), await readFile(path.join(CONTENT_DIR, file), 'utf8')] as const)
     );

@@ -54,7 +54,7 @@ interface PostedMessage {
     allowed_mentions?: unknown;
 }
 
-// a callback nests the message under data, and a follow-up posts it as the body
+// discord's callback route nests the message under data. a follow-up posts it as the body
 interface PostedBody extends PostedMessage {
     data?: PostedMessage;
 }
@@ -63,12 +63,11 @@ async function postedMessages(
     config: HttpServerConfig,
     ctor: HandlerSlots[InteractionKind.Slash]
 ): Promise<PostedMessage[]> {
-    const execute = await dispatchInteraction({
+    await dispatchInteraction({
         resolved: resolvedSlash('hi', ctor),
         core: testCore(config, VALID_TOKEN),
         middlewares: new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware)
     });
-    await execute?.();
     const client = restClients().at(-1);
     if (!client) throw new Error('the dispatch built no REST client');
     // justified: the fake REST records each post as [route, options], and every post here has a body

@@ -11,7 +11,7 @@ const PAGE_LINK = /\]\((\/[^)]*)\)/g;
 
 // the generated list links the html page
 export function twinLinks(links: string): string {
-    return links.replace(PAGE_LINK, (_match, url: string) => `](${SITE_URL}${TWIN.publicPath(url)})`);
+    return links.replaceAll(PAGE_LINK, (_match, url: string) => `](${SITE_URL}${TWIN.publicPath(url)})`);
 }
 
 export async function pageLinks<Config extends LoaderConfig>(source: LoaderOutput<Config>): Promise<string> {

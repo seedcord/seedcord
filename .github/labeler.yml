@@ -28,6 +28,9 @@
 '📦 plugin-linked-roles':
   - changed-files:
       - any-glob-to-any-file: 'plugins/linked-roles/**'
+'📦 plugin-otel':
+  - changed-files:
+      - any-glob-to-any-file: 'plugins/otel/**'
 '📦 custom-id':
   - changed-files:
       - any-glob-to-any-file: 'packages/custom-id/**'

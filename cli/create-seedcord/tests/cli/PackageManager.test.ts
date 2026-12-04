@@ -17,6 +17,14 @@ describe('PackageManager.running', () => {
         expect(PackageManager.running().name).toBe('bun');
     });
 
+    it('keeps the plain binary name for yarn 2 and up and pnpm below 7', () => {
+        vi.stubEnv('npm_config_user_agent', 'yarn/4.9.1 npm/? node/v25.9.0 darwin arm64');
+        expect(PackageManager.running().name).toBe('yarn');
+
+        vi.stubEnv('npm_config_user_agent', 'pnpm/6.35.1 npm/? node/v25.9.0 darwin arm64');
+        expect(PackageManager.running().name).toBe('pnpm');
+    });
+
     it('falls back to npm when the variable is missing', () => {
         vi.stubEnv('npm_config_user_agent', undefined);
         expect(PackageManager.running().name).toBe('npm');

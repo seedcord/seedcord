@@ -203,7 +203,9 @@ describe('loadDocsCatalog package filter', () => {
 
         vi.stubEnv('DOCS_PACKAGES', 'utils, http');
 
-        expect((await loadDocsCatalog()).map((entry) => entry.id)).toEqual(['http', 'utils']);
+        const catalog = await loadDocsCatalog();
+
+        expect(catalog.map((entry) => entry.id)).toEqual(['http', 'utils']);
     });
 });
 

@@ -33,6 +33,10 @@
     --poster-rule: var(--seed-dark);
     --poster-socket: var(--seed-dark);
     --poster-red: var(--flesh-deep);
+    /* PosterFooter reads these too, to centre the jump-to-top button on its credit bar */
+    --poster-socket-offset: 0.5rem;
+    --poster-press: 0.25rem;
+    --poster-icon-size: 3rem;
 
     /* what bg-(--bg) and text-(--text) resolve to */
     --bg: var(--color-bg);
