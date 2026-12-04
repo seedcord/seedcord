@@ -1,12 +1,14 @@
-import { postFromParams, postParams } from '#lib/blog/posts';
+import { postFromParams } from '#lib/blog/posts';
 
 import type { PostParams } from '#lib/blog/posts';
 
 export const dynamic = 'force-static';
 export const dynamicParams = false;
-export const generateStaticParams = postParams;
 
 export async function GET(_request: Request, route: PostParams): Promise<Response> {
-    const markdown = await (await postFromParams(route)).markdown();
+    const post = await postFromParams(route);
+    const markdown = await post.markdown();
     return new Response(markdown, { headers: { 'content-type': 'text/markdown; charset=utf-8' } });
 }
+
+export { postParams as generateStaticParams } from '#lib/blog/posts';

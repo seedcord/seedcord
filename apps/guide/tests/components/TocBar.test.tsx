@@ -35,7 +35,7 @@ function click(element: HTMLElement): void {
 
 function pressEscape(): void {
     act(() => {
-        fireEvent.keyDown(window, { key: 'Escape' });
+        fireEvent.keyDown(globalThis.window, { key: 'Escape' });
     });
 }
 

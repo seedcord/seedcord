@@ -10,7 +10,7 @@ import { Footer } from '#components/home/Footer';
 import { Nav } from '#components/home/Nav';
 import { SiteLink } from '#components/ui/SiteLink';
 import { BLOG_PATH } from '#lib/blog/paths';
-import { postFromParams, postParams, summaryFromParams } from '#lib/blog/posts';
+import { postFromParams, summaryFromParams } from '#lib/blog/posts';
 import { postJsonLd, postMetadata } from '#lib/blog/seo';
 import { postPreview } from '#lib/linkPreview';
 
@@ -84,8 +84,6 @@ function PostFooter({ post }: { post: PostSummary }): ReactNode {
     );
 }
 
-export const generateStaticParams = postParams;
-
 export async function generateMetadata(route: PostParams): Promise<Metadata> {
     return postMetadata(await summaryFromParams(route));
 }
@@ -119,3 +117,5 @@ export default async function PostPage(route: PostParams): Promise<ReactNode> {
         </>
     );
 }
+
+export { postParams as generateStaticParams } from '#lib/blog/posts';

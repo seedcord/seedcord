@@ -55,7 +55,7 @@ export function useCommandPaletteSearch({
             },
             (error: unknown) => {
                 if (cancelled) return;
-                setLastLoaded({ key, error: error instanceof Error ? error.message : 'Unknown search error' });
+                setLastLoaded({ key, error: Error.isError(error) ? error.message : 'Unknown search error' });
             }
         );
         return () => {

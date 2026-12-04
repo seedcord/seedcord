@@ -45,17 +45,23 @@ export async function buildEntityModel(engine: VersionedDocsEngine, node: DocNod
     });
 
     switch (kind) {
-        case 'class':
+        case 'class': {
             return buildClassLikeEntity({ ...base, kind: 'class' }, node, context);
-        case 'interface':
+        }
+        case 'interface': {
             return buildClassLikeEntity({ ...base, kind: 'interface' }, node, context);
-        case 'enum':
+        }
+        case 'enum': {
             return buildEnumEntity({ ...base, kind: 'enum' }, node, context);
-        case 'type':
+        }
+        case 'type': {
             return buildTypeEntity({ ...base, kind: 'type' }, node, context);
-        case 'function':
+        }
+        case 'function': {
             return buildFunctionEntity({ ...base, kind: 'function' }, node, context);
-        default:
+        }
+        default: {
             return buildVariableEntity({ ...base, kind: 'variable' });
+        }
     }
 }

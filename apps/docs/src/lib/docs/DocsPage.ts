@@ -142,10 +142,10 @@ export class DocsPage {
             description,
             alternates: {
                 canonical: url,
-                ...(markdownPath ? { types: { 'text/markdown': canonicalUrl(markdownPath) } } : {})
+                ...(markdownPath && { types: { 'text/markdown': canonicalUrl(markdownPath) } })
             },
             // google merges a canonical between near-duplicates. a symbol missing from latest doesn't have a page to merge into
-            ...(canonicalPath === undefined ? { robots: { index: false, follow: true } } : {}),
+            ...(canonicalPath === undefined && { robots: { index: false, follow: true } }),
             openGraph: {
                 type: isArticle ? 'article' : 'website',
                 siteName: OG_SITE_NAME,

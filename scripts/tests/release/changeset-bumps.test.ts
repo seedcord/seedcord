@@ -40,7 +40,7 @@ describe('maxBump', () => {
     });
 
     it('throws on a frontmatter value that lacks a bump', () => {
-        expect(() => maxBump([changeset("'@seedcord/a': patch\nnote: ignore me")])).toThrow(/version type/);
+        expect(() => maxBump([changeset("'@seedcord/a': patch\nnote: ignore me")])).toThrow(/change type/);
     });
 });
 

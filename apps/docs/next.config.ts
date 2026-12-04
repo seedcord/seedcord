@@ -11,7 +11,7 @@ const LAPTOP_CPUS = 2;
 
 function buildCpus(): number {
     const requested = Number.parseInt(process.env.DOCS_BUILD_CPUS ?? '', 10);
-    return Number.isInteger(requested) && requested > 0 ? requested : LAPTOP_CPUS;
+    return Number.isSafeInteger(requested) && requested > 0 ? requested : LAPTOP_CPUS;
 }
 
 const config = (phase: string): NextConfig => ({

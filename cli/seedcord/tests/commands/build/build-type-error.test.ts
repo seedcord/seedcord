@@ -20,5 +20,5 @@ describe('seedcord build on a bot with a type error', () => {
         await expect(build).rejects.toMatchObject({ code: SeedcordErrorCode.CliBuildFailed });
         await expect(build).rejects.toThrow(/Broken\.ts/);
         expect(existsSync(join(TYPE_ERROR_BOT, 'dist'))).toBe(false);
-    }, 120_000);
+    });
 });

@@ -67,7 +67,7 @@ function spawnParticle(container: HTMLElement, isSeed: boolean, pulpColor: strin
 }
 
 function burstSeeds(container: HTMLElement): void {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     for (let i = 0; i < SEED_COUNT; i += 1) spawnParticle(container, true, '');
     for (let i = 0; i < PULP_COUNT; i += 1) {
         spawnParticle(container, false, i % 2 === 0 ? 'var(--flesh-deep)' : 'var(--rind)');

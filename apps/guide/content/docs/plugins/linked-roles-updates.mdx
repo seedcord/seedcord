@@ -53,7 +53,9 @@ export const seedcord = new Seedcord({
     server: { url: 'https://bot.example.com' },
     // keepTokens needs a driver that saves to a file or a database
     kv: new UnstorageDriver(
-        createStorage({ driver: fsDriver({ base: './.kv' }) })
+        createStorage({
+            driver: fsDriver({ base: './.kv', atomic: true })
+        })
     ),
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
@@ -70,6 +72,8 @@ export default seedcord;
 The default [kv driver](/built-ins/drivers) keeps everything in memory, so a restart would delete every member's tokens. With `keepTokens: true` on that driver, your bot stops at startup with `PluginOAuthTokensInMemory`. The plugin encrypts the tokens before it saves them, the same way the [OAuth plugin](/plugins/oauth) does.
 
 Leave `keepTokens` out when a member's values never change after they connect. The plugin then doesn't save anything about them.
+
+`atomic: true` keeps one process from reading a file that another is still writing. [Drivers](/built-ins/drivers#keyv-or-unstorage) covers the option.
 
 <Callout type="transport" only="edge">
 

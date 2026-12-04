@@ -49,7 +49,7 @@ function destructuredReply(
     const { id: pattern, init } = def.node;
     if (pattern.type !== AST_NODE_TYPES.ObjectPattern || !init) return undefined;
     const prop = pattern.properties.find(
-        (p): p is TSESTree.Property =>
+        (p): p is TSESTree.ObjectPatternProperty =>
             p.type === AST_NODE_TYPES.Property &&
             !p.computed &&
             p.key.type === AST_NODE_TYPES.Identifier &&

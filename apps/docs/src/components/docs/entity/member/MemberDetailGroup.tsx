@@ -21,11 +21,11 @@ export function MemberDetailGroup({
     title: titleProp,
     parentDeprecationStatus
 }: MemberDetailGroupProps): ReactElement | null {
-    const title = titleProp ?? MEMBER_TITLES[prefix];
-
-    if (!items.length) {
+    if (items.length === 0) {
         return null;
     }
+
+    const title = titleProp ?? MEMBER_TITLES[prefix];
 
     return (
         <Disclosure defaultOpen className={cn('min-w-0 space-y-4')} data-member-group={prefix}>

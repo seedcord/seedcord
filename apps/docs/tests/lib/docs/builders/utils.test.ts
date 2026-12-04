@@ -69,12 +69,14 @@ describe('resolveHeaderSignature', () => {
 
     it('marks an optional property from its flags', async () => {
         const node = makeNode({ header: header('tag', []), flags: makeFlags({ isOptional: true }) });
-        expect((await resolveHeaderSignature(node, context)).text).toBe('tag?');
+        const { text } = await resolveHeaderSignature(node, context);
+        expect(text).toBe('tag?');
     });
 
     it("doesn't add ? to a required property", async () => {
         const node = makeNode({ header: header('tag', []), flags: makeFlags() });
-        expect((await resolveHeaderSignature(node, context)).text).toBe('tag');
+        const { text } = await resolveHeaderSignature(node, context);
+        expect(text).toBe('tag');
     });
 
     it('writes modifiers from the flags over an older stored order', async () => {
@@ -82,7 +84,8 @@ describe('resolveHeaderSignature', () => {
             header: header('MAX', ['readonly', 'static']),
             flags: makeFlags({ isStatic: true, isReadonly: true })
         });
-        expect((await resolveHeaderSignature(node, context)).text).toBe('static readonly MAX');
+        const { text } = await resolveHeaderSignature(node, context);
+        expect(text).toBe('static readonly MAX');
     });
 });
 

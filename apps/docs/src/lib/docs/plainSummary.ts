@@ -4,8 +4,8 @@ import { FENCED_BLOCK } from '#lib/docs/comments/fence';
 export function plainSummary(text: string): string {
     return text
         .replace(FENCED_BLOCK, ' ')
-        .replace(/\[([^\]]+)\]\((?:\/|#|https?:\/\/)[^)]*\)/g, '$1')
-        .replace(/`/g, '')
-        .replace(/\s+/g, ' ')
+        .replaceAll(/\[([^\]]+)\]\((?:\/|#|https?:\/\/)[^)]*\)/g, '$1')
+        .replaceAll('`', '')
+        .replaceAll(/\s+/g, ' ')
         .trim();
 }

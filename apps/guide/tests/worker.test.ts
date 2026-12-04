@@ -369,7 +369,9 @@ describe('the ask endpoint', () => {
     it('refuses a question parseQuestion rejects without embedding it', async () => {
         const env = searching();
 
-        expect((await get('/api/ask?q=k', env)).status).toBe(400);
+        const { status } = await get('/api/ask?q=k', env);
+
+        expect(status).toBe(400);
         expect(env.embedded).toEqual([]);
     });
 

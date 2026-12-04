@@ -6,7 +6,7 @@ import type { DocComment, DocCommentExample } from '@seedcord/docs-engine';
 
 export async function renderExamples(comment: DocComment): Promise<CommentExample[]> {
     const sourceExamples: DocCommentExample[] | undefined =
-        Array.isArray(comment.examples) && comment.examples.length
+        Array.isArray(comment.examples) && comment.examples.length > 0
             ? comment.examples
             : collectExamplesFromBlockTags(comment);
 
@@ -72,10 +72,10 @@ function collectExamplesFromBlockTags(comment: DocComment): DocCommentExample[] 
     for (const tag of comment.blockTags) {
         if (tag.tag !== '@example') continue;
 
-        const text = tag.text.length ? tag.text : undefined;
+        const text = tag.text.length > 0 ? tag.text : undefined;
 
         let contentText: string | undefined;
-        if (tag.content.length) {
+        if (tag.content.length > 0) {
             contentText = tag.content.map((c) => c.text).join('');
         }
 
@@ -85,5 +85,5 @@ function collectExamplesFromBlockTags(comment: DocComment): DocCommentExample[] 
         }
     }
 
-    return collected.length ? collected : undefined;
+    return collected.length > 0 ? collected : undefined;
 }

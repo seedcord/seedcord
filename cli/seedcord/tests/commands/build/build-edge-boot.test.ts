@@ -15,7 +15,7 @@ describe('seedcord build boots an edge bot in workerd', () => {
             code: SeedcordErrorCode.CliEdgeBootFailed,
             message: expect.stringContaining('Disallowed operation called within global scope') as string
         });
-    }, 120_000);
+    });
 
     it('boots the next build after a worker that failed to start', async () => {
         const broken = await copyEdgeBotForTest();

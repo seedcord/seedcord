@@ -40,13 +40,7 @@ function renderCategory(category: NavigationCategory): ReactElement {
 }
 
 function groupReexports(reexports: readonly ReexportLink[]): [string, ReexportLink[]][] {
-    const groups = new Map<string, ReexportLink[]>();
-    for (const link of reexports) {
-        const list = groups.get(link.owner) ?? [];
-        list.push(link);
-        groups.set(link.owner, list);
-    }
-    return [...groups.entries()];
+    return [...Map.groupBy(reexports, (link) => link.owner).entries()];
 }
 
 // re-exports open the owning package's page in a new tab, matching the cross-package link convention

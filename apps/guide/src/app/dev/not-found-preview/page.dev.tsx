@@ -1,3 +1,1 @@
-import NotFound from '#src/app/not-found';
-
-export default NotFound;
+export { default } from '#src/app/not-found';

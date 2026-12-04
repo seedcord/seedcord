@@ -176,10 +176,8 @@ describe('the edge Seedcord', () => {
         using signer = await signedEnv();
         using seedcord = new EdgeBot(edgeConfig()).attach('counter', Counter);
 
-        await Promise.all([
-            seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx()),
-            seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx())
-        ]);
+        const requests = [await signedRequest(signer, ping), await signedRequest(signer, ping)];
+        await Promise.all(requests.map((request) => seedcord.fetch(request, undefined, capturingCtx())));
 
         expect(calls).toEqual(['init', 'ready']);
     });

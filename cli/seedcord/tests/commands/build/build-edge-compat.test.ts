@@ -25,7 +25,7 @@ describe('seedcord build checks that an edge bot keeps Node compat on', () => {
             code: SeedcordErrorCode.CliEdgeCompatDateTooOld,
             message: expect.stringContaining(`${basename(projectDir)}/cloudflare.config.ts`) as string
         });
-    }, 120_000);
+    });
 
     it('builds an older date that turns on nodejs_compat', async () => {
         const projectDir = await edgeBotWith({
@@ -34,7 +34,7 @@ describe('seedcord build checks that an edge bot keeps Node compat on', () => {
         });
 
         await expect(build(projectDir)).resolves.toBeDefined();
-    }, 120_000);
+    });
 
     // workerd doesn't load node: modules for nodejs_compat_v2 alone
     it('throws CliEdgeCompatDateTooOld for an older date with only nodejs_compat_v2', async () => {
@@ -44,7 +44,7 @@ describe('seedcord build checks that an edge bot keeps Node compat on', () => {
         });
 
         await expect(build(projectDir)).rejects.toMatchObject({ code: SeedcordErrorCode.CliEdgeCompatDateTooOld });
-    }, 120_000);
+    });
 
     it('throws CliEdgeNodeCompatOff for no_nodejs_compat', async () => {
         const projectDir = await edgeBotWith({
@@ -56,5 +56,5 @@ describe('seedcord build checks that an edge bot keeps Node compat on', () => {
             code: SeedcordErrorCode.CliEdgeNodeCompatOff,
             message: expect.stringContaining(`${basename(projectDir)}/cloudflare.config.ts`) as string
         });
-    }, 120_000);
+    });
 });

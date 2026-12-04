@@ -19,11 +19,13 @@ export async function listedPosts(): Promise<PostSummary[]> {
 export const postParams = (): { slug: string }[] => allPosts().map((post) => ({ slug: post.slug }));
 
 export async function postFromParams({ params }: PostParams): Promise<Post> {
-    const page = blog.getPage([(await params).slug]);
+    const { slug } = await params;
+    const page = blog.getPage([slug]);
     if (!page) notFound();
     return new Post(page);
 }
 
 export async function summaryFromParams(route: PostParams): Promise<PostSummary> {
-    return (await postFromParams(route)).summary();
+    const post = await postFromParams(route);
+    return post.summary();
 }

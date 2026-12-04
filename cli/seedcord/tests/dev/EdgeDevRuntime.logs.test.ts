@@ -44,7 +44,7 @@ describe('EdgeDevRuntime logs from one started bot', () => {
         port = () => started.port();
         const owned = setup.move();
         return () => owned.disposeAsync();
-    }, 120_000);
+    });
 
     it("reports the worker's logs", () => {
         expect(messagesOf(records)).toContain('Coordinated startup completed successfully');
@@ -86,7 +86,7 @@ describe('EdgeDevRuntime hot reload', () => {
         await started.runtime.startBot(started.instance);
         const owned = setup.move();
         return () => owned.disposeAsync();
-    }, 120_000);
+    });
 
     const hmrLines = (): string[] =>
         records.filter((record) => record.label === 'HMR').map((record) => stripVTControlCharacters(record.message));
@@ -131,7 +131,7 @@ describe('EdgeDevRuntime logs', () => {
         expect(messagesOf(logs).find((message) => message.startsWith('Running as'))).toContain(
             '\u001B[38;2;143;199;255m'
         );
-    }, 120_000);
+    });
 
     it("writes the worker's logs to the session's log file after a server session reset the logger", async () => {
         asDevelopment();
@@ -147,5 +147,5 @@ describe('EdgeDevRuntime logs', () => {
         await vi.waitFor(async () => {
             expect(await projectLogs(projectDir)).toContain('Coordinated startup completed successfully');
         });
-    }, 120_000);
+    });
 });

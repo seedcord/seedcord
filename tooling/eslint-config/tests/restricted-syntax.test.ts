@@ -1,5 +1,5 @@
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vite-plus/test';
+import { assert, describe, expect, it } from 'vite-plus/test';
 
 import createConfig from '#src/index';
 
@@ -10,8 +10,8 @@ async function resolveRules(file: string): Promise<Partial<Linter.RulesRecord>> 
         overrideConfigFile: true,
         overrideConfig: createConfig({ tsconfigRootDir: process.cwd() })
     });
-    // ESLint types calculateConfigForFile as `any`, narrow it to the resolved config shape
-    const config = (await eslint.calculateConfigForFile(file)) as Linter.Config;
+    const config = await eslint.calculateConfigForFile(file);
+    assert(config);
     return config.rules ?? {};
 }
 

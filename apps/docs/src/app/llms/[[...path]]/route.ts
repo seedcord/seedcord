@@ -14,7 +14,8 @@ function notFound(): Response {
 }
 
 export async function generateStaticParams(): Promise<{ path: string[] }[]> {
-    return (await docsRoutes()).map((route) => ({ path: TWIN.fileSegments(route.segments) }));
+    const routes = await docsRoutes();
+    return routes.map((route) => ({ path: TWIN.fileSegments(route.segments) }));
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ path?: string[] }> }): Promise<Response> {

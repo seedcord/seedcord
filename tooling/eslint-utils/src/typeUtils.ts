@@ -126,8 +126,7 @@ export function staticNumber(
     if (
         node === undefined ||
         node.type === AST_NODE_TYPES.SpreadElement ||
-        node.type === AST_NODE_TYPES.AssignmentPattern ||
-        node.type === AST_NODE_TYPES.TSEmptyBodyFunctionExpression
+        node.type === AST_NODE_TYPES.AssignmentPattern
     ) {
         return undefined;
     }

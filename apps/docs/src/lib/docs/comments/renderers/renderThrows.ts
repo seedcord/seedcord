@@ -21,6 +21,7 @@ export async function renderThrows(
         return tasks;
     }, []);
 
-    const paragraphs = (await Promise.all(pending)).flat();
-    return paragraphs.length ? paragraphs : undefined;
+    const rendered = await Promise.all(pending);
+    const paragraphs = rendered.flat();
+    return paragraphs.length > 0 ? paragraphs : undefined;
 }
