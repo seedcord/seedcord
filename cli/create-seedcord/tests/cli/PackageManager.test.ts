@@ -47,6 +47,17 @@ describe('runPrefix', () => {
     });
 });
 
+describe('flagSeparator', () => {
+    it.each([
+        ['npm', '-- '],
+        ['pnpm', ''],
+        ['yarn', ''],
+        ['bun', '']
+    ] as const)('passes a flag after the script name through to the script for %s', (name, separator) => {
+        expect(new PackageManager(name).flagSeparator()).toBe(separator);
+    });
+});
+
 describe('execPrefix', () => {
     it.each([
         ['npm', 'npx'],

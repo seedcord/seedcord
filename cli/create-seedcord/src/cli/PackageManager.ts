@@ -8,6 +8,7 @@ const FALLBACK: AgentName = 'npm';
 
 // the templates use the part of a resolved command in front of this placeholder
 const PROBE = 'dev';
+const FLAG_PROBE = '--flag';
 
 // getUserAgent returns yarn@berry for yarn 2+. without this the fallbacks would run a `yarn@berry` binary
 const VARIANT_BINARY = { 'yarn@berry': 'yarn', 'pnpm@6': 'pnpm', 'pnpm-rush': 'pnpm' } as const satisfies Partial<
@@ -37,6 +38,12 @@ export class PackageManager {
 
     public runPrefix(): string {
         return this.prefixOf('run', `${this.name} run`);
+    }
+
+    // npm reads a flag after the script name as its own unless a -- comes first
+    public flagSeparator(): string {
+        const resolved = resolveCommand(this.name, 'run', [PROBE, FLAG_PROBE]);
+        return resolved?.args.includes('--') === true ? '-- ' : '';
     }
 
     public execPrefix(): string {

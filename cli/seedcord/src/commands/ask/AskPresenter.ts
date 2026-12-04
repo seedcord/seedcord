@@ -1,4 +1,4 @@
-import { errorCodeQuestion, QUESTION_LENGTH } from '@seedcord/docs-search';
+import { errorCodeQuestion, guideAnchor, QUESTION_LENGTH } from '@seedcord/docs-search';
 import { paint } from '@seedcord/errors';
 import { TWIN } from '@seedcord/ui/PageAsset';
 
@@ -6,47 +6,56 @@ import { StepsPresenter } from '#core/output/StepsPresenter';
 
 import type { PresenterOutput } from '#core/output/StepsPresenter';
 import type { SiteAddress } from '@seedcord/brand';
-import type { CodeMentions, GuideResult } from '@seedcord/docs-search';
+import type { CodeMentions, GuideResult, SectionedHit } from '@seedcord/docs-search';
 
 export const ASK_STEPS = ['search'] as const;
 export type AskStep = (typeof ASK_STEPS)[number];
+
+export type AskResult = GuideResult | GuideResult<SectionedHit>;
 
 const SHORTENED = `Your text is over ${QUESTION_LENGTH.max} characters, so seedcord ask searched only the start of it.`;
 
 interface GuidePage {
     title: string;
     path: string;
-    sections: GuideResult[];
+    sections: AskResult[];
 }
 
 export interface AskFormat {
-    pageLines: (page: GuidePage, site: SiteAddress) => string[];
+    pageLine: (page: GuidePage, site: SiteAddress) => string;
+    sectionHead: (result: AskResult) => string[];
+    continuesAt: (result: AskResult, page: GuidePage, site: SiteAddress) => string;
     wholeGuide: (site: SiteAddress) => string;
 }
 
+const twinOf = (page: GuidePage, site: SiteAddress): string => site.at(TWIN.publicPath(page.path));
+
 export const FOR_PERSON: AskFormat = {
-    pageLines: ({ title, sections }) => [
-        paint.bold(title),
-        ...sections.flatMap(({ heading, url }) => [
-            ...(heading === undefined ? [] : [`  ${heading}`]),
-            `  ${paint.sky(url)}`
-        ])
-    ],
+    pageLine: ({ title }) => paint.bold(title),
+    sectionHead: ({ heading, url }) => [...(heading === undefined ? [] : [`  ${heading}`]), `  ${paint.sky(url)}`],
+    continuesAt: ({ url }) => url,
     wholeGuide: (site) => site.url
 };
 
 export const FOR_AGENT: AskFormat = {
-    pageLines: ({ title, path, sections }, site) => [
-        `${paint.bold(title)}: ${paint.sky(site.at(TWIN.publicPath(path)))}`,
-        ...sections.flatMap(({ heading }) => (heading === undefined ? [] : [`  - ${heading}`]))
-    ],
+    pageLine: (page, site) => `${paint.bold(page.title)}: ${paint.sky(twinOf(page, site))}`,
+    sectionHead: ({ heading }) => (heading === undefined ? [] : [`  - ${heading}`]),
+    continuesAt: (_result, page, site) => twinOf(page, site),
     wholeGuide: (site) => site.at('llms.txt')
 };
 
-function pagesOf(results: readonly GuideResult[]): GuidePage[] {
+// indents the text past the heading in both formats
+const TEXT_INDENT = '    ';
+
+interface SectionBlock {
+    lines: string[];
+    hasText: boolean;
+}
+
+function pagesOf(results: readonly AskResult[]): GuidePage[] {
     const pages = new Map<string, GuidePage>();
     for (const result of results) {
-        const path = result.path.replace(/#.*$/, '');
+        const { page: path } = guideAnchor(result.path);
         const title = result.page === result.tab ? result.page : `${result.page} (${result.tab})`;
         const page = pages.get(path) ?? { title, path, sections: [] };
         if (result.heading === undefined) page.sections.unshift(result);
@@ -70,7 +79,7 @@ function codeNotes({ swapped, hints }: CodeMentions): string[] {
 interface AskAnswer {
     codes: CodeMentions;
     shortened: boolean;
-    results: readonly GuideResult[];
+    results: readonly AskResult[];
 }
 
 export class AskPresenter extends StepsPresenter<AskStep> {
@@ -84,7 +93,7 @@ export class AskPresenter extends StepsPresenter<AskStep> {
 
     public answer({ codes, shortened, results }: AskAnswer): void {
         const notes = [...codeNotes(codes), ...(shortened ? [SHORTENED] : [])];
-        const pages = pagesOf(results).map((page) => this.format.pageLines(page, this.site));
+        const pages = pagesOf(results).map((page) => this.pageLines(page));
         const answer = pages.length > 0 ? pages : [[this.noMatches()]];
 
         this.output.line();
@@ -93,6 +102,27 @@ export class AskPresenter extends StepsPresenter<AskStep> {
             for (const line of block) this.output.line(line);
             this.output.line();
         }
+    }
+
+    private pageLines(page: GuidePage): string[] {
+        const blocks = page.sections.map((result) => this.sectionBlock(result, page));
+        return [
+            this.format.pageLine(page, this.site),
+            ...blocks.flatMap((block, index) =>
+                blocks[index - 1]?.hasText === true ? ['', ...block.lines] : block.lines
+            )
+        ];
+    }
+
+    private sectionBlock(result: AskResult, page: GuidePage): SectionBlock {
+        const head = this.format.sectionHead(result);
+        if (!('section' in result) || result.section.markdown === '') return { lines: head, hasText: false };
+        const { section } = result;
+
+        const text = section.markdown.split('\n').map((line) => (line === '' ? '' : `${TEXT_INDENT}${line}`));
+        const rest = `The section continues at ${paint.sky(this.format.continuesAt(result, page, this.site))}`;
+        const restLines = section.truncated ? ['', `${TEXT_INDENT}${paint.italic(rest)}`] : [];
+        return { lines: [...head, '', ...text, ...restLines], hasText: true };
     }
 
     private noMatches(): string {

@@ -25,13 +25,16 @@ export class AskCommand extends BaseCommand {
     public register(program: Command): CommandUnknownOpts {
         return this.define(program)
             .argument('<question...>', 'What to search for, or an error code or message to look up')
+            .option('--full', 'Also print the text of each matching section')
             .allowUnknownOption()
-            .action((words, _options, command) => {
+            .action((words, options, command) => {
                 const question = words.join(' ');
                 return isInteractive()
-                    ? this.runSteps(command, ASK_STEPS, (printer) => this.runner.run(printer, FOR_PERSON, question))
+                    ? this.runSteps(command, ASK_STEPS, (printer) =>
+                          this.runner.run(printer, FOR_PERSON, question, options)
+                      )
                     : this.runQuietSteps(command, ASK_STEPS, (printer) =>
-                          this.runner.run(printer, FOR_AGENT, question)
+                          this.runner.run(printer, FOR_AGENT, question, options)
                       );
             });
     }

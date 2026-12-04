@@ -57,6 +57,8 @@ Run it through your project's scripts, like `pnpm dev`. A global `seedcord` thro
 
 `codegen --check` verifies the committed augmentations match your source. Run it in CI.
 
+`ask --full` also prints the text of each matching section under its link.
+
 `make` asks for a name and each value that the template reads. The [make guide](https://seedcord.org/guide/tooling/make) shows how to write a template.
 
 `commands` reads `DISCORD_BOT_TOKEN` from your environment or `.env`:

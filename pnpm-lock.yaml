@@ -688,6 +688,9 @@ importers:
       react-dom:
         specifier: catalog:react
         version: 19.3.1(react@19.3.1)
+      remark-parse:
+        specifier: ^11.0.0
+        version: 11.0.0(supports-color@10.2.2)
       takumi-js:
         specifier: catalog:deps
         version: 2.22.1(csstype@3.2.3)(preact@11.2.0)(react@19.3.1)
@@ -700,6 +703,9 @@ importers:
       type-fest:
         specifier: catalog:deps
         version: 6.0.3
+      unified:
+        specifier: ^11.0.5
+        version: 11.0.5
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -845,9 +851,6 @@ importers:
       remark-mdx:
         specifier: ^3.1.1
         version: 3.1.1(supports-color@10.2.2)
-      remark-parse:
-        specifier: ^11.0.0
-        version: 11.0.0(supports-color@10.2.2)
       seedcord:
         specifier: workspace:^
         version: link:../../cli/seedcord
@@ -857,9 +860,6 @@ importers:
       typescript:
         specifier: catalog:peer
         version: 6.0.3
-      unified:
-        specifier: ^11.0.5
-        version: 11.0.5
       unstorage:
         specifier: catalog:deps
         version: 2.0.0-beta.0
