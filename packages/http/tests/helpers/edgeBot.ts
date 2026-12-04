@@ -28,10 +28,10 @@ export async function signedEnv(ids: Partial<BakedIds> = {}): Promise<Signer & D
     return { ...signer, ...registerBakedIds({ ...ids, publicKey: signer.publicKeyHex }) };
 }
 
-// only a subclass can call the protected `reset()`
+// a subclass so dispose can call the protected `release()` and free the slot for the next test's bot
 export class EdgeBot extends Seedcord implements Disposable {
     public [Symbol.dispose](): void {
-        Seedcord.reset();
+        Seedcord.release();
         LoggerChannelRegistry.instance.reset();
     }
 }

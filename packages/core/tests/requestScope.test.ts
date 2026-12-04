@@ -1,7 +1,7 @@
 import { setTimeout } from 'node:timers/promises';
 
 import { captureLogs } from '@seedcord/logger/internal';
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { waitUntil } from '#src/requestScope';
 import { admitted } from '#tests/utils/admitted';
@@ -13,6 +13,10 @@ import type { SubscriptionData } from '#subscribers/types/Subscriptions';
 const WINDOW_MS = 1000;
 
 describe('waitUntil', () => {
+    afterEach(() => {
+        TestServerHost.resetHost();
+    });
+
     it('reports a rejected promise as an unknownException', async () => {
         const host = new TestPluginHost();
         const reported: SubscriptionData<'unknownException'>[] = [];
@@ -59,7 +63,6 @@ describe('waitUntil', () => {
             return Promise.resolve();
         });
         await inFlight.drain(WINDOW_MS);
-        TestServerHost.resetHost();
 
         expect(reported).toHaveLength(1);
     });

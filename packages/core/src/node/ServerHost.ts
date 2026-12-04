@@ -55,13 +55,11 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
     #startFailed = false;
     #initPromise?: Promise<this> | undefined;
 
-    static #isInstantiated = false;
     static #liveHost?: object | undefined;
     static #liveShutdown?: CoordinatedShutdown | undefined;
     static #liveProcessErrors?: (() => void) | undefined;
 
     constructor(transport: BotT, shutdown: CoordinatedShutdown, startup: CoordinatedStartup, driver: Config['kv']) {
-        if (ServerHost.#isInstantiated) throw new SeedcordError(SeedcordErrorCode.CoreSingletonViolation);
         // a `sideEffects: false` build would remove the same call from the node entry
         const runtime = assertDeclaredRuntime();
         super(transport, 'server', driver);
@@ -75,7 +73,6 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
             );
         }
 
-        ServerHost.#isInstantiated = true;
         ServerHost.#liveHost = this;
         ServerHost.#liveShutdown = shutdown;
         this[HostShutdown] = shutdown;
@@ -242,7 +239,7 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
         ServerHost.#liveProcessErrors = undefined;
         logWaitUntilRejections();
         ServerHost.#liveHost = undefined;
-        ServerHost.#isInstantiated = false;
+        PluginHost.release();
         // configure() keeps the dev TUI's capture sink
         LoggerChannelRegistry.instance.configure({});
         return true;

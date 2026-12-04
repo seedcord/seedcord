@@ -63,7 +63,12 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
     /** @internal */
     public readonly [HostContract] = HOST_CONTRACT;
 
+    static #isInstantiated = false;
+
     constructor(transport: BotT, runtime: BotRt, driver: Config['kv']) {
+        // check first. a second host would take the hooks below away from the live one
+        if (PluginHost.#isInstantiated) throw new SeedcordError(SeedcordErrorCode.CoreSingletonViolation);
+        PluginHost.#isInstantiated = true;
         const cli = connectDevChannel();
         // workerd's logs reach the CLI only as console lines. a node bot alrdy shares the CLI's process
         if (cli && runtime === 'edge') forwardLogsToCli();
@@ -75,6 +80,11 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
         const kvDriver = driver ?? new MemoryDriver();
         this.kv = new Kv(kvDriver, 'app');
         this.rateLimiter = new KvRateLimiter(new Kv(kvDriver, 'seedcord'));
+    }
+
+    /** @internal lets the next host construct after this one shuts down */
+    protected static release(): void {
+        PluginHost.#isInstantiated = false;
     }
 
     /** @internal */

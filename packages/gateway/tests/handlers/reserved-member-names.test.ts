@@ -23,6 +23,7 @@ class Host extends PluginHost<'gateway', 'server'> {
     public readonly [HostReader] = gatewayReader;
 
     constructor() {
+        PluginHost.release();
         super('gateway', 'server', undefined);
     }
 }

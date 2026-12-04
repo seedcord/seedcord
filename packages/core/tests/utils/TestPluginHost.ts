@@ -19,6 +19,7 @@ export class TestPluginHost<BotT extends Transport = 'gateway', BotRt extends Ru
     public readonly [HostReader] = unusedReader;
 
     constructor(transport?: BotT, runtime?: BotRt, driver?: Config['kv']) {
+        PluginHost.release();
         // justified: the fallbacks are the class's default type arguments
         super(transport ?? ('gateway' as BotT), runtime ?? ('server' as BotRt), driver);
     }

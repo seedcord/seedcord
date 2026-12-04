@@ -22,6 +22,7 @@ class Host extends PluginHost<'http', 'server'> {
     public readonly [HostReader] = httpReader;
 
     constructor() {
+        PluginHost.release();
         super('http', 'server', undefined);
     }
 }

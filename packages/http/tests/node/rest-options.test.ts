@@ -16,7 +16,7 @@ function config(restOptions?: { timeout: number }): Pick<HttpConfig, 'bot' | 'su
 describe('bot.restOptions', () => {
     afterEach(() => {
         // @ts-expect-error singleton reset between tests
-        EdgeSeedcord.reset();
+        EdgeSeedcord.release();
     });
 
     it('passes only the configured options to the REST client on node', async () => {

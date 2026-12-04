@@ -127,6 +127,7 @@ export class TestHost extends PluginHost<'gateway', 'server'> {
     public overrunGate: Promise<void> = Promise.resolve();
 
     constructor(driver: ConstructorParameters<typeof PluginHost>[2]) {
+        PluginHost.release();
         super('gateway', 'server', driver);
     }
 

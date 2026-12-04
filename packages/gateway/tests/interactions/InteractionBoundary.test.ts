@@ -71,6 +71,7 @@ class BoundaryHost extends PluginHost<'gateway', 'server'> {
     public readonly [HostReader] = gatewayReader;
 
     constructor(published: Published, errors: Config['errors'], interactions: InteractionsConfig) {
+        PluginHost.release();
         super('gateway', 'server', undefined);
         // justified: the boundary reads only these config sections
         this.config = { bot: { interactions }, errors, notifications: {} } as unknown as Config;

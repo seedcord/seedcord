@@ -53,6 +53,7 @@ export class TestHost extends PluginHost<'http', 'server'> {
     private readonly configuredUrl: string | typeof SERVER_URL_UNSET;
 
     constructor({ api, url = 'https://bot.test/', kv = new MapDriver() }: TestHostOptions) {
+        PluginHost.release();
         super('http', 'server', kv);
         this.rest = new REST({ api }).setToken('bot-token');
         this.configuredUrl = url;

@@ -20,6 +20,7 @@ class TestCore extends PluginHost<'http', 'edge'> implements Core {
         public readonly config: HttpConfig,
         private readonly token: string
     ) {
+        PluginHost.release();
         super('http', 'edge', config.kv);
         this.rest = new REST(edgeRestOptions(config.bot.restOptions)).setToken(token);
     }

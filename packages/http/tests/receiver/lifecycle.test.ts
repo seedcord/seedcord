@@ -11,7 +11,7 @@ Envapter.useSource(new PortableSource({}));
 describe('shutdown tasks on an edge Seedcord', () => {
     afterEach(() => {
         // @ts-expect-error singleton reset between tests
-        Seedcord.reset();
+        Seedcord.release();
     });
 
     it('shutdown.addTask throws', () => {

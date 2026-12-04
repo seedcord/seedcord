@@ -36,7 +36,7 @@ function edgeConfig(logger?: LoggerConfig): HttpEdgeConfig {
 // the bot applies config.logger when it starts, on its first POST
 async function startBot(config: HttpEdgeConfig): Promise<void> {
     // @ts-expect-error singleton reset between bots
-    Seedcord.reset();
+    Seedcord.release();
     const signer = await createSigner();
     using _bakedIds = registerBakedIds({ publicKey: signer.publicKeyHex });
     await new Seedcord(config).fetch(await signedRequest(signer, '{"type":1}'), undefined, capturingCtx());

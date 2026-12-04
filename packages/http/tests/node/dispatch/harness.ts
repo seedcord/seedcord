@@ -76,7 +76,7 @@ export async function readyEngine(classes: BotClasses, options: EngineOptions = 
     const builtFiles = registerBuiltFiles(filesOf(classes), Object.values(FOLDERS));
 
     // @ts-expect-error singleton reset between engines
-    Seedcord.reset();
+    Seedcord.release();
     const seedcord = new Seedcord({
         ...options.settings,
         bot: {

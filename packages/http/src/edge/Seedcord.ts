@@ -114,12 +114,8 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
     #prepared?: Promise<void>;
     #started?: Promise<void> | undefined;
 
-    static #isInstantiated = false;
-
     constructor(config: HttpEdgeConfig) {
-        if (Seedcord.#isInstantiated) throw new SeedcordError(SeedcordErrorCode.CoreSingletonViolation);
         super('http', 'edge', config.kv);
-        Seedcord.#isInstantiated = true;
 
         this.config = config;
         this.startup = { addTask: this.#startup.addTask.bind(this.#startup) };
@@ -265,10 +261,5 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
             );
             throw caught;
         }
-    }
-
-    /** @internal */
-    protected static reset(): void {
-        Seedcord.#isInstantiated = false;
     }
 }
