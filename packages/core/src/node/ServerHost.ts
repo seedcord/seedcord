@@ -19,6 +19,7 @@ import { ShutdownPhase, StartupPhase } from '#src/lifecycle/phases';
 import { PluginLifecycle } from '#src/lifecycle/PluginLifecycle';
 import { HostHmr, PluginHost, sealAttachments } from '#src/plugin/PluginHost';
 import { publicUrl } from '#src/publicUrl';
+import { logWaitUntilRejections } from '#src/requestScope';
 
 import { registerProcessErrors } from './processErrors';
 import { WebServer } from './WebServer';
@@ -240,6 +241,7 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
         ServerHost.#liveShutdown = undefined;
         ServerHost.#liveProcessErrors?.();
         ServerHost.#liveProcessErrors = undefined;
+        logWaitUntilRejections();
         ServerHost.#liveHost = undefined;
         ServerHost.#isInstantiated = false;
         // configure() keeps the dev TUI's capture sink

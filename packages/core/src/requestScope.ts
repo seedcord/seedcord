@@ -9,13 +9,20 @@ interface RequestContext {
 // InFlight.admit and the edge Seedcord.fetch run their work inside this
 export const requestScope = new AsyncLocalStorage<RequestContext>();
 
-let reportRejection = (caught: unknown): void => {
+function logRejection(caught: unknown): void {
     new Logger('Faults', { channel: 'errors' }).error('work passed to waitUntil() rejected', caught);
-};
+}
+
+let reportRejection = logRejection;
 
 // PluginHost points this at the bus. a rejection before any host exists only gets logged
 export function reportWaitUntilRejections(report: (caught: unknown) => void): void {
     reportRejection = report;
+}
+
+// ServerHost.reset calls this so a host that shut down stops getting reports
+export function logWaitUntilRejections(): void {
+    reportRejection = logRejection;
 }
 
 /**
@@ -26,16 +33,17 @@ export function reportWaitUntilRejections(report: (caught: unknown) => void): vo
  * A rejection doesn't reach the process. seedcord publishes it as `unknownException` with the origin
  * `waitUntil`.
  *
- * It keeps a request open when you call it from a handler, a subscriber, or a plugin's `fetch`. Called from a
- * timer in `ready()`, it doesn't extend anything, but it still reports a rejection.
+ * A request is the interaction or event your bot is handling. `waitUntil` keeps it open when you call it from a
+ * handler, a subscriber, or a plugin's `fetch`. Outside a request, like in a timer that `ready()` starts, it
+ * doesn't keep anything open, but it still reports a rejection.
  *
  * @example
  * ```ts
  * import { waitUntil } from '@seedcord/http';
  *
- * // answer Discord now and save the result after
- * waitUntil(this.core.db.saveVote(vote));
- * await this.reply('Vote counted');
+ * // the user doesn't need to wait for the usage stat
+ * waitUntil(trackUsage('daily', this.event.user.id));
+ * await this.reply('Claimed');
  * ```
  *
  * @param work - The promise to keep the request open for.

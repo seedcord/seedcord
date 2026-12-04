@@ -104,7 +104,7 @@ export class InteractionEngine {
             const resolved = resolve(this.routes, interaction);
             if (resolved) {
                 const run = dispatchInteraction({ resolved, core: this.core, middlewares: this.middlewares });
-                // without this catch the rejection reaches the process unhandled
+                // waitUntil alone would report the failure as an unknownException without this interaction's id
                 waitUntil(run.catch((caught: unknown) => this.rootFault(caught, interaction.id)));
             }
         } catch (caught) {

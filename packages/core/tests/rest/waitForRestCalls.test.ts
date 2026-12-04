@@ -1,10 +1,9 @@
 import { setTimeout } from 'node:timers/promises';
 
-import { Logger } from '@seedcord/logger';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
-import { InFlight } from '#src/lifecycle/InFlight';
 import { waitForRestCalls } from '#src/rest/waitForRestCalls';
+import { admitted } from '#tests/utils/admitted';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
 import type { SubscriptionData } from '#subscribers/types/Subscriptions';
@@ -15,12 +14,6 @@ const WINDOW_MS = 1000;
 
 // tests/setup.ts stubs REST. these tests need the real get() because it calls queueRequest
 const { REST: RealRest } = await vi.importActual<typeof DiscordRest>('@discordjs/rest');
-
-function admitted(): InFlight {
-    const inFlight = new InFlight(new Logger('Test'), 'Test');
-    inFlight.open();
-    return inFlight;
-}
 
 // the drain only has work to wait for if the request outlives the handler by 20ms
 function restAnswering(outcome: 'ok' | 'fails', finished: string[]): REST {

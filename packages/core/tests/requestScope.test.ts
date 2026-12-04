@@ -1,21 +1,16 @@
 import { setTimeout } from 'node:timers/promises';
 
-import { Logger } from '@seedcord/logger';
+import { captureLogs } from '@seedcord/logger/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { InFlight } from '#src/lifecycle/InFlight';
 import { waitUntil } from '#src/requestScope';
+import { admitted } from '#tests/utils/admitted';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
+import { TestServerHost } from '#tests/utils/TestServerHost';
 
 import type { SubscriptionData } from '#subscribers/types/Subscriptions';
 
 const WINDOW_MS = 1000;
-
-function admitted(): InFlight {
-    const inFlight = new InFlight(new Logger('Test'), 'Test');
-    inFlight.open();
-    return inFlight;
-}
 
 describe('waitUntil', () => {
     it('reports a rejected promise as an unknownException', async () => {
@@ -32,6 +27,24 @@ describe('waitUntil', () => {
         await inFlight.drain(WINDOW_MS);
 
         expect(reported).toMatchObject([{ error: failure, origin: 'waitUntil', dispatchId: null }]);
+    });
+
+    it('logs a rejection without publishing it after the host shuts down', async () => {
+        using logs = captureLogs();
+        const host = new TestServerHost();
+        const reported: SubscriptionData<'unknownException'>[] = [];
+        host.bus.on('unknownException', (data) => reported.push(data));
+        TestServerHost.resetHost();
+        const inFlight = admitted();
+
+        await inFlight.admit(() => {
+            waitUntil(Promise.reject(new Error('save failed')));
+            return Promise.resolve();
+        });
+        await inFlight.drain(WINDOW_MS);
+
+        expect(reported).toEqual([]);
+        expect(logs.at('error')).toContain('work passed to waitUntil() rejected');
     });
 
     it('keeps the drain waiting for the work it was given', async () => {

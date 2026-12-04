@@ -8,7 +8,6 @@ import type { CoreBase } from '#interfaces/CoreBase';
 
 const logger = lazyLogger('Faults', { channel: 'errors' });
 
-// for a throw outside any dispatch, like a process-level rejection or a rejected waitUntil() promise
 export function reportUnknownFault(core: CoreBase, caught: unknown, origin: string): void {
     const error = asError(caught);
     const uuid = crypto.randomUUID();

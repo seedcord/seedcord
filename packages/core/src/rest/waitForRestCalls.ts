@@ -8,14 +8,8 @@ export function waitForRestCalls<Rest extends REST>(rest: Rest): Rest {
     const queue = rest.queueRequest.bind(rest);
     rest.queueRequest = (request) => {
         const response = queue(request);
-        // waitUntil only waits for the call to end. the error already reaches whoever called rest.
-        // waitUntil would report the same error again as an unknownException
-        waitUntil(
-            response.then(
-                () => undefined,
-                () => undefined
-            )
-        );
+        // whoever called rest already gets the error. waitUntil would report it a second time
+        waitUntil(response.catch(() => undefined));
         return response;
     };
     return rest;
