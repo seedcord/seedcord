@@ -7,6 +7,8 @@ type AnchoredHit = ReturnType<typeof guideAnchor> & { hit: GuideHit };
 
 // when one hit's section contains another hit's whole section, the answer keeps only the outer hit
 export class SectionedHits {
+    private readonly subsections = new Map<HeadingSection, ReadonlySet<string>>();
+
     private constructor(
         private readonly anchored: readonly AnchoredHit[],
         private readonly loaded: ReadonlyMap<string, PageSections>
@@ -40,11 +42,15 @@ export class SectionedHits {
     private containerOf({ page, id }: AnchoredHit): AnchoredHit | undefined {
         if (id === undefined) return undefined;
         return this.anchored.find(
-            (other) =>
-                other.page === page &&
-                other.id !== undefined &&
-                this.headingOf(page, other.id).wholeSubsections.includes(id)
+            (other) => other.page === page && other.id !== undefined && this.subsectionsOf(page, other.id).has(id)
         );
+    }
+
+    private subsectionsOf(page: string, id: string): ReadonlySet<string> {
+        const heading = this.headingOf(page, id);
+        const subsections = this.subsections.get(heading) ?? new Set(heading.wholeSubsections);
+        this.subsections.set(heading, subsections);
+        return subsections;
     }
 
     private textOf({ page, id }: AnchoredHit): SectionText {

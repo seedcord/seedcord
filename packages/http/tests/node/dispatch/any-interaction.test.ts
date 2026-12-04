@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 
+import { CustomId } from '@seedcord/core';
 import { emptyRouteMaps, interactionMiddleware, MiddlewareRegistry } from '@seedcord/core/internal';
 import { Envapter, PortableSource } from 'envapt';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
@@ -14,8 +15,12 @@ import { signedRequest, slashPayload } from './harness';
 
 import type { InteractionMiddlewareConstructor } from '#handlers/constructors';
 import type { SubscriptionData } from '@seedcord/core';
+import type { CustomIdMatcher } from '@seedcord/types';
 
-async function published(payload: object): Promise<SubscriptionData<'anyInteraction'>[]> {
+async function published(
+    payload: object,
+    ignoreCustomIds: CustomIdMatcher[] = []
+): Promise<SubscriptionData<'anyInteraction'>[]> {
     const signer = await createSigner();
     Envapter.useSource(new PortableSource({ DISCORD_BOT_TOKEN: VALID_TOKEN }));
 
@@ -25,7 +30,7 @@ async function published(payload: object): Promise<SubscriptionData<'anyInteract
 
     const engine = new InteractionEngine(
         core,
-        routesOf(emptyRouteMaps()),
+        routesOf(emptyRouteMaps(), { ignoreCustomIds }),
         new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware),
         signer.publicKeyHex
     );
@@ -43,6 +48,17 @@ describe('anyInteraction from the http engine', () => {
 
         expect(seen).toHaveLength(1);
         expect(seen[0]?.interaction).toMatchObject({ id: 'int-1', type: 2 });
+    });
+
+    it('publishes a click that ignoreCustomIds lists, so other code can answer it', async () => {
+        const poll = new CustomId('poll').str('pollId');
+        const click = {
+            ...slashPayload('anything'),
+            type: 3,
+            data: { component_type: 2, custom_id: poll.encode({ pollId: 'p1' }) }
+        };
+
+        expect(await published(click, [poll])).toHaveLength(1);
     });
 
     it('skips the publish for a ping', async () => {

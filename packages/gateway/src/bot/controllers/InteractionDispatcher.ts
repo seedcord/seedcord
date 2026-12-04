@@ -1,6 +1,7 @@
 import { InteractionKind } from '@seedcord/core';
 import {
     HandlerLoader,
+    IgnoredCustomIds,
     InteractionRun,
     interactionMiddleware,
     isHandlerFor,
@@ -32,7 +33,7 @@ import type { Core } from '#interfaces/Core';
 import type { MiddlewareKind } from '@seedcord/core';
 import type { ContextMenuLeaves, Initializeable, RouteMaps } from '@seedcord/core/internal';
 import type { InFlight } from '@seedcord/core/node/internal';
-import type { CustomIdMatcher, HmrAware, HmrUpdateEvent } from '@seedcord/types';
+import type { HmrAware, HmrUpdateEvent } from '@seedcord/types';
 import type { Interaction } from 'discord.js';
 
 export class InteractionDispatcher implements Initializeable, HmrAware {
@@ -46,7 +47,7 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
         return this.routes.maps;
     }
 
-    private readonly keysToIgnore = new Set<CustomIdMatcher>();
+    private readonly ignored: IgnoredCustomIds;
     private readonly middlewares = new MiddlewareRegistry<InteractionMiddlewareConstructor>(interactionMiddleware);
 
     private readonly loader: HandlerLoader<HandlerConstructor, InteractionMiddlewareConstructor, MiddlewareKind>;
@@ -56,9 +57,8 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
         private readonly inFlight: InFlight
     ) {
         const { interactions } = this.core.config.bot;
-        for (const ignoredKey of interactions.ignoreCustomIds ?? []) this.keysToIgnore.add(ignoredKey);
         // the global router would double-ack these clicks because the in-process getConfirmation() collector consumes them
-        this.keysToIgnore.add(CONFIRM_DEF);
+        this.ignored = new IgnoredCustomIds([...(interactions.ignoreCustomIds ?? []), CONFIRM_DEF]);
 
         this.unhandled = unhandledSlots(interactions.unhandled ?? UnhandledRepliable, UnhandledAutocomplete);
 
@@ -166,7 +166,7 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
             return;
         }
         const { event } = resolved;
-        if ('customId' in event && [...this.keysToIgnore].some((matcher) => matcher.owns(event.customId))) return;
+        if ('customId' in event && this.ignored.owns(event.customId)) return;
         await this.run(resolved);
     }
 

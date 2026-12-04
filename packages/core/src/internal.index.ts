@@ -164,6 +164,7 @@ export { DispatchContext, type InteractionDispatch } from '#src/dispatch/Dispatc
 export { DispatchRun, type FailedStep } from '#src/dispatch/DispatchRun';
 export { InteractionRun, type InteractionRunConfig } from '#src/dispatch/InteractionRun';
 export { HandlerLoader } from '#src/dispatch/HandlerLoader';
+export { IgnoredCustomIds } from '#src/dispatch/IgnoredCustomIds';
 export {
     emptyRouteMaps,
     matchRoute,

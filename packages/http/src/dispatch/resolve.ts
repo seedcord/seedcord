@@ -1,5 +1,5 @@
 import { InteractionKind } from '@seedcord/core';
-import { matchRoute, unhandledSlots } from '@seedcord/core/internal';
+import { IgnoredCustomIds, matchRoute, unhandledSlots } from '@seedcord/core/internal';
 import { prefixOf } from '@seedcord/custom-id';
 import {
     isChatInputApplicationCommandInteraction,
@@ -18,6 +18,7 @@ import type { SelectInteraction } from '#handlers/interaction/components/SelectM
 import type { Payloads } from '#handlers/interaction/Payloads';
 import type { UnhandledHandler } from '#interfaces/Config';
 import type { RouteMaps as CoreRouteMaps } from '@seedcord/core/internal';
+import type { InteractionsConfig } from '@seedcord/types';
 import type {
     APIApplicationCommandInteraction,
     APIInteraction,
@@ -37,10 +38,17 @@ export type RouteMaps = CoreRouteMaps<HandlerSlots>;
 export interface Routes {
     readonly maps: RouteMaps;
     readonly unhandled: HandlerSlots;
+    readonly ignored: IgnoredCustomIds;
 }
 
-export function routesOf(maps: RouteMaps, unhandled?: UnhandledHandler): Routes {
-    return { maps, unhandled: unhandledSlots(unhandled ?? UnhandledRepliable, UnhandledAutocomplete) };
+type RoutingConfig = Pick<InteractionsConfig<UnhandledHandler>, 'unhandled' | 'ignoreCustomIds'>;
+
+export function routesOf(maps: RouteMaps, { unhandled, ignoreCustomIds }: RoutingConfig = {}): Routes {
+    return {
+        maps,
+        unhandled: unhandledSlots(unhandled ?? UnhandledRepliable, UnhandledAutocomplete),
+        ignored: new IgnoredCustomIds(ignoreCustomIds)
+    };
 }
 
 interface SelectData {
@@ -118,13 +126,20 @@ function resolveComponent(routes: Routes, interaction: APIMessageComponentIntera
     return null;
 }
 
+function isIgnoredClick(routes: Routes, interaction: APIInteraction): boolean {
+    const hasCustomId =
+        interaction.type === InteractionType.MessageComponent || interaction.type === InteractionType.ModalSubmit;
+    return hasCustomId && routes.ignored.owns(interaction.data.custom_id);
+}
+
 /**
  * Matches a verified non-PING interaction to a registered handler. A known kind without a handler resolves
- * to the unhandled default. Null is an unrecognized payload shape, which the engine acks with a 202
- * without dispatching. A wire whose layout hash drifted still reaches its handler, where decode refuses
- * with `StaleCustomId`.
+ * to the unhandled default. Null is an unrecognized payload shape or a click listed in `ignoreCustomIds`.
+ * The engine acks a null with a 202 without dispatching. A wire whose layout hash drifted still reaches its
+ * handler, where decode throws `StaleCustomId`.
  */
 export function resolve(routes: Routes, interaction: APIInteraction): ResolvedInteraction | null {
+    if (isIgnoredClick(routes, interaction)) return null;
     switch (interaction.type) {
         case InteractionType.ApplicationCommand: {
             return resolveCommand(routes, interaction);

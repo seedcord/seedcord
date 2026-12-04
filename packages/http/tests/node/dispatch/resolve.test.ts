@@ -168,6 +168,18 @@ describe('resolve', () => {
         expect(resolve(routes, payload)).toMatchObject({ kind: 'modal', route: 'cfg', fallback: false });
     });
 
+    it('resolves null for a button or modal whose id ignoreCustomIds lists, and still routes the others', () => {
+        const poll = new CustomId('poll').str('pollId');
+        const routes = routesOf(new RouteRegistry<HandlerSlots>().maps, { ignoreCustomIds: [poll] });
+        const wire = poll.encode({ pollId: 'p1' });
+        // justified: resolve reads only type and data off the payload
+        const modal = { type: 5, data: { custom_id: wire } } as unknown as APIInteraction;
+
+        expect(resolve(routes, component(2, wire))).toBeNull();
+        expect(resolve(routes, modal)).toBeNull();
+        expect(resolve(routes, component(2, 'approve:1'))).toMatchObject({ kind: 'button', fallback: true });
+    });
+
     it('resolves the unhandled default for a wire no prefix owns', () => {
         const routes = routesWith([InteractionKind.Button, 'approve']);
 
