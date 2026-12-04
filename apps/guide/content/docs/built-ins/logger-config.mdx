@@ -95,12 +95,12 @@ A node bot starts with the winston console sink, plus the file sink in developme
 | --- | --- | --- |
 | `seedcord dev` in a terminal | none, the [terminal UI](/tooling/dev) shows the logs | colored |
 | `node dist/index.mjs` in a terminal, in `development` mode | readable columns | colored |
-| either one in `development` mode, with its output piped or redirected, or under `CI` | JSON lines | kept in `message` |
+| either one in `development` mode, with its output piped or redirected, or under `CI` | JSON lines | not stripped from `message` |
 | any other mode | JSON lines | stripped |
 
 {/* prettier-ignore-end */}
 
-The mode is `development` unless your shell sets another one, as [Environment and config](/build/env) explains. A tool that spawns your bot can render these codes in `message`. Colors are off when stdout is a pipe, so that tool should set `FORCE_COLOR=3` on the spawned bot. A `WinstonConsoleSink` you create without a `format` follows the same table, and `format` takes `pretty`, `json`, or `json-ansi` when you want to choose.
+The mode is `development` unless your shell sets another one (shown in [Environment and config](/build/env)). A tool that spawns your bot can render these codes in `message`. Colors are off when stdout is a pipe, so `message` only has codes if that tool sets `FORCE_COLOR=3` on the spawned bot. A `WinstonConsoleSink` you create without a `format` follows the same table, and `format` takes `pretty`, `json`, or `json-ansi` when you want to choose.
 
 An edge bot starts with `ObjectConsoleSink` since both winston sinks require node. That sink puts an object you pass after the message into the record's own fields, so a Workers drain indexes `userId` on its own. A sink you write yourself runs on either runtime.
 
@@ -174,10 +174,14 @@ export class HttpSink implements ILogSink {
     public readonly kind = 'capture';
 
     public async onLog(record: LogRecord): Promise<void> {
-        await fetch('https://logs.example.com/ingest', {
-            method: 'POST',
-            body: JSON.stringify(record)
-        });
+        try {
+            await fetch('https://logs.example.com/ingest', {
+                method: 'POST',
+                body: JSON.stringify(record)
+            });
+        } catch {
+            // a throw here turns the sink off for good
+        }
     }
 }
 ```
