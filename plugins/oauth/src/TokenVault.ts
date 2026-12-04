@@ -19,7 +19,7 @@ import type { Promisable } from 'type-fest';
 // the scrambling is AES-GCM. it hides the tokens, and unscrambling fails if
 // anyone changed the record, even by one character. you never get wrong tokens back.
 //
-// every save makes 12 new random bytes, the iv (initialization vector). without them, the same tokens saved
+// saving one makes 12 new random bytes, the iv (initialization vector). without them, the same tokens saved
 // twice would give the same record twice, and someone reading the database could tell. the iv isn't secret
 // and unscrambling needs it, which is why it's stored right in front of the scrambled tokens. the store ends up
 // with one string per user, the base64 of [iv][scrambled tokens]

@@ -90,7 +90,12 @@ export class Bus extends TypedEventEmitter<SubscriptionTuples> {
 
     /** @internal */
     public get [RegisteredCount](): number {
-        return new Set([...this.#subscribersMap.values()].flat().map((entry) => entry.ctor)).size;
+        return new Set(
+            this.#subscribersMap
+                .values()
+                .flatMap((entries) => entries)
+                .map((entry) => entry.ctor)
+        ).size;
     }
 
     /** @internal registration has already skipped every reporter without a url set */

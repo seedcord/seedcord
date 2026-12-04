@@ -82,7 +82,10 @@ function deployedIds(deploy: DeployResult): Map<string, DeployedId> {
 }
 
 function allDeployed(deploy: DeployResult): APIApplicationCommand[] {
-    return [...deploy.values()].flatMap((collection) => [...collection.values()]);
+    return deploy
+        .values()
+        .flatMap((collection) => collection.values())
+        .toArray();
 }
 
 function mentionOf(route: string, id: Snowflake | undefined): string {

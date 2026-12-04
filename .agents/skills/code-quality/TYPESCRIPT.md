@@ -268,6 +268,26 @@ registerHandler('click', fn);     // TypeScript error
 
 ---
 
+## Rule 11: Call methods on the iterator, and combine Sets with Set methods
+
+`map.values()`, `.keys()`, and `.entries()` return iterators that have `map`, `filter`, `flatMap`, `some`, `every`, `find`, and `reduce` of their own. Spreading one into an array first copies every element only to call the same method. End the chain with `.toArray()` when the result has to be an array. Stop before it when the next call takes any iterable, like `new Set()` or `Map.groupBy()`.
+
+`Set` has `union`, `intersection`, `difference`, and `symmetricDifference`. Spreading two Sets into a new one rebuilds what `union` returns.
+
+```ts
+// Bad
+[...subscribers.values()].some((list) => list.has(ctor));
+new Set([...CLI_HELPER_NAMES, ...FILLED]);
+
+// Good
+subscribers.values().some((list) => list.has(ctor));
+CLI_HELPER_NAMES.union(FILLED);
+```
+
+Keep `[...new Set(items)]` to remove duplicates into an array, and keep a spread that joins plain arrays.
+
+---
+
 ## What not to do
 
 ```ts

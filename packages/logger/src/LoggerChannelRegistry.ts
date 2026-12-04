@@ -23,7 +23,10 @@ function sinksOf(
     fileSink: ILogSink<'file'> | false,
     rest: readonly ILogSink[]
 ): ILogSink[] {
-    return [...new Set([consoleSink, fileSink, ...rest])].filter((sink) => sink !== false);
+    return new Set([consoleSink, fileSink, ...rest])
+        .values()
+        .filter((sink) => sink !== false)
+        .toArray();
 }
 
 function sinksIn(route: Route, channels: Map<LoggerChannelId, Route>): Set<ILogSink> {

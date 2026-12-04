@@ -31,7 +31,10 @@ export function interactionGateContext(
     // an uncached member's roles are already plain ids. the everyone role's id equals the guildId.
     const memberRoleIds =
         rawMember instanceof GuildMember
-            ? [...rawMember.roles.cache.keys()].filter((id) => id !== interaction.guildId)
+            ? rawMember.roles.cache
+                  .keys()
+                  .filter((id) => id !== interaction.guildId)
+                  .toArray()
             : (rawMember?.roles ?? []);
 
     return {
@@ -83,7 +86,12 @@ export function eventGateContext(
         member: actor.member,
         ...eventOrigin(actor),
         // the cache has the everyone role (id equals the guild id), filtered out to match the interaction shape
-        memberRoleIds: actor.member ? [...actor.member.roles.cache.keys()].filter((id) => id !== actor.guild?.id) : [],
+        memberRoleIds: actor.member
+            ? actor.member.roles.cache
+                  .keys()
+                  .filter((id) => id !== actor.guild?.id)
+                  .toArray()
+            : [],
         memberPermissions: actor.member?.permissions.bitfield ?? null,
         memberGuildPermissions: actor.member?.permissions.bitfield ?? null,
         appGuildPermissions: actor.guild?.members.me?.permissions.bitfield ?? null

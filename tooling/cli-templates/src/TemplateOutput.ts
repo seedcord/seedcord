@@ -71,7 +71,7 @@ export class TemplateOutput {
     }
 
     public inputs(): TemplateInputs {
-        const helpers = new Set([...CLI_HELPER_NAMES, ...Object.keys(this.project.helpers)]);
+        const helpers = CLI_HELPER_NAMES.union(new Set(Object.keys(this.project.helpers)));
         const inputs = inputsOf(this.template, helpers);
         return Object.fromEntries(Object.entries(inputs).filter(([key]) => !FILLED.has(key)));
     }

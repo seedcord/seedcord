@@ -244,7 +244,7 @@ export class FolderExports<TUnit> {
     }
 
     #isTracked(unit: TUnit): boolean {
-        return [...this.#fileToUnits.values()].some((units) => units.has(unit));
+        return this.#fileToUnits.values().some((units) => units.has(unit));
     }
 
     #unitsIn(imported: Record<string, unknown>): TUnit[] {

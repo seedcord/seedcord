@@ -163,7 +163,12 @@ export class VersionedDocsEngine implements NodeLookup, PackageRegistry {
                 this.byKey.set(node.key, node);
             }
         }
-        this.docSearch = new DocSearch([...this.models.values()].flatMap((model) => model.indexes.search));
+        this.docSearch = new DocSearch(
+            this.models
+                .values()
+                .flatMap((model) => model.indexes.search)
+                .toArray()
+        );
     }
 }
 

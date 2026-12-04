@@ -87,7 +87,7 @@ export abstract class OAuth<TScopes extends OAuthScope = never, TExtra extends O
 
     /**
      * Returns the plugin class to attach, with your options in it. Attaching `OAuth` directly
-     * doesn't compile, because it's abstract.
+     * doesn't compile because it's abstract.
      *
      * @example
      * ```ts
@@ -161,7 +161,7 @@ export abstract class OAuth<TScopes extends OAuthScope = never, TExtra extends O
     /**
      * Revokes a user's grant on Discord and deletes their saved tokens.
      *
-     * Discord ends every grant that the user gave your application, so tokens that another `OAuthClient`
+     * Discord ends every grant that the user gave your application so tokens that another `OAuthClient`
      * saved for them stop working too. Use {@link OAuth.forget} to log someone out of one place.
      */
     public async revoke(userId: string): Promise<void> {

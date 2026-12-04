@@ -192,7 +192,7 @@ class CatalogCheck {
         const untranslated: Untranslated[] = [];
         for (const [locale, { file, messages }] of parsed) {
             if (locale === this.base || !isDiscordLocale(locale)) continue;
-            const missing = [...baseMessages.keys()].filter((key) => !messages.has(key));
+            const missing = baseMessages.keys().filter((key) => !messages.has(key));
             const byFallback = Map.groupBy(missing, (key) => this.fallbackFor(locale, key, parsed));
             for (const [fallback, missingKeys] of byFallback) {
                 untranslated.push({ relativePath: file.relativePath, missingKeys, fallback });
