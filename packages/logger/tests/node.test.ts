@@ -207,7 +207,7 @@ describe('winston sinks', () => {
     it.each([
         ['installNodeConsole', installNodeConsole],
         ['installNodeDefaults', installNodeDefaults]
-    ])('configure without sinks falls back to the node console once %s has run', (_name, install) => {
+    ])('configure without console falls back to the node console once %s has run', (_name, install) => {
         install();
         registry.configure({ level: 'trace' });
         const objectSink = vi.spyOn(console, 'info').mockImplementation(() => undefined);
@@ -387,6 +387,30 @@ describe('installNodeDefaults', () => {
 
         registry.dispatch(record({ level: 'error', message: 'to-custom' }));
         expect(seen.map((r) => r.message)).toContain('to-custom');
+    });
+
+    it('writes the sinks in sinks next to the development log file', async () => {
+        using _dev = inDevelopment();
+        using folder = workingFolder();
+        const seen: LogRecord[] = [];
+
+        installNodeDefaults({ console: false, sinks: [{ kind: 'capture', onLog: (r) => void seen.push(r) }] });
+        registry.dispatch(record({ message: 'to both' }));
+        await registry.close();
+
+        expect(seen.map((r) => r.message)).toEqual(['to both']);
+        expect(await listWhenWritten(folder.logs)).toHaveLength(1);
+    });
+
+    it('writes to the file sink passed as file in place of the development log file', async () => {
+        using _dev = inDevelopment();
+        using folder = workingFolder();
+
+        installNodeDefaults({ console: false, file: new WinstonFileSink({ filename: 'mine.log', format: 'json' }) });
+        registry.dispatch(record({ message: 'only mine' }));
+        await registry.close();
+
+        expect(await listWhenWritten(folder.logs)).toEqual(['mine.log']);
     });
 
     it('skips the development log file with file: false', async () => {

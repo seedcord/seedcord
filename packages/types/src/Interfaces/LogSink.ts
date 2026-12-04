@@ -1,5 +1,5 @@
 import type { ILogger } from './ILogger';
-import type { Except, LiteralUnion, Promisable } from 'type-fest';
+import type { LiteralUnion, Promisable } from 'type-fest';
 
 /** Severity of a log record, highest to lowest. */
 export type LogLevel = keyof ILogger;
@@ -66,26 +66,15 @@ interface ChannelOverride extends DefaultSinks {
     sinks?: ILogSink[];
 }
 
-// an index signature without Partial keeps undefined out of the values Object.entries returns
-type ChannelOverrides<Override> = Partial<Record<FrameworkChannel, Override>> & Record<string, Override>;
-
 /** Global logger configuration. Passing it full-replaces the config layer. */
 export interface LoggerConfig extends DefaultSinks {
     /** Global floor. Defaults from the environment. */
     level?: LogLevel;
-    /**
-     * Sinks seedcord writes to on top of the console and the log file. To replace seedcord's console sink, pass
-     * yours as `console`. A console sink in this list throws.
-     */
+    /** Extra sinks that get every record next to the console and the log file. Pass a console sink as `console` because one here throws. */
     sinks?: ILogSink[];
     /** Quiets a noisy channel or sends one channel somewhere extra. A channel's `console` and `file` apply to that channel only. */
-    channels?: ChannelOverrides<ChannelOverride>;
+    channels?: Partial<Record<LoggerChannelId, ChannelOverride>>;
 }
-
-/** The logger config on Cloudflare Workers. It doesn't accept `file` because the file sink needs node. */
-export type EdgeLoggerConfig = Except<LoggerConfig, 'file' | 'channels', { requireExactProps: true }> & {
-    channels?: ChannelOverrides<Except<ChannelOverride, 'file', { requireExactProps: true }>>;
-};
 
 /** Handle returned by `installSink`. It works with `using` since it's Disposable. */
 export interface LogSinkHandle {

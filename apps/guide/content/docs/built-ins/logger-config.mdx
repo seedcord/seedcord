@@ -138,7 +138,7 @@ seedcord uses the `WinstonFileSink` you pass as `file` in every mode, production
 
 <Callout type="transport">
 
-`@seedcord/gateway` and `@seedcord/http` both export `WinstonConsoleSink` and `WinstonFileSink`. The build of `@seedcord/http` that an edge bot gets doesn't export them since both need node, so an edge bot configures `ObjectConsoleSink` or a sink you write. An edge bot's `logger` is an [`EdgeLoggerConfig`](ref:types/EdgeLoggerConfig) in place of a [`LoggerConfig`](ref:types/LoggerConfig), and TypeScript rejects `file` on it, top-level or on a channel.
+`@seedcord/gateway` and `@seedcord/http` both export `WinstonConsoleSink` and `WinstonFileSink`. The build of `@seedcord/http` that an edge bot gets doesn't export them since both need node, so an edge bot configures `ObjectConsoleSink` or a sink you write.
 
 </Callout>
 

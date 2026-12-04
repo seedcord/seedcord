@@ -149,7 +149,7 @@ describe('Seedcord host', () => {
         expect(configure).toHaveBeenCalledTimes(2);
     });
 
-    it("sends logs to config.logger's sinks once it starts, and not while only constructed", async () => {
+    it("sends logs to config.logger's console sink once it starts, and not while only constructed", async () => {
         const seen: string[] = [];
         const seedcord = new Seedcord({
             ...testConfig(),

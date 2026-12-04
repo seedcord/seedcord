@@ -9,7 +9,7 @@ import { VALID_TOKEN } from '#tests/helpers/fixtures';
 import { capturingCtx } from '#tests/helpers/interactions';
 
 import type { HttpEdgeConfig } from '#src/interfaces/Config';
-import type { ILogSink, LogRecord, EdgeLoggerConfig } from '@seedcord/types';
+import type { ILogSink, LogRecord, LoggerConfig } from '@seedcord/types';
 
 class FakeSink implements ILogSink {
     public readonly records: LogRecord[] = [];
@@ -25,7 +25,7 @@ Envapter.useSource(new PortableSource({ DISCORD_BOT_TOKEN: VALID_TOKEN }));
 const registry = LoggerChannelRegistry.instance;
 let sink: FakeSink;
 
-function edgeConfig(logger?: EdgeLoggerConfig): HttpEdgeConfig {
+function edgeConfig(logger?: LoggerConfig): HttpEdgeConfig {
     return {
         bot: { interactions: { path: null }, commands: { path: null } },
         subscribers: { path: null },

@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { Logger } from '#src/Logger';
 import { LoggerChannelRegistry } from '#src/LoggerChannelRegistry';
 
-import type { ILogSink, LogRecord } from '@seedcord/types';
+import type { ILogSink, LogRecord, LoggerConfig } from '@seedcord/types';
 
-class FakeSink<Kind extends ILogSink['kind']> implements ILogSink {
+class FakeSink<Kind extends ILogSink['kind']> implements ILogSink<Kind> {
     public readonly records: LogRecord[] = [];
     public constructor(public readonly kind: Kind) {}
     public onLog(record: LogRecord): void {
@@ -163,6 +163,17 @@ describe('channels', () => {
         expect(globalSink.records.map((r) => r.message)).toEqual(['boom', 'elsewhere']);
         expect(channelSink.records.map((r) => r.message)).toEqual(['boom']);
         expect(capture.records).toHaveLength(2);
+    });
+
+    it('uses the top-level sinks for a channel that is set to undefined', () => {
+        const consoleSink = new FakeSink('console');
+        // justified: a bot without exactOptionalPropertyTypes can pass undefined here
+        const channels = { errors: undefined } as unknown as NonNullable<LoggerConfig['channels']>;
+        registry.configure({ level: 'trace', console: consoleSink, channels });
+
+        new Logger('X', { channel: 'errors' }).info('boom');
+
+        expect(consoleSink.records.map((r) => r.message)).toEqual(['boom']);
     });
 
     it("turns off a default for one channel with that channel's console or file key", () => {

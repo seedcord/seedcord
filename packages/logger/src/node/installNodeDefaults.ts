@@ -16,14 +16,16 @@ function configureForNode(config: LoggerConfig): void {
 /**
  * Installs the node defaults into the registry config layer. Dev is a console plus one combined file,
  * anything else is a console only. A node bot's `start()` calls this. After this call, a config without
- * `console` still prints through winston. The lines after a bot stops then keep the same format.
+ * `console` prints through winston, so lines logged after the bot stops keep the winston format.
  *
  * @param overrides - A bot's `config.logger`. Omitted fields keep the node defaults.
  */
 export function installNodeDefaults(overrides?: LoggerConfig): void {
-    // the registry's default doesn't include a file sink because configure({}) runs at every dev teardown and would open a new log file
-    const devFile = Envapter.isDevelopment ? new WinstonFileSink() : false;
-    configureForNode({ ...overrides, file: overrides?.file ?? devFile });
+    // this function adds the dev file because every dev teardown runs configure({}). the registry default would start a new file each time
+    configureForNode({
+        ...overrides,
+        file: overrides?.file ?? (Envapter.isDevelopment ? new WinstonFileSink() : false)
+    });
 }
 
 /**

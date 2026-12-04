@@ -50,7 +50,7 @@ export class LoggerChannelRegistry {
     private static _instance: LoggerChannelRegistry | null = null;
 
     private buildDefaultConsole = objectConsoleSink;
-    private route: Route = { level: defaultLevel(), sinks: [this.buildDefaultConsole()] };
+    private route = this.defaultRoute();
     private channels = new Map<LoggerChannelId, Route>();
 
     private nextCaptureId = 1;
@@ -68,7 +68,10 @@ export class LoggerChannelRegistry {
      * @throws A **SeedcordTypeError** when `sinks`, or a channel's `sinks`, holds a console sink.
      */
     public configure(config: LoggerConfig): void {
-        const overrides = Object.entries(config.channels ?? {});
+        // a bot without exactOptionalPropertyTypes can pass undefined for a channel
+        const overrides = Object.entries(config.channels ?? {}).flatMap(([id, override]) =>
+            override ? [[id, override] as const] : []
+        );
         assertNoConsoleSink('sinks', config.sinks);
         for (const [id, override] of overrides) assertNoConsoleSink(`channels.${id}.sinks`, override.sinks);
 
@@ -168,11 +171,15 @@ export class LoggerChannelRegistry {
         // dispose the config-layer sinks so a reset after a live install closes winston handles
         for (const sink of this.configSinks) void sink.dispose?.();
         this.buildDefaultConsole = objectConsoleSink;
-        this.route = { level: defaultLevel(), sinks: [this.buildDefaultConsole()] };
+        this.route = this.defaultRoute();
         this.channels = new Map();
         this.onSinkRun = () => undefined;
         this.captures.clear();
         this.nextCaptureId = 1;
+    }
+
+    private defaultRoute(): Route {
+        return { level: defaultLevel(), sinks: [this.buildDefaultConsole()] };
     }
 
     private get configSinks(): Set<ILogSink> {
