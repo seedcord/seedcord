@@ -14,7 +14,6 @@ import { RestartFiles } from './RestartFiles';
 
 import type { ResolvedTarget } from '#core/config/schema';
 import type { EvaluatedModule, ModuleLoader } from '#core/modules/ModuleLoader';
-import type { Preload } from '#core/modules/Preload';
 import type { DevRuntime, DevRuntimeConfig, DevRuntimeContext, DevRuntimeLoadResult } from './DevRuntime';
 import type { DevEvent } from './events';
 import type { SeedcordInstance } from '@seedcord/types/internal';
@@ -67,8 +66,8 @@ export abstract class BaseDevRuntime<
         return this.require('importModule').modules.importModule<TModule>(path);
     }
 
-    public importPackage(name: string): Promise<Record<string, unknown>> {
-        return this.require('importPackage').modules.importPackage(name);
+    public importPackage(specifier: string): Promise<Record<string, unknown>> {
+        return this.require('importPackage').modules.importPackage(specifier);
     }
 
     public evaluated(): readonly EvaluatedModule[] {
@@ -108,9 +107,9 @@ export abstract class BaseDevRuntime<
     protected openHmr(
         context: DevRuntimeContext,
         resources: AsyncDisposableStack,
-        { targetRestartFiles = [], preload }: { targetRestartFiles?: readonly string[]; preload?: Preload }
+        targetRestartFiles: readonly string[] = []
     ): HmrPlugin {
-        const restartFiles = new RestartFiles(this.config, context.files.layout, targetRestartFiles, preload);
+        const restartFiles = new RestartFiles(this.config, context.files.layout, targetRestartFiles);
         restartFiles.addPatterns(context.files.client.restartPatterns());
         const hmr = new HmrPlugin(this.config, context.state, restartFiles, context.files.layout);
         hmr.on('event', (event) => this.emit(context, event));

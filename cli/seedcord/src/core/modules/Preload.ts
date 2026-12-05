@@ -7,7 +7,7 @@ import type { ModuleLoader } from './ModuleLoader';
 
 // seedcord dev restarts the bot in this process. a second import would patch the library again
 const ranInThisProcess = new Set<string>();
-// the runner after a restart doesn't load these files because it skips the preload
+// the runner after a restart skips the preload and never loads these files again. only a new process runs their new code
 const loadedInThisProcess = new Set<string>();
 
 export function preloadFiles(entries: readonly PreloadEntry[]): string[] {
@@ -34,7 +34,7 @@ export class Preload {
         this.files = new Set(preloadFiles(entries));
     }
 
-    public loaded(file: string): boolean {
+    public static loaded(file: string): boolean {
         return loadedInThisProcess.has(file);
     }
 
@@ -50,11 +50,14 @@ export class Preload {
 
     public async importWith(modules: ModuleLoader): Promise<void> {
         const before = evaluatedFiles(modules);
-        for (const entry of this.entries) {
-            if (ranInThisProcess.has(entry.specifier)) continue;
-            await importEntry(modules, entry);
-            ranInThisProcess.add(entry.specifier);
+        try {
+            for (const entry of this.entries) {
+                if (ranInThisProcess.has(entry.specifier)) continue;
+                await importEntry(modules, entry);
+                ranInThisProcess.add(entry.specifier);
+            }
+        } finally {
+            for (const file of evaluatedFiles(modules).difference(before)) loadedInThisProcess.add(file);
         }
-        for (const file of evaluatedFiles(modules).difference(before)) loadedInThisProcess.add(file);
     }
 }

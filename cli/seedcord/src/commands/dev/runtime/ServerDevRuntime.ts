@@ -24,7 +24,7 @@ export class ServerDevRuntime extends BaseDevRuntime<ResolvedServerTarget> {
 
     protected async open(context: DevRuntimeContext, resources: AsyncDisposableStack): Promise<StartedRuntime> {
         const { config } = this;
-        const hmr = this.openHmr(context, resources, { preload: this.preload });
+        const hmr = this.openHmr(context, resources);
 
         const pageServer = await this.openPageServer(
             context,

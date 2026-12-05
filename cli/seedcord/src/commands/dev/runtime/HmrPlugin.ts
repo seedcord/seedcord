@@ -188,12 +188,12 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         this.logger.warn(
             `${paint.coral('Preload code changed:')} ${paint.sky.bold(displayPath(file))}. Quit and run seedcord dev again.`
         );
-        this.emit('event', { type: 'quit-required' });
+        this.emit('event', { type: 'change-needs', needs: 'quit' });
     }
 
     private requireRestart(reason: string): void {
         this.logger.warn(`${reason} Restart required.`);
-        this.emit('event', { type: 'restart-required' });
+        this.emit('event', { type: 'change-needs', needs: 'restart' });
     }
 
     private handleDirEvent(dir: string, type: 'createDir' | 'deleteDir'): void {

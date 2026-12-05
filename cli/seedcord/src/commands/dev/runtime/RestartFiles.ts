@@ -5,10 +5,10 @@ import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
 import { isInside } from '@seedcord/utils/internal';
 
+import { Preload } from '#core/modules/Preload';
 import { viteEnvFiles } from '#core/modules/viteEnvFiles';
 
 import type { ResolvedSeedcordConfig } from '#core/config/schema';
-import type { Preload } from '#core/modules/Preload';
 import type { BotLayout } from '@seedcord/utils/internal';
 import type { FSWatcher } from 'node:fs';
 
@@ -27,9 +27,7 @@ export class RestartFiles {
     public constructor(
         private readonly config: RestartConfig,
         private readonly layout: BotLayout,
-        targetFiles: readonly string[],
-        // the edge runtime doesn't pass one because preload only runs on Node or Bun
-        private readonly preload?: Pick<Preload, 'loaded'>
+        targetFiles: readonly string[]
     ) {
         this.configDir = dirname(config.configFile);
         this.hiddenNames = new Set([basename(config.configFile), ...viteEnvFiles(config.viteMode), ...targetFiles]);
@@ -53,9 +51,8 @@ export class RestartFiles {
         return this.isBotFile(saved) || chain.some((file) => this.restartsTheBot(file));
     }
 
-    // only a new process runs changed preload code because the restarted runner doesn't import preload again
     public needsQuit(chain: readonly string[]): boolean {
-        return chain.some((file) => this.preload?.loaded(file) === true);
+        return chain.some((file) => Preload.loaded(file));
     }
 
     private restartsTheBot(file: string): boolean {

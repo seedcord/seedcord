@@ -153,7 +153,7 @@ export class ConfigValidator {
         if (this.target.kind === 'server' && raw.preload !== undefined && !isPreloadList(raw.preload)) {
             yield invalidField(
                 'preload',
-                `an array of file paths or package names, none empty, like ${paint.bold("['./instrument.ts', '@acme/tracing/register']")}`
+                `an array of non-empty file paths or package names, like ${paint.bold("['./instrument.ts', '@acme/tracing/register']")}`
             );
         }
         yield* this.buildProblems(raw.build);

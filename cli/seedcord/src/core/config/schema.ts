@@ -214,9 +214,9 @@ export interface SeedcordConfig {
  */
 export interface SeedcordServerConfig extends SeedcordConfig {
     /**
-     * Files and packages that seedcord imports in order after your env loads and before `instance`, like
-     * `['./instrument.ts', '@acme/tracing/register']`. seedcord imports a relative or absolute path as a
-     * file under `root`. It imports any other entry as a package.
+     * Files and packages that seedcord imports in order after it loads your env files and before `instance`,
+     * like `['./instrument.ts', '@acme/tracing/register']`. seedcord imports an entry as a file under
+     * `root` if it starts with `./` or `../` or is absolute. It imports any other entry as a package.
      *
      * Start an OpenTelemetry instrumentation here, or any other library that patches modules when they
      * load.

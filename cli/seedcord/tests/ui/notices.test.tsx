@@ -77,7 +77,7 @@ describe('noticesOf', () => {
 
     it('shows the restart notice once a restart is needed', () => {
         const store = running();
-        store.apply({ type: 'restart-required' });
+        store.apply({ type: 'change-needs', needs: 'restart' });
 
         expect(keysOf(store.getState())).toStrictEqual(['restart']);
     });
@@ -85,7 +85,7 @@ describe('noticesOf', () => {
     it('shows the key each notice answers to', () => {
         const store = running();
         store.setError(new Error('boom'));
-        store.apply({ type: 'restart-required' });
+        store.apply({ type: 'change-needs', needs: 'restart' });
         store.apply({ type: 'command-update-prompt', files: ['a.ts'] });
 
         expect(noticesOf(store.getState()).map((notice) => notice.action)).toStrictEqual([
@@ -104,7 +104,7 @@ describe('noticesOf', () => {
 
     it('gives the restart notice an empty summary', () => {
         const store = running();
-        store.apply({ type: 'restart-required' });
+        store.apply({ type: 'change-needs', needs: 'restart' });
 
         expect(noticesOf(store.getState())[0]?.summary).toBe('');
     });

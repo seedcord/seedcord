@@ -473,7 +473,10 @@ describe('runPlain, without a terminal to answer prompts', () => {
         const store = new DevStore();
         let sessions = 0;
         const runtime = (): DevRuntime =>
-            fakeRuntime({ default: readyBot }, sessions++ === 0 ? { type: 'restart-required' } : undefined);
+            fakeRuntime(
+                { default: readyBot },
+                sessions++ === 0 ? { type: 'change-needs', needs: 'restart' } : undefined
+            );
         const runner = makeRunner({ store, runtime });
 
         const running = runPlain(store, runner, new PassThrough());

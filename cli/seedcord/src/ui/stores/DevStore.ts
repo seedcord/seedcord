@@ -130,12 +130,8 @@ export class DevStore extends ChangeStore {
 
     public apply(event: DevEvent): void {
         switch (event.type) {
-            case 'restart-required': {
-                if (!this.quitPending) this.needs('restart');
-                break;
-            }
-            case 'quit-required': {
-                this.needs('quit');
+            case 'change-needs': {
+                this.needs(event.needs);
                 break;
             }
             case 'command-update-prompt': {
@@ -157,6 +153,8 @@ export class DevStore extends ChangeStore {
     }
 
     private needs(changeNeeds: ChangeNeeds): void {
+        // keeps the quit card because a restart can't apply the preload change behind it
+        if (changeNeeds === 'restart' && this.quitPending) return;
         this.patch({ changeNeeds, status: statusFor(changeNeeds) });
     }
 

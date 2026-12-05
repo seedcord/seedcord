@@ -80,7 +80,7 @@ async function callHotUpdate(
     if (typeof hook !== 'function') throw new TypeError('HmrPlugin.hotUpdate is not a function hook');
     // justified: applyToEnvironment reads only environment.name
     if (applyToEnvironment && !(await applyToEnvironment(env as unknown as PartialEnvironment))) return;
-    // the plugin skips events for files older than itself. every fixture file is older until this line runs
+    // the plugin skips events for files last changed before it was created. this marks the file as changed now
     if (existsSync(file)) utimesSync(file, new Date(), new Date());
 
     // the plugin reads only environment.name and environment.moduleGraph
@@ -230,7 +230,7 @@ describe('HmrPlugin', () => {
             listeners.get('seedcord:register-critical-files')?.({ patterns: [pattern] });
             await viteHotUpdate(plugin, 'update', join(srcRoot, 'migrations/001-create-users.ts'));
 
-            expect(events).toContainEqual({ type: 'restart-required' });
+            expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
         }
     );
 
@@ -242,7 +242,7 @@ describe('HmrPlugin', () => {
 
         await viteHotUpdate(plugin, 'update', lockfile);
 
-        expect(events).toContainEqual({ type: 'restart-required' });
+        expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
     });
 
     it('asks for a restart on a save matching a ./ pattern in hmr.restart', async () => {
@@ -254,7 +254,7 @@ describe('HmrPlugin', () => {
 
         await viteHotUpdate(plugin, 'update', join(srcRoot, 'config/limits.ts'));
 
-        expect(events).toContainEqual({ type: 'restart-required' });
+        expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
     });
 
     describe('configureServer (File Events)', () => {
@@ -348,7 +348,7 @@ describe('HmrPlugin', () => {
         });
 
         it('skips an event for a file nobody saved after dev started', async () => {
-            // makes every fixture file older than the plugin's start time
+            // with the clock 60s ahead, every fixture file is older than the plugin
             vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
             const { plugin, sent } = configuredPlugin(mockConfig);
 

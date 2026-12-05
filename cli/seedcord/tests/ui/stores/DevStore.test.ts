@@ -106,15 +106,15 @@ describe('DevStore', () => {
     it('sets changeNeeds to restart without changing the phase', () => {
         const store = new DevStore();
         store.setPhase('running');
-        store.apply({ type: 'restart-required' });
+        store.apply({ type: 'change-needs', needs: 'restart' });
 
         expect(store.getState()).toMatchObject({ phase: 'running', changeNeeds: 'restart' });
     });
 
-    it('keeps a needed quit through a later restart-required event and a restart', () => {
+    it('keeps a needed quit through a later restart event and a restart', () => {
         const store = new DevStore();
-        store.apply({ type: 'quit-required' });
-        store.apply({ type: 'restart-required' });
+        store.apply({ type: 'change-needs', needs: 'quit' });
+        store.apply({ type: 'change-needs', needs: 'restart' });
         store.beginRestart();
 
         expect(store.getState().changeNeeds).toBe('quit');
@@ -172,7 +172,7 @@ describe('DevStore', () => {
 
         store.setPhase('running');
         vi.setSystemTime(2000);
-        store.apply({ type: 'restart-required' });
+        store.apply({ type: 'change-needs', needs: 'restart' });
         expect(store.getState().liveSinceMs).toBe(1000);
 
         store.beginRestart();

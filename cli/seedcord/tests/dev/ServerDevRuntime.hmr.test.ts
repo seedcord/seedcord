@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rename, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -104,31 +104,55 @@ describe('dev runtime hot reload', () => {
     }
 
     async function saveUntilRestartRequired(file: string, text: string, events: DevEvent[]): Promise<void> {
-        await saveUntil(file, text, () => expect(events).toContainEqual({ type: 'restart-required' }));
+        await saveUntil(file, text, () => expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' }));
     }
 
-    it('asks you to quit when you save preload code before and after a restart', async () => {
-        const first = await startedProject(
-            {
-                'index.ts': 'export const ready = true;\n',
-                'preload.ts': "import './otel';\n",
-                'otel.ts': 'export {};\n'
-            },
-            [],
-            ['preload.ts']
-        );
-        await first.runtime.loadEntry();
-        await saveUntil(join(first.src, 'preload.ts'), "import './otel';\nexport const changed = true;\n", () =>
-            expect(first.events).toContainEqual({ type: 'quit-required' })
-        );
-        await first.runtime.stop();
-        const { runtime, events } = await first.restart();
-        await runtime.loadEntry();
+    describe('preload code', () => {
+        it('asks you to quit when you save it, both before a restart and after one', async () => {
+            const first = await startedProject(
+                {
+                    'index.ts': 'export const ready = true;\n',
+                    'preload.ts': "import './otel';\n",
+                    'otel.ts': 'export {};\n'
+                },
+                [],
+                ['preload.ts']
+            );
+            await first.runtime.loadEntry();
+            await saveUntil(join(first.src, 'preload.ts'), "import './otel';\nexport const changed = true;\n", () =>
+                expect(first.events).toContainEqual({ type: 'change-needs', needs: 'quit' })
+            );
+            await first.runtime.stop();
+            const { runtime, events } = await first.restart();
+            await runtime.loadEntry();
 
-        await saveUntil(join(first.src, 'otel.ts'), 'export const changed = true;\n', () =>
-            expect(events).toContainEqual({ type: 'quit-required' })
-        );
-    }, 60_000);
+            await saveUntil(join(first.src, 'otel.ts'), 'export const changed = true;\n', () =>
+                expect(events).toContainEqual({ type: 'change-needs', needs: 'quit' })
+            );
+        }, 60_000);
+
+        it('asks you to quit for a preload that ran when the next preload threw', async () => {
+            const first = await startedProject(
+                {
+                    'index.ts': 'export const ready = true;\n',
+                    'preload.ts': "import './otel';\n",
+                    'otel.ts': 'export {};\n',
+                    'broken.ts': "throw new Error('fixture: broken preload');\n"
+                },
+                [],
+                ['preload.ts', 'broken.ts']
+            );
+            await expect(first.runtime.loadEntry()).rejects.toThrow();
+            await first.runtime.stop();
+            await writeFile(join(first.src, 'broken.ts'), 'export {};\n');
+            const { runtime, events } = await first.restart();
+            await runtime.loadEntry();
+
+            await saveUntil(join(first.src, 'otel.ts'), 'export const changed = true;\n', () =>
+                expect(events).toContainEqual({ type: 'change-needs', needs: 'quit' })
+            );
+        }, 60_000);
+    });
 
     describe('before the bot asks for its imports', () => {
         it('asks for a restart when the bot reports a full reload', async () => {
@@ -138,7 +162,7 @@ describe('dev runtime hot reload', () => {
 
             await runtime.loadEntry();
 
-            await vi.waitFor(() => expect(events).toContainEqual({ type: 'restart-required' }));
+            await vi.waitFor(() => expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' }));
         }, 60_000);
 
         it('asks for a restart when you add the first page', async () => {
@@ -221,7 +245,9 @@ import.meta.hot?.send('seedcord:read-bot-imports', {});
 
         await rm(join(src, 'plugin.ts'));
 
-        await vi.waitFor(() => expect(events).toContainEqual({ type: 'restart-required' }), { timeout: 10_000 });
+        await vi.waitFor(() => expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' }), {
+            timeout: 10_000
+        });
     }, 60_000);
 
     it('sends the bot an update for a file it imports once it has asked for its imports', async () => {
@@ -255,14 +281,14 @@ import.meta.hot?.send('seedcord:read-bot-imports', {});
         );
     }, 60_000);
 
-    it('sends the bot a file that you move into root after dev started', async () => {
-        const { src, received } = await startedAskingBot({ 'plugin.ts': "export const greeting = 'before';\n" });
-        const staged = join(dirname(src), 'staged.ts');
+    it('sends the bot an old file when you rename it after dev started', async () => {
+        const { src, received } = await startedAskingBot({
+            'plugin.ts': "export const greeting = 'before';\n",
+            'staged.ts': 'export const moved = true;\n'
+        });
         const moved = join(src, 'moved.ts');
-        await writeFile(staged, 'export const moved = true;\n');
-        await utimes(staged, new Date(Date.now() - 60_000), new Date(Date.now() - 60_000));
 
-        await rename(staged, moved);
+        await rename(join(src, 'staged.ts'), moved);
 
         await vi.waitFor(
             () => expect(received).toContainEqual(['seedcord:hmr', expect.objectContaining({ file: moved })]),
@@ -280,7 +306,7 @@ import.meta.hot?.send('seedcord:read-bot-imports', {});
         );
     }, 60_000);
 
-    describe('events it skips', () => {
+    describe('which saves reach the bot', () => {
         it('sends the bot a saved file whose import gives its contents, and skips one whose import gives its path', async () => {
             const { src, events, received } = await startedAskingBot({
                 'plugin.ts': [
@@ -300,7 +326,7 @@ import.meta.hot?.send('seedcord:read-bot-imports', {});
             );
 
             expect(received).not.toContainEqual(['seedcord:hmr', expect.objectContaining({ file: stylesheet })]);
-            expect(events).not.toContainEqual({ type: 'restart-required' });
+            expect(events).not.toContainEqual({ type: 'change-needs', needs: 'restart' });
         }, 60_000);
 
         it("skips a saved page in the client folder that the bot doesn't import", async () => {
