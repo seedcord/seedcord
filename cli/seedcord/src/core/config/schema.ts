@@ -214,6 +214,17 @@ export interface SeedcordConfig {
  */
 export interface SeedcordServerConfig extends SeedcordConfig {
     /**
+     * Files and packages that seedcord imports in order after it loads your env files and before `instance`,
+     * like `['./instrument.ts', '@acme/tracing/register']`. seedcord imports an entry as a file under
+     * `root` if it starts with `./` or `../` or is absolute. It imports any other entry as a package.
+     *
+     * Start an OpenTelemetry instrumentation here, or any other library that patches modules when they
+     * load.
+     *
+     * @defaultValue `[]`
+     */
+    preload?: string[];
+    /**
      * Optional build configuration overrides.
      */
     build?: SeedcordBuildConfig;
@@ -228,7 +239,13 @@ export type ResolvedTunnel = { mode: 'off' } | { mode: 'quick' } | { mode: 'url'
 
 export type ResolvedEdgeTarget = EdgeTarget & { port: number };
 
-export type ResolvedServerTarget = ServerTarget & { start: RealPath | undefined; outDir: RealPath };
+export type PreloadEntry = { kind: 'file'; specifier: RealPath } | { kind: 'package'; specifier: string };
+
+export type ResolvedServerTarget = ServerTarget & {
+    start: RealPath | undefined;
+    outDir: RealPath;
+    preload: PreloadEntry[];
+};
 
 export type ResolvedTarget = ResolvedServerTarget | ResolvedEdgeTarget;
 

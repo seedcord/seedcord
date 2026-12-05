@@ -79,7 +79,7 @@ Treat those files as the rules. Do not substitute your own taste where they alre
 8. Code that's staggered across functions that could be consolidated for clarity and maintainability by refactoring into an OOP-based design.
 9. Refactors: if the changes read as a set of patches, list each patch with its file:line and propose the refactor that would replace them, with its scope.
     - A member handled outside its siblings' structure. Its siblings get a behavior from the existing model (a phase, a registry, a pipeline). This member gets the same behavior from its own flag, field, branch, or copied rule. Say which structure it belongs in.
-10. Reinventing the wheel: avoid reimplementing functionality or utils that already exist in the codebase, the utils package, established small libraries (sometimes), type-fest, or es-toolkit.
+10. Reinventing the wheel: avoid reimplementing functionality or utils that already exist in the codebase, the utils package, established small libraries (sometimes), type-fest, or es-toolkit. Thoroughly check through the libraries' exports for the audit.
     - The same applies to hand-rolled implementations of functionality that already exists in the language itself.
 
 ## Output

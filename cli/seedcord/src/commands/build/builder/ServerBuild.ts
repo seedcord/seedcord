@@ -5,6 +5,7 @@ import { createBuilder } from 'vite';
 
 import { BOT_ENVIRONMENT, botEnvironment, CLIENT_ENVIRONMENT, viteEnvironment } from '#core/modules/botEnvironment';
 import { envBootstrap } from '#core/modules/envBootstrap';
+import { Preload } from '#core/modules/Preload';
 
 import { assertOutDirSafe } from './assertOutDirSafe';
 import { isListedFileId, listedFileOf } from './builtFiles';
@@ -37,8 +38,9 @@ export abstract class ServerBuild<Target extends ResolvedServerTarget = Resolved
         super(project);
     }
 
-    public static check({ outDir }: ResolvedServerTarget): void {
+    public static check({ outDir, preload }: ResolvedServerTarget): void {
         assertOutDirSafe(outDir);
+        new Preload(preload).assertFilesExist();
     }
 
     public abstract bundle(): Promise<BundleStats>;
@@ -62,7 +64,7 @@ export abstract class ServerBuild<Target extends ResolvedServerTarget = Resolved
         const builder = await this.buildBot(
             [
                 envBootstrap({ runtime: 'node' }),
-                serverEntry(builtFiles, importBot),
+                serverEntry(builtFiles, new Preload(this.target.preload).builtSpecifiers(configDir), importBot),
                 pinModulePaths(layout),
                 captureChunks((captured) => {
                     chunks = captured;

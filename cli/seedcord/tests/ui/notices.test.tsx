@@ -29,7 +29,7 @@ describe('noticesOf', () => {
 
         const [top] = noticesOf(store.getState());
 
-        expect(top?.key).toBe(confirm);
+        expect(top?.key).toBe(`confirm:${confirm}`);
         expect(top?.action).toBe(action);
         expect(top?.card).toBeDefined();
     });
@@ -75,17 +75,17 @@ describe('noticesOf', () => {
         expect(keysOf(store.getState())).toStrictEqual(['error']);
     });
 
-    it('keeps the restart notice while the phase reads restart-required', () => {
+    it('shows the restart notice once a restart is needed', () => {
         const store = running();
-        store.apply({ type: 'restart-required' });
+        store.apply({ type: 'change-needs', needs: 'restart' });
 
-        expect(keysOf(store.getState())).toStrictEqual(['restart']);
+        expect(keysOf(store.getState())).toStrictEqual(['change:restart']);
     });
 
     it('shows the key each notice answers to', () => {
         const store = running();
         store.setError(new Error('boom'));
-        store.apply({ type: 'restart-required' });
+        store.apply({ type: 'change-needs', needs: 'restart' });
         store.apply({ type: 'command-update-prompt', files: ['a.ts'] });
 
         expect(noticesOf(store.getState()).map((notice) => notice.action)).toStrictEqual([
@@ -93,6 +93,27 @@ describe('noticesOf', () => {
             'press r to restart',
             'press r to restart'
         ]);
+    });
+
+    it('offers the quit as the way past an error while a quit is pending', () => {
+        const store = running();
+        store.apply({ type: 'change-needs', needs: 'quit' });
+        store.setError(new Error('boom'));
+
+        expect(noticesOf(store.getState()).map((notice) => notice.action)).toStrictEqual([
+            'press q to quit, then run seedcord dev again',
+            'press q to quit, then run seedcord dev again'
+        ]);
+    });
+
+    it('gives the quit confirmation and the quit card different keys', () => {
+        const store = running();
+        store.apply({ type: 'change-needs', needs: 'quit' });
+        store.setPendingConfirm('quit');
+
+        const keys = keysOf(store.getState());
+
+        expect(new Set(keys).size).toBe(keys.length);
     });
 
     it('summarises an error with its message alone', () => {
@@ -104,7 +125,7 @@ describe('noticesOf', () => {
 
     it('gives the restart notice an empty summary', () => {
         const store = running();
-        store.apply({ type: 'restart-required' });
+        store.apply({ type: 'change-needs', needs: 'restart' });
 
         expect(noticesOf(store.getState())[0]?.summary).toBe('');
     });

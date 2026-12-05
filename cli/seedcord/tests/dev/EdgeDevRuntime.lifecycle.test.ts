@@ -10,7 +10,7 @@ import { assert, beforeAll, describe, expect, it, onTestFinished, vi } from 'vit
 
 import { CodegenRunner } from '#commands/codegen/CodegenRunner';
 import { DevRunner } from '#commands/dev/DevRunner';
-import { EdgeDevRuntime } from '#commands/dev/runtime/EdgeDevRuntime';
+import { devRuntimeFor } from '#commands/dev/runtime/devRuntimeFor';
 import { quietSteps } from '#core/output/quietSteps';
 import { deployedCommandsFile } from '#core/state/deployedCommands';
 import { DevLock } from '#core/state/DevLock';
@@ -37,9 +37,10 @@ import {
     WAVE_COMMAND
 } from './edgeDevRuntime';
 
+import type { EdgeDevRuntime } from '#commands/dev/runtime/EdgeDevRuntime';
 import type { DevEvent } from '#commands/dev/runtime/events';
 import type { TunnelRouter } from '#commands/dev/tunnel/TunnelRouter';
-import type { ResolvedEdgeTarget, ResolvedSeedcordConfig } from '#core/config/schema';
+import type { ResolvedSeedcordConfig } from '#core/config/schema';
 
 // node lists a ProcessWrap for each child process until it closes
 function runningChildren(): number {
@@ -207,8 +208,7 @@ ${text}`
             codegenLogger: silentLogger,
             // justified: tunnel mode off never routes
             tunnel: { route: () => undefined, stop: () => Promise.resolve() } as unknown as TunnelRouter,
-            // justified: edgeConfig sets an edge target
-            runtime: (target) => new EdgeDevRuntime(target as ResolvedEdgeTarget)
+            runtime: devRuntimeFor
         });
         const running = runner.run();
         await using _quit = {

@@ -40,7 +40,7 @@ export function StatusLine({ state, notices, filtered, filtersShown }: StatusLin
 export function BrandStatus({ state }: { readonly state: DevState }): ReactElement {
     return (
         <>
-            <Banner version={null} /> <StatusBadge phase={state.phase} glyph="live" animate={state.idleAnimation} />
+            <Banner version={null} /> <StatusBadge state={state} glyph="live" animate={state.idleAnimation} />
         </>
     );
 }

@@ -179,8 +179,8 @@ export function sessionKeyIsLive(id: 'r' | 'g' | 'd' | 'c', gate: SessionGate): 
 
 // r and d abort startup.
 // CommandRegistry stops waiting on an aborted deploy
-export function acceptsSessionKeys(state: Pick<DevState, 'phase' | 'isBusy' | 'restartRequired'>): boolean {
-    return !state.isBusy || state.restartRequired || state.phase === 'starting';
+export function acceptsSessionKeys(state: Pick<DevState, 'phase' | 'isBusy' | 'changeNeeds'>): boolean {
+    return !state.isBusy || state.changeNeeds === 'restart' || state.phase === 'starting';
 }
 
 export function dispatchHotkey(ctx: HotkeyContext): void {

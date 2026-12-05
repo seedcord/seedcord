@@ -28,8 +28,8 @@ export class RunnerModuleLoader implements ModuleLoader, AsyncDisposable {
         return this.load<TModule>(path, path);
     }
 
-    public importPackage(name: string): Promise<Record<string, unknown>> {
-        return this.load<Record<string, unknown>>(name, name);
+    public importPackage(specifier: string): Promise<Record<string, unknown>> {
+        return this.load<Record<string, unknown>>(specifier, specifier);
     }
 
     public evaluated(): readonly EvaluatedModule[] {

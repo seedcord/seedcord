@@ -1,10 +1,12 @@
 import { watch } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
 import { isInside } from '@seedcord/utils/internal';
 
+import { hostPath } from '#core/modules/hostPath';
+import { Preload } from '#core/modules/Preload';
 import { viteEnvFiles } from '#core/modules/viteEnvFiles';
 
 import type { ResolvedSeedcordConfig } from '#core/config/schema';
@@ -36,10 +38,16 @@ export class RestartFiles {
     // vite restarts itself when its watcher reports an env file. the cloudflare plugin does the same for its config.
     // either restart leaves the bot's module runner on the closed server
     public readonly hiddenFromVite = (path: string): boolean => {
-        // chokidar passes forward slashes to vite's ignored matchers on windows
-        const file = resolve(path);
+        const file = hostPath(path);
         return dirname(file) === this.configDir && this.hiddenNames.has(basename(file));
     };
+
+    public hiddenFiles(): string[] {
+        return this.hiddenNames
+            .values()
+            .map((name) => join(this.configDir, name))
+            .toArray();
+    }
 
     public isBotFile(file: string): boolean {
         return file === this.config.instance;
@@ -48,6 +56,10 @@ export class RestartFiles {
     // chain is the saved file plus everything importing it
     public needsRestart(saved: string, chain: readonly string[]): boolean {
         return this.isBotFile(saved) || chain.some((file) => this.restartsTheBot(file));
+    }
+
+    public needsQuit(chain: readonly string[]): boolean {
+        return chain.some((file) => Preload.loaded(file));
     }
 
     private restartsTheBot(file: string): boolean {

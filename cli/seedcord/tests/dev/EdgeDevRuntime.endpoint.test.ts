@@ -231,7 +231,7 @@ describe('EdgeDevRuntime endpoint', () => {
         await writeFile(greeting, "export const greeting = 'after';\n");
 
         await vi.waitFor(() => {
-            expect(events).toContainEqual({ type: 'restart-required' });
+            expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
         });
         const unsigned = await fetch(`http://localhost:${started.port()}/`, { method: 'POST', body: '{}' });
         expect(unsigned.status).toBe(401);
@@ -258,7 +258,7 @@ describe('EdgeDevRuntime endpoint', () => {
         await writeFile(greeter, greeterPlugin('after'));
 
         await vi.waitFor(async () => expect(await greeting()).toBe('after'), { timeout: 20_000, interval: 250 });
-        expect(events).not.toContainEqual({ type: 'restart-required' });
+        expect(events).not.toContainEqual({ type: 'change-needs', needs: 'restart' });
     });
 
     it('reloads a handler saved after a file that bot.ts imports', async () => {
@@ -277,7 +277,7 @@ describe('EdgeDevRuntime endpoint', () => {
         await started.runtime.startBot(started.instance);
         await writeFile(greeting, "export const greeting = 'after';\n");
         await vi.waitFor(() => {
-            expect(events).toContainEqual({ type: 'restart-required' });
+            expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
         });
 
         await writeFile(wave, waveHandler('waved after'));
@@ -305,7 +305,7 @@ describe('EdgeDevRuntime endpoint', () => {
         await appendFile(join(projectDir, 'src/bot.ts'), '\n// saved again\n');
 
         await vi.waitFor(() => {
-            expect(events).toContainEqual({ type: 'restart-required' });
+            expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
         });
         const unsigned = await fetch(`http://localhost:${started.port()}/`, { method: 'POST', body: '{}' });
         expect(unsigned.status).toBe(401);
@@ -339,7 +339,7 @@ describe('EdgeDevRuntime endpoint', () => {
 
         await writeFile(greeting, "export const greeting = 'after';\n");
         await vi.waitFor(() => {
-            expect(events).toContainEqual({ type: 'restart-required' });
+            expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
         });
         await wave('2');
 
@@ -371,7 +371,7 @@ describe('EdgeDevRuntime endpoint', () => {
                 await appendFile(join(projectDir, file), file === 'cloudflare.config.ts' ? '\n' : 'EXTRA=1\n');
 
                 await vi.waitFor(() => {
-                    expect(events).toContainEqual({ type: 'restart-required' });
+                    expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
                 });
                 const unsigned = await fetch(`http://localhost:${port}/`, { method: 'POST', body: '{}' });
                 expect(unsigned.status).toBe(401);

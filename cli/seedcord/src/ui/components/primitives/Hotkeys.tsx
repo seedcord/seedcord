@@ -30,7 +30,7 @@ function Hotkey({ keyLabel, action, enabled = true, highlight = false }: HotkeyP
     );
 }
 
-const RESTART_HINT_PHASES = new Set<DevPhase>(['restart-required', 'disconnected', 'error']);
+const RESTART_HINT_PHASES = new Set<DevPhase>(['disconnected', 'error']);
 
 interface SessionKeysProps extends SessionGate {
     readonly following: boolean;
@@ -40,12 +40,12 @@ export function SessionKeys({ state, interactive, following }: SessionKeysProps)
     const gate = { state, interactive };
     return (
         <Box flexDirection="column">
-            <Hotkey keyLabel="q" action="quit" />
+            <Hotkey keyLabel="q" action="quit" highlight={state.changeNeeds === 'quit'} />
             <Hotkey
                 keyLabel="r"
                 action="restart"
                 enabled={sessionKeyIsLive('r', gate)}
-                highlight={RESTART_HINT_PHASES.has(state.phase)}
+                highlight={state.changeNeeds === 'restart' || RESTART_HINT_PHASES.has(state.phase)}
             />
             <Hotkey keyLabel="g" action="codegen" enabled={sessionKeyIsLive('g', gate)} />
             <Hotkey keyLabel="d" action="disconnect" enabled={sessionKeyIsLive('d', gate)} />

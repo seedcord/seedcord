@@ -1,5 +1,4 @@
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, statSync } from 'node:fs';
 
 import { wrapHot } from '@seedcord/core/internal';
 import { paint } from '@seedcord/errors';
@@ -9,6 +8,7 @@ import { Logger } from '@seedcord/logger';
 import { workerdPath } from '@seedcord/utils/internal';
 
 import { BOT_ENVIRONMENT, botEnvironment, CLIENT_ENVIRONMENT, viteEnvironment } from '#core/modules/botEnvironment';
+import { hostPath } from '#core/modules/hostPath';
 import { deployedCommandsFile, lastDeployOf } from '#core/state/deployedCommands';
 
 import { BotImports } from './BotImports';
@@ -22,7 +22,7 @@ import type { HmrEventType } from '@seedcord/types';
 import type { DevChannel, HmrSave, SeedcordCliEvents, SeedcordFrameworkEvents } from '@seedcord/types/internal';
 import type { BotLayout } from '@seedcord/utils/internal';
 import type { FSWatcher } from 'node:fs';
-import type { Except } from 'type-fest';
+import type { Except, SetRequired } from 'type-fest';
 import type {
     DevEnvironment,
     EnvironmentModuleNode,
@@ -64,7 +64,8 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         private readonly config: ResolvedSeedcordConfig,
         private readonly state: StateFolder,
         private readonly restartFiles: RestartFiles,
-        private readonly layout: BotLayout
+        private readonly layout: BotLayout,
+        private readonly watchedSince: number
     ) {
         super();
         this.logger = new Logger('HMR', { channel: 'hmr' });
@@ -96,20 +97,18 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         this.removeAllListeners('event');
     }
 
-    private reportChangeNeedingRestart(file: string): void {
-        if (this.isDebounced(file, 'update')) return;
-        this.reportRestartRequired(file);
-    }
-
     private configureServer(server: ViteDevServer): void {
         this.server = server;
         const bot = botEnvironment(server.environments);
-        this.restartFilesWatcher = this.restartFiles.watch((file) => {
-            this.reportChangeNeedingRestart(resolve(file));
-        });
+        const reportChange = (file: string): void => {
+            if (!this.skips(file, 'update')) this.reportedQuitOrRestart(file, [file], true);
+        };
+        this.restartFilesWatcher = this.restartFiles.watch(reportChange);
+        // nothing watched these files while dev read the config
+        for (const file of this.restartFiles.hiddenFiles().filter((hidden) => existsSync(hidden))) reportChange(file);
         // vite calls hotUpdate for files only
-        server.watcher.on('addDir', (dir) => this.handleDirEvent(resolve(dir), 'createDir'));
-        server.watcher.on('unlinkDir', (dir) => this.handleDirEvent(resolve(dir), 'deleteDir'));
+        server.watcher.on('addDir', (dir) => this.handleDirEvent(hostPath(dir), 'createDir'));
+        server.watcher.on('unlinkDir', (dir) => this.handleDirEvent(hostPath(dir), 'deleteDir'));
 
         this.dev?.on('seedcord:commands-update-prompt', (data) => {
             this.emit('event', { type: 'command-update-prompt', files: data.files });
@@ -158,6 +157,18 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         });
     }
 
+    // updates only. a file inside a moved folder keeps its old times. its create event is the only one it gets
+    private skips(file: string, type: HmrEventType): boolean {
+        return (type === 'update' && this.unchangedSinceWatching(file)) || this.isDebounced(file, type);
+    }
+
+    // skips writes from before dev started because macOS reports a write about 100ms late
+    private unchangedSinceWatching(file: string): boolean {
+        const stats = statSync(file, { throwIfNoEntry: false });
+        // a renamed file keeps its old mtime but gets a new ctime
+        return stats !== undefined && Math.max(stats.mtimeMs, stats.ctimeMs) < this.watchedSince;
+    }
+
     // per type because an atomic save sends a delete then a create for the same file
     private isDebounced(file: string, type: HmrEventType): boolean {
         const key = `${file}::${type}`;
@@ -168,17 +179,33 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         return false;
     }
 
+    private reportedQuitOrRestart(file: string, chain: readonly string[], needsRestart: boolean): boolean {
+        if (this.restartFiles.needsQuit(chain)) {
+            this.reportQuitRequired(file);
+            return true;
+        }
+        if (needsRestart) this.reportRestartRequired(file);
+        return needsRestart;
+    }
+
     private reportRestartRequired(file: string): void {
         this.requireRestart(`${paint.coral('Critical file changed:')} ${paint.sky.bold(displayPath(file))}.`);
     }
 
+    private reportQuitRequired(file: string): void {
+        this.logger.warn(
+            `${paint.coral('Preload code changed:')} ${paint.sky.bold(displayPath(file))}. Quit and run seedcord dev again.`
+        );
+        this.emit('event', { type: 'change-needs', needs: 'quit' });
+    }
+
     private requireRestart(reason: string): void {
         this.logger.warn(`${reason} Restart required.`);
-        this.emit('event', { type: 'restart-required' });
+        this.emit('event', { type: 'change-needs', needs: 'restart' });
     }
 
     private handleDirEvent(dir: string, type: 'createDir' | 'deleteDir'): void {
-        if (this.isDebounced(dir, type)) return;
+        if (this.skips(dir, type)) return;
         this.send({ file: dir, type });
     }
 
@@ -196,28 +223,19 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         return this.config.target.kind === 'edge' ? workerdPath(hostPath) : hostPath;
     }
 
-    // vite passes file paths with forward slashes on windows
     private async hotUpdate(environment: DevEnvironment, ctx: HotUpdateOptions): Promise<EnvironmentModuleNode[]> {
-        const file = resolve(ctx.file);
-        if (this.isDebounced(file, ctx.type)) return [];
+        const file = hostPath(ctx.file);
+        if (this.skips(file, ctx.type)) return [];
 
         const type = deleteIfGone(ctx.type, file);
         const modules =
             type === 'delete' ? this.code.forget(ctx.modules) : await this.code.changed(environment, ctx.modules);
-        const chain = affectedFiles(ctx.file, modules).map((viteFile) => ({ viteFile, file: resolve(viteFile) }));
+        const chain = affectedFiles(ctx.file, modules).map((viteFile) => ({ viteFile, file: hostPath(viteFile) }));
+        const chainFiles = chain.map((link) => link.file);
         // importing the bot file again would build a second bot
         const reloadable = chain.filter((link) => !this.restartFiles.isBotFile(link.file));
         const reachesBot = reloadable.length < chain.length;
-        if (
-            this.needsRestart(
-                file,
-                chain.map((link) => link.file),
-                reachesBot
-            )
-        ) {
-            this.reportRestartRequired(file);
-            return [];
-        }
+        if (this.reportedQuitOrRestart(file, chainFiles, this.needsRestart(file, chainFiles, reachesBot))) return [];
         // the bot would run the same code as before
         if (ctx.modules.length > 0 && modules.length === 0) return [];
 
@@ -228,19 +246,27 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
 
         if (!this.botMightLoad(file, modules)) return [];
 
-        const affectedModules = reloadable.map((link) => link.file);
-        if (!reachesBot || type === 'delete') {
-            this.send({ file, type, affectedModules });
-            if (reachesBot) this.restartUnlessWrittenAgain(file);
-            return [];
-        }
-        const [first, ...rest] = this.imports.among(moduleGraph, affectedModules).map((path) => this.botPath(path));
-        // empty when the bot file imports the saved file with a query, like './notes.md?raw'. BotImports skips query imports
-        if (first === undefined) this.reportRestartRequired(file);
-        else this.send({ file, type, affectedModules, botImports: [first, ...rest] });
-
+        this.sendToBot(moduleGraph, { file, type, affectedModules: reloadable.map((link) => link.file) }, reachesBot);
         // [] skips vite's own hmr
         return [];
+    }
+
+    private sendToBot(
+        moduleGraph: DevEnvironment['moduleGraph'],
+        save: SetRequired<Pick<HmrSave, 'file' | 'type' | 'affectedModules'>, 'affectedModules'>,
+        reachesBot: boolean
+    ): void {
+        if (!reachesBot || save.type === 'delete') {
+            this.send(save);
+            if (reachesBot) this.restartUnlessWrittenAgain(save.file);
+            return;
+        }
+        const [first, ...rest] = this.imports
+            .among(moduleGraph, save.affectedModules)
+            .map((path) => this.botPath(path));
+        // empty when the bot file imports the saved file with a query, like './notes.md?raw'. BotImports skips query imports
+        if (first === undefined) this.reportRestartRequired(save.file);
+        else this.send({ ...save, botImports: [first, ...rest] });
     }
 
     // until the bot asks for its imports, it can't replace a plugin

@@ -1,4 +1,4 @@
-import { dirname, resolve } from 'node:path';
+import { dirname, isAbsolute, resolve } from 'node:path';
 
 import { DEFAULT_SERVER_PORT } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
@@ -25,6 +25,7 @@ import type { DefaultMode, ShellMode } from '#src/core/ShellMode';
 import type { CheckedConfig } from './ConfigValidator';
 import type { BuildTarget } from './detectTarget';
 import type {
+    PreloadEntry,
     ResolvedSeedcordBuildConfig,
     ResolvedSeedcordConfig,
     ResolvedTarget,
@@ -54,6 +55,12 @@ function resolveTypecheck(value: SeedcordHmrConfig['typecheck'], root: string): 
 
 function realPathUnder(base: string, path: string): RealPath {
     return realPath(resolve(base, path));
+}
+
+function preloadEntry(root: string, entry: string): PreloadEntry {
+    return entry.startsWith('.') || isAbsolute(entry)
+        ? { kind: 'file', specifier: realPathUnder(root, entry) }
+        : { kind: 'package', specifier: entry };
 }
 
 type ClientDirProblem = SeedcordErrorArguments<SeedcordErrorCode.CliClientDirUnusable>[1];
@@ -155,12 +162,13 @@ export class ProjectLoader {
 
         const {
             target,
-            config: { build }
+            config: { build, preload = [] }
         } = checked;
         return {
             ...target,
             start: build?.start === undefined ? undefined : realPathUnder(root, build.start),
-            outDir: realPathUnder(configDir, build?.outDir ?? 'dist')
+            outDir: realPathUnder(configDir, build?.outDir ?? 'dist'),
+            preload: preload.map((entry) => preloadEntry(root, entry))
         };
     }
 

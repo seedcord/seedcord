@@ -34,7 +34,7 @@ type PartialEnvironment = Parameters<NonNullable<Plugin['applyToEnvironment']>>[
 
 const HMR_EVENT_NAME = 'seedcord:hmr';
 
-// the plugin turns a save of a missing file into a delete
+// these files have to exist. otherwise the plugin turns each update into a delete
 const projectRoot = realPath(mkdtempSync(join(tmpdir(), 'seedcord-hmr-')));
 for (const saved of [
     'src/commands/ping.ts',
@@ -119,8 +119,15 @@ function restartFilesOf(config: ResolvedSeedcordConfig): RestartFiles {
     return new RestartFiles(config, layoutOf(config), []);
 }
 
-function configuredPlugin(config: ConstructorParameters<typeof HmrPlugin>[0], state = STATE): ConfiguredPlugin {
-    const plugin = new HmrPlugin(config, state, restartFilesOf(config), layoutOf(config));
+// every fixture file counts as changed after the plugin started watching
+const WATCHED_SINCE_EPOCH = 0;
+
+function configuredPlugin(
+    config: ConstructorParameters<typeof HmrPlugin>[0],
+    state = STATE,
+    watchedSince = WATCHED_SINCE_EPOCH
+): ConfiguredPlugin {
+    const plugin = new HmrPlugin(config, state, restartFilesOf(config), layoutOf(config), watchedSince);
     onTestFinished(() => plugin.close());
     const listeners = new Map<string, (data: unknown) => void>();
     // justified: spy on the private `hot` getter
@@ -159,7 +166,13 @@ describe('HmrPlugin', () => {
             vi.spyOn(Logger.prototype, level).mockImplementation(() => undefined);
         }
         trace = vi.spyOn(Logger.prototype, 'trace').mockImplementation(() => undefined);
-        hmrPlugin = new HmrPlugin(mockConfig, STATE, restartFilesOf(mockConfig), layoutOf(mockConfig));
+        hmrPlugin = new HmrPlugin(
+            mockConfig,
+            STATE,
+            restartFilesOf(mockConfig),
+            layoutOf(mockConfig),
+            WATCHED_SINCE_EPOCH
+        );
     });
 
     afterEach(() => {
@@ -171,7 +184,8 @@ describe('HmrPlugin', () => {
             { ...mockConfig, hmr: { rollback: false } },
             STATE,
             restartFilesOf(mockConfig),
-            layoutOf(mockConfig)
+            layoutOf(mockConfig),
+            WATCHED_SINCE_EPOCH
         );
         const hotSend = vi.fn();
         // justified: spy on the private `hot` getter
@@ -228,7 +242,7 @@ describe('HmrPlugin', () => {
             listeners.get('seedcord:register-critical-files')?.({ patterns: [pattern] });
             await viteHotUpdate(plugin, 'update', join(srcRoot, 'migrations/001-create-users.ts'));
 
-            expect(events).toContainEqual({ type: 'restart-required' });
+            expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
         }
     );
 
@@ -240,7 +254,7 @@ describe('HmrPlugin', () => {
 
         await viteHotUpdate(plugin, 'update', lockfile);
 
-        expect(events).toContainEqual({ type: 'restart-required' });
+        expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
     });
 
     it('asks for a restart on a save matching a ./ pattern in hmr.restart', async () => {
@@ -252,7 +266,21 @@ describe('HmrPlugin', () => {
 
         await viteHotUpdate(plugin, 'update', join(srcRoot, 'config/limits.ts'));
 
-        expect(events).toContainEqual({ type: 'restart-required' });
+        expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
+    });
+
+    it.each([
+        ['saved while dev read it', -60_000, [{ type: 'change-needs', needs: 'restart' }]],
+        ['saved before dev read it', 60_000, []]
+    ] as const)('reports a config file %s once the watcher starts', (_case, offsetMs, expected) => {
+        const dir = realPath(mkdtempSync(join(tmpdir(), 'seedcord-hmr-config-')));
+        onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+        writeFileSync(join(dir, 'seedcord.config.ts'), 'export default {};\n');
+        const config = resolvedConfigOf(dir, { root: dir, instance: realPath(join(dir, 'bot.ts')) });
+
+        const { events } = configuredPlugin(config, STATE, Date.now() + offsetMs);
+
+        expect(events).toStrictEqual(expected);
     });
 
     describe('configureServer (File Events)', () => {
@@ -343,6 +371,14 @@ describe('HmrPlugin', () => {
             expect(hotSendMock.mock.calls).toEqual([
                 [HMR_EVENT_NAME, { file, type: 'delete', affectedModules: [file, importerFile], rollback: true }]
             ]);
+        });
+
+        it('skips an event for a file nobody saved after dev started', async () => {
+            const { plugin, sent } = configuredPlugin(mockConfig, STATE, Date.now() + 60_000);
+
+            await viteHotUpdate(plugin, 'update', file, [moduleNode(file)]);
+
+            expect(sent).not.toHaveBeenCalled();
         });
 
         it('sends a delete for an update to a file that was deleted', async () => {
