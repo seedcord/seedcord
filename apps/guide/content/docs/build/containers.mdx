@@ -1,0 +1,198 @@
+---
+title: Containerization
+description: Package your bot as a Docker image that runs as a non-root user and stops cleanly, run it beside a database with Compose, or set up a dev container.
+---
+
+<Callout type="note">
+
+A bot on Cloudflare Workers never runs in a container, so this page doesn't apply to it. You deploy it with `cf deploy` instead, which [the Workers page](/build/workers) covers.
+
+</Callout>
+
+The build doesn't pack the bot's dependencies into `dist`. At runtime the bot imports `@seedcord/gateway` or `@seedcord/http` from `node_modules`, so the image that runs it holds three things: the `dist` folder, `package.json`, and the production `node_modules`. [Running it on a host](/build/server#running-it) states the same rule for a server you copy files to.
+
+## A production Dockerfile
+
+A multi-stage build keeps the source and the dev dependencies in the build stage, so the final image holds only what the bot runs. Docker needs a `.dockerignore` beside the `Dockerfile` to keep the rest out:
+
+```txt title=".dockerignore"
+node_modules
+dist
+logs
+**/.*
+```
+
+`**/.*` excludes every dotfile, so the image builds without `.env`, and the bot reads its token from the container's environment instead. Compose passes that in below. Ignoring `node_modules` keeps the host's OS-specific binaries out of `COPY . .`, and ignoring `dist` and `logs` keeps a stale local build out of the build stage.
+
+```dockerfile title="Dockerfile"
+FROM node:lts AS build
+WORKDIR /app
+
+RUN npm install -g pnpm
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY . .
+RUN pnpm run build
+
+FROM node:lts AS deps
+WORKDIR /app
+
+RUN npm install -g pnpm
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --prod --frozen-lockfile
+
+FROM node:lts-slim AS runner
+WORKDIR /app
+RUN chown node:node /app
+
+COPY --from=build /app/dist ./dist
+COPY --from=deps /app/package.json ./
+COPY --from=deps /app/node_modules ./node_modules
+
+ENV ENV=production
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["node", "--input-type=module", "-e", "const response = await fetch('http://localhost:3000/health'); if (!response.ok) throw new Error(`HTTP ${response.status}`)"]
+
+USER node
+CMD ["node", "--enable-source-maps", "dist/index.mjs"]
+```
+
+Both the `build` and `deps` stages copy `package.json`, the lockfile, and `pnpm-workspace.yaml` before anything else, so `pnpm install` keeps its layer while you edit the bot. Docker re-runs it only when one of those files changes.
+
+The `COPY` lines only work for a project scaffolded with pnpm, which writes `pnpm-lock.yaml` and `pnpm-workspace.yaml`. On another package manager, you list your own lockfile there and write your own install commands in place of the pnpm ones.
+
+The `build` stage installs every dependency because `seedcord build` runs the project's type check, and the type checker is one of the dev dependencies. The `deps` stage runs with `--prod`, which skips them.
+
+Both stages install pnpm with npm because recent [node images](https://hub.docker.com/_/node) ship no corepack, so `corepack enable` fails there.
+
+The `runner` stage copies `dist`, `package.json`, and `node_modules`. `USER node` switches the bot to the built-in `node` user. The bot doesn't run as root: a process inside the container can write only inside `/app`. The `chown` line gives `/app` to `node`, so the bot can still create folders at runtime, like a data folder.
+
+The image doesn't need a logs folder because in production the logger writes to the console only. `docker logs` holds everything.
+
+The `ENV ENV=production` line sets the runtime's mode. A built bot on Node doesn't carry the mode it was built in, so without this line it would run in development. The env page's [built-bot section](/build/env#in-a-built-bot) explains what the mode picks.
+
+The `--enable-source-maps` flag makes node read the source maps the build wrote beside `dist`, so a stack trace points at your `.ts` lines instead of lines in `dist`.
+
+The `CMD` runs `dist/index.mjs`, which the build writes when your config sets `build.start`. The scaffold sets it to `src/index.ts`, so a scaffolded bot has the file. Without the key, the build writes a bot other code imports, which the `CMD` can't run.
+
+The health check probes the bot's own web server on port 3000, which is the default for both transports, at its default `/health` path. The server answers 503 until every plugin's `ready()` finishes, so `--start-period` gives a slow gateway login time to finish before failed probes count toward the three `--retries`. A bot you've given a different `server.port` or `server.health` needs the probe pointing at those instead.
+
+## Stopping under docker stop
+
+[`docker stop`](https://docs.docker.com/reference/cli/docker/container/stop/) sends SIGTERM, waits a grace period, then kills the container. The grace is [a daemon setting](https://docs.docker.com/reference/cli/dockerd/#default-container-stop-timeout), and the ten seconds Docker documents is only the default. seedcord takes up to three seconds to flush its logs, so the compose file sets `stop_grace_period: 10s` on the bot service. A bot started with plain `docker run` needs `docker stop -t 10` to get the same grace period.
+
+The `CMD` above is exec form: node runs as the container's main process and receives the SIGTERM. A shell-form command like `CMD node dist/index.mjs` wraps node in `sh`, which never forwards the signal, so docker kills the bot mid-shutdown when the grace runs out.
+
+seedcord's shutdown budget is 25000 ms by default. Set `lifecycle.shutdownDeadline` to 5000 in the object you pass to `new Seedcord()`, so the shutdown plus the three seconds of log flushing fit inside the grace. The phases that run inside the deadline are on [the lifecycle page](/plugins/lifecycle).
+
+## Docker Compose
+
+Compose starts the bot beside the services it needs, with one command. A common one is a database:
+
+```yml title="docker-compose.yml"
+services:
+    bot:
+        build:
+            context: .
+            dockerfile: ./Dockerfile
+        container_name: discord-bot
+        restart: unless-stopped
+        stop_grace_period: 10s
+        env_file: ./.env
+        environment:
+            ENV: production
+        ports:
+            - '127.0.0.1:3000:3000'
+        depends_on:
+            db:
+                condition: service_healthy
+    db:
+        image: postgres:19
+        container_name: discord-bot-db
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: ${POSTGRES_USER:-postgres}
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+            POSTGRES_DB: ${POSTGRES_DB:-postgres}
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}'
+                ]
+            interval: 5s
+            timeout: 5s
+            retries: 10
+        volumes:
+            - db-data:/var/lib/postgresql
+        ports:
+            - '127.0.0.1:5432:5432'
+
+volumes:
+    db-data:
+```
+
+`env_file` passes the values from `./.env` into the bot's container, so the token reaches the bot without ever being in the image. The scaffold's `.env` also holds `ENV=development`, and a value from `env_file` overrides the image's `ENV` line, which is why the `environment:` entry pins the mode back to production.
+
+Both services carry `restart: unless-stopped`, so a crash or a host reboot restarts the bot and the db. Stopping the stack yourself keeps it stopped.
+
+The db's address, from the bot's side, is `db:5432`. Each service in the compose network reaches the others by service name, and `localhost` points at the bot's own container. Point `DATABASE_URL` in your `.env` at `db`.
+
+The db image pins a major because a `db-data` volume only starts under the major that initialized it. A floating `postgres:latest` can pull a new major on your next `docker compose up`, which then refuses to start against the volume.
+
+`condition: service_healthy` holds the bot until the db's healthcheck reports healthy. That healthcheck runs `pg_isready`, which reports healthy once postgres accepts connections. Compose refuses the file if the service that `condition: service_healthy` points at doesn't define a healthcheck. [The depends_on reference](https://docs.docker.com/reference/compose-file/depends-on/) documents this requirement.
+
+The `127.0.0.1:3000:3000` binding puts the bot's server on the host's loopback, which the reverse proxy on the same machine reaches. An http bot needs it for the proxy that forwards Discord's interactions. Use `3000:3000` without the loopback prefix when something outside the host has to reach the bot's server directly, like an external monitor reading a gateway bot's health check or plugin routes.
+
+The db's port binds to `127.0.0.1` on the host, so you can inspect it from your machine while nothing outside can reach it.
+
+Anything your bot writes at runtime, like a database file or uploaded assets, needs its own named volume because docker deletes the container's files when it deletes the container. Declare it beside `db-data` at the bottom of the file, and mount it over the folder that the bot writes to.
+
+Run `docker compose up -d --build` to build and start the stack, and `docker compose logs -f bot` to follow the bot.
+
+## Dev Containers
+
+A dev container runs the project inside a container that your editor attaches to. A teammate who opens it gets your node version and toolchain without installing either. Two files in `.devcontainer/` set it up:
+
+```jsonc title=".devcontainer/devcontainer.json"
+{
+    "dockerComposeFile": "compose.yml",
+    "service": "bot",
+    "workspaceFolder": "/app",
+    "postCreateCommand": "npm install -g pnpm && pnpm install",
+    "postStartCommand": "pnpm run codegen"
+}
+```
+
+```yml title=".devcontainer/compose.yml"
+services:
+    bot:
+        image: node:lts
+        container_name: discord-bot-dev
+        command: sleep infinity
+        volumes:
+            - ..:/app
+            - bot_node_modules:/app/node_modules
+    db:
+        image: postgres:19
+        container_name: discord-bot-dev-postgres
+        environment:
+            POSTGRES_PASSWORD: some-password-here
+
+volumes:
+    bot_node_modules:
+```
+
+The editor opens the compose file beside the config and attaches to its `bot` service at `/app`, the `workspaceFolder`. Replace `dockerComposeFile` and `service` with an `image` or a `build.dockerfile` key that points at any dev image.
+
+Nothing runs in the `bot` service, so it would exit at once and the editor couldn't attach to anything. `command: sleep infinity` holds it open.
+
+The `..:/app` bind mount puts your machine's `node_modules` inside the container, and the native binaries in it were built for your machine's OS. If your machine isn't Linux, the container runs a different one, so `seedcord build` fails with rolldown's "Cannot find native binding". The named volume over `/app/node_modules` hides the host copy, and `postCreateCommand` installs a container-native one.
+
+`postCreateCommand` installs pnpm with npm first, for the same corepack reason as the production image, then your dependencies. `postStartCommand` regenerates `seedcord-gen.ts` on every start, so the container's copy matches the source you're editing.
+
+The db service gives the dev container a postgres to point `DATABASE_URL` at, under the same service-name rule as production.
