@@ -1,7 +1,9 @@
 import langBash from '@shikijs/langs/bash';
+import langDockerfile from '@shikijs/langs/dockerfile';
 import langFluent from '@shikijs/langs/fluent';
 import langJs from '@shikijs/langs/javascript';
 import langJson from '@shikijs/langs/json';
+import langJsonc from '@shikijs/langs/jsonc';
 import langJsx from '@shikijs/langs/jsx';
 import langToml from '@shikijs/langs/toml';
 import langTsx from '@shikijs/langs/tsx';
@@ -32,9 +34,11 @@ const HIGHLIGHTABLE = [
     'javascript',
     'jsx',
     'json',
+    'jsonc',
     'yaml',
     'yml',
     'toml',
+    'dockerfile',
     'hbs',
     'fluent',
     'ftl',
@@ -68,7 +72,20 @@ let highlighterPromise: Promise<HighlighterCore> | null = null;
 function ensureHighlighter(): Promise<HighlighterCore> {
     highlighterPromise ??= createHighlighterCore({
         themes: [seedcordBrandLight, seedcordBrandDark],
-        langs: [langTs, langTsx, langJs, langJsx, langJson, langYaml, langToml, langHandlebars, langBash, langFluent],
+        langs: [
+            langTs,
+            langTsx,
+            langJs,
+            langJsx,
+            langJson,
+            langJsonc,
+            langYaml,
+            langToml,
+            langDockerfile,
+            langHandlebars,
+            langBash,
+            langFluent
+        ],
         engine: createOnigurumaEngine(import('shiki/wasm'))
     });
     return highlighterPromise;
