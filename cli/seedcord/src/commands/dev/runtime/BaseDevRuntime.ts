@@ -108,11 +108,11 @@ export abstract class BaseDevRuntime<
     protected openHmr(
         context: DevRuntimeContext,
         resources: AsyncDisposableStack,
-        { targetRestartFiles = [], preload }: { targetRestartFiles?: readonly string[]; preload: Preload }
+        { targetRestartFiles = [], preload }: { targetRestartFiles?: readonly string[]; preload?: Preload }
     ): HmrPlugin {
-        const restartFiles = new RestartFiles(this.config, context.files.layout, targetRestartFiles);
+        const restartFiles = new RestartFiles(this.config, context.files.layout, targetRestartFiles, preload);
         restartFiles.addPatterns(context.files.client.restartPatterns());
-        const hmr = new HmrPlugin(this.config, context.state, restartFiles, context.files.layout, preload);
+        const hmr = new HmrPlugin(this.config, context.state, restartFiles, context.files.layout);
         hmr.on('event', (event) => this.emit(context, event));
         // a restart builds a new runtime in the same process
         resources.defer(() => hmr.close());

@@ -13,7 +13,6 @@ import { listenHostFor, stableUrlOf } from '#commands/dev/tunnel/listenHost';
 import { rethrowVitePluginError } from '#core/config/vitePlugins';
 import { botEnvironment } from '#core/modules/botEnvironment';
 import { openModuleLoader } from '#core/modules/openModuleLoader';
-import { Preload } from '#core/modules/Preload';
 import { WorkerEnv } from '#core/modules/workerEnv';
 import { functionExportsOf } from '#core/modules/workerExports';
 
@@ -87,8 +86,7 @@ export class EdgeDevRuntime extends BaseDevRuntime<ResolvedEdgeTarget, EdgeStart
         // vite reruns the entry's load hook after any update that reaches the entry. bot.ts throws when it runs a second time
         let functionExports: Promise<string[]> | undefined;
         const hmr = this.openHmr(context, resources, {
-            targetRestartFiles: [basename(target.cloudflareConfig), ...workerEnv.files],
-            preload: new Preload()
+            targetRestartFiles: [basename(target.cloudflareConfig), ...workerEnv.files]
         });
 
         const plugins = [

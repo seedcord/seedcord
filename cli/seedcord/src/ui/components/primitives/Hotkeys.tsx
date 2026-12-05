@@ -40,7 +40,7 @@ export function SessionKeys({ state, interactive, following }: SessionKeysProps)
     const gate = { state, interactive };
     return (
         <Box flexDirection="column">
-            <Hotkey keyLabel="q" action="quit" />
+            <Hotkey keyLabel="q" action="quit" highlight={state.changeNeeds === 'quit'} />
             <Hotkey
                 keyLabel="r"
                 action="restart"

@@ -15,7 +15,6 @@ import { BotImports } from './BotImports';
 import { ModuleCode } from './ModuleCode';
 
 import type { ResolvedSeedcordConfig } from '#core/config/schema';
-import type { Preload } from '#core/modules/Preload';
 import type { StateFolder } from '#core/state/StateFolder';
 import type { DevEvent } from './events';
 import type { RestartFiles } from './RestartFiles';
@@ -66,8 +65,7 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         private readonly config: ResolvedSeedcordConfig,
         private readonly state: StateFolder,
         private readonly restartFiles: RestartFiles,
-        private readonly layout: BotLayout,
-        private readonly preload: Preload
+        private readonly layout: BotLayout
     ) {
         super();
         this.logger = new Logger('HMR', { channel: 'hmr' });
@@ -165,10 +163,11 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         return this.unchangedSinceWatching(file) || this.isDebounced(file, type);
     }
 
-    // an event can come for a write from before dev started watching because macOS reports writes about 100ms late
+    // skips writes from before dev started because macOS reports a write about 100ms late
     private unchangedSinceWatching(file: string): boolean {
         const stats = statSync(file, { throwIfNoEntry: false });
-        return stats !== undefined && stats.mtimeMs < this.watchedSince;
+        // a renamed file keeps its old mtime but gets a new ctime
+        return stats !== undefined && Math.max(stats.mtimeMs, stats.ctimeMs) < this.watchedSince;
     }
 
     // per type because an atomic save sends a delete then a create for the same file
@@ -183,10 +182,6 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
 
     private reportRestartRequired(file: string): void {
         this.requireRestart(`${paint.coral('Critical file changed:')} ${paint.sky.bold(displayPath(file))}.`);
-    }
-
-    private touchesPreload(chain: readonly { file: string }[]): boolean {
-        return chain.some((link) => this.preload.files.has(link.file));
     }
 
     private reportQuitRequired(file: string): void {
@@ -229,20 +224,15 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         const modules =
             type === 'delete' ? this.code.forget(ctx.modules) : await this.code.changed(environment, ctx.modules);
         const chain = affectedFiles(ctx.file, modules).map((viteFile) => ({ viteFile, file: resolve(viteFile) }));
-        if (this.touchesPreload(chain)) {
+        const chainFiles = chain.map((link) => link.file);
+        if (this.restartFiles.needsQuit(chainFiles)) {
             this.reportQuitRequired(file);
             return [];
         }
         // importing the bot file again would build a second bot
         const reloadable = chain.filter((link) => !this.restartFiles.isBotFile(link.file));
         const reachesBot = reloadable.length < chain.length;
-        if (
-            this.needsRestart(
-                file,
-                chain.map((link) => link.file),
-                reachesBot
-            )
-        ) {
+        if (this.needsRestart(file, chainFiles, reachesBot)) {
             this.reportRestartRequired(file);
             return [];
         }

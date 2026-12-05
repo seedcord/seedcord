@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rename, rm, utimes, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -18,6 +18,11 @@ const SCRATCH_ROOT = scratchPath('hmr-fixture');
 
 // imports by file url, the same way FolderExports loads a changed file
 const ENTRY = 'export async function read(url: string): Promise<string> { return (await import(url)).value; }\n';
+
+interface StartedRun {
+    runtime: ServerDevRuntime;
+    events: DevEvent[];
+}
 
 function updatesFor(received: [string, unknown][], file: string): unknown[] {
     return received.flatMap(([event, save]) =>
@@ -87,7 +92,7 @@ describe('dev runtime hot reload', () => {
         files: Record<string, string>,
         restart: string[] = [],
         preload: string[] = []
-    ): Promise<{ src: string; runtime: ServerDevRuntime; events: DevEvent[] }> {
+    ): Promise<StartedRun & { src: string; restart: () => Promise<StartedRun> }> {
         await mkdir(SCRATCH_ROOT, { recursive: true });
         const dir = await mkdtemp(join(SCRATCH_ROOT, 'dev-'));
         const src = join(dir, 'src');
@@ -95,31 +100,44 @@ describe('dev runtime hot reload', () => {
         await writeFile(join(dir, 'package.json'), JSON.stringify({ name: 'hmr-fixture', type: 'module' }));
         await writeFile(join(dir, 'seedcord.config.ts'), 'export default {};\n');
         await writeFiles(src, files);
-        const events: DevEvent[] = [];
 
         const config = devConfigFor(dir, 'index.ts', {
             hmr: { restart, rollback: true },
             preload: preload.map((file) => ({ kind: 'file', specifier: realPath(join(src, file)) }))
         });
-        const runtime = new ServerDevRuntime(config);
-        runtimes.push(runtime);
-        await runtime.start({ ...devContextFor(config), onEvent: (event) => events.push(event) });
-        return { src, runtime, events };
+        const start = async (): Promise<StartedRun> => {
+            const events: DevEvent[] = [];
+            const runtime = new ServerDevRuntime(config);
+            runtimes.push(runtime);
+            await runtime.start({ ...devContextFor(config), onEvent: (event) => events.push(event) });
+            return { runtime, events };
+        };
+        return { src, ...(await start()), restart: start };
     }
 
     async function saveUntilRestartRequired(file: string, text: string, events: DevEvent[]): Promise<void> {
         await saveUntil(file, text, () => expect(events).toContainEqual({ type: 'restart-required' }));
     }
 
-    it('asks you to quit when a preload file is saved', async () => {
-        const { src, runtime, events } = await startedProject(
-            { 'index.ts': 'export const ready = true;\n', 'preload.ts': 'export {};\n' },
+    it('asks you to quit when you save preload code before and after a restart', async () => {
+        const first = await startedProject(
+            {
+                'index.ts': 'export const ready = true;\n',
+                'preload.ts': "import './otel';\n",
+                'otel.ts': 'export {};\n'
+            },
             [],
             ['preload.ts']
         );
+        await first.runtime.loadEntry();
+        await saveUntil(join(first.src, 'preload.ts'), "import './otel';\nexport const changed = true;\n", () =>
+            expect(first.events).toContainEqual({ type: 'quit-required' })
+        );
+        await first.runtime.stop();
+        const { runtime, events } = await first.restart();
         await runtime.loadEntry();
 
-        await saveUntil(join(src, 'preload.ts'), 'export const changed = true;\n', () =>
+        await saveUntil(join(first.src, 'otel.ts'), 'export const changed = true;\n', () =>
             expect(events).toContainEqual({ type: 'quit-required' })
         );
     }, 60_000);
@@ -249,6 +267,21 @@ import.meta.hot?.send('seedcord:read-bot-imports', {});
         );
     }, 60_000);
 
+    it('sends the bot a file that you move into root after dev started', async () => {
+        const { src, received } = await startedAskingBot({ 'plugin.ts': "export const greeting = 'before';\n" });
+        const staged = join(dirname(src), 'staged.ts');
+        const moved = join(src, 'moved.ts');
+        await writeFile(staged, 'export const moved = true;\n');
+        await utimes(staged, new Date(Date.now() - 60_000), new Date(Date.now() - 60_000));
+
+        await rename(staged, moved);
+
+        await vi.waitFor(
+            () => expect(received).toContainEqual(['seedcord:hmr', expect.objectContaining({ file: moved })]),
+            { timeout: 10_000 }
+        );
+    }, 60_000);
+
     it("sends the bot a saved file outside the bot's root, like a folder that a plugin watches", async () => {
         const { src, received } = await startedAskingBot({ 'plugin.ts': "export const greeting = 'before';\n" });
         const locale = join(dirname(src), 'locales', 'en-US.ftl');
@@ -260,21 +293,6 @@ import.meta.hot?.send('seedcord:read-bot-imports', {});
     }, 60_000);
 
     describe('events it skips', () => {
-        it('skips a watcher event for a file nobody saved after dev started', async () => {
-            const { src, events, received } = await startedAskingBot({
-                'plugin.ts': "export const greeting = 'before';\n"
-            });
-            const [bot, plugin] = [join(src, 'index.ts'), join(src, 'plugin.ts')];
-            const beforeDev = new Date(Date.now() - 60_000);
-
-            await utimes(bot, beforeDev, beforeDev);
-            await saveUntil(plugin, "export const greeting = 'after';\n", () =>
-                expect(received).toContainEqual(['seedcord:hmr', expect.objectContaining({ file: plugin })])
-            );
-
-            expect(events).not.toContainEqual({ type: 'restart-required' });
-        }, 60_000);
-
         it('sends the bot a saved file whose import gives its contents, and skips one whose import gives its path', async () => {
             const { src, events, received } = await startedAskingBot({
                 'plugin.ts': [

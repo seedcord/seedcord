@@ -19,7 +19,6 @@ import {
 
 import { HmrPlugin } from '#commands/dev/runtime/HmrPlugin';
 import { RestartFiles } from '#commands/dev/runtime/RestartFiles';
-import { Preload } from '#core/modules/Preload';
 import { ProjectFiles } from '#core/project/ProjectFiles';
 import { realPath } from '#core/project/realPath';
 import { StateFolder } from '#core/state/StateFolder';
@@ -123,7 +122,7 @@ function restartFilesOf(config: ResolvedSeedcordConfig): RestartFiles {
 }
 
 function configuredPlugin(config: ConstructorParameters<typeof HmrPlugin>[0], state = STATE): ConfiguredPlugin {
-    const plugin = new HmrPlugin(config, state, restartFilesOf(config), layoutOf(config), new Preload());
+    const plugin = new HmrPlugin(config, state, restartFilesOf(config), layoutOf(config));
     onTestFinished(() => plugin.close());
     const listeners = new Map<string, (data: unknown) => void>();
     // justified: spy on the private `hot` getter
@@ -162,7 +161,7 @@ describe('HmrPlugin', () => {
             vi.spyOn(Logger.prototype, level).mockImplementation(() => undefined);
         }
         trace = vi.spyOn(Logger.prototype, 'trace').mockImplementation(() => undefined);
-        hmrPlugin = new HmrPlugin(mockConfig, STATE, restartFilesOf(mockConfig), layoutOf(mockConfig), new Preload());
+        hmrPlugin = new HmrPlugin(mockConfig, STATE, restartFilesOf(mockConfig), layoutOf(mockConfig));
     });
 
     afterEach(() => {
@@ -174,8 +173,7 @@ describe('HmrPlugin', () => {
             { ...mockConfig, hmr: { rollback: false } },
             STATE,
             restartFilesOf(mockConfig),
-            layoutOf(mockConfig),
-            new Preload()
+            layoutOf(mockConfig)
         );
         const hotSend = vi.fn();
         // justified: spy on the private `hot` getter
@@ -347,6 +345,16 @@ describe('HmrPlugin', () => {
             expect(hotSendMock.mock.calls).toEqual([
                 [HMR_EVENT_NAME, { file, type: 'delete', affectedModules: [file, importerFile], rollback: true }]
             ]);
+        });
+
+        it('skips an event for a file nobody saved after dev started', async () => {
+            // makes every fixture file older than the plugin's start time
+            vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
+            const { plugin, sent } = configuredPlugin(mockConfig);
+
+            await viteHotUpdate(plugin, 'update', file, [moduleNode(file)]);
+
+            expect(sent).not.toHaveBeenCalled();
         });
 
         it('sends a delete for an update to a file that was deleted', async () => {

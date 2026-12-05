@@ -7,9 +7,15 @@ import type { ModuleLoader } from './ModuleLoader';
 
 // seedcord dev restarts the bot in this process. a second import would patch the library again
 const ranInThisProcess = new Set<string>();
+// the runner after a restart doesn't load these files because it skips the preload
+const loadedInThisProcess = new Set<string>();
 
 export function preloadFiles(entries: readonly PreloadEntry[]): string[] {
     return entries.flatMap((entry) => (entry.kind === 'file' ? [entry.specifier] : []));
+}
+
+function evaluatedFiles(modules: ModuleLoader): Set<string> {
+    return new Set(modules.evaluated().map((module) => module.file));
 }
 
 async function importEntry(modules: ModuleLoader, entry: PreloadEntry): Promise<void> {
@@ -22,10 +28,14 @@ async function importEntry(modules: ModuleLoader, entry: PreloadEntry): Promise<
 }
 
 export class Preload {
-    public readonly files: ReadonlySet<string>;
+    private readonly files: ReadonlySet<string>;
 
-    constructor(private readonly entries: readonly PreloadEntry[] = []) {
+    constructor(private readonly entries: readonly PreloadEntry[]) {
         this.files = new Set(preloadFiles(entries));
+    }
+
+    public loaded(file: string): boolean {
+        return loadedInThisProcess.has(file);
     }
 
     public assertFilesExist(): void {
@@ -39,10 +49,12 @@ export class Preload {
     }
 
     public async importWith(modules: ModuleLoader): Promise<void> {
+        const before = evaluatedFiles(modules);
         for (const entry of this.entries) {
             if (ranInThisProcess.has(entry.specifier)) continue;
             await importEntry(modules, entry);
             ranInThisProcess.add(entry.specifier);
         }
+        for (const file of evaluatedFiles(modules).difference(before)) loadedInThisProcess.add(file);
     }
 }

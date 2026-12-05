@@ -17,6 +17,10 @@ export function pressFor(needs: ChangeNeeds): string {
     return `press ${key} ${after}`;
 }
 
+export function pressLine(needs: ChangeNeeds): string {
+    return `${upperFirst(pressFor(needs))}.`;
+}
+
 export function statusFor(needs: ChangeNeeds): string {
-    return `${CHANGE_NEEDS[needs].title}. ${upperFirst(pressFor(needs))}.`;
+    return `${CHANGE_NEEDS[needs].title}. ${pressLine(needs)}`;
 }

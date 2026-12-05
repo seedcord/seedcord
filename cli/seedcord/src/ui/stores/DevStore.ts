@@ -92,11 +92,11 @@ export class DevStore extends ChangeStore {
         this.patch({ commandUpdatePrompt: null });
     }
 
-    // a preload change still needs a quit after a restart because the restart doesn't import preload again
     private get quitPending(): boolean {
         return this.state.changeNeeds === 'quit';
     }
 
+    // the next session keeps a pending quit because its runner doesn't import preload again
     private changeNeedsForNextSession(): DevState['changeNeeds'] {
         return this.quitPending ? 'quit' : null;
     }

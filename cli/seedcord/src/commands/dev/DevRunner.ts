@@ -10,6 +10,7 @@ import { DevLock } from '#core/state/DevLock';
 import { startupShell } from '#src/core/ShellMode';
 import { resetChannelColors } from '#ui/channelColor';
 import { profileMark } from '#ui/profile';
+import { pressLine } from '#ui/stores/changeNeeds';
 
 import { DevSession } from './DevSession';
 import { devRuntimeFor } from './runtime/devRuntimeFor';
@@ -84,7 +85,7 @@ export class DevRunner {
     private async parkDisconnected(): Promise<void> {
         const { store } = this.deps;
         store.setPhase('disconnected');
-        store.setStatus('Disconnected. Press r to restart.');
+        store.setStatus(`Disconnected. ${pressLine('restart')}`);
         store.setBusy(false);
         await this.waitForSignal();
         store.setBusy(true);
@@ -94,7 +95,7 @@ export class DevRunner {
         const { store } = this.deps;
         store.setPhase('error');
         store.setError(asError(error));
-        store.setStatus('Press r to restart.');
+        store.setStatus(pressLine('restart'));
         store.setBusy(false);
         await this.waitForSignal();
         store.setBusy(true);
