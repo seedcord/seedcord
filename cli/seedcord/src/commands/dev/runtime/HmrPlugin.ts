@@ -176,7 +176,7 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
 
     // true when you saved a preload file or a file one imports. only a new process imports those again
     private reportedQuit(file: string, chain: readonly { file: string }[]): boolean {
-        if (!chain.some((link) => this.preload.holds(link.file))) return false;
+        if (!chain.some((link) => this.preload.files.has(link.file))) return false;
         this.logger.warn(
             `${paint.coral('Preload file changed:')} ${paint.sky.bold(displayPath(file))}. Quit and run seedcord dev again.`
         );

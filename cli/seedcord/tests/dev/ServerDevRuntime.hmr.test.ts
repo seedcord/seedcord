@@ -97,7 +97,7 @@ describe('dev runtime hot reload', () => {
 
         const runtime = new ServerDevRuntime({
             ...SERVER_TARGET,
-            preload: preload.map((file) => ({ kind: 'file', path: realPath(join(src, file)) }))
+            preload: preload.map((file) => ({ kind: 'file', specifier: realPath(join(src, file)) }))
         });
         runtimes.push(runtime);
         const context = devContextFor(dir, 'index.ts');

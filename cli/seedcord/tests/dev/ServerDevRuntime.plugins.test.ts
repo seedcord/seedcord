@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 import { linkPackages } from '#tests/edgeFolder';
+import { writePackage } from '#tests/writePackage';
 
 import { devContextFor, SERVER_TARGET } from './devConfigFor';
 
@@ -37,16 +38,6 @@ import { ThirdParty } from '${from}';
 
 export const sameCore = isBase(new ThirdParty());
 `;
-}
-
-async function writePackage(root: string, name: string, manifest: object, entry: string): Promise<void> {
-    const dir = join(root, 'node_modules', name);
-    await mkdir(dir, { recursive: true });
-    await writeFile(
-        join(dir, 'package.json'),
-        JSON.stringify({ name, version: '1.0.0', type: 'module', exports: './index.mjs', ...manifest })
-    );
-    await writeFile(join(dir, 'index.mjs'), entry);
 }
 
 // the bot depends on `from` alone and imports the plugin class through it

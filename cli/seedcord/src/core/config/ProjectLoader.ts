@@ -59,7 +59,7 @@ function realPathUnder(base: string, path: string): RealPath {
 
 function preloadEntry(root: string, entry: string): PreloadEntry {
     return entry.startsWith('.') || isAbsolute(entry)
-        ? { kind: 'file', path: realPathUnder(root, entry) }
+        ? { kind: 'file', specifier: realPathUnder(root, entry) }
         : { kind: 'package', specifier: entry };
 }
 

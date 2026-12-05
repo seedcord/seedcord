@@ -22,8 +22,8 @@ export function isServerEntry(moduleId: string | null | undefined): boolean {
 }
 
 // these two use await import because static imports run before the code that registers the built files
-export function runStartFile(startKey: string): string[] {
-    return [`await import(${JSON.stringify(startKey)});`];
+export function awaitImports(keys: readonly string[]): string[] {
+    return keys.map((key) => `await import(${JSON.stringify(key)});`);
 }
 
 export function exportInstance(instanceKey: string): string[] {
@@ -36,10 +36,7 @@ export function exportInstance(instanceKey: string): string[] {
 
 export function serverEntry(builtFiles: EntryBuiltFiles, preload: string[], importBot: string[]): EntryPlugins {
     const registerFiles = builtFilesSource({ ...builtFiles, rootExpression: ROOT_EXPRESSION, sourcePaths: false });
-    const importPreload = preload.map((specifier) => `await import(${JSON.stringify(specifier)});`);
-    const source = [registerFiles, `await import('${ENV_BOOTSTRAP_ID}');`, ...importPreload, ...importBot, ''].join(
-        '\n'
-    );
+    const source = [registerFiles, ...awaitImports([ENV_BOOTSTRAP_ID, ...preload]), ...importBot, ''].join('\n');
     const entry: Plugin = {
         name: ENTRY_ID,
         resolveId: (id) => (id === ENTRY_ID ? RESOLVED_ENTRY_ID : undefined),

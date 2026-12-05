@@ -28,7 +28,7 @@ describe('printResolvedConfig', () => {
                 start: undefined,
                 outDir: realPath(join(root, 'dist')),
                 preload: [
-                    { kind: 'file', path: file },
+                    { kind: 'file', specifier: file },
                     { kind: 'package', specifier: '@acme/tracing/register' }
                 ]
             }
@@ -38,7 +38,7 @@ describe('printResolvedConfig', () => {
         printResolvedConfig(steps, config);
 
         expect(details.filter((line) => line.startsWith('preload'))).toEqual([
-            expect.stringContaining('instrument.ts'),
+            'preload src/instrument.ts',
             'preload @acme/tracing/register'
         ]);
     });

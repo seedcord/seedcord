@@ -1,4 +1,4 @@
-import { mkdir, mkdtempDisposable, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtempDisposable, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
@@ -11,6 +11,7 @@ import { realPath } from '#core/project/realPath';
 import { linkPackages } from '#tests/edgeFolder';
 import { GREETING, GREETING_PROBE, greetingPlugin } from '#tests/greetingPlugin';
 import { vitePluginsOf } from '#tests/vitePluginsOf';
+import { writePackage } from '#tests/writePackage';
 
 import { devContextFor, SERVER_TARGET } from './devConfigFor';
 import { saveUntil } from './saveUntil';
@@ -65,6 +66,35 @@ describe('dev runtime mode', () => {
     }, 60_000);
 });
 
+const RUNS = Symbol.for('preload-runs');
+const COUNT_RUNS = "const key = Symbol.for('preload-runs');\nglobalThis[key] = (globalThis[key] ?? 0) + 1;\n";
+
+async function preloadProject(prefix: string): Promise<{ preload: string; startAndStop: () => Promise<void> }> {
+    const temp = await mkdtempDisposable(join(tmpdir(), prefix));
+    onTestFinished(() => temp.remove());
+    onTestFinished(() => {
+        Reflect.deleteProperty(globalThis, RUNS);
+    });
+    const dir = realPath(temp.path);
+    await writeProject(dir);
+    const preload = join(dir, 'src', 'preload.ts');
+    const target: ResolvedServerTarget = {
+        ...SERVER_TARGET,
+        preload: [{ kind: 'file', specifier: realPath(preload) }]
+    };
+
+    const startAndStop = async (): Promise<void> => {
+        const runtime = new ServerDevRuntime(target);
+        try {
+            await runtime.start(devContextFor(dir, 'index.ts'));
+            await runtime.loadEntry();
+        } finally {
+            await runtime.stop();
+        }
+    };
+    return { preload, startAndStop };
+}
+
 describe('dev runtime preload', () => {
     it('imports each preload entry in order before the bot', async () => {
         const temp = await mkdtempDisposable(join(tmpdir(), 'dev-preload-'));
@@ -77,12 +107,7 @@ describe('dev runtime preload', () => {
         const record = (name: string): string =>
             `const key = Symbol.for('preloaded');\nglobalThis[key] = [...(globalThis[key] ?? []), '${name}'];\n`;
         await writeFile(join(dir, 'src', 'preload.ts'), record('file'));
-        await mkdir(join(dir, 'node_modules', 'preload-probe'));
-        await writeFile(
-            join(dir, 'node_modules', 'preload-probe', 'package.json'),
-            JSON.stringify({ name: 'preload-probe', type: 'module', exports: './index.js' })
-        );
-        await writeFile(join(dir, 'node_modules', 'preload-probe', 'index.js'), record('package'));
+        await writePackage(dir, 'preload-probe', {}, record('package'));
         await writeFile(
             join(dir, 'src', 'seen.ts'),
             "export const seen = [...(globalThis[Symbol.for('preloaded')] ?? [])];\n"
@@ -90,7 +115,7 @@ describe('dev runtime preload', () => {
         const runtime = new ServerDevRuntime({
             ...SERVER_TARGET,
             preload: [
-                { kind: 'file', path: realPath(join(dir, 'src', 'preload.ts')) },
+                { kind: 'file', specifier: realPath(join(dir, 'src', 'preload.ts')) },
                 { kind: 'package', specifier: 'preload-probe' }
             ]
         });
@@ -102,32 +127,26 @@ describe('dev runtime preload', () => {
         expect(module).toMatchObject({ seen: ['file', 'package'] });
     }, 60_000);
 
-    it('skips a preload file that already ran when the bot restarts in the same process', async () => {
-        const temp = await mkdtempDisposable(join(tmpdir(), 'dev-preload-once-'));
-        onTestFinished(() => temp.remove());
-        onTestFinished(() => {
-            Reflect.deleteProperty(globalThis, Symbol.for('preload-runs'));
-        });
-        const dir = realPath(temp.path);
-        await writeProject(dir);
-        await writeFile(
-            join(dir, 'src', 'preload.ts'),
-            "const key = Symbol.for('preload-runs');\nglobalThis[key] = (globalThis[key] ?? 0) + 1;\n"
-        );
-        const target: ResolvedServerTarget = {
-            ...SERVER_TARGET,
-            preload: [{ kind: 'file', path: realPath(join(dir, 'src', 'preload.ts')) }]
-        };
+    it('skips a preload file that already ran when the bot restarts in the same process, even once it is deleted', async () => {
+        const { preload, startAndStop } = await preloadProject('dev-preload-once-');
+        await writeFile(preload, COUNT_RUNS);
 
-        for (const _restart of [1, 2]) {
-            const runtime = new ServerDevRuntime(target);
-            onTestFinished(() => runtime.stop());
-            await runtime.start(devContextFor(dir, 'index.ts'));
-            await runtime.loadEntry();
-            await runtime.stop();
-        }
+        await startAndStop();
+        await rm(preload);
+        await startAndStop();
 
-        expect(Reflect.get(globalThis, Symbol.for('preload-runs'))).toBe(1);
+        expect(Reflect.get(globalThis, RUNS)).toBe(1);
+    }, 60_000);
+
+    it('imports a preload file again on restart after its first import threw', async () => {
+        const { preload, startAndStop } = await preloadProject('dev-preload-retry-');
+        await writeFile(preload, "throw new Error('fixture: broken preload');\n");
+
+        await expect(startAndStop()).rejects.toThrow('fixture: broken preload');
+        await writeFile(preload, COUNT_RUNS);
+        await startAndStop();
+
+        expect(Reflect.get(globalThis, RUNS)).toBe(1);
     }, 60_000);
 });
 

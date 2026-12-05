@@ -453,19 +453,31 @@ describe('ProjectLoader validation', () => {
         });
     });
 
-    it('resolves a preload path against root and keeps a package name as written, in list order', async () => {
-        const { projectDir, load } = projectWith({ ...MINIMAL, root: './src', preload: ['./sentry.ts', '@acme/otel'] });
+    it('resolves a relative preload path against root, keeps an absolute one, and keeps a package name, in list order', async () => {
+        const config = { ...MINIMAL, root: './src', preload: ['./sentry.ts', '@acme/otel'] };
+        const { projectDir, load } = projectWith(config);
+        config.preload.push(join(projectDir, 'src/otel.ts'));
 
         const { target } = await load();
 
         assert(target.kind === 'server');
         expect(target.preload).toEqual([
-            { kind: 'file', path: resolve(projectDir, 'src/sentry.ts') },
-            { kind: 'package', specifier: '@acme/otel' }
+            { kind: 'file', specifier: resolve(projectDir, 'src/sentry.ts') },
+            { kind: 'package', specifier: '@acme/otel' },
+            { kind: 'file', specifier: resolve(projectDir, 'src/otel.ts') }
         ]);
     });
 
-    it.each([['./sentry.ts'], [['./sentry.ts', 42]]])('rejects %j as preload', async (preload) => {
+    it('throws CorePathOutsideRoot for a preload file outside root', async () => {
+        const { projectDir, load } = projectWith({ ...MINIMAL, root: './src', preload: ['../sentry.ts'] });
+
+        await expect(load()).rejects.toMatchObject({
+            code: SeedcordErrorCode.CorePathOutsideRoot,
+            message: expect.stringContaining(join(projectDir, 'sentry.ts')) as string
+        });
+    });
+
+    it.each([['./sentry.ts'], [['./sentry.ts', 42]], [['']]])('rejects %j as preload', async (preload) => {
         await expect(projectWith({ ...MINIMAL, preload }).load()).rejects.toMatchObject({
             code: SeedcordErrorCode.CliConfigInvalidField,
             message: expect.stringContaining('preload in the seedcord config') as string

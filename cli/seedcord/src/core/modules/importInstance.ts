@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import {
@@ -11,6 +9,7 @@ import {
     type SeedcordInstance
 } from '@seedcord/types/internal';
 
+import { assertConfigFileExists } from '#core/config/assertConfigFileExists';
 import { resolveDefaultExport } from '#utils/resolveDefaultExport';
 
 import type { ModuleLoader } from './ModuleLoader';
@@ -31,8 +30,7 @@ export function toSeedcordInstance(candidate: unknown, instancePath: string): Se
 }
 
 export async function instanceModule(modules: ModuleLoader, instancePath: string): Promise<unknown> {
-    if (!existsSync(instancePath))
-        throw new SeedcordError(SeedcordErrorCode.CliFileNotFound, [instancePath, 'instance']);
+    assertConfigFileExists(instancePath, 'instance');
     return modules.importModule(instancePath);
 }
 

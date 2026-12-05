@@ -1,49 +1,48 @@
-import { existsSync } from 'node:fs';
-
-import { SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordError } from '@seedcord/errors/internal';
 import { BotLayout } from '@seedcord/utils/internal';
+
+import { assertConfigFileExists } from '#core/config/assertConfigFileExists';
 
 import type { PreloadEntry } from '#core/config/schema';
 import type { ModuleLoader } from './ModuleLoader';
 
-// seedcord dev restarts a node bot inside the CLI's process. a second run would register everything twice
+// seedcord dev restarts the bot in this process. a second import would patch the library again
 const ranInThisProcess = new Set<string>();
 
+export function preloadFiles(entries: readonly PreloadEntry[]): string[] {
+    return entries.flatMap((entry) => (entry.kind === 'file' ? [entry.specifier] : []));
+}
+
+async function importEntry(modules: ModuleLoader, entry: PreloadEntry): Promise<void> {
+    if (entry.kind === 'package') {
+        await modules.importPackage(entry.specifier);
+        return;
+    }
+    assertConfigFileExists(entry.specifier, 'preload');
+    await modules.importModule(entry.specifier);
+}
+
 export class Preload {
-    private readonly files: ReadonlySet<string>;
+    public readonly files: ReadonlySet<string>;
 
     constructor(private readonly entries: readonly PreloadEntry[] = []) {
-        this.files = new Set(entries.flatMap((entry) => (entry.kind === 'file' ? [entry.path] : [])));
-    }
-
-    public holds(file: string): boolean {
-        return this.files.has(file);
+        this.files = new Set(preloadFiles(entries));
     }
 
     public assertFilesExist(): void {
-        for (const file of this.files) {
-            if (!existsSync(file)) throw new SeedcordError(SeedcordErrorCode.CliFileNotFound, [file, 'preload']);
-        }
+        for (const file of this.files) assertConfigFileExists(file, 'preload');
     }
 
     public builtSpecifiers(configDir: string): string[] {
         return this.entries.map((entry) =>
-            entry.kind === 'file' ? BotLayout.keyUnder(configDir, entry.path) : entry.specifier
+            entry.kind === 'file' ? BotLayout.keyUnder(configDir, entry.specifier) : entry.specifier
         );
     }
 
     public async importWith(modules: ModuleLoader): Promise<void> {
-        this.assertFilesExist();
         for (const entry of this.entries) {
-            const [key, load] =
-                entry.kind === 'file'
-                    ? [entry.path, () => modules.importModule(entry.path)]
-                    : [entry.specifier, () => modules.importPackage(entry.specifier)];
-            if (ranInThisProcess.has(key)) continue;
-            ranInThisProcess.add(key);
-            // a later entry can read what an earlier one registered
-            await load();
+            if (ranInThisProcess.has(entry.specifier)) continue;
+            await importEntry(modules, entry);
+            ranInThisProcess.add(entry.specifier);
         }
     }
 }

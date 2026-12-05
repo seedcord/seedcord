@@ -6,6 +6,7 @@ import { SeedcordErrorCode } from '@seedcord/errors';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { linkPackages } from '#tests/edgeFolder';
+import { writePackage } from '#tests/writePackage';
 
 import { copyFixture, FLAT_BOT, HTTP_BOT } from './fixtureCopy';
 import { quickBuildRunner } from './quickBuildRunner';
@@ -25,12 +26,7 @@ describe('preload in a built node bot', () => {
         await cp(HTTP_BOT, projectDir, { recursive: true, filter: (source) => !source.endsWith('dist') });
         await mkdir(join(projectDir, 'node_modules/@seedcord'), { recursive: true });
         await linkPackages(projectDir, ['typescript', 'envapt', '@seedcord/tsconfig', '@seedcord/http']);
-        await mkdir(join(projectDir, 'node_modules/preload-probe'));
-        await writeFile(
-            join(projectDir, 'node_modules/preload-probe/package.json'),
-            JSON.stringify({ name: 'preload-probe', type: 'module', exports: './index.js' })
-        );
-        await writeFile(join(projectDir, 'node_modules/preload-probe/index.js'), "console.log('fixture:package');\n");
+        await writePackage(projectDir, 'preload-probe', {}, "console.log('fixture:package');\n");
         await setPreload(projectDir, ['./preload.ts', 'preload-probe']);
         await writeFile(
             join(projectDir, 'src/preload.ts'),

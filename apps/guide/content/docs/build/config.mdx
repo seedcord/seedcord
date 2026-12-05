@@ -84,7 +84,7 @@ export default defineConfig({
 });
 ```
 
-seedcord imports each entry in list order after it loads your env files and before it imports `instance`. That runs in `seedcord dev` and in the built `index.mjs`. Write a file as a path that starts with `.` or `/`, and seedcord resolves it under `root`: `./instrument.ts` means `src/instrument.ts`. Any other entry imports as a package, like `@acme/tracing/register`.
+seedcord imports each entry in list order after it loads your env files and before it imports `instance`. It does this in `seedcord dev` and in the built `index.mjs`. seedcord treats an entry as a file if it starts with `.` or `/`. It resolves a relative path against `root`, so `./instrument.ts` means `src/instrument.ts` for example. The file has to sit under `root` because `seedcord build` only bundles the files there. seedcord imports any other entry as a package, like `@acme/tracing/register`.
 
 `seedcord dev` imports each entry once per process because it restarts a Node bot inside its own process and a second run would register everything twice. If you save a preload file, the dev terminal asks you to quit and run `seedcord dev` again. An edge bot doesn't take `preload` because workerd doesn't run a library's import-time patches.
 
@@ -94,6 +94,7 @@ The CLI checks the type of every key before it loads your bot. If several are wr
 
 - If `root` is `build.outDir` or inside it, the CLI throws `CliConfigOutDirDeletesRoot` because the build empties `outDir` before it writes.
 - If `instance`, `build.start`, or a file in `preload` points at a missing file, the CLI throws `CliFileNotFound` and reports which key.
+- If `build.start` or a file in `preload` sits outside `root`, the CLI throws `CorePathOutsideRoot`.
 - If an entry in `files` sits outside the config's folder, every command throws `CliListedFolderUnusable`. `seedcord build` throws it too for an entry that's missing or is a file. If several entries are wrong, the CLI reports them together in one `CliProblems` error.
 
 If a path resolves somewhere you didn't expect, pass `--verbose` to `seedcord build`, `codegen`, or `commands`. It prints where the CLI resolved `root`, `instance`, `build.start`, `build.outDir`, and each `preload` entry.

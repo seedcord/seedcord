@@ -20,6 +20,10 @@ function isNonEmptyString(value: unknown): boolean {
     return typeof value === 'string' && value.length > 0;
 }
 
+function isPreloadList(value: unknown): boolean {
+    return isStringArray(value) && value.every(isNonEmptyString);
+}
+
 function invalidField(field: string, expected: string): SeedcordTypeError {
     return new SeedcordTypeError(SeedcordErrorCode.CliConfigInvalidField, [field, expected]);
 }
@@ -146,8 +150,11 @@ export class ConfigValidator {
         if (raw.files !== undefined && !isStringArray(raw.files)) {
             yield invalidField('files', `an array of folder paths, like ${paint.bold("['./locales']")}`);
         }
-        if (this.target.kind === 'server' && raw.preload !== undefined && !isStringArray(raw.preload)) {
-            yield invalidField('preload', `an array of files or packages, like ${paint.bold("['./sentry.ts']")}`);
+        if (this.target.kind === 'server' && raw.preload !== undefined && !isPreloadList(raw.preload)) {
+            yield invalidField(
+                'preload',
+                `an array of files or packages, like ${paint.bold("['./instrument.ts', '@acme/tracing/register']")}`
+            );
         }
         yield* this.buildProblems(raw.build);
         yield* devProblems(raw.dev);

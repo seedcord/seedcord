@@ -15,6 +15,6 @@ export function printResolvedConfig(steps: Steps<string>, config: ResolvedSeedco
     if (target.start !== undefined) steps.detail('start', paint.path(target.start));
     steps.detail('outDir', paint.path(target.outDir));
     for (const entry of target.preload) {
-        steps.detail('preload', entry.kind === 'file' ? paint.path(entry.path) : paint.bold(entry.specifier));
+        steps.detail('preload', entry.kind === 'file' ? paint.path(entry.specifier) : paint.bold(entry.specifier));
     }
 }
