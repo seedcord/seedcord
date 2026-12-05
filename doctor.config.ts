@@ -35,7 +35,7 @@ export default defineConfig({
                 rules: ['react-doctor/async-await-in-loop']
             },
             {
-                // a preload entry can read the provider that the entry before it registered
+                // an instrumentation has to patch a library before a later entry imports it
                 files: ['**/core/modules/Preload.ts'],
                 rules: ['react-doctor/async-await-in-loop']
             },

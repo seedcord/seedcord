@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { wrapHot } from '@seedcord/core/internal';
@@ -46,6 +46,7 @@ const TYPE_COLOR = {
 export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
     private readonly logger: Logger;
     private readonly lastUpdate = new Map<string, number>();
+    private readonly watchedSince = Date.now();
     private botReloadsPlugins = false;
     private readonly code = new ModuleCode();
     private readonly imports: BotImports;
@@ -99,7 +100,7 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
     }
 
     private reportChangeNeedingRestart(file: string): void {
-        if (this.isDebounced(file, 'update')) return;
+        if (this.skips(file, 'update')) return;
         this.reportRestartRequired(file);
     }
 
@@ -160,6 +161,16 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         });
     }
 
+    private skips(file: string, type: HmrEventType): boolean {
+        return this.unchangedSinceWatching(file) || this.isDebounced(file, type);
+    }
+
+    // an event can come for a write from before dev started watching because macOS reports writes about 100ms late
+    private unchangedSinceWatching(file: string): boolean {
+        const stats = statSync(file, { throwIfNoEntry: false });
+        return stats !== undefined && stats.mtimeMs < this.watchedSince;
+    }
+
     // per type because an atomic save sends a delete then a create for the same file
     private isDebounced(file: string, type: HmrEventType): boolean {
         const key = `${file}::${type}`;
@@ -190,7 +201,7 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
     }
 
     private handleDirEvent(dir: string, type: 'createDir' | 'deleteDir'): void {
-        if (this.isDebounced(dir, type)) return;
+        if (this.skips(dir, type)) return;
         this.send({ file: dir, type });
     }
 
@@ -211,7 +222,7 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
     // vite passes file paths with forward slashes on windows
     private async hotUpdate(environment: DevEnvironment, ctx: HotUpdateOptions): Promise<EnvironmentModuleNode[]> {
         const file = resolve(ctx.file);
-        if (this.isDebounced(file, ctx.type)) return [];
+        if (this.skips(file, ctx.type)) return [];
 
         const type = deleteIfGone(ctx.type, file);
         const modules =

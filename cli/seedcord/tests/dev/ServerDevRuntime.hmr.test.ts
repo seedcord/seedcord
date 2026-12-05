@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -248,28 +248,6 @@ import.meta.hot?.send('seedcord:read-bot-imports', {});
         );
     }, 60_000);
 
-    it('sends the bot a saved file whose import gives its contents, and skips one whose import gives its path', async () => {
-        const { src, events, received } = await startedAskingBot({
-            'plugin.ts': [
-                "import stylesheet from './page.css?url';",
-                "import notes from './notes.txt?raw';",
-                'export const greeting = stylesheet + notes;',
-                ''
-            ].join('\n'),
-            'page.css': 'body { color: red; }\n',
-            'notes.txt': 'before\n'
-        });
-        const [stylesheet, notes] = [join(src, 'page.css'), join(src, 'notes.txt')];
-
-        await writeFile(stylesheet, 'body { color: blue; }\n');
-        await saveUntil(notes, 'after\n', () =>
-            expect(received).toContainEqual(['seedcord:hmr', expect.objectContaining({ file: notes })])
-        );
-
-        expect(received).not.toContainEqual(['seedcord:hmr', expect.objectContaining({ file: stylesheet })]);
-        expect(events).not.toContainEqual({ type: 'restart-required' });
-    }, 60_000);
-
     it("sends the bot a saved file outside the bot's root, like a folder that a plugin watches", async () => {
         const { src, received } = await startedAskingBot({ 'plugin.ts': "export const greeting = 'before';\n" });
         const locale = join(dirname(src), 'locales', 'en-US.ftl');
@@ -280,20 +258,59 @@ import.meta.hot?.send('seedcord:read-bot-imports', {});
         );
     }, 60_000);
 
-    it("skips a saved page in the client folder that the bot doesn't import", async () => {
-        const { src, received } = await startedAskingBot({
-            'plugin.ts': "export const greeting = 'before';\n",
-            '../client/home/index.html': '<p>home</p>'
-        });
-        const [page, plugin] = [join(dirname(src), 'client', 'home', 'page.tsx'), join(src, 'plugin.ts')];
+    describe('events it skips', () => {
+        it('skips a watcher event for a file nobody saved after dev started', async () => {
+            const { src, events, received } = await startedAskingBot({
+                'plugin.ts': "export const greeting = 'before';\n"
+            });
+            const [bot, plugin] = [join(src, 'index.ts'), join(src, 'plugin.ts')];
+            const beforeDev = new Date(Date.now() - 60_000);
 
-        await writeFile(page, 'export const page = 1;\n');
-        await saveUntil(plugin, "export const greeting = 'after';\n", () =>
-            expect(received).toContainEqual(['seedcord:hmr', expect.objectContaining({ file: plugin })])
-        );
+            await utimes(bot, beforeDev, beforeDev);
+            await saveUntil(plugin, "export const greeting = 'after';\n", () =>
+                expect(received).toContainEqual(['seedcord:hmr', expect.objectContaining({ file: plugin })])
+            );
 
-        expect(received).not.toContainEqual(['seedcord:hmr', expect.objectContaining({ file: page })]);
-    }, 60_000);
+            expect(events).not.toContainEqual({ type: 'restart-required' });
+        }, 60_000);
+
+        it('sends the bot a saved file whose import gives its contents, and skips one whose import gives its path', async () => {
+            const { src, events, received } = await startedAskingBot({
+                'plugin.ts': [
+                    "import stylesheet from './page.css?url';",
+                    "import notes from './notes.txt?raw';",
+                    'export const greeting = stylesheet + notes;',
+                    ''
+                ].join('\n'),
+                'page.css': 'body { color: red; }\n',
+                'notes.txt': 'before\n'
+            });
+            const [stylesheet, notes] = [join(src, 'page.css'), join(src, 'notes.txt')];
+
+            await writeFile(stylesheet, 'body { color: blue; }\n');
+            await saveUntil(notes, 'after\n', () =>
+                expect(received).toContainEqual(['seedcord:hmr', expect.objectContaining({ file: notes })])
+            );
+
+            expect(received).not.toContainEqual(['seedcord:hmr', expect.objectContaining({ file: stylesheet })]);
+            expect(events).not.toContainEqual({ type: 'restart-required' });
+        }, 60_000);
+
+        it("skips a saved page in the client folder that the bot doesn't import", async () => {
+            const { src, received } = await startedAskingBot({
+                'plugin.ts': "export const greeting = 'before';\n",
+                '../client/home/index.html': '<p>home</p>'
+            });
+            const [page, plugin] = [join(dirname(src), 'client', 'home', 'page.tsx'), join(src, 'plugin.ts')];
+
+            await writeFile(page, 'export const page = 1;\n');
+            await saveUntil(plugin, "export const greeting = 'after';\n", () =>
+                expect(received).toContainEqual(['seedcord:hmr', expect.objectContaining({ file: plugin })])
+            );
+
+            expect(received).not.toContainEqual(['seedcord:hmr', expect.objectContaining({ file: page })]);
+        }, 60_000);
+    });
 
     it('sends the bot a file you break and then put back', async () => {
         const code = "export const greeting = 'hello';\n";

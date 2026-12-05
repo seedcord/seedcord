@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -34,7 +34,7 @@ type PartialEnvironment = Parameters<NonNullable<Plugin['applyToEnvironment']>>[
 
 const HMR_EVENT_NAME = 'seedcord:hmr';
 
-// the plugin turns a save of a missing file into a delete
+// these files have to exist. otherwise the plugin turns each update into a delete
 const projectRoot = realPath(mkdtempSync(join(tmpdir(), 'seedcord-hmr-')));
 for (const saved of [
     'src/commands/ping.ts',
@@ -80,6 +80,8 @@ async function callHotUpdate(
     if (typeof hook !== 'function') throw new TypeError('HmrPlugin.hotUpdate is not a function hook');
     // justified: applyToEnvironment reads only environment.name
     if (applyToEnvironment && !(await applyToEnvironment(env as unknown as PartialEnvironment))) return;
+    // without a newer mtime the plugin skips this event as one from before it started
+    if (existsSync(file)) utimesSync(file, new Date(), new Date());
 
     // the plugin reads only environment.name and environment.moduleGraph
     const context = { environment: env } as unknown as ThisParameterType<typeof hook>;
