@@ -29,8 +29,12 @@ describe('project-file serialize/deserialize roundtrip', () => {
         expect(restored.manifest.version).toBe(original.manifest.version);
         expect(restored.packageDocumentation?.summary).toBe(original.packageDocumentation?.summary);
 
-        expect([...restored.indexes.bySlug.keys()].sort()).toEqual([...original.indexes.bySlug.keys()].sort());
-        expect([...restored.indexes.byQName.keys()].sort()).toEqual([...original.indexes.byQName.keys()].sort());
+        expect(restored.indexes.bySlug.keys().toArray().sort()).toEqual(
+            original.indexes.bySlug.keys().toArray().sort()
+        );
+        expect(restored.indexes.byQName.keys().toArray().sort()).toEqual(
+            original.indexes.byQName.keys().toArray().sort()
+        );
         expect(restored.indexes.search.map((entry) => entry.slug)).toEqual(
             original.indexes.search.map((entry) => entry.slug)
         );

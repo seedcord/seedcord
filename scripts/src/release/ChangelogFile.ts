@@ -96,7 +96,10 @@ function carriesEveryEntry(rawStable: string, rawPrerelease: string): boolean {
         .split(SECTION_START)
         .slice(1)
         .flatMap((part) => splitEntries(bodyWithoutNested(part)));
-    const packages = [...prerelease.matchAll(DEPENDENCY_NAME)].map((match) => match[1] ?? '');
+    const packages = prerelease
+        .matchAll(DEPENDENCY_NAME)
+        .map((match) => match[1] ?? '')
+        .toArray();
 
     return (
         entries.every((entry) => stable.includes(entry)) && packages.every((name) => stable.includes(`- \`${name}\` `))

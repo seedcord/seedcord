@@ -16,7 +16,7 @@ describe('artifactKeys', () => {
     it('lists both files for every version, plus the index', () => {
         const keys = artifactKeys([{ folder: 'core', versions: ['0.7.0', '0.8.0-next.1'] }]);
 
-        expect([...keys].sort()).toEqual([
+        expect(keys.values().toArray().sort()).toEqual([
             'index.json',
             'packages/core/prerelease/0.8.0-next.1/api.json',
             'packages/core/prerelease/0.8.0-next.1/project.json',

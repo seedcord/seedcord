@@ -53,7 +53,11 @@ export class ListRunner {
 
     public async read(steps: Steps<ListStep>, scope = NO_EXTRA_GUILDS): Promise<Listing> {
         const { instance, scopes } = await loadCodeScopes(steps, this.deps, process.cwd());
-        const codeGuildIds = [...(scopes?.keys() ?? [])].filter((id) => id !== GLOBAL_ID);
+        const codeGuildIds =
+            scopes
+                ?.keys()
+                .filter((id) => id !== GLOBAL_ID)
+                .toArray() ?? [];
 
         const { session, scan } = await steps.step('read discord', async () => {
             const session = await DiscordSession.open(this.deps.openDiscord(instance));

@@ -8,7 +8,7 @@ export interface ReleasePackage {
     name: string;
     version: string;
     oldVersion?: string;
-    // a package with a bin and no exports, like create-seedcord, runs without being installed
+    // a package that only ships a bin, like create-seedcord, runs without being installed
     commandOnly?: true;
     directory: string;
     changelog: string;
@@ -125,11 +125,14 @@ export class ReleaseNotes {
     }
 
     private folderSections(): string[] {
-        return [...Map.groupBy(this.packages, (pkg) => pkg.folder)].map(([folder, packages]) => {
-            const blocks = packages.map((pkg) => this.packageBlock(pkg)).filter((block) => block !== '');
+        return Map.groupBy(this.packages, (pkg) => pkg.folder)
+            .entries()
+            .map(([folder, packages]) => {
+                const blocks = packages.map((pkg) => this.packageBlock(pkg)).filter((block) => block !== '');
 
-            return blocks.length === 0 ? '' : [`## ${FOLDER_HEADING[folder]}`, ...blocks].join('\n\n');
-        });
+                return blocks.length === 0 ? '' : [`## ${FOLDER_HEADING[folder]}`, ...blocks].join('\n\n');
+            })
+            .toArray();
     }
 
     private packageBlock(pkg: ReleasePackage): string {

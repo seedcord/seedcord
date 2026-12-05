@@ -128,7 +128,10 @@ export class CommandRegistry implements Initializeable, HmrAware {
             'Loaded commands',
             {
                 global: this.scopedCommands.get(GLOBAL_ID)?.length ?? 0,
-                'guild groups': [...this.scopedCommands.keys()].filter((scope) => scope !== GLOBAL_ID).length
+                'guild groups': this.scopedCommands
+                    .keys()
+                    .filter((scope) => scope !== GLOBAL_ID)
+                    .toArray().length
             },
             'debug'
         );
@@ -195,7 +198,10 @@ export class CommandRegistry implements Initializeable, HmrAware {
         this.pendingSaves.set(event.file, event);
         if (!addsToPrompt) return;
         getDevChannel()?.send('seedcord:commands-update-prompt', {
-            files: [...this.promptedSources].map((f) => formatFilePath(f))
+            files: this.promptedSources
+                .values()
+                .map((f) => formatFilePath(f))
+                .toArray()
         });
     }
 

@@ -104,11 +104,17 @@ function coreRows(groups: readonly string[]): Row[] {
 // no `typeof Bot` in a row. a plugin option can read a row while typescript is still inferring the
 // bot, and the row would then need the bot's type to finish it (TS7022)
 function pluginTypeRows(types: PluginTypeTable): Row[] {
-    return [...types].map(([id, attachments]) => [id, attachments.map(({ type }) => type).join(' & ')]);
+    return types
+        .entries()
+        .map(([id, attachments]): Row => [id, attachments.map(({ type }) => type).join(' & ')])
+        .toArray();
 }
 
 function pluginTypeCheckRows(types: PluginTypeTable): Row[] {
-    return [...types].map(([id, attachments]) => [id, `[${attachments.map(renderFits).join(', ')}]`]);
+    return types
+        .entries()
+        .map(([id, attachments]): Row => [id, `[${attachments.map(renderFits).join(', ')}]`])
+        .toArray();
 }
 
 function memberRows(members: readonly DispatchMemberAt[]): Row[] {

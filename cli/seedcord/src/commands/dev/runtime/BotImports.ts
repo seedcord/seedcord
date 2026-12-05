@@ -16,13 +16,13 @@ export class BotImports {
     // a ?raw module isn't the file's code
     public files(graph: EnvironmentModuleGraph): string[] {
         const botModules = graph.getModulesByFile(normalizePath(this.instance)) ?? [];
-        const files = [...botModules].flatMap((mod) =>
-            [...mod.importedModules].flatMap(({ id, file }) =>
+        const files = botModules.values().flatMap((mod) =>
+            mod.importedModules.values().flatMap(({ id, file }) =>
                 // node_modules files would load a second copy of their packages
                 file !== null && id === file && !file.includes('/node_modules/') ? [hostPath(file)] : []
             )
         );
-        return uniq(files);
+        return uniq(files.toArray());
     }
 
     public among(graph: EnvironmentModuleGraph, files: readonly string[]): string[] {
@@ -42,6 +42,9 @@ export class BotImports {
         // './plugin' and './plugin.ts' are two sources for one file for example
         const byFile = new Map<string, BotImport['names']>();
         for (const { file, names } of found) byFile.set(file, mergeNames(byFile.get(file) ?? [], names));
-        return [...byFile].map(([file, names]) => ({ file, names }));
+        return byFile
+            .entries()
+            .map(([file, names]) => ({ file, names }))
+            .toArray();
     }
 }

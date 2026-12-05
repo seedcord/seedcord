@@ -102,7 +102,7 @@ export class Bus extends TypedEventEmitter<SubscriptionTuples> {
     public async [VerifyWebhooks](): Promise<void> {
         const missing: string[] = [];
         await Promise.all(
-            [...this.#webhookProbes].map(async ([url, labels]) => {
+            this.#webhookProbes.entries().map(async ([url, labels]) => {
                 const result = await new WebhookSender(this.core.rest, url).verify();
                 if (result === 'missing') missing.push(...labels);
                 else if (result === 'unreachable')

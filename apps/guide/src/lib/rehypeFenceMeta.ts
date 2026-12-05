@@ -27,7 +27,7 @@ export function rehypeFenceMeta() {
             if ('twoslash' in attributes) {
                 const lang = languageOf(code);
                 if (!TWOSLASH_LANGS.has(lang)) {
-                    const names = [...TWOSLASH_LANGS].join(', ');
+                    const names = TWOSLASH_LANGS.values().toArray().join(', ');
                     file.fail(`twoslash checks ${names}. This fence is tagged ${lang || 'nothing'}.`, code);
                 }
                 added[FENCE_ATTR.twoslash] = '';

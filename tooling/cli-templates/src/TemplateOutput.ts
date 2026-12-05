@@ -52,7 +52,7 @@ export class TemplateOutput {
         // justified: handlebars types every helper argument as any
         this.handlebars.registerHelper(project.helpers as Handlebars.HelperDeclareSpec);
         this.handlebars.registerPartial(
-            Object.fromEntries([...template.partials].map(([partial, file]) => [partial, file.source]))
+            Object.fromEntries(template.partials.entries().map(([partial, file]) => [partial, file.source]))
         );
         this.targets = template.files.map((file) => ({
             file,

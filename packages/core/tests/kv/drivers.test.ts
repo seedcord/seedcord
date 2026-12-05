@@ -387,7 +387,8 @@ describe('a driver that writes in two steps', () => {
         };
         const notes = new Kv(driver).collection<string>('note');
         // reads the map directly because notes.get() would wait for the queued set. join('') needs the map to hold one key
-        const storedValue = (): unknown => (JSON.parse([...records.values()].join('')) as { value: unknown }).value;
+        const storedValue = (): unknown =>
+            (JSON.parse(records.values().toArray().join('')) as { value: unknown }).value;
         await notes.set('k', 'old');
 
         const stillReading = notes.get('k');

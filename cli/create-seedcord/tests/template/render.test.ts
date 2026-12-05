@@ -129,7 +129,12 @@ describe('renderTemplates', () => {
     it('removes the .hbs extension', async () => {
         const files = await render(GATEWAY);
 
-        expect([...files.keys()].filter((path) => path.endsWith('.hbs'))).toEqual([]);
+        expect(
+            files
+                .keys()
+                .filter((path) => path.endsWith('.hbs'))
+                .toArray()
+        ).toEqual([]);
     });
 
     it('restores the leading dot on the files npm would remove', async () => {
@@ -159,7 +164,10 @@ describe('renderTemplates', () => {
     it('gives http every file except the events one', async () => {
         const gateway = await render(GATEWAY);
         const http = await render(HTTP);
-        const onlyOnGateway = [...gateway.keys()].filter((path) => !http.has(path));
+        const onlyOnGateway = gateway
+            .keys()
+            .filter((path) => !http.has(path))
+            .toArray();
 
         expect(onlyOnGateway).toEqual(['src/events/Ready.ts']);
     });

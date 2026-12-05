@@ -68,7 +68,10 @@ describe('the guide', () => {
         'links only to pages, headings, files, and symbols that exist',
         async () => {
             const site = await loadGuideSite();
-            const problems = [...site.sources].flatMap(([route, source]) => brokenLinks(site, route, source));
+            const problems = site.sources
+                .entries()
+                .flatMap(([route, source]) => brokenLinks(site, route, source))
+                .toArray();
 
             expect(problems).toEqual([]);
         },

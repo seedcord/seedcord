@@ -59,14 +59,14 @@ export class HmrManager {
         this.listeners.delete(listener);
     }
 
-    // new requests and events wait at this gate while a save swaps plugins
+    // new requests and events wait at this gate while seedcord dev swaps plugins
     public pauseDuringReloads(gate: InFlight): void {
         this.gates.add(gate);
     }
 
-    // shutdown waits for this so it doesn't dispose plugins while a save is still starting one
     public async stop(): Promise<void> {
         this.stopped = true;
+        // a running reload can be starting a plugin that shutdown is about to dispose
         await this.saves.run('hmr', () => Promise.resolve());
     }
 
@@ -74,7 +74,7 @@ export class HmrManager {
     public reloadPlugins(plugins: ReloadablePlugins): Promise<void> {
         // an edge bot runs its startup again when the first run fails
         if (this.learned) return this.learned;
-        // without the CLI's answer every save that reaches the bot file asks for a restart, which is right when zero plugins are attached
+        // without the CLI's answer, saving a file that the bot file imports asks for a restart. that's right while the bot doesn't attach any plugins
         if (plugins.attachments.length === 0) return Promise.resolve();
 
         const reloader = new PluginReloader(plugins, this);
@@ -97,7 +97,7 @@ export class HmrManager {
     }
 
     public async pauseGates(): Promise<() => void> {
-        const resumes = await Promise.all([...this.gates].map((gate) => gate.pause(RELOAD_PAUSE_MS)));
+        const resumes = await Promise.all(this.gates.values().map((gate) => gate.pause(RELOAD_PAUSE_MS)));
         return () => {
             for (const resume of resumes) resume();
         };
@@ -111,7 +111,7 @@ export class HmrManager {
             return;
         }
 
-        const promises = [...this.listeners].map(async (listener) => {
+        const promises = this.listeners.values().map(async (listener) => {
             try {
                 await listener.onHmr(update);
             } catch (error) {

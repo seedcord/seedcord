@@ -70,8 +70,12 @@ async function linkDeployed(
 
 function isDeployedTo(deployed: DeployResult, { json }: FoundCommand, target: DeployTarget): boolean {
     const { name, type } = commandRefOf(json);
-    return scopeIdsOf(target).every((scope) =>
-        [...(deployed.get(scope)?.values() ?? [])].some((c) => c.name === name && c.type === type)
+    return scopeIdsOf(target).every(
+        (scope) =>
+            deployed
+                .get(scope)
+                ?.values()
+                .some((c) => c.name === name && c.type === type) ?? false
     );
 }
 

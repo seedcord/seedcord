@@ -141,13 +141,10 @@ function workspaceRank(workspace: string): number {
 }
 
 function groupByWorkspace(cards: PackageCard[]): [string, PackageCard[]][] {
-    const groups = new Map<string, PackageCard[]>();
-    for (const card of cards) {
-        const key = card.entry.workspace ?? 'packages';
-        groups.set(key, [...(groups.get(key) ?? []), card]);
-    }
-
-    return [...groups.entries()].sort(([a], [b]) => workspaceRank(a) - workspaceRank(b));
+    return Map.groupBy(cards, (card) => card.entry.workspace ?? 'packages')
+        .entries()
+        .toArray()
+        .sort(([a], [b]) => workspaceRank(a) - workspaceRank(b));
 }
 
 export default async function DocsIndexPage(): Promise<ReactElement> {

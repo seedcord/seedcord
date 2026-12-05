@@ -164,7 +164,10 @@ export class PluginRegistry {
     }
 
     public get members(): readonly { readonly key: string; readonly member: string }[] {
-        return [...this.claimed].map(([member, { key }]) => ({ key, member }));
+        return this.claimed
+            .entries()
+            .map(([member, { key }]) => ({ key, member }))
+            .toArray();
     }
 
     public readsCommandFile(file: string): boolean {
@@ -317,7 +320,7 @@ export class PluginRegistry {
 
     public async buildMembers(dispatch: DispatchContext, origin: DispatchOrigin): Promise<void> {
         const built = await Promise.all(
-            [...this.claimed].map(async ([member, { plugin, build }]) => {
+            this.claimed.entries().map(async ([member, { plugin, build }]) => {
                 try {
                     return [member, await build(origin)] as const;
                 } catch (caught) {

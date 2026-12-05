@@ -135,7 +135,11 @@ function painter(colorDepth: number): Paint {
 }
 
 function rgb(hex: string): string {
-    return [...hex.matchAll(/[\da-f]{2}/g)].map(([pair]) => String(Number.parseInt(pair, 16))).join(';');
+    return hex
+        .matchAll(/[\da-f]{2}/g)
+        .map(([pair]) => String(Number.parseInt(pair, 16)))
+        .toArray()
+        .join(';');
 }
 
 function report(target: string, result: CheckResult, paint: Paint): string {

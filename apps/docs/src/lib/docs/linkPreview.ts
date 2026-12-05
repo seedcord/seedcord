@@ -99,7 +99,7 @@ function latestLink(
 
 export function docsFrontPreview(catalog: DocsCatalog): PreviewCardProps {
     const symbols = catalog.reduce(
-        (sum, entry) => sum + [...entry.symbolCounts.values()].reduce((total, count) => total + count, 0),
+        (sum, entry) => sum + entry.symbolCounts.values().reduce((total, count) => total + count, 0),
         0
     );
     return {

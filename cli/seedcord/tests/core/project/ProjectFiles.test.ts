@@ -33,7 +33,10 @@ async function globKeys(root: string, globs: string[]): Promise<string[]> {
     const server = await createServer({ root, configFile: false, logLevel: 'silent', server: { watch: null } });
     onTestFinished(() => server.close());
     const transformed = await server.transformRequest('/.probe.ts');
-    const keys = [...(transformed?.code ?? '').matchAll(/"\.?(\/[^"]+)":/g)].map(([, key]) => key ?? '');
+    const keys = (transformed?.code ?? '')
+        .matchAll(/"\.?(\/[^"]+)":/g)
+        .map(([, key]) => key ?? '')
+        .toArray();
     expect(keys).not.toEqual([]);
     return keys.toSorted();
 }

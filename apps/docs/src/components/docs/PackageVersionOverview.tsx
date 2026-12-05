@@ -66,11 +66,10 @@ function toneRank(tone: EntityTone | null): number {
 }
 
 function groupByTone(links: readonly ReexportLink[]): [EntityTone | null, ReexportLink[]][] {
-    const groups = new Map<EntityTone | null, ReexportLink[]>();
-    for (const link of links) {
-        groups.set(link.tone, [...(groups.get(link.tone) ?? []), link]);
-    }
-    return [...groups.entries()].sort(([a], [b]) => toneRank(a) - toneRank(b));
+    return Map.groupBy(links, (link) => link.tone)
+        .entries()
+        .toArray()
+        .sort(([a], [b]) => toneRank(a) - toneRank(b));
 }
 
 function renderReexportGroup([owner, links]: [string, ReexportLink[]]): ReactElement {

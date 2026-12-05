@@ -28,11 +28,15 @@ async function hashOf(commands: readonly CommandBody[]): Promise<string> {
     // load order differs between the CLI scan and the registry
     const sorted = commands.toSorted((a, b) => byCodePoint(commandKey(a), commandKey(b)));
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(sorted)));
-    return [...new Uint8Array(digest)].map((byte) => byte.toString(HEX).padStart(2, '0')).join('');
+    return new Uint8Array(digest)
+        .values()
+        .map((byte) => byte.toString(HEX).padStart(2, '0'))
+        .toArray()
+        .join('');
 }
 
 async function scopeHashes(scopes: CommandScopes): Promise<ScopeHashes> {
-    const hashed = [...scopes].map(async ([scope, commands]) => [scope, await hashOf(commands)] as const);
+    const hashed = scopes.entries().map(async ([scope, commands]) => [scope, await hashOf(commands)] as const);
     return Object.fromEntries(await Promise.all(hashed));
 }
 

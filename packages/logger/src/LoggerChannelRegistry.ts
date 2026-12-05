@@ -153,7 +153,7 @@ export class LoggerChannelRegistry {
 
     /** @internal shutdown awaits this before the process exits */
     public async close(): Promise<void> {
-        await Promise.all([...this.heldSinks].map(async (sink) => sink.dispose?.()));
+        await Promise.all(this.heldSinks.values().map(async (sink) => sink.dispose?.()));
     }
 
     /** @internal */

@@ -39,7 +39,10 @@ function stubHighlights(): Map<string, Set<Range>> {
 }
 
 const highlightedText = (highlights: Map<string, Set<Range>>): string[] =>
-    [...highlights.values()].flatMap((ranges) => [...ranges].map(String));
+    highlights
+        .values()
+        .flatMap((ranges) => ranges.values().map(String))
+        .toArray();
 
 afterEach(() => vi.unstubAllGlobals());
 

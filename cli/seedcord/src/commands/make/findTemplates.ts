@@ -10,7 +10,7 @@ export async function findTemplates(
     config: ResolvedSeedcordConfig,
     dependencies: ReadonlyMap<string, PackageManifest>
 ): Promise<Template[]> {
-    const plugins = [...dependencies].flatMap(([name, manifest]) => {
+    const plugins = dependencies.entries().flatMap(([name, manifest]) => {
         const dir = manifest.templatesFolder;
         return dir === undefined ? [] : [{ dir, from: name }];
     });

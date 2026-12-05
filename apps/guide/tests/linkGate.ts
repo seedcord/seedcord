@@ -102,7 +102,7 @@ export function siteFrom(input: {
     const sources = new Map(Object.entries(input.pages));
     return {
         sources,
-        anchors: new Map([...sources].map(([route, source]) => [route, pageAnchors(source)] as const)),
+        anchors: new Map(sources.entries().map(([route, source]) => [route, pageAnchors(source)] as const)),
         files: new Set(input.files),
         symbolsByPackage: new Map(
             Object.entries(input.symbols).map(([pkg, symbols]) => [

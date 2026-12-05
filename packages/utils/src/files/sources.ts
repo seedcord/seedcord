@@ -177,7 +177,11 @@ class BuiltFiles extends FileSource {
         }
 
         const prefix = path.join(folder, path.sep);
-        return [...loaders].filter(([file]) => file.startsWith(prefix)).sort(([a], [b]) => comparePaths(a, b));
+        return loaders
+            .entries()
+            .filter(([file]) => file.startsWith(prefix))
+            .toArray()
+            .sort(([a], [b]) => comparePaths(a, b));
     }
 }
 

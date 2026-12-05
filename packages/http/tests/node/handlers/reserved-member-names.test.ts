@@ -54,6 +54,11 @@ function attachRejects(name: string): boolean {
 
 describe('reserved dispatch member names on http', () => {
     it('reserves every handler member and gate context field', () => {
-        expect([...memberNames].filter((name) => !attachRejects(name))).toEqual([]);
+        expect(
+            memberNames
+                .values()
+                .filter((name) => !attachRejects(name))
+                .toArray()
+        ).toEqual([]);
     });
 });

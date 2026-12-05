@@ -247,7 +247,10 @@ export {};
             Z: {}
         });
 
-        const order = [...output.matchAll(/^        ('?)([\w$/]+)\1: /gm)].map((m) => m[2]);
+        const order = output
+            .matchAll(/^        ('?)([\w$/]+)\1: /gm)
+            .map((m) => m[2])
+            .toArray();
         // uppercase < underscore < lowercase by UTF-16 codepoint
         expect(order).toEqual(['Ban', 'Z', '_a', 'a', 'z']);
     });
