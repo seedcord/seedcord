@@ -96,7 +96,7 @@ The CLI checks the type of every key before it loads your bot. If several are wr
 - If `instance`, `build.start`, or a file in `preload` points at a missing file, the CLI throws `CliFileNotFound` and reports which key.
 - If an entry in `files` sits outside the config's folder, every command throws `CliListedFolderUnusable`. `seedcord build` throws it too for an entry that's missing or is a file. If several entries are wrong, the CLI reports them together in one `CliProblems` error.
 
-If a path resolves somewhere you didn't expect, pass `--verbose` to `seedcord build`, `codegen`, or `commands`. It prints where the CLI resolved `root`, `instance`, `build.start`, and `build.outDir`.
+If a path resolves somewhere you didn't expect, pass `--verbose` to `seedcord build`, `codegen`, or `commands`. It prints where the CLI resolved `root`, `instance`, `build.start`, `build.outDir`, and each `preload` entry.
 
 ## An edge bot's config
 
