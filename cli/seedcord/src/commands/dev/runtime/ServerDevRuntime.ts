@@ -18,17 +18,12 @@ import type { StartedRuntime } from './BaseDevRuntime';
 import type { DevRuntimeContext, DevRuntimeLoadResult } from './DevRuntime';
 import type { SeedcordInstance } from '@seedcord/types/internal';
 
-export class ServerDevRuntime extends BaseDevRuntime {
+export class ServerDevRuntime extends BaseDevRuntime<ResolvedServerTarget> {
     private readonly lifecycle = new InstanceLifecycle();
-    private readonly preload: Preload;
-
-    public constructor(target: ResolvedServerTarget) {
-        super();
-        this.preload = new Preload(target.preload);
-    }
+    private readonly preload = new Preload(this.config.target.preload);
 
     protected async open(context: DevRuntimeContext, resources: AsyncDisposableStack): Promise<StartedRuntime> {
-        const { config } = context;
+        const { config } = this;
         const hmr = this.openHmr(context, resources, { preload: this.preload });
 
         const pageServer = await this.openPageServer(
@@ -57,8 +52,8 @@ export class ServerDevRuntime extends BaseDevRuntime {
     }
 
     public startBot(instance: SeedcordInstance): Promise<string | undefined> {
-        const { context, pageServer } = this.require('startBot');
-        const { tunnel } = context.config;
+        const { pageServer } = this.require('startBot');
+        const { tunnel } = this.config;
         instance[HostListenHost] = listenHostFor(tunnel);
         instance[HostDevUrl] = stableUrlOf(tunnel);
         instance[HostDevServer] = pageServer;

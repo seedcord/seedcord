@@ -12,12 +12,11 @@ import { resetChannelColors } from '#ui/channelColor';
 import { profileMark } from '#ui/profile';
 
 import { DevSession } from './DevSession';
-import { EdgeDevRuntime } from './runtime/EdgeDevRuntime';
-import { ServerDevRuntime } from './runtime/ServerDevRuntime';
+import { devRuntimeFor } from './runtime/devRuntimeFor';
 import { createTunnelCoordinator } from './tunnel/createTunnelCoordinator';
 import { TunnelRouter } from './tunnel/TunnelRouter';
 
-import type { ResolvedTarget, ResolvedTunnel } from '#core/config/schema';
+import type { ResolvedSeedcordConfig, ResolvedTunnel } from '#core/config/schema';
 import type { StateFolder } from '#core/state/StateFolder';
 import type { DevStore } from '#ui/stores/DevStore';
 import type { DevSessionDeps } from './DevSession';
@@ -30,7 +29,7 @@ const TUNNEL_TEARDOWN_MS = 3000;
 export interface DevRunnerDeps extends Except<DevSessionDeps, 'onServerPort'> {
     readonly projectLoader: Pick<ProjectLoader, 'readConfig'>;
     readonly tunnel: TunnelRouter;
-    readonly runtime: (target: ResolvedTarget) => DevRuntime;
+    readonly runtime: (config: ResolvedSeedcordConfig) => DevRuntime;
 }
 
 type NextStep = 'session' | 'disconnected' | 'quit';
@@ -58,7 +57,7 @@ export class DevRunner {
             codegen: CodegenRunner.create(quietSteps, codegenLogger),
             codegenLogger,
             tunnel: new TunnelRouter(makeCoordinator, tunnelLogger),
-            runtime: (target) => (target.kind === 'edge' ? new EdgeDevRuntime(target) : new ServerDevRuntime(target))
+            runtime: devRuntimeFor
         });
     }
 
@@ -113,7 +112,7 @@ export class DevRunner {
         if (this.next !== 'session' || this.restarts !== restarts) return;
         profileMark('config');
         store.setIdleAnimation(config.idleAnimation);
-        this.currentSession = new DevSession(config, files, this.deps.runtime(config.target), {
+        this.currentSession = new DevSession(config, files, this.deps.runtime(config), {
             ...this.deps,
             onServerPort: (port, instance) => void tunnel.route(config.tunnel, port, instance)
         });

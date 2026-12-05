@@ -54,7 +54,6 @@ export class DevSession {
 
     private async startRuntime(): Promise<void> {
         await this.runtime.start({
-            config: this.config,
             files: this.files,
             state: this.deps.state,
             onEvent: (event) => {

@@ -19,7 +19,7 @@ interface StatusBadgeProps {
 interface GlyphProps {
     readonly meta: PhaseMeta;
     readonly streaming: boolean;
-    readonly glyph: 'phase' | 'live';
+    readonly glyph: NonNullable<StatusBadgeProps['glyph']>;
     readonly animate: boolean;
 }
 

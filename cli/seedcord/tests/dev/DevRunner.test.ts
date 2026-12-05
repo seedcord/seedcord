@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type M
 
 import { DevRunner } from '#commands/dev/DevRunner';
 import { runPlain } from '#commands/dev/runPlain';
-import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
+import { devRuntimeFor } from '#commands/dev/runtime/devRuntimeFor';
 import { ProjectLoader } from '#core/config/ProjectLoader';
 import { openModuleLoader } from '#core/modules/openModuleLoader';
 import { DevLock } from '#core/state/DevLock';
@@ -23,7 +23,7 @@ import { lockDir, type LockDir } from '#tests/lockDir';
 import { silentLogger } from '#tests/silentLogger';
 import { DevStore } from '#ui/stores/DevStore';
 
-import { devConfigFor, SERVER_TARGET } from './devConfigFor';
+import { devConfigFor } from './devConfigFor';
 import { fakeBot, fakeRuntime } from './fakes';
 
 import type { CodegenRunner } from '#commands/codegen/CodegenRunner';
@@ -89,7 +89,6 @@ function settled(): Promise<void> {
     return new Promise((resolve) => setImmediate(resolve));
 }
 
-// resolves after the startup write, while the run loop keeps running until the test ends
 async function startedRunner(codegen: FakeCodegen, codegenLogger: ILogger = silentLogger): Promise<DevRunner> {
     const runner = makeRunner({ codegen, codegenLogger });
     const running = runner.run();
@@ -423,7 +422,7 @@ describe('DevRunner run', () => {
             readConfig: vi.fn(() => Promise.resolve(loadedConfig(devConfigFor(process.cwd(), 'bot.ts'))))
         };
         const store = new DevStore();
-        const runner = makeRunner({ projectLoader, store, runtime: () => new ServerDevRuntime(SERVER_TARGET) });
+        const runner = makeRunner({ projectLoader, store, runtime: devRuntimeFor });
 
         const running = runner.run();
         const error = await untilError(store);
@@ -452,7 +451,7 @@ describe('DevRunner run', () => {
         const runner = makeRunner({
             projectLoader: { readConfig: () => loader.readConfig(temp.path) },
             store,
-            runtime: () => new ServerDevRuntime(SERVER_TARGET)
+            runtime: devRuntimeFor
         });
 
         const running = runner.run();
@@ -567,7 +566,7 @@ describe('runPlain, without a terminal to answer prompts', () => {
 
     it('rejects with the error of a session that fails to start', async () => {
         const store = new DevStore();
-        const runner = makeRunner({ store, runtime: () => new ServerDevRuntime(SERVER_TARGET) });
+        const runner = makeRunner({ store, runtime: devRuntimeFor });
 
         await expect(runPlain(store, runner, new PassThrough())).rejects.toThrow(
             /Cannot find \S+bot\.ts|Failed to load url/

@@ -9,13 +9,13 @@ import { Logger } from '@seedcord/logger';
 import { workerdPath } from '@seedcord/utils/internal';
 
 import { BOT_ENVIRONMENT, botEnvironment, CLIENT_ENVIRONMENT, viteEnvironment } from '#core/modules/botEnvironment';
-import { Preload } from '#core/modules/Preload';
 import { deployedCommandsFile, lastDeployOf } from '#core/state/deployedCommands';
 
 import { BotImports } from './BotImports';
 import { ModuleCode } from './ModuleCode';
 
 import type { ResolvedSeedcordConfig } from '#core/config/schema';
+import type { Preload } from '#core/modules/Preload';
 import type { StateFolder } from '#core/state/StateFolder';
 import type { DevEvent } from './events';
 import type { RestartFiles } from './RestartFiles';
@@ -23,7 +23,7 @@ import type { HmrEventType } from '@seedcord/types';
 import type { DevChannel, HmrSave, SeedcordCliEvents, SeedcordFrameworkEvents } from '@seedcord/types/internal';
 import type { BotLayout } from '@seedcord/utils/internal';
 import type { FSWatcher } from 'node:fs';
-import type { Except } from 'type-fest';
+import type { Except, SetRequired } from 'type-fest';
 import type {
     DevEnvironment,
     EnvironmentModuleNode,
@@ -67,7 +67,7 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         private readonly state: StateFolder,
         private readonly restartFiles: RestartFiles,
         private readonly layout: BotLayout,
-        private readonly preload = new Preload()
+        private readonly preload: Preload
     ) {
         super();
         this.logger = new Logger('HMR', { channel: 'hmr' });
@@ -263,7 +263,7 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
 
     private sendToBot(
         moduleGraph: DevEnvironment['moduleGraph'],
-        save: { file: string; type: HmrEventType; affectedModules: string[] },
+        save: SetRequired<Pick<HmrSave, 'file' | 'type' | 'affectedModules'>, 'affectedModules'>,
         reachesBot: boolean
     ): void {
         if (!reachesBot || save.type === 'delete') {

@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from 'vite-plus/test';
 import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 import { scratchPath } from '#tests/scratchPath';
 
-import { devContextFor, SERVER_TARGET } from './devConfigFor';
+import { devConfigFor, devContextFor } from './devConfigFor';
 
 const SCRATCH_ROOT = scratchPath('build-fixture');
 
@@ -47,10 +47,11 @@ describe('dev runtime against a project that declares tsconfig paths', () => {
         const dir = await mkdtemp(join(SCRATCH_ROOT, 'dev-'));
         await writeProject(dir);
 
-        const runtime = new ServerDevRuntime(SERVER_TARGET);
+        const config = devConfigFor(dir, 'index.ts');
+        const runtime = new ServerDevRuntime(config);
         runtimes.push(runtime);
 
-        await runtime.start(devContextFor(dir, 'index.ts'));
+        await runtime.start(devContextFor(config));
         const { module } = await runtime.loadEntry();
 
         expect(module).toMatchObject({ value: 'aliased' });

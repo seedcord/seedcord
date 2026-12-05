@@ -10,7 +10,7 @@ export interface EvaluatedModule {
 
 export interface ModuleLoader {
     importModule<TModule = unknown>(entryPath: string): Promise<TModule>;
-    // the package's main entry, resolved the way the bot's own `import 'name'` resolves
+    // a package or one of its subpaths, like 'pg' or '@acme/tracing/register', resolved the way the bot's own import resolves
     importPackage(name: string): Promise<Record<string, unknown>>;
     evaluated(): readonly EvaluatedModule[];
 }

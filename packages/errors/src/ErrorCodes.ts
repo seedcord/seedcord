@@ -317,7 +317,7 @@ export enum SeedcordErrorCode {
     CliConfigInvalidExport = 3101,
     /** No seedcord config file exists in the folder the CLI searched. */
     CliConfigNotFound = 3102,
-    /** The file that `instance`, `build.start`, or an entry in `preload` points at in the seedcord config does not exist. */
+    /** A file that the seedcord config's `instance`, `build.start`, or `preload` points at doesn't exist. */
     CliFileNotFound = 3103,
     /** The instance file's default export is not a constructed `Seedcord`. */
     CliInstanceInvalid = 3104,

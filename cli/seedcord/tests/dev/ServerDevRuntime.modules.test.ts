@@ -13,10 +13,9 @@ import { GREETING, GREETING_PROBE, greetingPlugin } from '#tests/greetingPlugin'
 import { vitePluginsOf } from '#tests/vitePluginsOf';
 import { writePackage } from '#tests/writePackage';
 
-import { devContextFor, SERVER_TARGET } from './devConfigFor';
+import { devConfigFor, devContextFor } from './devConfigFor';
 import { saveUntil } from './saveUntil';
-
-import type { ResolvedServerTarget } from '#core/config/schema';
+import { startedServerRuntime } from './startedServerRuntime';
 
 // the entry loads ban.ts the way importFiles loads a command file
 async function writeProject(dir: string): Promise<void> {
@@ -41,9 +40,7 @@ async function startedRuntime(): Promise<{ runtime: ServerDevRuntime; ban: strin
     const dir = realPath(temp.path);
     await writeProject(dir);
 
-    const runtime = new ServerDevRuntime(SERVER_TARGET);
-    onTestFinished(() => runtime.stop());
-    await runtime.start(devContextFor(dir, 'index.ts'));
+    const runtime = await startedServerRuntime(devConfigFor(dir, 'index.ts'));
     const { module } = await runtime.loadEntry();
 
     return { runtime, ban: join(dir, 'src', 'commands', 'ban.ts'), entry: module };
@@ -55,11 +52,7 @@ describe('dev runtime mode', () => {
         onTestFinished(() => temp.remove());
         await writeProject(temp.path);
         await writeFile(join(temp.path, 'src', 'mode.ts'), 'export const mode = import.meta.env.MODE;\n');
-        const context = devContextFor(temp.path, 'mode.ts');
-        const runtime = new ServerDevRuntime(SERVER_TARGET);
-        onTestFinished(() => runtime.stop());
-
-        await runtime.start({ ...context, config: { ...context.config, viteMode: 'staging' } });
+        const runtime = await startedServerRuntime(devConfigFor(temp.path, 'mode.ts', { viteMode: 'staging' }));
         const { module } = await runtime.loadEntry();
 
         expect(module).toMatchObject({ mode: 'staging' });
@@ -78,15 +71,12 @@ async function preloadProject(prefix: string): Promise<{ preload: string; startA
     const dir = realPath(temp.path);
     await writeProject(dir);
     const preload = join(dir, 'src', 'preload.ts');
-    const target: ResolvedServerTarget = {
-        ...SERVER_TARGET,
-        preload: [{ kind: 'file', specifier: realPath(preload) }]
-    };
+    const config = devConfigFor(dir, 'index.ts', { preload: [{ kind: 'file', specifier: realPath(preload) }] });
 
     const startAndStop = async (): Promise<void> => {
-        const runtime = new ServerDevRuntime(target);
+        const runtime = new ServerDevRuntime(config);
         try {
-            await runtime.start(devContextFor(dir, 'index.ts'));
+            await runtime.start(devContextFor(config));
             await runtime.loadEntry();
         } finally {
             await runtime.stop();
@@ -112,16 +102,14 @@ describe('dev runtime preload', () => {
             join(dir, 'src', 'seen.ts'),
             "export const seen = [...(globalThis[Symbol.for('preloaded')] ?? [])];\n"
         );
-        const runtime = new ServerDevRuntime({
-            ...SERVER_TARGET,
-            preload: [
-                { kind: 'file', specifier: realPath(join(dir, 'src', 'preload.ts')) },
-                { kind: 'package', specifier: 'preload-probe' }
-            ]
-        });
-        onTestFinished(() => runtime.stop());
-
-        await runtime.start(devContextFor(dir, 'seen.ts'));
+        const runtime = await startedServerRuntime(
+            devConfigFor(dir, 'seen.ts', {
+                preload: [
+                    { kind: 'file', specifier: realPath(join(dir, 'src', 'preload.ts')) },
+                    { kind: 'package', specifier: 'preload-probe' }
+                ]
+            })
+        );
         const { module } = await runtime.loadEntry();
 
         expect(module).toMatchObject({ seen: ['file', 'package'] });
@@ -156,12 +144,8 @@ describe('dev runtime vitePlugins', () => {
         onTestFinished(() => temp.remove());
         await writeProject(temp.path);
         await writeFile(join(temp.path, 'src', 'greeting.ts'), GREETING_PROBE);
-        const context = devContextFor(temp.path, 'greeting.ts');
-        const runtime = new ServerDevRuntime(SERVER_TARGET);
-        onTestFinished(() => runtime.stop());
-
         const vitePlugins = vitePluginsOf(() => [greetingPlugin()]);
-        await runtime.start({ ...context, config: { ...context.config, vitePlugins } });
+        const runtime = await startedServerRuntime(devConfigFor(temp.path, 'greeting.ts', { vitePlugins }));
         const { module } = await runtime.loadEntry();
 
         expect(module).toMatchObject({ default: GREETING });
@@ -171,7 +155,7 @@ describe('dev runtime vitePlugins', () => {
         const temp = await mkdtempDisposable(join(tmpdir(), 'dev-vite-plugins-'));
         onTestFinished(() => temp.remove());
         await writeProject(temp.path);
-        const context = devContextFor(temp.path, 'index.ts');
+        const base = devConfigFor(temp.path, 'index.ts');
         const vitePlugins = vitePluginsOf(
             () => [
                 {
@@ -181,14 +165,10 @@ describe('dev runtime vitePlugins', () => {
                     }
                 }
             ],
-            context.config.configFile
+            base.configFile
         );
-        const runtime = new ServerDevRuntime(SERVER_TARGET);
-        onTestFinished(() => runtime.stop());
 
-        const caught: unknown = await runtime
-            .start({ ...context, config: { ...context.config, vitePlugins } })
-            .catch((error: unknown) => error);
+        const caught: unknown = await startedServerRuntime({ ...base, vitePlugins }).catch((error: unknown) => error);
 
         assert(isSeedcordError(caught, 'SeedcordError', SeedcordErrorCode.CoreVitePluginThrew));
         expect(caught.message).toContain('breaks-on-start');
@@ -206,18 +186,16 @@ describe('dev runtime vitePlugins', () => {
                 if (id.endsWith('/word.ts')) throw new Error('bad yaml on line 3');
                 return undefined;
             };
-            const context = devContextFor(temp.path, 'reexport.ts');
+            const base = devConfigFor(temp.path, 'reexport.ts');
             const vitePlugins = vitePluginsOf(
                 () => [
                     hook === 'load'
                         ? { name: 'breaks-the-word', load: throwOnWord }
                         : { name: 'breaks-the-word', transform: (_code: string, id: string) => throwOnWord(id) }
                 ],
-                context.config.configFile
+                base.configFile
             );
-            const runtime = new ServerDevRuntime(SERVER_TARGET);
-            onTestFinished(() => runtime.stop());
-            await runtime.start({ ...context, config: { ...context.config, vitePlugins } });
+            const runtime = await startedServerRuntime({ ...base, vitePlugins });
 
             const caught: unknown = await runtime.loadEntry().catch((error: unknown) => error);
 

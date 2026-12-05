@@ -164,14 +164,11 @@ export async function startedRuntime(
     onEvent?: DevEventHandler,
     { devPort = ANY_PORT, viteMode = 'development', vitePlugins = vitePluginsOf(), files = [] }: RuntimeOptions = {}
 ): Promise<StartedRuntime> {
-    const target = edgeTarget(projectDir, devPort);
-    const config = resolvedConfigOf(projectDir, {
-        target,
-        viteMode,
-        vitePlugins,
-        files: files.map((folder) => realPath(folder))
-    });
-    const runtime = new EdgeDevRuntime(target);
+    const config = {
+        ...resolvedConfigOf(projectDir, { viteMode, vitePlugins, files: files.map((folder) => realPath(folder)) }),
+        target: edgeTarget(projectDir, devPort)
+    };
+    const runtime = new EdgeDevRuntime(config);
     let listening: number | false | undefined;
     const recordPort: DevEventHandler = (event) => {
         if (event.type === 'server-port') listening = event.port;
@@ -180,7 +177,6 @@ export async function startedRuntime(
     await using cleanup = new AsyncDisposableStack();
     cleanup.defer(() => runtime.stop());
     await runtime.start({
-        config,
         files: new ProjectFiles(config),
         state: new StateFolder(projectDir, silentLogger),
         onEvent: recordPort

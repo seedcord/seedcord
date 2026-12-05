@@ -20,12 +20,12 @@ import { resolvedConfigOf } from '#tests/resolvedConfigOf';
 import { silentLogger } from '#tests/silentLogger';
 import { DevStore } from '#ui/stores/DevStore';
 
-import { devConfigFor, SERVER_TARGET } from './devConfigFor';
+import { devConfigFor } from './devConfigFor';
 import { fakeBot, fakeRuntime } from './fakes';
 
 import type { DevSessionDeps } from '#commands/dev/DevSession';
-import type { DevRuntime } from '#commands/dev/runtime/DevRuntime';
-import type { ResolvedSeedcordConfig } from '#core/config/schema';
+import type { DevRuntime, DevRuntimeConfig } from '#commands/dev/runtime/DevRuntime';
+import type { ResolvedSeedcordConfig, ResolvedServerTarget } from '#core/config/schema';
 
 function config(): ResolvedSeedcordConfig {
     const manifest = realPath(join(process.cwd(), 'package.json'));
@@ -278,7 +278,7 @@ describe('DevSession', () => {
 });
 
 describe('DevSession on a real runtime', () => {
-    async function project(entry: string): Promise<ResolvedSeedcordConfig> {
+    async function project(entry: string): Promise<DevRuntimeConfig<ResolvedServerTarget>> {
         const temp = await mkdtempDisposable(join(tmpdir(), 'dev-session-'));
         await linkPackages(temp.path, ['envapt']);
         onTestFinished(() => temp.remove());
@@ -289,12 +289,8 @@ describe('DevSession on a real runtime', () => {
     }
 
     it('ends quietly without loading the entry when it stops while the runtime starts', async () => {
-        const entry = 'Reflect.set(globalThis, "entryImported", true);\nexport default {};\n';
-        const session = new DevSession(
-            ...withFiles(await project(entry)),
-            new ServerDevRuntime(SERVER_TARGET),
-            sessionDeps()
-        );
+        const config = await project('Reflect.set(globalThis, "entryImported", true);\nexport default {};\n');
+        const session = new DevSession(...withFiles(config), new ServerDevRuntime(config), sessionDeps());
         onTestFinished(() => {
             Reflect.deleteProperty(globalThis, 'entryImported');
         });
@@ -310,11 +306,8 @@ describe('DevSession on a real runtime', () => {
         // the entry marks that it started loading, then never finishes
         const entry =
             'Reflect.set(globalThis, "entryLoading", true);\nawait new Promise(() => {});\nexport default {};\n';
-        const session = new DevSession(
-            ...withFiles(await project(entry)),
-            new ServerDevRuntime(SERVER_TARGET),
-            sessionDeps()
-        );
+        const config = await project(entry);
+        const session = new DevSession(...withFiles(config), new ServerDevRuntime(config), sessionDeps());
         onTestFinished(() => {
             Reflect.deleteProperty(globalThis, 'entryLoading');
         });
@@ -337,7 +330,7 @@ describe('DevSession with a broken entry', () => {
         await writeFile(join(temp.path, 'package.json'), JSON.stringify({ name: 'dev-fixture', type: 'module' }));
         await writeFile(entry, 'export const = ;\n');
         const brokenConfig = { ...devConfigFor(temp.path, 'index.ts'), typecheck: { enabled: false } } as const;
-        const session = new DevSession(...withFiles(brokenConfig), new ServerDevRuntime(SERVER_TARGET), sessionDeps());
+        const session = new DevSession(...withFiles(brokenConfig), new ServerDevRuntime(brokenConfig), sessionDeps());
         onTestFinished(() => session.stop());
 
         const error: unknown = await session.start().catch((caught: unknown) => caught);

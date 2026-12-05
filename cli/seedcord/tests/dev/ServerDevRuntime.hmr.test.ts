@@ -9,7 +9,7 @@ import { realPath } from '#core/project/realPath';
 import { scratchPath } from '#tests/scratchPath';
 import { writeFiles } from '#tests/tempProject';
 
-import { devContextFor, SERVER_TARGET } from './devConfigFor';
+import { devConfigFor, devContextFor } from './devConfigFor';
 import { saveUntil } from './saveUntil';
 
 import type { DevEvent } from '#commands/dev/runtime/events';
@@ -43,9 +43,10 @@ describe('dev runtime hot reload', () => {
         await writeFile(join(dir, 'src', 'index.ts'), ENTRY);
         await writeFile(handler, "export const value = 'before';\n");
 
-        const runtime = new ServerDevRuntime(SERVER_TARGET);
+        const config = devConfigFor(dir, 'index.ts');
+        const runtime = new ServerDevRuntime(config);
         runtimes.push(runtime);
-        await runtime.start(devContextFor(dir, 'index.ts'));
+        await runtime.start(devContextFor(config));
 
         const { module } = await runtime.loadEntry();
         // justified: ENTRY above declares read
@@ -68,9 +69,10 @@ describe('dev runtime hot reload', () => {
         await writeFile(handler, "export { value } from './helper';\n");
         await writeFile(helper, "export const value = 'before';\n");
 
-        const runtime = new ServerDevRuntime(SERVER_TARGET);
+        const config = devConfigFor(dir, 'index.ts');
+        const runtime = new ServerDevRuntime(config);
         runtimes.push(runtime);
-        await runtime.start(devContextFor(dir, 'index.ts'));
+        await runtime.start(devContextFor(config));
 
         const { module } = await runtime.loadEntry();
         // justified: ENTRY above declares read
@@ -95,14 +97,13 @@ describe('dev runtime hot reload', () => {
         await writeFiles(src, files);
         const events: DevEvent[] = [];
 
-        const runtime = new ServerDevRuntime({
-            ...SERVER_TARGET,
+        const config = devConfigFor(dir, 'index.ts', {
+            hmr: { restart, rollback: true },
             preload: preload.map((file) => ({ kind: 'file', specifier: realPath(join(src, file)) }))
         });
+        const runtime = new ServerDevRuntime(config);
         runtimes.push(runtime);
-        const context = devContextFor(dir, 'index.ts');
-        const config = { ...context.config, hmr: { restart, rollback: true } };
-        await runtime.start({ ...context, config, onEvent: (event) => events.push(event) });
+        await runtime.start({ ...devContextFor(config), onEvent: (event) => events.push(event) });
         return { src, runtime, events };
     }
 
