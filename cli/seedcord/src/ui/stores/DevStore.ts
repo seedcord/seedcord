@@ -22,7 +22,7 @@ export interface DevState {
     readonly error: Error | null;
     readonly isBusy: boolean;
     readonly transport: DevTransport | null;
-    readonly restartRequired: boolean;
+    readonly changeNeeds: 'restart' | null;
     readonly commandUpdatePrompt: string[] | null;
     readonly port: number | false | null;
     readonly tunnel: TunnelStatus | null;
@@ -37,7 +37,7 @@ const INITIAL: DevState = {
     error: null,
     isBusy: true,
     transport: null,
-    restartRequired: false,
+    changeNeeds: null,
     commandUpdatePrompt: null,
     port: null,
     tunnel: null,
@@ -95,7 +95,7 @@ export class DevStore extends ChangeStore {
         this.patch({
             phase: 'starting',
             isBusy: true,
-            restartRequired: false,
+            changeNeeds: null,
             error: null,
             status: 'Restarting…',
             port: null
@@ -106,7 +106,7 @@ export class DevStore extends ChangeStore {
         this.patch({
             phase: 'disconnected',
             isBusy: true,
-            restartRequired: false,
+            changeNeeds: null,
             error: null,
             status: 'Disconnecting…',
             port: null
@@ -123,7 +123,7 @@ export class DevStore extends ChangeStore {
                 this.patch({
                     phase: 'restart-required',
                     status: 'Restart required. Press r to restart.',
-                    restartRequired: true
+                    changeNeeds: 'restart'
                 });
                 break;
             }

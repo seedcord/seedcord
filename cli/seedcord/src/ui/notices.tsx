@@ -62,7 +62,7 @@ export function noticesOf(state: DevState): readonly Notice[] {
         });
     }
 
-    if (state.restartRequired) {
+    if (state.changeNeeds === 'restart') {
         notices.push({ key: 'restart', summary: '', action: RESTART, card: <RestartRequiredCard /> });
     }
 

@@ -11,7 +11,7 @@ describe('DevStore', () => {
             phase: 'starting',
             isBusy: true,
             error: null,
-            restartRequired: false,
+            changeNeeds: null,
             commandUpdatePrompt: null
         });
     });
@@ -68,7 +68,7 @@ describe('DevStore', () => {
         expect(store.getState()).toMatchObject({
             phase: 'starting',
             isBusy: true,
-            restartRequired: false,
+            changeNeeds: null,
             error: null,
             status: 'Restarting…'
         });
@@ -85,7 +85,7 @@ describe('DevStore', () => {
         expect(store.getState()).toMatchObject({
             phase: 'disconnected',
             isBusy: true,
-            restartRequired: false,
+            changeNeeds: null,
             error: null,
             status: 'Disconnecting…'
         });
@@ -107,7 +107,7 @@ describe('DevStore', () => {
         const store = new DevStore();
         store.apply({ type: 'restart-required' });
 
-        expect(store.getState()).toMatchObject({ phase: 'restart-required', restartRequired: true });
+        expect(store.getState()).toMatchObject({ phase: 'restart-required', changeNeeds: 'restart' });
     });
 
     it('apply reduces command-update-prompt into the prompt files', () => {

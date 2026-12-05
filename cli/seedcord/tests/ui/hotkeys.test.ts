@@ -62,13 +62,13 @@ async function seedChannel(channel: string): Promise<void> {
 }
 
 describe('session keys while the bot starts', () => {
-    const starting = { phase: 'starting', isBusy: true, restartRequired: false } as const;
+    const starting = { phase: 'starting', isBusy: true, changeNeeds: null } as const;
 
     it.each([
         ['while the bot starts', starting, true],
-        ['while the bot runs', { phase: 'running', isBusy: false, restartRequired: false }, true],
-        ['while a restart is required', { phase: 'restart-required', isBusy: true, restartRequired: true }, true],
-        ['while dev quits', { phase: 'quitting', isBusy: true, restartRequired: false }, false]
+        ['while the bot runs', { phase: 'running', isBusy: false, changeNeeds: null }, true],
+        ['while a restart is required', { phase: 'restart-required', isBusy: true, changeNeeds: 'restart' }, true],
+        ['while dev quits', { phase: 'quitting', isBusy: true, changeNeeds: null }, false]
     ] as const)('takes r, d and c %s', (_when, state, enabled) => {
         expect(acceptsSessionKeys(state)).toBe(enabled);
     });
