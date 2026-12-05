@@ -6,22 +6,30 @@ import { createServerModuleRunner } from 'vite';
 import { listenHostFor, stableUrlOf } from '#commands/dev/tunnel/listenHost';
 import { botEnvironment } from '#core/modules/botEnvironment';
 import { envBootstrap } from '#core/modules/envBootstrap';
+import { Preload } from '#core/modules/Preload';
 import { RunnerModuleLoader } from '#core/modules/RunnerModuleLoader';
 
 import { BaseDevRuntime } from './BaseDevRuntime';
 import { serverViteConfig } from './devServerConfig';
 import { InstanceLifecycle } from './InstanceLifecycle';
 
+import type { ResolvedServerTarget } from '#core/config/schema';
 import type { StartedRuntime } from './BaseDevRuntime';
-import type { DevRuntimeContext } from './DevRuntime';
+import type { DevRuntimeContext, DevRuntimeLoadResult } from './DevRuntime';
 import type { SeedcordInstance } from '@seedcord/types/internal';
 
 export class ServerDevRuntime extends BaseDevRuntime {
     private readonly lifecycle = new InstanceLifecycle();
+    private readonly preload: Preload;
+
+    public constructor(target: ResolvedServerTarget) {
+        super();
+        this.preload = new Preload(target.preload);
+    }
 
     protected async open(context: DevRuntimeContext, resources: AsyncDisposableStack): Promise<StartedRuntime> {
         const { config } = context;
-        const hmr = this.openHmr(context, resources);
+        const hmr = this.openHmr(context, resources, { preload: this.preload });
 
         const pageServer = await this.openPageServer(
             context,
@@ -41,6 +49,11 @@ export class ServerDevRuntime extends BaseDevRuntime {
 
         await modules.bindEnv();
         return { context, modules, hmr, pageServer, resources };
+    }
+
+    public override async loadEntry(): Promise<DevRuntimeLoadResult> {
+        await this.preload.importWith(this.require('loadEntry').modules);
+        return super.loadEntry();
     }
 
     public startBot(instance: SeedcordInstance): Promise<string | undefined> {

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 import { linkPackages } from '#tests/edgeFolder';
 
-import { devContextFor } from './devConfigFor';
+import { devContextFor, SERVER_TARGET } from './devConfigFor';
 
 // stands in for @seedcord/core, whose Plugin stamps a module-level symbol that attach reads back
 const CORE_ENTRY = `const slot = Symbol('slot');
@@ -82,7 +82,7 @@ async function withRuntime(
 ): Promise<void> {
     await using project = await mkdtempDisposable(join(tmpdir(), 'seedcord-dev-plugin-'));
     await writeProject(project.path, from);
-    const runtime = new ServerDevRuntime();
+    const runtime = new ServerDevRuntime(SERVER_TARGET);
     try {
         await runtime.start(devContextFor(project.path, 'bot.ts'));
         await run(runtime);

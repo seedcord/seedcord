@@ -38,7 +38,8 @@ describe('ProjectLoader', () => {
         expect(resolved.target).toEqual({
             kind: 'server',
             start: resolve(projectDir, 'src/index.ts'),
-            outDir: resolve(projectDir, 'dist')
+            outDir: resolve(projectDir, 'dist'),
+            preload: []
         });
         expect(resolved.build.tsconfig).toBeUndefined();
     });
@@ -452,12 +453,31 @@ describe('ProjectLoader validation', () => {
         });
     });
 
+    it('resolves a preload path against root and keeps a package name as written, in list order', async () => {
+        const { projectDir, load } = projectWith({ ...MINIMAL, root: './src', preload: ['./sentry.ts', '@acme/otel'] });
+
+        const { target } = await load();
+
+        assert(target.kind === 'server');
+        expect(target.preload).toEqual([
+            { kind: 'file', path: resolve(projectDir, 'src/sentry.ts') },
+            { kind: 'package', specifier: '@acme/otel' }
+        ]);
+    });
+
+    it.each([['./sentry.ts'], [['./sentry.ts', 42]]])('rejects %j as preload', async (preload) => {
+        await expect(projectWith({ ...MINIMAL, preload }).load()).rejects.toMatchObject({
+            code: SeedcordErrorCode.CliConfigInvalidField,
+            message: expect.stringContaining('preload in the seedcord config') as string
+        });
+    });
+
     it('resolves an export build when build.start is unset', async () => {
         const { projectDir, load } = projectWith({ instance: './bot.ts' });
 
         const { target } = await load();
 
-        expect(target).toEqual({ kind: 'server', start: undefined, outDir: resolve(projectDir, 'dist') });
+        expect(target).toEqual({ kind: 'server', start: undefined, outDir: resolve(projectDir, 'dist'), preload: [] });
     });
 
     it('rejects an empty build.start', async () => {

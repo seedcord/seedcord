@@ -1,10 +1,10 @@
 import React from 'react';
 
 import { plural } from '#core/format';
+import { ChangeNeedsCard, pressFor } from '#ui/components/ChangeNeedsCard';
 import { CommandRefreshPrompt } from '#ui/components/CommandRefreshPrompt';
 import { ConfirmCard } from '#ui/components/ConfirmCard';
 import { ErrorDisplay } from '#ui/components/ErrorDisplay';
-import { RestartRequiredCard } from '#ui/components/RestartRequiredCard';
 import { TunnelOpeningCard } from '#ui/components/TunnelOpeningCard';
 import { CONFIRMS, confirmKeyLabel } from '#ui/confirms';
 
@@ -13,7 +13,7 @@ import type { Confirmable } from '#ui/confirms';
 import type { DevState } from '#ui/stores/DevStore';
 import type { ReactElement } from 'react';
 
-type NoticeKey = Confirmable | 'commands' | 'error' | 'restart' | 'tunnel';
+type NoticeKey = Confirmable | 'commands' | 'error' | 'restart' | 'quit' | 'tunnel';
 
 export interface Notice {
     readonly key: NoticeKey;
@@ -23,8 +23,6 @@ export interface Notice {
     readonly action: string;
     readonly card: ReactElement;
 }
-
-const RESTART = 'press r to restart';
 
 function openingPhase(status: TunnelStatus | null): TunnelPhase | null {
     return status === null || status === 'live' || status === 'lost' ? null : status;
@@ -57,13 +55,18 @@ export function noticesOf(state: DevState): readonly Notice[] {
         notices.push({
             key: 'error',
             summary: state.error.message, // status line only has room for one line
-            action: RESTART,
+            action: pressFor('restart'),
             card: <ErrorDisplay error={state.error} />
         });
     }
 
-    if (state.changeNeeds === 'restart') {
-        notices.push({ key: 'restart', summary: '', action: RESTART, card: <RestartRequiredCard /> });
+    if (state.changeNeeds) {
+        notices.push({
+            key: state.changeNeeds,
+            summary: '',
+            action: pressFor(state.changeNeeds),
+            card: <ChangeNeedsCard needs={state.changeNeeds} />
+        });
     }
 
     const phase = openingPhase(state.tunnel);

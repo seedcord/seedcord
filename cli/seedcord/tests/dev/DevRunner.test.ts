@@ -23,7 +23,7 @@ import { lockDir, type LockDir } from '#tests/lockDir';
 import { silentLogger } from '#tests/silentLogger';
 import { DevStore } from '#ui/stores/DevStore';
 
-import { devConfigFor } from './devConfigFor';
+import { devConfigFor, SERVER_TARGET } from './devConfigFor';
 import { fakeBot, fakeRuntime } from './fakes';
 
 import type { CodegenRunner } from '#commands/codegen/CodegenRunner';
@@ -423,7 +423,7 @@ describe('DevRunner run', () => {
             readConfig: vi.fn(() => Promise.resolve(loadedConfig(devConfigFor(process.cwd(), 'bot.ts'))))
         };
         const store = new DevStore();
-        const runner = makeRunner({ projectLoader, store, runtime: () => new ServerDevRuntime() });
+        const runner = makeRunner({ projectLoader, store, runtime: () => new ServerDevRuntime(SERVER_TARGET) });
 
         const running = runner.run();
         const error = await untilError(store);
@@ -452,7 +452,7 @@ describe('DevRunner run', () => {
         const runner = makeRunner({
             projectLoader: { readConfig: () => loader.readConfig(temp.path) },
             store,
-            runtime: () => new ServerDevRuntime()
+            runtime: () => new ServerDevRuntime(SERVER_TARGET)
         });
 
         const running = runner.run();
@@ -567,7 +567,7 @@ describe('runPlain, without a terminal to answer prompts', () => {
 
     it('rejects with the error of a session that fails to start', async () => {
         const store = new DevStore();
-        const runner = makeRunner({ store, runtime: () => new ServerDevRuntime() });
+        const runner = makeRunner({ store, runtime: () => new ServerDevRuntime(SERVER_TARGET) });
 
         await expect(runPlain(store, runner, new PassThrough())).rejects.toThrow(
             /Cannot find \S+bot\.ts|Failed to load url/

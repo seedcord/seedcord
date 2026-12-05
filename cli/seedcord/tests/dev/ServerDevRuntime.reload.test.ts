@@ -9,7 +9,7 @@ import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 import { linkPackages } from '#tests/edgeFolder';
 import { tempProject } from '#tests/tempProject';
 
-import { devContextFor } from './devConfigFor';
+import { devContextFor, SERVER_TARGET } from './devConfigFor';
 import { saveUntil } from './saveUntil';
 
 import type { FolderExports } from '@seedcord/core/plugin';
@@ -100,7 +100,7 @@ describe('dev runtime on a node bot', () => {
             // the extra margin covers a busy CI machine
             await setTimeout(FIXTURE_SETTLE_MS);
 
-            const runtime = new ServerDevRuntime();
+            const runtime = new ServerDevRuntime(SERVER_TARGET);
             await using _runtime = { [Symbol.asyncDispose]: () => runtime.stop() };
             await runtime.start(devContextFor(project.path, 'bot.ts'));
             const { module } = await runtime.loadEntry();
@@ -123,7 +123,7 @@ describe('dev runtime on a node bot', () => {
         await linkPackages(project.root, ['@seedcord', '@discordjs', 'envapt']);
         const card = join(project.root, 'src', 'cards', 'Card.ts');
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         await using _runtime = { [Symbol.asyncDispose]: () => runtime.stop() };
         await runtime.start(devContextFor(project.root, 'bot.ts'));
         const { module } = await runtime.loadEntry();

@@ -16,7 +16,7 @@ export function resolvedConfigOf(
         configFile: at('seedcord.config.ts'),
         root: at('src'),
         instance: at('src/bot.ts'),
-        target: { kind: 'server', start: at('src/index.ts'), outDir: at('dist') },
+        target: { kind: 'server', start: at('src/index.ts'), outDir: at('dist'), preload: [] },
         build: {},
         files: [],
         typecheck: { enabled: false },

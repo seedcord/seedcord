@@ -20,7 +20,7 @@ import { resolvedConfigOf } from '#tests/resolvedConfigOf';
 import { silentLogger } from '#tests/silentLogger';
 import { DevStore } from '#ui/stores/DevStore';
 
-import { devConfigFor } from './devConfigFor';
+import { devConfigFor, SERVER_TARGET } from './devConfigFor';
 import { fakeBot, fakeRuntime } from './fakes';
 
 import type { DevSessionDeps } from '#commands/dev/DevSession';
@@ -32,7 +32,7 @@ function config(): ResolvedSeedcordConfig {
     return resolvedConfigOf(process.cwd(), {
         root: realPath(process.cwd()),
         instance: manifest,
-        target: { kind: 'server', start: manifest, outDir: realPath(join(process.cwd(), 'dist')) }
+        target: { kind: 'server', start: manifest, outDir: realPath(join(process.cwd(), 'dist')), preload: [] }
     });
 }
 
@@ -290,7 +290,11 @@ describe('DevSession on a real runtime', () => {
 
     it('ends quietly without loading the entry when it stops while the runtime starts', async () => {
         const entry = 'Reflect.set(globalThis, "entryImported", true);\nexport default {};\n';
-        const session = new DevSession(...withFiles(await project(entry)), new ServerDevRuntime(), sessionDeps());
+        const session = new DevSession(
+            ...withFiles(await project(entry)),
+            new ServerDevRuntime(SERVER_TARGET),
+            sessionDeps()
+        );
         onTestFinished(() => {
             Reflect.deleteProperty(globalThis, 'entryImported');
         });
@@ -306,7 +310,11 @@ describe('DevSession on a real runtime', () => {
         // the entry marks that it started loading, then never finishes
         const entry =
             'Reflect.set(globalThis, "entryLoading", true);\nawait new Promise(() => {});\nexport default {};\n';
-        const session = new DevSession(...withFiles(await project(entry)), new ServerDevRuntime(), sessionDeps());
+        const session = new DevSession(
+            ...withFiles(await project(entry)),
+            new ServerDevRuntime(SERVER_TARGET),
+            sessionDeps()
+        );
         onTestFinished(() => {
             Reflect.deleteProperty(globalThis, 'entryLoading');
         });
@@ -329,7 +337,7 @@ describe('DevSession with a broken entry', () => {
         await writeFile(join(temp.path, 'package.json'), JSON.stringify({ name: 'dev-fixture', type: 'module' }));
         await writeFile(entry, 'export const = ;\n');
         const brokenConfig = { ...devConfigFor(temp.path, 'index.ts'), typecheck: { enabled: false } } as const;
-        const session = new DevSession(...withFiles(brokenConfig), new ServerDevRuntime(), sessionDeps());
+        const session = new DevSession(...withFiles(brokenConfig), new ServerDevRuntime(SERVER_TARGET), sessionDeps());
         onTestFinished(() => session.stop());
 
         const error: unknown = await session.start().catch((caught: unknown) => caught);

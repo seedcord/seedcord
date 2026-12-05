@@ -12,7 +12,7 @@ import { ProjectFiles } from '#core/project/ProjectFiles';
 import { realPath } from '#core/project/realPath';
 import { scratchPath } from '#tests/scratchPath';
 
-import { devContextFor } from './devConfigFor';
+import { devContextFor, SERVER_TARGET } from './devConfigFor';
 import { fakeBot } from './fakes';
 
 import type { StartedRuntime } from '#commands/dev/runtime/BaseDevRuntime';
@@ -66,7 +66,7 @@ describe('dev runtime with root set to src', () => {
         const dir = await mkdtemp(join(SCRATCH_ROOT, 'dev-'));
         await writeProject(dir);
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         runtimes.push(runtime);
 
         await runtime.start(contextListing(dir, [join(dir, 'src', 'locales')]));
@@ -80,7 +80,7 @@ describe('dev runtime with root set to src', () => {
         const dir = await mkdtemp(join(SCRATCH_ROOT, 'dev-'));
         await writeProject(dir);
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         runtimes.push(runtime);
 
         await runtime.start(contextListing(dir, []));
@@ -100,7 +100,7 @@ describe('dev runtime with root set to src', () => {
         await writeFile(join(dir, 'src', 'handlers', 'Coin.mts'), "export const name = 'Coin';\n");
         await writeFile(join(dir, 'src', 'walk.ts'), HANDLERS_ENTRY);
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         runtimes.push(runtime);
 
         await runtime.start(devContextFor(dir, 'walk.ts'));
@@ -123,7 +123,7 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
 `
         );
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         runtimes.push(runtime);
 
         await runtime.start(devContextFor(dir, 'env.ts'));
@@ -141,7 +141,7 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
         const dir = await mkdtemp(join(SCRATCH_ROOT, 'dev-'));
         await writeProject(dir);
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         await runtime.start(devContextFor(dir, 'index.ts'));
         await runtime.stop();
 
@@ -155,7 +155,7 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
         const dir = await mkdtemp(join(SCRATCH_ROOT, 'dev-'));
         await writeProject(dir);
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         const starting = runtime.start(devContextFor(dir, 'index.ts'));
         await runtime.stop();
         await starting;
@@ -170,7 +170,7 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
         const dir = await mkdtemp(join(SCRATCH_ROOT, 'dev-'));
         await writeProject(dir);
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         await runtime.start(devContextFor(dir, 'index.ts'));
         const first = runtime.stop();
         await runtime.stop();
@@ -187,7 +187,7 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
         await writeProject(dir);
         const shutdown = vi.fn(() => Promise.resolve());
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         await runtime.start(devContextFor(dir, 'index.ts'));
         // justified: the lifecycle reads only start, the startup abort and the shutdown run
         await runtime.startBot(fakeBot({ [HostShutdown]: { run: shutdown } }) as unknown as SeedcordInstance);
@@ -205,7 +205,7 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
         onTestFinished(() => registry.configure({}));
         const botSink = { kind: 'console', onLog: vi.fn(), dispose: vi.fn() } satisfies ILogSink;
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         await runtime.start(devContextFor(dir, 'index.ts'));
         registry.configure({ level: 'warn', console: botSink });
         await runtime.stop();
@@ -230,7 +230,7 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
             }
         }
 
-        const runtime = new FailsAfterOpening();
+        const runtime = new FailsAfterOpening(SERVER_TARGET);
         await expect(runtime.start(devContextFor(dir, 'index.ts'))).rejects.toThrow('setup failed');
 
         await expect(readFiles('./locales').next()).rejects.toMatchObject({
@@ -250,7 +250,7 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
             await writeProject(dir);
             const bot = fakeBot();
 
-            const runtime = new ServerDevRuntime();
+            const runtime = new ServerDevRuntime(SERVER_TARGET);
             const context = devContextFor(dir, 'index.ts');
             await runtime.start({ ...context, config: { ...context.config, tunnel } });
             // justified: the lifecycle reads only start, the startup abort and the shutdown run
@@ -268,7 +268,7 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
         await writeProject(dir);
         const failingBot = fakeBot({ [HostShutdown]: { run: () => Promise.reject(new Error('shutdown failed')) } });
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         await runtime.start(devContextFor(dir, 'index.ts'));
         // justified: the lifecycle reads only start, the startup abort and the shutdown run
         await runtime.startBot(failingBot as unknown as SeedcordInstance);

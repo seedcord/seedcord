@@ -110,6 +110,15 @@ describe('DevStore', () => {
         expect(store.getState()).toMatchObject({ phase: 'restart-required', changeNeeds: 'restart' });
     });
 
+    it('keeps a needed quit through a later restart-required event and a restart', () => {
+        const store = new DevStore();
+        store.apply({ type: 'quit-required' });
+        store.apply({ type: 'restart-required' });
+        store.beginRestart();
+
+        expect(store.getState().changeNeeds).toBe('quit');
+    });
+
     it('apply reduces command-update-prompt into the prompt files', () => {
         const store = new DevStore();
         const files = ['a.ts', 'b.ts'];

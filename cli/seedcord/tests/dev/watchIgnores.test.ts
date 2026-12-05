@@ -62,7 +62,7 @@ async function watchProject(root: string, botRoot = root): Promise<WatchedProjec
 
     const config = resolvedConfigOf(root, {
         root: realPath(botRoot),
-        target: { kind: 'server', start: undefined, outDir: realPath(join(root, 'build')) }
+        target: { kind: 'server', start: undefined, outDir: realPath(join(root, 'build')), preload: [] }
     });
     server = await createServer(
         mergeViteConfig(serverViteConfig(config, new ProjectFiles(config).layout, new Server()), {

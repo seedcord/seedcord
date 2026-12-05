@@ -22,7 +22,7 @@ export interface DevState {
     readonly error: Error | null;
     readonly isBusy: boolean;
     readonly transport: DevTransport | null;
-    readonly changeNeeds: 'restart' | null;
+    readonly changeNeeds: 'restart' | 'quit' | null;
     readonly commandUpdatePrompt: string[] | null;
     readonly port: number | false | null;
     readonly tunnel: TunnelStatus | null;
@@ -90,12 +90,17 @@ export class DevStore extends ChangeStore {
         this.patch({ commandUpdatePrompt: null });
     }
 
+    // a restart skips the preload files that already ran. only a full quit applies a preload change
+    private get quitStillNeeded(): DevState['changeNeeds'] {
+        return this.state.changeNeeds === 'quit' ? 'quit' : null;
+    }
+
     // keeps the r/d press to a single render before the runner swaps sessions
     public beginRestart(): void {
         this.patch({
             phase: 'starting',
             isBusy: true,
-            changeNeeds: null,
+            changeNeeds: this.quitStillNeeded,
             error: null,
             status: 'Restarting…',
             port: null
@@ -106,7 +111,7 @@ export class DevStore extends ChangeStore {
         this.patch({
             phase: 'disconnected',
             isBusy: true,
-            changeNeeds: null,
+            changeNeeds: this.quitStillNeeded,
             error: null,
             status: 'Disconnecting…',
             port: null
@@ -120,10 +125,19 @@ export class DevStore extends ChangeStore {
     public apply(event: DevEvent): void {
         switch (event.type) {
             case 'restart-required': {
+                if (this.quitStillNeeded) break;
                 this.patch({
                     phase: 'restart-required',
                     status: 'Restart required. Press r to restart.',
                     changeNeeds: 'restart'
+                });
+                break;
+            }
+            case 'quit-required': {
+                this.patch({
+                    phase: 'quit-required',
+                    status: 'Quit required. Press q to quit, then run seedcord dev again.',
+                    changeNeeds: 'quit'
                 });
                 break;
             }

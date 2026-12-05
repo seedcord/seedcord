@@ -7,13 +7,20 @@ import { resolvedConfigOf } from '#tests/resolvedConfigOf';
 import { silentLogger } from '#tests/silentLogger';
 
 import type { DevRuntimeContext } from '#commands/dev/runtime/DevRuntime';
-import type { ResolvedSeedcordConfig } from '#core/config/schema';
+import type { ResolvedSeedcordConfig, ResolvedServerTarget } from '#core/config/schema';
+
+export const SERVER_TARGET: ResolvedServerTarget = {
+    kind: 'server',
+    start: undefined,
+    outDir: realPath(join(process.cwd(), 'dist')),
+    preload: []
+};
 
 export function devConfigFor(root: string, instance: string): ResolvedSeedcordConfig {
     const entry = realPath(join(root, 'src', instance));
     return resolvedConfigOf(root, {
         instance: entry,
-        target: { kind: 'server', start: entry, outDir: realPath(join(root, 'dist')) }
+        target: { kind: 'server', start: entry, outDir: realPath(join(root, 'dist')), preload: [] }
     });
 }
 

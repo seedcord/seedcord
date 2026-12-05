@@ -13,6 +13,7 @@ import { HmrPlugin } from './HmrPlugin';
 import { RestartFiles } from './RestartFiles';
 
 import type { EvaluatedModule, ModuleLoader } from '#core/modules/ModuleLoader';
+import type { Preload } from '#core/modules/Preload';
 import type { DevRuntime, DevRuntimeContext, DevRuntimeLoadResult } from './DevRuntime';
 import type { DevEvent } from './events';
 import type { SeedcordInstance } from '@seedcord/types/internal';
@@ -101,11 +102,11 @@ export abstract class BaseDevRuntime<TStarted extends StartedRuntime = StartedRu
     protected openHmr(
         context: DevRuntimeContext,
         resources: AsyncDisposableStack,
-        targetRestartFiles: readonly string[] = []
+        { targetRestartFiles = [], preload }: { targetRestartFiles?: readonly string[]; preload?: Preload } = {}
     ): HmrPlugin {
         const restartFiles = new RestartFiles(context.config, context.files.layout, targetRestartFiles);
         restartFiles.addPatterns(context.files.client.restartPatterns());
-        const hmr = new HmrPlugin(context.config, context.state, restartFiles, context.files.layout);
+        const hmr = new HmrPlugin(context.config, context.state, restartFiles, context.files.layout, preload);
         hmr.on('event', (event) => this.emit(context, event));
         // a restart builds a new runtime in the same process
         resources.defer(() => hmr.close());

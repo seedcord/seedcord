@@ -12,8 +12,10 @@ import { linkPackages } from '#tests/edgeFolder';
 import { GREETING, GREETING_PROBE, greetingPlugin } from '#tests/greetingPlugin';
 import { vitePluginsOf } from '#tests/vitePluginsOf';
 
-import { devContextFor } from './devConfigFor';
+import { devContextFor, SERVER_TARGET } from './devConfigFor';
 import { saveUntil } from './saveUntil';
+
+import type { ResolvedServerTarget } from '#core/config/schema';
 
 // the entry loads ban.ts the way importFiles loads a command file
 async function writeProject(dir: string): Promise<void> {
@@ -38,7 +40,7 @@ async function startedRuntime(): Promise<{ runtime: ServerDevRuntime; ban: strin
     const dir = realPath(temp.path);
     await writeProject(dir);
 
-    const runtime = new ServerDevRuntime();
+    const runtime = new ServerDevRuntime(SERVER_TARGET);
     onTestFinished(() => runtime.stop());
     await runtime.start(devContextFor(dir, 'index.ts'));
     const { module } = await runtime.loadEntry();
@@ -53,13 +55,79 @@ describe('dev runtime mode', () => {
         await writeProject(temp.path);
         await writeFile(join(temp.path, 'src', 'mode.ts'), 'export const mode = import.meta.env.MODE;\n');
         const context = devContextFor(temp.path, 'mode.ts');
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         onTestFinished(() => runtime.stop());
 
         await runtime.start({ ...context, config: { ...context.config, viteMode: 'staging' } });
         const { module } = await runtime.loadEntry();
 
         expect(module).toMatchObject({ mode: 'staging' });
+    }, 60_000);
+});
+
+describe('dev runtime preload', () => {
+    it('imports each preload entry in order before the bot', async () => {
+        const temp = await mkdtempDisposable(join(tmpdir(), 'dev-preload-'));
+        onTestFinished(() => temp.remove());
+        onTestFinished(() => {
+            Reflect.deleteProperty(globalThis, Symbol.for('preloaded'));
+        });
+        const dir = realPath(temp.path);
+        await writeProject(dir);
+        const record = (name: string): string =>
+            `const key = Symbol.for('preloaded');\nglobalThis[key] = [...(globalThis[key] ?? []), '${name}'];\n`;
+        await writeFile(join(dir, 'src', 'preload.ts'), record('file'));
+        await mkdir(join(dir, 'node_modules', 'preload-probe'));
+        await writeFile(
+            join(dir, 'node_modules', 'preload-probe', 'package.json'),
+            JSON.stringify({ name: 'preload-probe', type: 'module', exports: './index.js' })
+        );
+        await writeFile(join(dir, 'node_modules', 'preload-probe', 'index.js'), record('package'));
+        await writeFile(
+            join(dir, 'src', 'seen.ts'),
+            "export const seen = [...(globalThis[Symbol.for('preloaded')] ?? [])];\n"
+        );
+        const runtime = new ServerDevRuntime({
+            ...SERVER_TARGET,
+            preload: [
+                { kind: 'file', path: realPath(join(dir, 'src', 'preload.ts')) },
+                { kind: 'package', specifier: 'preload-probe' }
+            ]
+        });
+        onTestFinished(() => runtime.stop());
+
+        await runtime.start(devContextFor(dir, 'seen.ts'));
+        const { module } = await runtime.loadEntry();
+
+        expect(module).toMatchObject({ seen: ['file', 'package'] });
+    }, 60_000);
+
+    it('skips a preload file that already ran when the bot restarts in the same process', async () => {
+        const temp = await mkdtempDisposable(join(tmpdir(), 'dev-preload-once-'));
+        onTestFinished(() => temp.remove());
+        onTestFinished(() => {
+            Reflect.deleteProperty(globalThis, Symbol.for('preload-runs'));
+        });
+        const dir = realPath(temp.path);
+        await writeProject(dir);
+        await writeFile(
+            join(dir, 'src', 'preload.ts'),
+            "const key = Symbol.for('preload-runs');\nglobalThis[key] = (globalThis[key] ?? 0) + 1;\n"
+        );
+        const target: ResolvedServerTarget = {
+            ...SERVER_TARGET,
+            preload: [{ kind: 'file', path: realPath(join(dir, 'src', 'preload.ts')) }]
+        };
+
+        for (const _restart of [1, 2]) {
+            const runtime = new ServerDevRuntime(target);
+            onTestFinished(() => runtime.stop());
+            await runtime.start(devContextFor(dir, 'index.ts'));
+            await runtime.loadEntry();
+            await runtime.stop();
+        }
+
+        expect(Reflect.get(globalThis, Symbol.for('preload-runs'))).toBe(1);
     }, 60_000);
 });
 
@@ -70,7 +138,7 @@ describe('dev runtime vitePlugins', () => {
         await writeProject(temp.path);
         await writeFile(join(temp.path, 'src', 'greeting.ts'), GREETING_PROBE);
         const context = devContextFor(temp.path, 'greeting.ts');
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         onTestFinished(() => runtime.stop());
 
         const vitePlugins = vitePluginsOf(() => [greetingPlugin()]);
@@ -96,7 +164,7 @@ describe('dev runtime vitePlugins', () => {
             ],
             context.config.configFile
         );
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         onTestFinished(() => runtime.stop());
 
         const caught: unknown = await runtime
@@ -128,7 +196,7 @@ describe('dev runtime vitePlugins', () => {
                 ],
                 context.config.configFile
             );
-            const runtime = new ServerDevRuntime();
+            const runtime = new ServerDevRuntime(SERVER_TARGET);
             onTestFinished(() => runtime.stop());
             await runtime.start({ ...context, config: { ...context.config, vitePlugins } });
 

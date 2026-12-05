@@ -88,7 +88,9 @@ export class EdgeDevRuntime extends BaseDevRuntime<EdgeStarted> {
         resources.use(nodeCopy);
         // vite reruns the entry's load hook after any update that reaches the entry. bot.ts throws when it runs a second time
         let functionExports: Promise<string[]> | undefined;
-        const hmr = this.openHmr(context, resources, [basename(this.target.cloudflareConfig), ...workerEnv.files]);
+        const hmr = this.openHmr(context, resources, {
+            targetRestartFiles: [basename(this.target.cloudflareConfig), ...workerEnv.files]
+        });
 
         const plugins = [
             workerEntry({

@@ -124,7 +124,12 @@ export async function fakeProject({
                   viteRoot: root,
                   port: 0
               }
-            : { kind: 'server', start: realPath(resolve(root, 'index.ts')), outDir: realPath(resolve(root, 'dist')) },
+            : {
+                  kind: 'server',
+                  start: realPath(resolve(root, 'index.ts')),
+                  outDir: realPath(resolve(root, 'dist')),
+                  preload: []
+              },
         idleAnimation: false,
         tunnel: { mode: 'off' }
     });

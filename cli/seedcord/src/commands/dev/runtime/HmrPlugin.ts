@@ -9,6 +9,7 @@ import { Logger } from '@seedcord/logger';
 import { workerdPath } from '@seedcord/utils/internal';
 
 import { BOT_ENVIRONMENT, botEnvironment, CLIENT_ENVIRONMENT, viteEnvironment } from '#core/modules/botEnvironment';
+import { Preload } from '#core/modules/Preload';
 import { deployedCommandsFile, lastDeployOf } from '#core/state/deployedCommands';
 
 import { BotImports } from './BotImports';
@@ -64,7 +65,8 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         private readonly config: ResolvedSeedcordConfig,
         private readonly state: StateFolder,
         private readonly restartFiles: RestartFiles,
-        private readonly layout: BotLayout
+        private readonly layout: BotLayout,
+        private readonly preload = new Preload()
     ) {
         super();
         this.logger = new Logger('HMR', { channel: 'hmr' });
@@ -172,6 +174,16 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         this.requireRestart(`${paint.coral('Critical file changed:')} ${paint.sky.bold(displayPath(file))}.`);
     }
 
+    // true when you saved a preload file or a file one imports. only a new process imports those again
+    private reportedQuit(file: string, chain: readonly { file: string }[]): boolean {
+        if (!chain.some((link) => this.preload.holds(link.file))) return false;
+        this.logger.warn(
+            `${paint.coral('Preload file changed:')} ${paint.sky.bold(displayPath(file))}. Quit and run seedcord dev again.`
+        );
+        this.emit('event', { type: 'quit-required' });
+        return true;
+    }
+
     private requireRestart(reason: string): void {
         this.logger.warn(`${reason} Restart required.`);
         this.emit('event', { type: 'restart-required' });
@@ -208,6 +220,7 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         // importing the bot file again would build a second bot
         const reloadable = chain.filter((link) => !this.restartFiles.isBotFile(link.file));
         const reachesBot = reloadable.length < chain.length;
+        if (this.reportedQuit(file, chain)) return [];
         if (
             this.needsRestart(
                 file,

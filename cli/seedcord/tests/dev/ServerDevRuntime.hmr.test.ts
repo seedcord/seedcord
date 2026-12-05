@@ -5,10 +5,11 @@ import { pathToFileURL } from 'node:url';
 import { afterAll, describe, expect, it, vi } from 'vite-plus/test';
 
 import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
+import { realPath } from '#core/project/realPath';
 import { scratchPath } from '#tests/scratchPath';
 import { writeFiles } from '#tests/tempProject';
 
-import { devContextFor } from './devConfigFor';
+import { devContextFor, SERVER_TARGET } from './devConfigFor';
 import { saveUntil } from './saveUntil';
 
 import type { DevEvent } from '#commands/dev/runtime/events';
@@ -42,7 +43,7 @@ describe('dev runtime hot reload', () => {
         await writeFile(join(dir, 'src', 'index.ts'), ENTRY);
         await writeFile(handler, "export const value = 'before';\n");
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         runtimes.push(runtime);
         await runtime.start(devContextFor(dir, 'index.ts'));
 
@@ -67,7 +68,7 @@ describe('dev runtime hot reload', () => {
         await writeFile(handler, "export { value } from './helper';\n");
         await writeFile(helper, "export const value = 'before';\n");
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime(SERVER_TARGET);
         runtimes.push(runtime);
         await runtime.start(devContextFor(dir, 'index.ts'));
 
@@ -82,7 +83,8 @@ describe('dev runtime hot reload', () => {
 
     async function startedProject(
         files: Record<string, string>,
-        restart: string[] = []
+        restart: string[] = [],
+        preload: string[] = []
     ): Promise<{ src: string; runtime: ServerDevRuntime; events: DevEvent[] }> {
         await mkdir(SCRATCH_ROOT, { recursive: true });
         const dir = await mkdtemp(join(SCRATCH_ROOT, 'dev-'));
@@ -93,7 +95,10 @@ describe('dev runtime hot reload', () => {
         await writeFiles(src, files);
         const events: DevEvent[] = [];
 
-        const runtime = new ServerDevRuntime();
+        const runtime = new ServerDevRuntime({
+            ...SERVER_TARGET,
+            preload: preload.map((file) => ({ kind: 'file', path: realPath(join(src, file)) }))
+        });
         runtimes.push(runtime);
         const context = devContextFor(dir, 'index.ts');
         const config = { ...context.config, hmr: { restart, rollback: true } };
@@ -104,6 +109,19 @@ describe('dev runtime hot reload', () => {
     async function saveUntilRestartRequired(file: string, text: string, events: DevEvent[]): Promise<void> {
         await saveUntil(file, text, () => expect(events).toContainEqual({ type: 'restart-required' }));
     }
+
+    it('asks you to quit when a preload file is saved', async () => {
+        const { src, runtime, events } = await startedProject(
+            { 'index.ts': 'export const ready = true;\n', 'preload.ts': 'export {};\n' },
+            [],
+            ['preload.ts']
+        );
+        await runtime.loadEntry();
+
+        await saveUntil(join(src, 'preload.ts'), 'export const changed = true;\n', () =>
+            expect(events).toContainEqual({ type: 'quit-required' })
+        );
+    }, 60_000);
 
     describe('before the bot asks for its imports', () => {
         it('asks for a restart when the bot reports a full reload', async () => {

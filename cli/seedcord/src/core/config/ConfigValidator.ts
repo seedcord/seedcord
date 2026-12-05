@@ -146,6 +146,9 @@ export class ConfigValidator {
         if (raw.files !== undefined && !isStringArray(raw.files)) {
             yield invalidField('files', `an array of folder paths, like ${paint.bold("['./locales']")}`);
         }
+        if (this.target.kind === 'server' && raw.preload !== undefined && !isStringArray(raw.preload)) {
+            yield invalidField('preload', `an array of files or packages, like ${paint.bold("['./sentry.ts']")}`);
+        }
         yield* this.buildProblems(raw.build);
         yield* devProblems(raw.dev);
         yield* makeProblems(raw.make);

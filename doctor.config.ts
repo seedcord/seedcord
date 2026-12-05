@@ -35,6 +35,11 @@ export default defineConfig({
                 rules: ['react-doctor/async-await-in-loop']
             },
             {
+                // a preload entry can read the provider that the entry before it registered
+                files: ['**/core/modules/Preload.ts'],
+                rules: ['react-doctor/async-await-in-loop']
+            },
+            {
                 // Button asChild merges the aria-label onto the anchor
                 files: ['**/components/docs/entity/EntityHeader.tsx'],
                 rules: ['react-doctor/control-has-associated-label']

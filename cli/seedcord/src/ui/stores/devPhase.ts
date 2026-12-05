@@ -4,15 +4,25 @@ import { ui } from '#ui/palette';
 
 import type { TextProps } from 'ink';
 
-export type DevPhase = 'starting' | 'running' | 'restart-required' | 'disconnected' | 'error' | 'quitting';
+export type DevPhase =
+    | 'starting'
+    | 'running'
+    | 'restart-required'
+    | 'quit-required'
+    | 'disconnected'
+    | 'error'
+    | 'quitting';
+
+// the bot runs old code in these two until a restart or a quit
+const STALE_PHASES: ReadonlySet<DevPhase> = new Set(['restart-required', 'quit-required']);
 
 export function isSessionLive(phase: DevPhase): boolean {
-    return phase === 'running' || phase === 'restart-required';
+    return phase === 'running' || STALE_PHASES.has(phase);
 }
 
-// up and emitting logs (restart-required is up but stale), which is what the live dot blinks for
+// the live dot blinks in these phases because the bot is up and logging
 export function isStreaming(phase: DevPhase): boolean {
-    return phase === 'starting' || phase === 'running' || phase === 'restart-required';
+    return phase === 'starting' || isSessionLive(phase);
 }
 
 // spinner runs once, arc loops
@@ -29,6 +39,7 @@ export const PHASE_META = {
     starting: { label: 'starting', icon: '◐', color: ui.accent, kind: 'spinner' },
     running: { label: 'running', icon: '●', color: ui.good, kind: 'arc' },
     'restart-required': { label: 'restart required', icon: '◆', color: ui.warn, kind: 'static' },
+    'quit-required': { label: 'quit required', icon: '◆', color: ui.warn, kind: 'static' },
     disconnected: { label: 'offline', icon: '○', color: ui.muted, kind: 'static' },
     error: { label: 'error', icon: paint.cross, color: ui.bad, kind: 'static' },
     quitting: { label: 'quitting', icon: '◐', color: ui.muted, kind: 'spinner' }
