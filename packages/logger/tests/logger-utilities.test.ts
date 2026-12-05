@@ -66,13 +66,14 @@ describe('LoggerUtilities', () => {
         expect(logger.calls[0]?.text).toContain('/elsewhere/Ping.ts');
     });
 
-    it('logs initialization start and end', () => {
+    it('logs the initializing and initialized lines at debug', () => {
         const logger = new FakeLogger();
         const utils = new LoggerUtilities(logger);
         utils.initialization('Bot', 'start');
         utils.initialization('Bot', 'end');
         expect(logger.calls[0]?.text).toContain('Initializing Bot');
         expect(logger.calls[1]?.text).toContain('Initialized Bot');
+        expect(logger.calls.map((call) => call.level)).toEqual(['debug', 'debug']);
     });
 
     it('logs progress with and without an item label', () => {
