@@ -106,9 +106,11 @@ describe('DevRunner quit', () => {
         vi.useRealTimers();
     });
 
-    it('tears the tunnel down', async () => {
+    it('tears the tunnel down once, even when a store listener quits again during it', async () => {
         const stop = vi.fn().mockResolvedValue(undefined);
-        const runner = makeRunner({ tunnel: fakeTunnel({ stop }) });
+        const store = new DevStore();
+        const runner = makeRunner({ store, tunnel: fakeTunnel({ stop }) });
+        store.on('change', () => void runner.quit());
 
         await runner.quit();
 

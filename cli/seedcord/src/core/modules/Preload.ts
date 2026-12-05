@@ -51,15 +51,15 @@ export class Preload {
     }
 
     public async importWith(modules: ModuleLoader): Promise<void> {
-        const before = evaluatedFiles(modules);
-        try {
-            for (const entry of this.entries) {
-                if (ranInThisProcess.has(entry.specifier)) continue;
+        for (const entry of this.entries) {
+            if (ranInThisProcess.has(entry.specifier)) continue;
+            const before = evaluatedFiles(modules);
+            try {
                 await importEntry(modules, entry);
                 ranInThisProcess.add(entry.specifier);
+            } finally {
+                for (const file of evaluatedFiles(modules).difference(before)) loadedInThisProcess.add(file);
             }
-        } finally {
-            for (const file of evaluatedFiles(modules).difference(before)) loadedInThisProcess.add(file);
         }
     }
 }

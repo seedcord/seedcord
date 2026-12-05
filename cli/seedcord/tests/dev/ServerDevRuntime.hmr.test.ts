@@ -137,13 +137,17 @@ describe('dev runtime hot reload', () => {
             );
         }, 60_000);
 
-        it('asks you to quit when you save the config that a preload imports', async () => {
+        it('asks you to quit when you save the config that a preload imports while a later preload still loads', async () => {
             await using project = await startedProject(
-                { 'index.ts': 'export const ready = true;\n', 'preload.ts': "import '../seedcord.config';\n" },
+                {
+                    'index.ts': 'export const ready = true;\n',
+                    'preload.ts': "import '../seedcord.config';\n",
+                    'waits.ts': 'await new Promise(() => {});\nexport {};\n'
+                },
                 [],
-                ['preload.ts']
+                ['preload.ts', 'waits.ts']
             );
-            await project.runtime.loadEntry();
+            void project.runtime.loadEntry();
 
             await saveUntil(join(dirname(project.src), 'seedcord.config.ts'), 'export default { root: "." };\n', () =>
                 expect(project.events).toContainEqual({ type: 'change-needs', needs: 'quit' })

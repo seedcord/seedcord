@@ -92,7 +92,7 @@ Only `seedcord dev` and the built `index.mjs` run `preload`. `seedcord codegen`,
 
 </Callout>
 
-`seedcord dev` restarts your bot without starting a new process, so it imports each entry once per process. A second import would patch `pg` again. If you save a preload file or a file that a preload file imports, `seedcord dev` asks you to quit and run it again.
+When you press `r`, `seedcord dev` restarts your bot in the same process. It imports each preload entry only once per process because a second import would patch `pg` again. If an entry throws, the next restart imports it again. Only a new process loads a change to a preload file or to a file it imports, so `seedcord dev` asks you to quit and run it again.
 
 <Callout type="warning">
 

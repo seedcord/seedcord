@@ -100,9 +100,12 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
     private configureServer(server: ViteDevServer): void {
         this.server = server;
         const bot = botEnvironment(server.environments);
-        this.restartFilesWatcher = this.restartFiles.watch((file) => {
+        const reportChange = (file: string): void => {
             if (!this.skips(file, 'update')) this.reportedQuitOrRestart(file, [file], true);
-        });
+        };
+        this.restartFilesWatcher = this.restartFiles.watch(reportChange);
+        // nothing watched these files while dev read the config
+        for (const file of this.restartFiles.hiddenFiles().filter((hidden) => existsSync(hidden))) reportChange(file);
         // vite calls hotUpdate for files only
         server.watcher.on('addDir', (dir) => this.handleDirEvent(hostPath(dir), 'createDir'));
         server.watcher.on('unlinkDir', (dir) => this.handleDirEvent(hostPath(dir), 'deleteDir'));

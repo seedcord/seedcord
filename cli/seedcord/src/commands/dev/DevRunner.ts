@@ -136,8 +136,12 @@ export class DevRunner {
     }
 
     // run() awaits this promise because callers don't
-    public async quit(): Promise<void> {
-        this.quitting ??= this.runQuit();
+    public quit(): Promise<void> {
+        if (this.quitting) return this.quitting;
+        // set before runQuit() because its first setPhase() can call quit() again through a store listener
+        const quitting = Promise.withResolvers<undefined>();
+        this.quitting = quitting.promise;
+        this.runQuit().then(() => quitting.resolve(undefined), quitting.reject);
         return this.quitting;
     }
 

@@ -42,6 +42,13 @@ export class RestartFiles {
         return dirname(file) === this.configDir && this.hiddenNames.has(basename(file));
     };
 
+    public hiddenFiles(): string[] {
+        return this.hiddenNames
+            .values()
+            .map((name) => join(this.configDir, name))
+            .toArray();
+    }
+
     public isBotFile(file: string): boolean {
         return file === this.config.instance;
     }

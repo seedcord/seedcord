@@ -269,6 +269,20 @@ describe('HmrPlugin', () => {
         expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
     });
 
+    it.each([
+        ['saved while dev read it', -60_000, [{ type: 'change-needs', needs: 'restart' }]],
+        ['saved before dev read it', 60_000, []]
+    ] as const)('reports a config file %s once the watcher starts', (_case, offsetMs, expected) => {
+        const dir = realPath(mkdtempSync(join(tmpdir(), 'seedcord-hmr-config-')));
+        onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+        writeFileSync(join(dir, 'seedcord.config.ts'), 'export default {};\n');
+        const config = resolvedConfigOf(dir, { root: dir, instance: realPath(join(dir, 'bot.ts')) });
+
+        const { events } = configuredPlugin(config, STATE, Date.now() + offsetMs);
+
+        expect(events).toStrictEqual(expected);
+    });
+
     describe('configureServer (File Events)', () => {
         let serverMock: ViteDevServer;
         let watcher: EventEmitter;
