@@ -28,7 +28,7 @@ export interface PhaseMeta {
     readonly kind: PhaseGlyph;
 }
 
-export const PHASE_META = {
+const PHASE_META = {
     starting: { label: 'starting', icon: '◐', color: ui.accent, kind: 'spinner' },
     running: { label: 'running', icon: '●', color: ui.good, kind: 'arc' },
     disconnected: { label: 'offline', icon: '○', color: ui.muted, kind: 'static' },

@@ -11,7 +11,7 @@ import type { ReactElement } from 'react';
 
 const SIZE = { rows: 24, columns: 80 };
 
-// 520ms puts balloon2 on frame 4, past toggle4's last frame. the test only catches a lost glyph from there
+// at 520ms balloon2 is on frame 4. a leftover toggle4 glyph shows from there on because toggle4 stops at frame 3
 const PAST_TOGGLE4 = 520;
 
 const TOGGLE4_FRAMES = ['■', '□', '▪', '▫'];

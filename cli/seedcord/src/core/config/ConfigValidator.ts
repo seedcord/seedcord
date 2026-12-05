@@ -21,7 +21,7 @@ function isNonEmptyString(value: unknown): boolean {
 }
 
 function isPreloadList(value: unknown): boolean {
-    return isStringArray(value) && value.every(isNonEmptyString);
+    return Array.isArray(value) && value.every(isNonEmptyString);
 }
 
 function invalidField(field: string, expected: string): SeedcordTypeError {
@@ -133,7 +133,7 @@ export class ConfigValidator {
 
     public validate(raw: unknown): CheckedConfig {
         this.assertValid(raw);
-        // justified: problems() checked build.outDir and build.start on a server target
+        // justified: problems() checked build.outDir, build.start, and preload on a server target
         // a valid dev.port on a server is accepted and ignored
         return { target: this.target, config: raw } as CheckedConfig;
     }
@@ -153,7 +153,7 @@ export class ConfigValidator {
         if (this.target.kind === 'server' && raw.preload !== undefined && !isPreloadList(raw.preload)) {
             yield invalidField(
                 'preload',
-                `an array of files or packages, like ${paint.bold("['./instrument.ts', '@acme/tracing/register']")}`
+                `an array of file paths or package names, none empty, like ${paint.bold("['./instrument.ts', '@acme/tracing/register']")}`
             );
         }
         yield* this.buildProblems(raw.build);

@@ -80,7 +80,7 @@ async function callHotUpdate(
     if (typeof hook !== 'function') throw new TypeError('HmrPlugin.hotUpdate is not a function hook');
     // justified: applyToEnvironment reads only environment.name
     if (applyToEnvironment && !(await applyToEnvironment(env as unknown as PartialEnvironment))) return;
-    // without a newer mtime the plugin skips this event as one from before it started
+    // the plugin skips events for files older than itself. every fixture file is older until this line runs
     if (existsSync(file)) utimesSync(file, new Date(), new Date());
 
     // the plugin reads only environment.name and environment.moduleGraph

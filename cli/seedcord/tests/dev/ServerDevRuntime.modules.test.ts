@@ -6,16 +6,17 @@ import { stripVTControlCharacters } from 'node:util';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
 import { assert, describe, expect, it, onTestFinished } from 'vite-plus/test';
 
-import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 import { realPath } from '#core/project/realPath';
 import { linkPackages } from '#tests/edgeFolder';
 import { GREETING, GREETING_PROBE, greetingPlugin } from '#tests/greetingPlugin';
 import { vitePluginsOf } from '#tests/vitePluginsOf';
 import { writePackage } from '#tests/writePackage';
 
-import { devConfigFor, devContextFor } from './devConfigFor';
+import { devConfigFor } from './devConfigFor';
 import { saveUntil } from './saveUntil';
-import { startedServerRuntime } from './startedServerRuntime';
+import { serverRuntimeFor, startedServerRuntime } from './startedServerRuntime';
+
+import type { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 
 // the entry loads ban.ts the way importFiles loads a command file
 async function writeProject(dir: string): Promise<void> {
@@ -74,9 +75,9 @@ async function preloadProject(prefix: string): Promise<{ preload: string; startA
     const config = devConfigFor(dir, 'index.ts', { preload: [{ kind: 'file', specifier: realPath(preload) }] });
 
     const startAndStop = async (): Promise<void> => {
-        const runtime = new ServerDevRuntime(config);
+        const { runtime, context } = serverRuntimeFor(config);
         try {
-            await runtime.start(devContextFor(config));
+            await runtime.start(context);
             await runtime.loadEntry();
         } finally {
             await runtime.stop();

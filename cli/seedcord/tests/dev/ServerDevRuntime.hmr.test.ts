@@ -4,15 +4,16 @@ import { pathToFileURL } from 'node:url';
 
 import { afterAll, describe, expect, it, vi } from 'vite-plus/test';
 
-import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 import { realPath } from '#core/project/realPath';
 import { scratchPath } from '#tests/scratchPath';
 import { writeFiles } from '#tests/tempProject';
 
-import { devConfigFor, devContextFor } from './devConfigFor';
+import { devConfigFor } from './devConfigFor';
 import { saveUntil } from './saveUntil';
+import { startedServerRuntime } from './startedServerRuntime';
 
 import type { DevEvent } from '#commands/dev/runtime/events';
+import type { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 
 const SCRATCH_ROOT = scratchPath('hmr-fixture');
 
@@ -31,12 +32,7 @@ function updatesFor(received: [string, unknown][], file: string): unknown[] {
 }
 
 describe('dev runtime hot reload', () => {
-    const runtimes: ServerDevRuntime[] = [];
-
-    afterAll(async () => {
-        await Promise.all(runtimes.map((runtime) => runtime.stop()));
-        await rm(SCRATCH_ROOT, { recursive: true, force: true });
-    });
+    afterAll(() => rm(SCRATCH_ROOT, { recursive: true, force: true }));
 
     it('imports the new code of a handler after it is saved', async () => {
         await mkdir(SCRATCH_ROOT, { recursive: true });
@@ -48,10 +44,7 @@ describe('dev runtime hot reload', () => {
         await writeFile(join(dir, 'src', 'index.ts'), ENTRY);
         await writeFile(handler, "export const value = 'before';\n");
 
-        const config = devConfigFor(dir, 'index.ts');
-        const runtime = new ServerDevRuntime(config);
-        runtimes.push(runtime);
-        await runtime.start(devContextFor(config));
+        const runtime = await startedServerRuntime(devConfigFor(dir, 'index.ts'));
 
         const { module } = await runtime.loadEntry();
         // justified: ENTRY above declares read
@@ -74,10 +67,7 @@ describe('dev runtime hot reload', () => {
         await writeFile(handler, "export { value } from './helper';\n");
         await writeFile(helper, "export const value = 'before';\n");
 
-        const config = devConfigFor(dir, 'index.ts');
-        const runtime = new ServerDevRuntime(config);
-        runtimes.push(runtime);
-        await runtime.start(devContextFor(config));
+        const runtime = await startedServerRuntime(devConfigFor(dir, 'index.ts'));
 
         const { module } = await runtime.loadEntry();
         // justified: ENTRY above declares read
@@ -107,9 +97,7 @@ describe('dev runtime hot reload', () => {
         });
         const start = async (): Promise<StartedRun> => {
             const events: DevEvent[] = [];
-            const runtime = new ServerDevRuntime(config);
-            runtimes.push(runtime);
-            await runtime.start({ ...devContextFor(config), onEvent: (event) => events.push(event) });
+            const runtime = await startedServerRuntime(config, { onEvent: (event) => events.push(event) });
             return { runtime, events };
         };
         return { src, ...(await start()), restart: start };

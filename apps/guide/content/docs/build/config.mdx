@@ -84,9 +84,15 @@ export default defineConfig({
 });
 ```
 
-seedcord imports each entry in list order after it loads your env files and before it imports `instance`. It does this in `seedcord dev` and in the built `index.mjs`. seedcord treats an entry as a file if it starts with `.` or `/`. It resolves a relative path against `root`, so `./instrument.ts` means `src/instrument.ts` for example. The file has to sit under `root` because `seedcord build` only bundles the files there. seedcord imports any other entry as a package, like `@acme/tracing/register`.
+seedcord imports the entries in list order after it loads your env files and before it imports `instance`. A relative or absolute path is a file, and seedcord resolves a relative one against `root`. With `root: './src'`, `./instrument.ts` is `src/instrument.ts`. The file has to sit under `root` because `seedcord build` only bundles the files there. seedcord imports any other entry as a package, like `@acme/tracing/register`.
 
-`seedcord dev` restarts a Node bot inside its own process, so it imports each entry only once per process. A second import would patch `pg` again. If you save a preload file, the dev terminal asks you to quit and run `seedcord dev` again. All of this applies to a bot on Node or Bun only because an edge bot doesn't take `preload`.
+<Callout type="note">
+
+Only `seedcord dev` and the built `index.mjs` run `preload`. `seedcord codegen`, `seedcord build`, and the other commands skip it. They import your bot only to read which commands and handlers it declares.
+
+</Callout>
+
+`seedcord dev` restarts your bot without starting a new process, so it imports each entry once per process. A second import would patch `pg` again. If you save a preload file or a file that a preload file imports, the dev terminal asks you to quit and run `seedcord dev` again.
 
 ## Config mistakes
 

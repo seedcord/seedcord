@@ -2,4 +2,4 @@
 'seedcord': patch
 ---
 
-Fixed the restart card that `seedcord dev` showed right after it started if you had edited a file just before running it. On macOS the file watcher reports that edit about 100ms late, and dev now skips an event for a file that hasn't changed since it started watching.
+Fixed `seedcord dev` showing its restart card right after startup because macOS reports an edit about 100ms late, even one from just before you ran it. It now skips events for files that haven't changed since it started watching.
