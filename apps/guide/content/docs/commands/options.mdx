@@ -3,7 +3,7 @@ title: Options
 description: Declare options on a slash command and read them back through getters typed from what you declared, with required ones never null.
 ---
 
-With plain discord.js, `getString('query')` returns `string | null` even when you registered the option as required unless you pass `true` again at every read. A misspelled name compiles fine, then returns null for whoever runs the command.
+With plain discord.js, `getString('query')` returns `string | null` even when you registered the option as required unless you pass `true` again every time you read it. A misspelled name compiles fine, then returns null for whoever runs the command.
 
 Both of those come from the same gap, where nothing connects your declaration to the getter that reads it. Every option you declare becomes a getter on [`this.options`](ref:gateway/SlashHandler.options), typed from what you declared.
 
@@ -63,7 +63,7 @@ export class Maintenance extends SlashHandler<'maintenance'> {
 }
 ```
 
-Run `seedcord codegen` after you add or change an option since the handler keeps the old shape until you do.
+Run `seedcord codegen` after you add or change an option. The handler keeps the old shape until you run it.
 
 ## The kinds
 
@@ -105,7 +105,7 @@ class Maintenance extends SlashHandler<'maintenance'> {
 
 ## Required options are never null
 
-`notify` and `target` were declared with `setRequired(true)`, so they arrive as values. `reason` was left optional, so it arrives as `string | null`. Discord rejects the command before your handler runs when a required option is missing.
+`notify` and `target` use `setRequired(true)`, so they arrive as values. `reason` is left optional and arrives as `string | null` instead. Discord rejects the command before your handler runs when a required option is missing.
 
 Mark an option required when your handler can't do anything sensible without it. Discord then turns the caller away at the picker, where they can still fix it, so your handler reads the value without a guard. The table below pairs each `add...Option` method with the getter that reads it.
 

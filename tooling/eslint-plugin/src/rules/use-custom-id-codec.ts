@@ -57,7 +57,7 @@ export default createRule({
                     target = unwrapAssertions(init);
                 }
 
-                // reports at the argument because a shared init would otherwise collapse several call sites into one report
+                // node is arg so each call site gets its own report. two calls can pass the same const
                 if (isRawString(target)) context.report({ node: arg, messageId: 'rawCustomId' });
             }
         };

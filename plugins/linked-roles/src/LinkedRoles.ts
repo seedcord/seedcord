@@ -231,7 +231,7 @@ export abstract class LinkedRoles<
                 'Nobody can connect until this address is under Redirects on your OAuth2 page'
             );
         } catch (error) {
-            // only logging here because if we throw on edge it'd break every interaction
+            // only logging here. if this throws on edge, every interaction breaks
             this.logger.error("Couldn't set up Linked Roles on Discord", error);
         }
     }

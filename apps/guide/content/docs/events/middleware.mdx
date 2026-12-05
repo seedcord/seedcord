@@ -69,7 +69,7 @@ export class CountMessages extends EventMiddleware<
 }
 ```
 
-`name` is `Events.MessageCreate | Events.MessageDelete`. Without `{ events }`, the middleware runs on every event your handlers registered. Leave the generic off too since a generic without `{ events }` fails to compile.
+`name` is `Events.MessageCreate | Events.MessageDelete`. Without `{ events }`, the middleware runs on every event your handlers registered. Leave the generic off as well because the generic needs `{ events }` to compile.
 
 ```ts twoslash title="src/events/middlewares/Trace.ts"
 import {
@@ -89,7 +89,7 @@ export class Trace extends EventMiddleware {
 
 ## Order
 
-`priority` takes any finite number, including negative ones. The middleware with the lower number runs first. If you leave `priority` out, the middleware gets `0`. That puts `SkipMuted` first at `0`, then `CountMessages` at `1`, then `Trace` at `2`. All three run before seedcord builds the first handler, as [the event dispatch order](/events#several-handlers-for-one-event) lays out.
+`priority` takes any finite number, including negative ones. The middleware with the lower number runs first. If you leave `priority` out, the middleware gets `0`. That puts `SkipMuted` first at `0`, then `CountMessages` at `1`, then `Trace` at `2`. All three run before seedcord builds the first handler. [The event dispatch order](/events#several-handlers-for-one-event) has the rest of the sequence.
 
 If two middleware share a number, they run in the order seedcord loaded their files. That order can change when you add, rename, or move a middleware file, so give anything order-dependent its own number.
 
