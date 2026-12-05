@@ -37,7 +37,7 @@ export class Users extends MongooseService<IUser> {
 - **`IUser`** lists the fields a user document has. It extends [`MongooseDocument`](ref:plugin-mongoose/MongooseDocument), which declares `_id: string`, the one field every document has.
 - **[`@RegisterMongooseService('users')`](ref:plugin-mongoose/RegisterMongooseService)** gives the class its key. You read the service from the plugin's [`services`](ref:plugin-mongoose/Mongoose.services) under that key, like `this.core.db.services.users`. It's typed as `Users` once [codegen has run](#typing-the-services).
 - **`MongooseService<IUser>`** is the base class. Passing `IUser` types `this.model` as `Model<IUser>`, so TypeScript checks the fields in every query on that model against `username` and `streak`. Without the type argument, the model's type only has `_id`.
-- **`schema`** is the Mongoose schema the plugin builds the model from. Make sure it's `static` because the decorator fails to compile without it.
+- **`schema`** is the Mongoose schema the plugin builds the model from. Make sure it's `static` because the decorator only compiles on a `static` schema.
 - **`findByName`** holds the lookup. You call that method from any handler, so the query is written once.
 
 ## You never construct a service
@@ -78,7 +78,7 @@ export class Users extends MongooseService<IUser> {
 }
 ```
 
-With `modelName: 'app_user'`, mongoose reads the `app_users` collection, while you still read the class as `services.users`. `modelName` takes any non-empty string, so your editor doesn't suggest one and TypeScript can't catch a misspelled model name.
+With `modelName: 'app_user'`, mongoose reads the `app_users` collection while you still read the class as `services.users`. `modelName` takes any non-empty string, so your editor doesn't suggest one and TypeScript can't catch a misspelled model name.
 
 ## Typing the services
 
@@ -176,4 +176,4 @@ class History extends SlashHandler<'history'> {
 
 `findByName` resolves to an `IUser` or `null`, so you check `found` before you read `username`.
 
-If you read `services` before the plugin's `init()` has finished or after `dispose()`, the read throws `PluginNotReady`. Your handlers never read it that early though, because they only start receiving interactions once `init()` has finished.
+If you read `services` before the plugin's `init()` has finished or after `dispose()`, seedcord throws `PluginNotReady`. Your handlers never read it that early because they only start receiving interactions once `init()` has finished.

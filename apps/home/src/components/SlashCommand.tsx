@@ -92,8 +92,8 @@ interface PaletteProps {
     onRun: (command: SlashCommandDef) => void;
 }
 
-// the palette keeps the input mounted while closed because removing a focused input mid-keystroke makes chrome
-// collapse the selection to the removal point (the end of body here) and scroll it into view.
+// the palette keeps the input mounted while closed. if a focused input is removed mid-keystroke, Chrome moves the
+// selection to the end of body and scrolls the page there.
 function Palette({ query, selected, onSelect, onChange, onRun }: PaletteProps): ReactNode {
     const inputRef = useRef<HTMLInputElement>(null);
     const open = query !== null;

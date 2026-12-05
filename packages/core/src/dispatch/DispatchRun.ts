@@ -138,7 +138,7 @@ export abstract class DispatchRun<Result extends DispatchResult, Middleware exte
                 for (const entry of steps) {
                     running = entry.name;
                     const middleware = core[HostPlugins].assertMembersKept(entry.build(), dispatch);
-                    // pushed before the await because a middleware that throws still gets its after()
+                    // pushed before the await so a middleware still gets it after() if it throws
                     this.ran.push(middleware);
                     await middleware.execute();
                 }

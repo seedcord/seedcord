@@ -61,7 +61,7 @@ export class LoggerUtilities {
     }
 
     /** Logs component initialization start or end. */
-    public initialization(component: string, action: 'start' | 'end', level: LogLevel = 'info'): void {
+    public initialization(component: string, action: 'start' | 'end', level: LogLevel = 'debug'): void {
         const verb = action === 'start' ? 'Initializing' : 'Initialized';
         this.logger[level](`${paint.italic(verb)} ${paint.sky.bold(component)}`);
     }

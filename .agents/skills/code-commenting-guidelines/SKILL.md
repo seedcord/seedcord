@@ -181,7 +181,7 @@ A reviewer asking "why is this comment here" is a different person asking a diff
 
 Never cut or split a comment only to get past a rule. Two facts that each belong to a different line go on those lines, which section 5 covers.
 
-**Open with the thing on the line, then give the reason.** The editor is already reading that line. The reason can follow `because` or `since`, take a second sentence, or be cut when the next line already shows it. Mix them across a file. Skip `as`, which can also mean "while" or "like".
+**Open with the thing on the line, then say why or what breaks.** The editor is already reading that line. Pick the connector that fits the second half. A reason follows `because`. What breaks when the first half doesn't hold follows `otherwise`. Either one can also take a second sentence, or be cut when the next line already shows it. Mix them across a file. Skip a connector with a second meaning, like `as` or `since`. [writing-voice](../writing-voice/SKILL.md#3-one-claim-per-sentence) has why.
 
 ```ts
 // bad. the reader gets the background before the point
@@ -242,7 +242,7 @@ A TSDoc block needs a caller who would read the signature and still guess wrong.
 
 - Anything restating the line below it.
 - Anything restating the name of what it's attached to, like a type, field, or function. A comment saying `BotImport` is "a file that the bot file imports" only repeats the name. Keep only what the name can't carry. An example is what `'all'` means on its `names` field.
-- `// We do X here because Y`. The next line shows you doing X. Keep the because.
+- `// We do X here because Y`. The next line shows you doing X. Keep the Y.
 - A comment explaining a type that sits two lines above. Fix the type name.
 - Per-overload captions. One block on the implementation signature covers the family.
 - Commented-out code.

@@ -37,18 +37,22 @@ A compressed noun phrase is shorter than the plain sentence it replaces and cost
 
 ## 3. One claim per sentence
 
-Write the claim and end the sentence. Add a second clause only when the reader would get the first one wrong without it. Then pick the connector for how the halves relate: `but` contrasts, `so` gives a result, `because` gives a reason, `if` sets a condition, `and` adds more of the same. When none of them fits, write two sentences. An instruction joined to its result by `and` reads as two facts: "Pass `true` and the getter throws". A result that the reader wants takes `to`, as in "Pass `true` to make the getter throw". A mistake takes `if`.
+Write the claim and end the sentence. Add a second clause only when the reader would get the first one wrong without it. Then pick the connector for how the halves relate. `but` contrasts, `so` gives a result, `because` gives a reason, and `if` sets a condition. `otherwise` gives what happens when the first half doesn't hold, and `and` adds more of the same. Pick a word with one meaning. `or` can offer a choice or give a warning. `since`, `while`, and `as` each have a second sense as well. A second-language reader then has to guess which meaning you want. The clearest version often doesn't need a connector at all. Write the consequence as its own sentence: "Mark it `override`. A version without it doesn't compile." Read the second half on its own to tell which one you have. Take "These files have to exist. Otherwise the plugin turns an update for a missing file into a delete". The second half is about a missing file, which is the case the first half rules out. It doesn't explain why the first half is true, so `because` doesn't fit there. When none of them fits, write two sentences. An instruction joined to its result by `and` reads as two facts: "Pass `true` and the getter throws". A result that the reader wants takes `to`, as in "Pass `true` to make the getter throw". A mistake takes `if`.
 
 Put a comma only where you'd pause out loud. That covers an aside, a list, the end of an opening condition, and the point before `and`, `but`, or `so` joins a second full clause. When only a comma joins two full clauses, that's a splice, so make the comma a period. Leave the comma out in these spots:
 
 - before a `because` that the sentence needs: "Read the body with `text()` because GitHub signs the exact bytes."
 - between two phrases of one idea: "seedcord logs the error with the method on your plugin's logger." Adding ", with the method," in the middle makes the reader stop twice in one thought.
 
-Read the block as a whole. A person writes unevenly: some sentences end in four words, and one runs long because the thing was hard. Two sentences in a row with the same length and the same turn mean rewrite one.
+Parentheses work well for a short aside the reader can skip, like a default, a unit, or a quick example. "The client waits (3 seconds by default) before it sends again" still reads whole without the aside, and the reader sees where the extra fact starts and ends. A pair of commas makes them look for that. Keep the aside short. A full clause belongs in its own sentence.
+
+Read the block as a whole. A person writes unevenly: some sentences end in four words, and one runs long because the thing was hard. Two sentences in a row with the same length and the same turn mean rewrite one. It's also a tic when one small word does the same job over and over. `too` meaning "also" is the common one. Swap in `also` or `as well`, or fold the fact into the sentence before it.
 
 ## 4. Say what is
 
 Write what the thing does or what's true, and give the condition in place of a selling point. "On a 429 the client waits `Retry-After` seconds" beats "retries without any manual wiring". Negation is normal English, so negate the verb: "doesn't write a log file". When one plain word already covers it, use the word: "unlisted workspaces" beats "workspaces that aren't listed". A sentence that repeats the one before it in reverse gets deleted.
+
+Plain present is for what happens every time. Use a modal when the fact has one. `will` gives what follows a step, `should` gives advice the reader can skip, `could` or `might` gives something possible, and `would` gives a case that isn't the real one. Forcing one of those into plain present turns a guess into a rule.
 
 ## 5. The rewrite test
 
