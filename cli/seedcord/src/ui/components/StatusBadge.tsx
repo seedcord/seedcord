@@ -1,34 +1,41 @@
 import { Text } from 'ink';
 import React from 'react';
 
-import { isStreaming, PHASE_META } from '#ui/stores/devPhase';
+import { badgeOf, isStreaming } from '#ui/stores/devPhase';
 
 import { BlinkDot } from './primitives/BlinkDot';
 import { Spinner } from './primitives/Spinner';
 
-import type { DevPhase } from '#ui/stores/devPhase';
+import type { PhaseMeta } from '#ui/stores/devPhase';
+import type { DevState } from '#ui/stores/DevStore';
 import type { ReactElement } from 'react';
 
 interface StatusBadgeProps {
-    readonly phase: DevPhase;
+    readonly state: Pick<DevState, 'phase' | 'changeNeeds'>;
     readonly glyph?: 'phase' | 'live';
     readonly animate?: boolean;
 }
 
-function Glyph({ phase, glyph, animate }: Required<StatusBadgeProps>): ReactElement {
-    const meta = PHASE_META[phase];
-    if (glyph === 'live') return isStreaming(phase) ? <BlinkDot animate={animate} /> : <Text>{meta.icon}</Text>;
+interface GlyphProps {
+    readonly meta: PhaseMeta;
+    readonly streaming: boolean;
+    readonly glyph: 'phase' | 'live';
+    readonly animate: boolean;
+}
+
+function Glyph({ meta, streaming, glyph, animate }: GlyphProps): ReactElement {
+    if (glyph === 'live') return streaming ? <BlinkDot animate={animate} /> : <Text>{meta.icon}</Text>;
     if (meta.kind === 'spinner') return <Spinner type="balloon2" />;
     // the arc runs for as long as the bot does
     if (meta.kind === 'arc' && animate) return <Spinner type="toggle4" />;
     return <Text>{meta.icon}</Text>;
 }
 
-export function StatusBadge({ phase, glyph = 'phase', animate = true }: StatusBadgeProps): ReactElement {
-    const meta = PHASE_META[phase];
+export function StatusBadge({ state, glyph = 'phase', animate = true }: StatusBadgeProps): ReactElement {
+    const meta = badgeOf(state);
     return (
         <Text color={meta.color} bold>
-            <Glyph phase={phase} glyph={glyph} animate={animate} /> {meta.label}
+            <Glyph meta={meta} streaming={isStreaming(state.phase)} glyph={glyph} animate={animate} /> {meta.label}
         </Text>
     );
 }

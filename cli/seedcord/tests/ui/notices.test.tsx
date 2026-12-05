@@ -75,7 +75,7 @@ describe('noticesOf', () => {
         expect(keysOf(store.getState())).toStrictEqual(['error']);
     });
 
-    it('keeps the restart notice while the phase reads restart-required', () => {
+    it('shows the restart notice once a restart is needed', () => {
         const store = running();
         store.apply({ type: 'restart-required' });
 

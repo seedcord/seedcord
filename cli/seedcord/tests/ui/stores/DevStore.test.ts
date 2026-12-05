@@ -103,11 +103,12 @@ describe('DevStore', () => {
         expect(onChange).toHaveBeenCalledTimes(1);
     });
 
-    it('apply reduces restart-required into restart state', () => {
+    it('sets changeNeeds to restart without changing the phase', () => {
         const store = new DevStore();
+        store.setPhase('running');
         store.apply({ type: 'restart-required' });
 
-        expect(store.getState()).toMatchObject({ phase: 'restart-required', changeNeeds: 'restart' });
+        expect(store.getState()).toMatchObject({ phase: 'running', changeNeeds: 'restart' });
     });
 
     it('keeps a needed quit through a later restart-required event and a restart', () => {

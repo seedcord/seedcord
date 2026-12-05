@@ -67,7 +67,12 @@ describe('session keys while the bot starts', () => {
     it.each([
         ['while the bot starts', starting, true],
         ['while the bot runs', { phase: 'running', isBusy: false, changeNeeds: null }, true],
-        ['while a restart is required', { phase: 'restart-required', isBusy: true, changeNeeds: 'restart' }, true],
+        ['while a restart is required', { phase: 'running', isBusy: true, changeNeeds: 'restart' }, true],
+        [
+            'while dev disconnects with a quit pending',
+            { phase: 'disconnected', isBusy: true, changeNeeds: 'quit' },
+            false
+        ],
         ['while dev quits', { phase: 'quitting', isBusy: true, changeNeeds: null }, false]
     ] as const)('takes r, d and c %s', (_when, state, enabled) => {
         expect(acceptsSessionKeys(state)).toBe(enabled);

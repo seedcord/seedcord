@@ -45,14 +45,14 @@ export async function runPlain(store: DevStore, runner: DevRunner, input: Readab
     let started = false;
 
     const answer = (): void => {
-        const { phase, commandUpdatePrompt, error } = store.getState();
+        const { phase, changeNeeds, commandUpdatePrompt, error } = store.getState();
         if (commandUpdatePrompt !== promptedFiles) {
             promptedFiles = commandUpdatePrompt;
             if (promptedFiles) refreshCommands();
             else refreshCommands.cancel();
         }
         if (phase === 'running') started = true;
-        if (phase === 'restart-required') {
+        if (changeNeeds === 'restart') {
             logger.info('Restarting to pick up the change');
             leaveToRun(runner.restart());
         } else if (phase === 'error' && error !== null) {

@@ -1,19 +1,21 @@
 import React from 'react';
 
 import { plural } from '#core/format';
-import { ChangeNeedsCard, pressFor } from '#ui/components/ChangeNeedsCard';
+import { ChangeNeedsCard } from '#ui/components/ChangeNeedsCard';
 import { CommandRefreshPrompt } from '#ui/components/CommandRefreshPrompt';
 import { ConfirmCard } from '#ui/components/ConfirmCard';
 import { ErrorDisplay } from '#ui/components/ErrorDisplay';
 import { TunnelOpeningCard } from '#ui/components/TunnelOpeningCard';
 import { CONFIRMS, confirmKeyLabel } from '#ui/confirms';
+import { pressFor } from '#ui/stores/changeNeeds';
 
 import type { TunnelPhase, TunnelStatus } from '#commands/dev/tunnel/TunnelCoordinator';
 import type { Confirmable } from '#ui/confirms';
+import type { ChangeNeeds } from '#ui/stores/changeNeeds';
 import type { DevState } from '#ui/stores/DevStore';
 import type { ReactElement } from 'react';
 
-type NoticeKey = Confirmable | 'commands' | 'error' | 'restart' | 'quit' | 'tunnel';
+type NoticeKey = Confirmable | ChangeNeeds | 'commands' | 'error' | 'tunnel';
 
 export interface Notice {
     readonly key: NoticeKey;

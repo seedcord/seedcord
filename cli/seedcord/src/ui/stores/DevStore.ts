@@ -1,5 +1,6 @@
 import { assertNever } from '@seedcord/utils';
 
+import { statusFor } from './changeNeeds';
 import { ChangeStore } from './ChangeStore';
 import { isSessionLive } from './devPhase';
 
@@ -7,6 +8,7 @@ import type { DevEvent } from '#commands/dev/runtime/events';
 import type { TunnelStatus } from '#commands/dev/tunnel/TunnelCoordinator';
 import type { ResolvedTarget } from '#core/config/schema';
 import type { Confirmable } from '#ui/confirms';
+import type { ChangeNeeds } from './changeNeeds';
 import type { DevPhase } from './devPhase';
 
 export interface DevTransport {
@@ -22,7 +24,7 @@ export interface DevState {
     readonly error: Error | null;
     readonly isBusy: boolean;
     readonly transport: DevTransport | null;
-    readonly changeNeeds: 'restart' | 'quit' | null;
+    readonly changeNeeds: ChangeNeeds | null;
     readonly commandUpdatePrompt: string[] | null;
     readonly port: number | false | null;
     readonly tunnel: TunnelStatus | null;
@@ -90,9 +92,13 @@ export class DevStore extends ChangeStore {
         this.patch({ commandUpdatePrompt: null });
     }
 
-    // a restart skips the preload files that already ran. only a full quit applies a preload change
-    private get quitStillNeeded(): DevState['changeNeeds'] {
-        return this.state.changeNeeds === 'quit' ? 'quit' : null;
+    // a preload change still needs a quit after a restart because the restart doesn't import preload again
+    private get quitPending(): boolean {
+        return this.state.changeNeeds === 'quit';
+    }
+
+    private changeNeedsForNextSession(): DevState['changeNeeds'] {
+        return this.quitPending ? 'quit' : null;
     }
 
     // keeps the r/d press to a single render before the runner swaps sessions
@@ -100,7 +106,7 @@ export class DevStore extends ChangeStore {
         this.patch({
             phase: 'starting',
             isBusy: true,
-            changeNeeds: this.quitStillNeeded,
+            changeNeeds: this.changeNeedsForNextSession(),
             error: null,
             status: 'Restarting…',
             port: null
@@ -111,7 +117,7 @@ export class DevStore extends ChangeStore {
         this.patch({
             phase: 'disconnected',
             isBusy: true,
-            changeNeeds: this.quitStillNeeded,
+            changeNeeds: this.changeNeedsForNextSession(),
             error: null,
             status: 'Disconnecting…',
             port: null
@@ -125,20 +131,11 @@ export class DevStore extends ChangeStore {
     public apply(event: DevEvent): void {
         switch (event.type) {
             case 'restart-required': {
-                if (this.quitStillNeeded) break;
-                this.patch({
-                    phase: 'restart-required',
-                    status: 'Restart required. Press r to restart.',
-                    changeNeeds: 'restart'
-                });
+                if (!this.quitPending) this.needs('restart');
                 break;
             }
             case 'quit-required': {
-                this.patch({
-                    phase: 'quit-required',
-                    status: 'Quit required. Press q to quit, then run seedcord dev again.',
-                    changeNeeds: 'quit'
-                });
+                this.needs('quit');
                 break;
             }
             case 'command-update-prompt': {
@@ -157,6 +154,10 @@ export class DevStore extends ChangeStore {
                 assertNever(event);
             }
         }
+    }
+
+    private needs(changeNeeds: ChangeNeeds): void {
+        this.patch({ changeNeeds, status: statusFor(changeNeeds) });
     }
 
     private patch(next: Partial<DevState>): void {

@@ -185,14 +185,15 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         this.requireRestart(`${paint.coral('Critical file changed:')} ${paint.sky.bold(displayPath(file))}.`);
     }
 
-    // true when you saved a preload file or a file one imports. only a new process imports those again
-    private reportedQuit(file: string, chain: readonly { file: string }[]): boolean {
-        if (!chain.some((link) => this.preload.files.has(link.file))) return false;
+    private touchesPreload(chain: readonly { file: string }[]): boolean {
+        return chain.some((link) => this.preload.files.has(link.file));
+    }
+
+    private reportQuitRequired(file: string): void {
         this.logger.warn(
-            `${paint.coral('Preload file changed:')} ${paint.sky.bold(displayPath(file))}. Quit and run seedcord dev again.`
+            `${paint.coral('Preload code changed:')} ${paint.sky.bold(displayPath(file))}. Quit and run seedcord dev again.`
         );
         this.emit('event', { type: 'quit-required' });
-        return true;
     }
 
     private requireRestart(reason: string): void {
@@ -228,10 +229,13 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         const modules =
             type === 'delete' ? this.code.forget(ctx.modules) : await this.code.changed(environment, ctx.modules);
         const chain = affectedFiles(ctx.file, modules).map((viteFile) => ({ viteFile, file: resolve(viteFile) }));
+        if (this.touchesPreload(chain)) {
+            this.reportQuitRequired(file);
+            return [];
+        }
         // importing the bot file again would build a second bot
         const reloadable = chain.filter((link) => !this.restartFiles.isBotFile(link.file));
         const reachesBot = reloadable.length < chain.length;
-        if (this.reportedQuit(file, chain)) return [];
         if (
             this.needsRestart(
                 file,
@@ -252,19 +256,27 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
 
         if (!this.botMightLoad(file, modules)) return [];
 
-        const affectedModules = reloadable.map((link) => link.file);
-        if (!reachesBot || type === 'delete') {
-            this.send({ file, type, affectedModules });
-            if (reachesBot) this.restartUnlessWrittenAgain(file);
-            return [];
-        }
-        const [first, ...rest] = this.imports.among(moduleGraph, affectedModules).map((path) => this.botPath(path));
-        // empty when the bot file imports the saved file with a query, like './notes.md?raw'. BotImports skips query imports
-        if (first === undefined) this.reportRestartRequired(file);
-        else this.send({ file, type, affectedModules, botImports: [first, ...rest] });
-
+        this.sendToBot(moduleGraph, { file, type, affectedModules: reloadable.map((link) => link.file) }, reachesBot);
         // [] skips vite's own hmr
         return [];
+    }
+
+    private sendToBot(
+        moduleGraph: DevEnvironment['moduleGraph'],
+        save: { file: string; type: HmrEventType; affectedModules: string[] },
+        reachesBot: boolean
+    ): void {
+        if (!reachesBot || save.type === 'delete') {
+            this.send(save);
+            if (reachesBot) this.restartUnlessWrittenAgain(save.file);
+            return;
+        }
+        const [first, ...rest] = this.imports
+            .among(moduleGraph, save.affectedModules)
+            .map((path) => this.botPath(path));
+        // empty when the bot file imports the saved file with a query, like './notes.md?raw'. BotImports skips query imports
+        if (first === undefined) this.reportRestartRequired(save.file);
+        else this.send({ ...save, botImports: [first, ...rest] });
     }
 
     // until the bot asks for its imports, it can't replace a plugin
