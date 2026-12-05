@@ -12,6 +12,7 @@ export type DevRuntimeConfig<TTarget extends ResolvedTarget> = ResolvedSeedcordC
 export interface DevRuntimeContext {
     readonly files: ProjectFiles;
     readonly state: StateFolder;
+    readonly watchedSince: number;
     readonly onEvent?: DevEventHandler;
 }
 

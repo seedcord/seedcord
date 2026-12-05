@@ -1,5 +1,4 @@
 import { existsSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
 
 import { wrapHot } from '@seedcord/core/internal';
 import { paint } from '@seedcord/errors';
@@ -9,6 +8,7 @@ import { Logger } from '@seedcord/logger';
 import { workerdPath } from '@seedcord/utils/internal';
 
 import { BOT_ENVIRONMENT, botEnvironment, CLIENT_ENVIRONMENT, viteEnvironment } from '#core/modules/botEnvironment';
+import { hostPath } from '#core/modules/hostPath';
 import { deployedCommandsFile, lastDeployOf } from '#core/state/deployedCommands';
 
 import { BotImports } from './BotImports';
@@ -45,7 +45,6 @@ const TYPE_COLOR = {
 export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
     private readonly logger: Logger;
     private readonly lastUpdate = new Map<string, number>();
-    private readonly watchedSince = Date.now();
     private botReloadsPlugins = false;
     private readonly code = new ModuleCode();
     private readonly imports: BotImports;
@@ -65,7 +64,8 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         private readonly config: ResolvedSeedcordConfig,
         private readonly state: StateFolder,
         private readonly restartFiles: RestartFiles,
-        private readonly layout: BotLayout
+        private readonly layout: BotLayout,
+        private readonly watchedSince: number
     ) {
         super();
         this.logger = new Logger('HMR', { channel: 'hmr' });
@@ -97,20 +97,15 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         this.removeAllListeners('event');
     }
 
-    private reportChangeNeedingRestart(file: string): void {
-        if (this.skips(file, 'update')) return;
-        this.reportRestartRequired(file);
-    }
-
     private configureServer(server: ViteDevServer): void {
         this.server = server;
         const bot = botEnvironment(server.environments);
         this.restartFilesWatcher = this.restartFiles.watch((file) => {
-            this.reportChangeNeedingRestart(resolve(file));
+            if (!this.skips(file, 'update')) this.reportedQuitOrRestart(file, [file], true);
         });
         // vite calls hotUpdate for files only
-        server.watcher.on('addDir', (dir) => this.handleDirEvent(resolve(dir), 'createDir'));
-        server.watcher.on('unlinkDir', (dir) => this.handleDirEvent(resolve(dir), 'deleteDir'));
+        server.watcher.on('addDir', (dir) => this.handleDirEvent(hostPath(dir), 'createDir'));
+        server.watcher.on('unlinkDir', (dir) => this.handleDirEvent(hostPath(dir), 'deleteDir'));
 
         this.dev?.on('seedcord:commands-update-prompt', (data) => {
             this.emit('event', { type: 'command-update-prompt', files: data.files });
@@ -159,8 +154,9 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         });
     }
 
+    // updates only. a file inside a moved folder keeps its old times. its create event is the only one it gets
     private skips(file: string, type: HmrEventType): boolean {
-        return this.unchangedSinceWatching(file) || this.isDebounced(file, type);
+        return (type === 'update' && this.unchangedSinceWatching(file)) || this.isDebounced(file, type);
     }
 
     // skips writes from before dev started because macOS reports a write about 100ms late
@@ -178,6 +174,15 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
 
         this.lastUpdate.set(key, Date.now());
         return false;
+    }
+
+    private reportedQuitOrRestart(file: string, chain: readonly string[], needsRestart: boolean): boolean {
+        if (this.restartFiles.needsQuit(chain)) {
+            this.reportQuitRequired(file);
+            return true;
+        }
+        if (needsRestart) this.reportRestartRequired(file);
+        return needsRestart;
     }
 
     private reportRestartRequired(file: string): void {
@@ -215,27 +220,19 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
         return this.config.target.kind === 'edge' ? workerdPath(hostPath) : hostPath;
     }
 
-    // vite passes file paths with forward slashes on windows
     private async hotUpdate(environment: DevEnvironment, ctx: HotUpdateOptions): Promise<EnvironmentModuleNode[]> {
-        const file = resolve(ctx.file);
+        const file = hostPath(ctx.file);
         if (this.skips(file, ctx.type)) return [];
 
         const type = deleteIfGone(ctx.type, file);
         const modules =
             type === 'delete' ? this.code.forget(ctx.modules) : await this.code.changed(environment, ctx.modules);
-        const chain = affectedFiles(ctx.file, modules).map((viteFile) => ({ viteFile, file: resolve(viteFile) }));
+        const chain = affectedFiles(ctx.file, modules).map((viteFile) => ({ viteFile, file: hostPath(viteFile) }));
         const chainFiles = chain.map((link) => link.file);
-        if (this.restartFiles.needsQuit(chainFiles)) {
-            this.reportQuitRequired(file);
-            return [];
-        }
         // importing the bot file again would build a second bot
         const reloadable = chain.filter((link) => !this.restartFiles.isBotFile(link.file));
         const reachesBot = reloadable.length < chain.length;
-        if (this.needsRestart(file, chainFiles, reachesBot)) {
-            this.reportRestartRequired(file);
-            return [];
-        }
+        if (this.reportedQuitOrRestart(file, chainFiles, this.needsRestart(file, chainFiles, reachesBot))) return [];
         // the bot would run the same code as before
         if (ctx.modules.length > 0 && modules.length === 0) return [];
 

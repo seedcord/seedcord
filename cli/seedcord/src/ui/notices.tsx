@@ -7,7 +7,7 @@ import { ConfirmCard } from '#ui/components/ConfirmCard';
 import { ErrorDisplay } from '#ui/components/ErrorDisplay';
 import { TunnelOpeningCard } from '#ui/components/TunnelOpeningCard';
 import { CONFIRMS, confirmKeyLabel } from '#ui/confirms';
-import { pressFor } from '#ui/stores/changeNeeds';
+import { pressFor, recoveryFor } from '#ui/stores/changeNeeds';
 
 import type { TunnelPhase, TunnelStatus } from '#commands/dev/tunnel/TunnelCoordinator';
 import type { Confirmable } from '#ui/confirms';
@@ -15,7 +15,7 @@ import type { ChangeNeeds } from '#ui/stores/changeNeeds';
 import type { DevState } from '#ui/stores/DevStore';
 import type { ReactElement } from 'react';
 
-type NoticeKey = Confirmable | ChangeNeeds | 'commands' | 'error' | 'tunnel';
+type NoticeKey = `confirm:${Confirmable}` | `change:${ChangeNeeds}` | 'commands' | 'error' | 'tunnel';
 
 export interface Notice {
     readonly key: NoticeKey;
@@ -36,7 +36,7 @@ export function noticesOf(state: DevState): readonly Notice[] {
 
     if (state.pendingConfirm) {
         notices.push({
-            key: state.pendingConfirm,
+            key: `confirm:${state.pendingConfirm}`,
             summary: CONFIRMS[state.pendingConfirm].title,
             action: `press ${confirmKeyLabel(state.pendingConfirm)} again`,
             card: <ConfirmCard confirm={state.pendingConfirm} />
@@ -57,14 +57,14 @@ export function noticesOf(state: DevState): readonly Notice[] {
         notices.push({
             key: 'error',
             summary: state.error.message, // status line only has room for one line
-            action: pressFor('restart'),
+            action: pressFor(recoveryFor(state.changeNeeds)),
             card: <ErrorDisplay error={state.error} />
         });
     }
 
     if (state.changeNeeds) {
         notices.push({
-            key: state.changeNeeds,
+            key: `change:${state.changeNeeds}`,
             summary: '',
             action: pressFor(state.changeNeeds),
             card: <ChangeNeedsCard needs={state.changeNeeds} />

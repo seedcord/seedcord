@@ -1,5 +1,3 @@
-import { onTestFinished } from 'vite-plus/test';
-
 import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 
 import { devContextFor } from './devConfigFor';
@@ -14,12 +12,12 @@ export function serverRuntimeFor(config: DevRuntimeConfig<ResolvedServerTarget>)
     return { runtime: new ServerDevRuntime(config), context: devContextFor(config) };
 }
 
+// the caller stops the runtime by holding it in an `await using` declaration
 export async function startedServerRuntime(
     config: DevRuntimeConfig<ResolvedServerTarget>,
     listener: Pick<DevRuntimeContext, 'onEvent'> = {}
 ): Promise<ServerDevRuntime> {
     const { runtime, context } = serverRuntimeFor(config);
-    onTestFinished(() => runtime.stop());
     await runtime.start({ ...context, ...listener });
     return runtime;
 }

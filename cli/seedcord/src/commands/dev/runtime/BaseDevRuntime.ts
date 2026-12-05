@@ -28,10 +28,9 @@ export interface StartedRuntime {
     readonly resources: AsyncDisposableStack;
 }
 
-export abstract class BaseDevRuntime<
-    TTarget extends ResolvedTarget,
-    TStarted extends StartedRuntime = StartedRuntime
-> implements DevRuntime {
+export abstract class BaseDevRuntime<TTarget extends ResolvedTarget, TStarted extends StartedRuntime = StartedRuntime>
+    implements DevRuntime, AsyncDisposable
+{
     private starting?: Promise<TStarted>;
     private started?: TStarted | undefined;
     private stopping?: Promise<void>;
@@ -88,6 +87,10 @@ export abstract class BaseDevRuntime<
         return this.stopping;
     }
 
+    public [Symbol.asyncDispose](): Promise<void> {
+        return this.stop();
+    }
+
     private async close(): Promise<void> {
         this.started = undefined;
         // a start that failed has already closed what it opened and threw to its own caller
@@ -111,7 +114,7 @@ export abstract class BaseDevRuntime<
     ): HmrPlugin {
         const restartFiles = new RestartFiles(this.config, context.files.layout, targetRestartFiles);
         restartFiles.addPatterns(context.files.client.restartPatterns());
-        const hmr = new HmrPlugin(this.config, context.state, restartFiles, context.files.layout);
+        const hmr = new HmrPlugin(this.config, context.state, restartFiles, context.files.layout, context.watchedSince);
         hmr.on('event', (event) => this.emit(context, event));
         // a restart builds a new runtime in the same process
         resources.defer(() => hmr.close());

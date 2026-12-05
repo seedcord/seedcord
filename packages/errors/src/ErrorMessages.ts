@@ -445,6 +445,8 @@ const messages = {
         `A Vite plugin in ${paint.bold('vitePlugins')} set ${paint.bold('base')} to ${paint.sky(base)}, but seedcord serves your pages from the bot's root. The pages' links would then point at files the bot doesn't serve. Remove the ${paint.bold('base')} option from that plugin.`,
     [SeedcordErrorCode.CliClientDirUnusable]: (folder: string, problem: keyof typeof clientDirProblems) =>
         `${paint.bold('client.dir')} in seedcord.config.ts points at ${paint.path(folder)}, ${clientDirProblems[problem]} Point ${paint.bold('client.dir')} at a folder of its own, like ${paint.sky('./client')}.`,
+    [SeedcordErrorCode.CliDevQuitRequired]: () =>
+        `You changed code that a ${paint.bold('preload')} entry loads, and a restart doesn't import ${paint.bold('preload')} again. Run ${paint.bold('seedcord dev')} again to load the change.`,
     [SeedcordErrorCode.CliPickerNeedsTerminal]: (opener: string, skipWith: string, example: string) =>
         `${paint.bold(opener)} without ${skipWith} opens a picker, but a picker only opens in a terminal with ${paint.bold('CI')} unset. Pass ${skipWith}, as in ${paint.bold(example)}.`,
     [SeedcordErrorCode.CliCodegenOutOfDate]: (outputPath: string) =>

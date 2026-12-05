@@ -55,7 +55,7 @@ describe('dev runtime with root set to src', () => {
         const dir = await mkdtemp(join(SCRATCH_ROOT, 'dev-'));
         await writeProject(dir);
 
-        const runtime = await startedServerRuntime(
+        await using runtime = await startedServerRuntime(
             devConfigFor(dir, 'index.ts', { files: [realPath(join(dir, 'src', 'locales'))] })
         );
         const { module } = await runtime.loadEntry();
@@ -68,7 +68,7 @@ describe('dev runtime with root set to src', () => {
         const dir = await mkdtemp(join(SCRATCH_ROOT, 'dev-'));
         await writeProject(dir);
 
-        const runtime = await startedServerRuntime(devConfigFor(dir, 'index.ts'));
+        await using runtime = await startedServerRuntime(devConfigFor(dir, 'index.ts'));
 
         await expect(runtime.loadEntry()).rejects.toMatchObject({
             code: SeedcordErrorCode.CoreImportFailed,
@@ -85,7 +85,7 @@ describe('dev runtime with root set to src', () => {
         await writeFile(join(dir, 'src', 'handlers', 'Coin.mts'), "export const name = 'Coin';\n");
         await writeFile(join(dir, 'src', 'walk.ts'), HANDLERS_ENTRY);
 
-        const runtime = await startedServerRuntime(devConfigFor(dir, 'walk.ts'));
+        await using runtime = await startedServerRuntime(devConfigFor(dir, 'walk.ts'));
         const { module } = await runtime.loadEntry();
 
         expect(module).toMatchObject({ names: ['Coin', 'Dice'] });
@@ -105,7 +105,7 @@ export const runtime = Envapter.get('RUNTIME_GREETING');
 `
         );
 
-        const runtime = await startedServerRuntime(devConfigFor(dir, 'env.ts'));
+        await using runtime = await startedServerRuntime(devConfigFor(dir, 'env.ts'));
         const { module } = await runtime.loadEntry();
 
         expect(module).toMatchObject({

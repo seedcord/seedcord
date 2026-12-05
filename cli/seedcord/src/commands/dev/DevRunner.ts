@@ -10,7 +10,7 @@ import { DevLock } from '#core/state/DevLock';
 import { startupShell } from '#src/core/ShellMode';
 import { resetChannelColors } from '#ui/channelColor';
 import { profileMark } from '#ui/profile';
-import { pressLine } from '#ui/stores/changeNeeds';
+import { pressLine, recoveryFor } from '#ui/stores/changeNeeds';
 
 import { DevSession } from './DevSession';
 import { devRuntimeFor } from './runtime/devRuntimeFor';
@@ -27,7 +27,7 @@ import type { Except } from 'type-fest';
 
 const TUNNEL_TEARDOWN_MS = 3000;
 
-export interface DevRunnerDeps extends Except<DevSessionDeps, 'onServerPort'> {
+export interface DevRunnerDeps extends Except<DevSessionDeps, 'onServerPort' | 'watchedSince'> {
     readonly projectLoader: Pick<ProjectLoader, 'readConfig'>;
     readonly tunnel: TunnelRouter;
     readonly runtime: (config: ResolvedSeedcordConfig) => DevRuntime;
@@ -82,10 +82,14 @@ export class DevRunner {
         }
     }
 
+    private get recoveryLine(): string {
+        return pressLine(recoveryFor(this.deps.store.getState().changeNeeds));
+    }
+
     private async parkDisconnected(): Promise<void> {
         const { store } = this.deps;
         store.setPhase('disconnected');
-        store.setStatus(`Disconnected. ${pressLine('restart')}`);
+        store.setStatus(`Disconnected. ${this.recoveryLine}`);
         store.setBusy(false);
         await this.waitForSignal();
         store.setBusy(true);
@@ -95,7 +99,7 @@ export class DevRunner {
         const { store } = this.deps;
         store.setPhase('error');
         store.setError(asError(error));
-        store.setStatus(pressLine('restart'));
+        store.setStatus(this.recoveryLine);
         store.setBusy(false);
         await this.waitForSignal();
         store.setBusy(true);
@@ -107,6 +111,8 @@ export class DevRunner {
         store.setPhase('starting');
         store.setBusy(true);
         const restarts = this.restarts;
+        // taken before readConfig() so a config edit during the load still asks for a restart
+        const watchedSince = Date.now();
         await using loaded = await this.deps.projectLoader.readConfig();
         const { config, files } = loaded;
         // a key pressed during the config load didn't have a session to stop
@@ -115,6 +121,7 @@ export class DevRunner {
         store.setIdleAnimation(config.idleAnimation);
         this.currentSession = new DevSession(config, files, this.deps.runtime(config), {
             ...this.deps,
+            watchedSince,
             onServerPort: (port, instance) => void tunnel.route(config.tunnel, port, instance)
         });
 

@@ -1,5 +1,7 @@
 import { createInterface } from 'node:readline';
 
+import { SeedcordErrorCode } from '@seedcord/errors';
+import { SeedcordError } from '@seedcord/errors/internal';
 import { debounce } from 'es-toolkit';
 
 import { cliLogger } from '#core/cliLogger';
@@ -55,8 +57,12 @@ export async function runPlain(store: DevStore, runner: DevRunner, input: Readab
         if (changeNeeds === 'restart') {
             logger.info('Restarting to pick up the change');
             leaveToRun(runner.restart());
+        } else if (changeNeeds === 'quit') {
+            // an agent can read the exit code and start dev again
+            failure ??= new SeedcordError(SeedcordErrorCode.CliDevQuitRequired);
+            leaveToRun(runner.quit());
         } else if (phase === 'error' && error !== null) {
-            // scripts and CI read the exit code of a bot that failed startup
+            // agents and CI read the exit code of a bot that failed startup
             if (!started) {
                 failure ??= error;
                 leaveToRun(runner.quit());

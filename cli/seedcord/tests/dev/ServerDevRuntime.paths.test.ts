@@ -42,7 +42,7 @@ describe('dev runtime against a project that declares tsconfig paths', () => {
         const dir = await mkdtemp(join(SCRATCH_ROOT, 'dev-'));
         await writeProject(dir);
 
-        const runtime = await startedServerRuntime(devConfigFor(dir, 'index.ts'));
+        await using runtime = await startedServerRuntime(devConfigFor(dir, 'index.ts'));
         const { module } = await runtime.loadEntry();
 
         expect(module).toMatchObject({ value: 'aliased' });

@@ -29,7 +29,7 @@ describe('noticesOf', () => {
 
         const [top] = noticesOf(store.getState());
 
-        expect(top?.key).toBe(confirm);
+        expect(top?.key).toBe(`confirm:${confirm}`);
         expect(top?.action).toBe(action);
         expect(top?.card).toBeDefined();
     });
@@ -79,7 +79,7 @@ describe('noticesOf', () => {
         const store = running();
         store.apply({ type: 'change-needs', needs: 'restart' });
 
-        expect(keysOf(store.getState())).toStrictEqual(['restart']);
+        expect(keysOf(store.getState())).toStrictEqual(['change:restart']);
     });
 
     it('shows the key each notice answers to', () => {
@@ -93,6 +93,27 @@ describe('noticesOf', () => {
             'press r to restart',
             'press r to restart'
         ]);
+    });
+
+    it('offers the quit as the way past an error while a quit is pending', () => {
+        const store = running();
+        store.apply({ type: 'change-needs', needs: 'quit' });
+        store.setError(new Error('boom'));
+
+        expect(noticesOf(store.getState()).map((notice) => notice.action)).toStrictEqual([
+            'press q to quit, then run seedcord dev again',
+            'press q to quit, then run seedcord dev again'
+        ]);
+    });
+
+    it('gives the quit confirmation and the quit card different keys', () => {
+        const store = running();
+        store.apply({ type: 'change-needs', needs: 'quit' });
+        store.setPendingConfirm('quit');
+
+        const keys = keysOf(store.getState());
+
+        expect(new Set(keys).size).toBe(keys.length);
     });
 
     it('summarises an error with its message alone', () => {

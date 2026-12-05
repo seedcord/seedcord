@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -80,8 +80,6 @@ async function callHotUpdate(
     if (typeof hook !== 'function') throw new TypeError('HmrPlugin.hotUpdate is not a function hook');
     // justified: applyToEnvironment reads only environment.name
     if (applyToEnvironment && !(await applyToEnvironment(env as unknown as PartialEnvironment))) return;
-    // the plugin skips events for files last changed before it was created. this marks the file as changed now
-    if (existsSync(file)) utimesSync(file, new Date(), new Date());
 
     // the plugin reads only environment.name and environment.moduleGraph
     const context = { environment: env } as unknown as ThisParameterType<typeof hook>;
@@ -121,8 +119,15 @@ function restartFilesOf(config: ResolvedSeedcordConfig): RestartFiles {
     return new RestartFiles(config, layoutOf(config), []);
 }
 
-function configuredPlugin(config: ConstructorParameters<typeof HmrPlugin>[0], state = STATE): ConfiguredPlugin {
-    const plugin = new HmrPlugin(config, state, restartFilesOf(config), layoutOf(config));
+// every fixture file counts as changed after the plugin started watching
+const WATCHED_SINCE_EPOCH = 0;
+
+function configuredPlugin(
+    config: ConstructorParameters<typeof HmrPlugin>[0],
+    state = STATE,
+    watchedSince = WATCHED_SINCE_EPOCH
+): ConfiguredPlugin {
+    const plugin = new HmrPlugin(config, state, restartFilesOf(config), layoutOf(config), watchedSince);
     onTestFinished(() => plugin.close());
     const listeners = new Map<string, (data: unknown) => void>();
     // justified: spy on the private `hot` getter
@@ -161,7 +166,13 @@ describe('HmrPlugin', () => {
             vi.spyOn(Logger.prototype, level).mockImplementation(() => undefined);
         }
         trace = vi.spyOn(Logger.prototype, 'trace').mockImplementation(() => undefined);
-        hmrPlugin = new HmrPlugin(mockConfig, STATE, restartFilesOf(mockConfig), layoutOf(mockConfig));
+        hmrPlugin = new HmrPlugin(
+            mockConfig,
+            STATE,
+            restartFilesOf(mockConfig),
+            layoutOf(mockConfig),
+            WATCHED_SINCE_EPOCH
+        );
     });
 
     afterEach(() => {
@@ -173,7 +184,8 @@ describe('HmrPlugin', () => {
             { ...mockConfig, hmr: { rollback: false } },
             STATE,
             restartFilesOf(mockConfig),
-            layoutOf(mockConfig)
+            layoutOf(mockConfig),
+            WATCHED_SINCE_EPOCH
         );
         const hotSend = vi.fn();
         // justified: spy on the private `hot` getter
@@ -348,9 +360,7 @@ describe('HmrPlugin', () => {
         });
 
         it('skips an event for a file nobody saved after dev started', async () => {
-            // with the clock 60s ahead, every fixture file is older than the plugin
-            vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
-            const { plugin, sent } = configuredPlugin(mockConfig);
+            const { plugin, sent } = configuredPlugin(mockConfig, STATE, Date.now() + 60_000);
 
             await viteHotUpdate(plugin, 'update', file, [moduleNode(file)]);
 

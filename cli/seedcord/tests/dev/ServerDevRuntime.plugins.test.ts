@@ -8,7 +8,7 @@ import { linkPackages } from '#tests/edgeFolder';
 import { writePackage } from '#tests/writePackage';
 
 import { devConfigFor } from './devConfigFor';
-import { serverRuntimeFor } from './startedServerRuntime';
+import { startedServerRuntime } from './startedServerRuntime';
 
 import type { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 
@@ -75,13 +75,8 @@ async function withRuntime(
 ): Promise<void> {
     await using project = await mkdtempDisposable(join(tmpdir(), 'seedcord-dev-plugin-'));
     await writeProject(project.path, from);
-    const { runtime, context } = serverRuntimeFor(devConfigFor(project.path, 'bot.ts'));
-    try {
-        await runtime.start(context);
-        await run(runtime);
-    } finally {
-        await runtime.stop();
-    }
+    await using runtime = await startedServerRuntime(devConfigFor(project.path, 'bot.ts'));
+    await run(runtime);
 }
 
 describe('dev runtime against a plugin published outside the @seedcord scope', () => {

@@ -9,15 +9,14 @@ import { onTestFinished } from 'vite-plus/test';
 
 import { EdgeDevRuntime } from '#commands/dev/runtime/EdgeDevRuntime';
 import { toSeedcordInstance } from '#core/modules/importInstance';
-import { ProjectFiles } from '#core/project/ProjectFiles';
 import { realPath } from '#core/project/realPath';
-import { StateFolder } from '#core/state/StateFolder';
 import { copyEdgeBot } from '#tests/commands/build/edgeBot';
 import { ED25519_KEY_BYTES, FAKE_TOKEN } from '#tests/commands/build/smoke';
 import { resolvedConfigOf } from '#tests/resolvedConfigOf';
-import { silentLogger } from '#tests/silentLogger';
 import { vitePluginsOf } from '#tests/vitePluginsOf';
 import { resolveDefaultExport } from '#utils/resolveDefaultExport';
+
+import { devContextFor } from './devConfigFor';
 
 import type { DevEventHandler } from '#commands/dev/runtime/events';
 import type { ResolvedEdgeTarget, ResolvedSeedcordConfig } from '#core/config/schema';
@@ -177,8 +176,7 @@ export async function startedRuntime(
     await using cleanup = new AsyncDisposableStack();
     cleanup.defer(() => runtime.stop());
     await runtime.start({
-        files: new ProjectFiles(config),
-        state: new StateFolder(projectDir, silentLogger),
+        ...devContextFor(config),
         onEvent: recordPort
     });
     const { module } = await runtime.loadEntry();

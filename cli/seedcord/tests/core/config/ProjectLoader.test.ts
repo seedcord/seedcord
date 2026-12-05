@@ -473,7 +473,7 @@ describe('ProjectLoader validation', () => {
 
         await expect(load()).rejects.toMatchObject({
             code: SeedcordErrorCode.CorePathOutsideRoot,
-            message: expect.stringContaining(join(projectDir, 'sentry.ts')) as string
+            message: expect.stringContaining(toPosixPath(join(projectDir, 'sentry.ts'))) as string
         });
     });
 

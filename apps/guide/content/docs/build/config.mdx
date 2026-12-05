@@ -94,12 +94,18 @@ Only `seedcord dev` and the built `index.mjs` run `preload`. `seedcord codegen`,
 
 `seedcord dev` restarts your bot without starting a new process, so it imports each entry once per process. A second import would patch `pg` again. If you save a preload file or a file that a preload file imports, `seedcord dev` asks you to quit and run it again.
 
+<Callout type="warning">
+
+Don't import a preload file in your bot's code. If you do, that import runs the file again after `seedcord dev` restarts and patches `pg` a second time.
+
+</Callout>
+
 ## Config mistakes
 
 The CLI checks the type of every key before it loads your bot. If several are wrong, it reports them together in one `CliProblems` error. It also checks the paths:
 
 - If `root` is `build.outDir` or inside it, the CLI throws `CliConfigOutDirDeletesRoot` because the build empties `outDir` before it writes.
-- If `instance`, `build.start`, or a file in `preload` points at a missing file, the CLI throws `CliFileNotFound` and reports which key.
+- If `instance` or `build.start` points at a missing file, the CLI throws `CliFileNotFound` and reports which key. `seedcord build` and `seedcord dev` also throw it for a missing file in `preload`.
 - If `build.start` or a file in `preload` sits outside `root`, the CLI throws `CorePathOutsideRoot`.
 - If an entry in `files` sits outside the config's folder, every command throws `CliListedFolderUnusable`. `seedcord build` throws it too for an entry that's missing or is a file. If several entries are wrong, the CLI reports them together in one `CliProblems` error.
 

@@ -1,7 +1,5 @@
 import { upperFirst } from 'es-toolkit';
 
-export type ChangeNeeds = 'restart' | 'quit';
-
 export const CHANGE_NEEDS = {
     restart: { title: 'Restart required', reason: 'A change needs a full restart.', key: 'r', after: 'to restart' },
     quit: {
@@ -10,7 +8,13 @@ export const CHANGE_NEEDS = {
         key: 'q',
         after: 'to quit, then run seedcord dev again'
     }
-} as const satisfies Record<ChangeNeeds, { title: string; reason: string; key: string; after: string }>;
+} as const satisfies Record<string, { title: string; reason: string; key: string; after: string }>;
+
+export type ChangeNeeds = keyof typeof CHANGE_NEEDS;
+
+export function recoveryFor(changeNeeds: ChangeNeeds | null): ChangeNeeds {
+    return changeNeeds ?? 'restart';
+}
 
 export function pressFor(needs: ChangeNeeds): string {
     const { key, after } = CHANGE_NEEDS[needs];

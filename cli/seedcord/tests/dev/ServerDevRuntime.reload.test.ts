@@ -10,7 +10,7 @@ import { tempProject } from '#tests/tempProject';
 
 import { devConfigFor } from './devConfigFor';
 import { saveUntil } from './saveUntil';
-import { serverRuntimeFor } from './startedServerRuntime';
+import { startedServerRuntime } from './startedServerRuntime';
 
 import type { FolderExports } from '@seedcord/core/plugin';
 
@@ -100,9 +100,7 @@ describe('dev runtime on a node bot', () => {
             // the extra margin covers a busy CI machine
             await setTimeout(FIXTURE_SETTLE_MS);
 
-            const { runtime, context } = serverRuntimeFor(devConfigFor(project.path, 'bot.ts'));
-            await using _runtime = { [Symbol.asyncDispose]: () => runtime.stop() };
-            await runtime.start(context);
+            await using runtime = await startedServerRuntime(devConfigFor(project.path, 'bot.ts'));
             const { module } = await runtime.loadEntry();
             // justified: botFile() above exports a ServerHost, which disposes itself, with a Web plugin at web
             await using bot = (module as { bot: ReloadingBot }).bot;
@@ -123,9 +121,7 @@ describe('dev runtime on a node bot', () => {
         await linkPackages(project.root, ['@seedcord', '@discordjs', 'envapt']);
         const card = join(project.root, 'src', 'cards', 'Card.ts');
 
-        const { runtime, context } = serverRuntimeFor(devConfigFor(project.root, 'bot.ts'));
-        await using _runtime = { [Symbol.asyncDispose]: () => runtime.stop() };
-        await runtime.start(context);
+        await using runtime = await startedServerRuntime(devConfigFor(project.root, 'bot.ts'));
         const { module } = await runtime.loadEntry();
         // justified: CARDS_ENTRY above exports these two
         const { folder, loaded } = module as { folder: FolderExports<CardClass>; loaded: Map<string, CardClass> };

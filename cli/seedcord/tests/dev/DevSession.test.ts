@@ -53,7 +53,8 @@ function sessionDeps(
         codegen: { writeFrom: () => Promise.resolve(UNCHANGED) },
         codegenLogger: silentLogger,
         state: new StateFolder(process.cwd(), silentLogger),
-        lock: new DevLock(locks.path, silentLogger)
+        lock: new DevLock(locks.path, silentLogger),
+        watchedSince: Date.now()
     };
 }
 

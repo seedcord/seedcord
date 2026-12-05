@@ -35,16 +35,29 @@ interface Ban {
     marker: { version: string };
 }
 
-async function startedRuntime(): Promise<{ runtime: ServerDevRuntime; ban: string; entry: unknown }> {
+interface StartedBan extends AsyncDisposable {
+    runtime: ServerDevRuntime;
+    ban: string;
+    entry: unknown;
+}
+
+async function startedRuntime(): Promise<StartedBan> {
     const temp = await mkdtempDisposable(join(tmpdir(), 'dev-modules-'));
     onTestFinished(() => temp.remove());
     const dir = realPath(temp.path);
     await writeProject(dir);
 
-    const runtime = await startedServerRuntime(devConfigFor(dir, 'index.ts'));
+    await using stack = new AsyncDisposableStack();
+    const runtime = stack.use(await startedServerRuntime(devConfigFor(dir, 'index.ts')));
     const { module } = await runtime.loadEntry();
+    const owned = stack.move();
 
-    return { runtime, ban: join(dir, 'src', 'commands', 'ban.ts'), entry: module };
+    return {
+        runtime,
+        ban: join(dir, 'src', 'commands', 'ban.ts'),
+        entry: module,
+        [Symbol.asyncDispose]: () => owned.disposeAsync()
+    };
 }
 
 describe('dev runtime mode', () => {
@@ -53,7 +66,7 @@ describe('dev runtime mode', () => {
         onTestFinished(() => temp.remove());
         await writeProject(temp.path);
         await writeFile(join(temp.path, 'src', 'mode.ts'), 'export const mode = import.meta.env.MODE;\n');
-        const runtime = await startedServerRuntime(devConfigFor(temp.path, 'mode.ts', { viteMode: 'staging' }));
+        await using runtime = await startedServerRuntime(devConfigFor(temp.path, 'mode.ts', { viteMode: 'staging' }));
         const { module } = await runtime.loadEntry();
 
         expect(module).toMatchObject({ mode: 'staging' });
@@ -103,7 +116,7 @@ describe('dev runtime preload', () => {
             join(dir, 'src', 'seen.ts'),
             "export const seen = [...(globalThis[Symbol.for('preloaded')] ?? [])];\n"
         );
-        const runtime = await startedServerRuntime(
+        await using runtime = await startedServerRuntime(
             devConfigFor(dir, 'seen.ts', {
                 preload: [
                     { kind: 'file', specifier: realPath(join(dir, 'src', 'preload.ts')) },
@@ -146,7 +159,7 @@ describe('dev runtime vitePlugins', () => {
         await writeProject(temp.path);
         await writeFile(join(temp.path, 'src', 'greeting.ts'), GREETING_PROBE);
         const vitePlugins = vitePluginsOf(() => [greetingPlugin()]);
-        const runtime = await startedServerRuntime(devConfigFor(temp.path, 'greeting.ts', { vitePlugins }));
+        await using runtime = await startedServerRuntime(devConfigFor(temp.path, 'greeting.ts', { vitePlugins }));
         const { module } = await runtime.loadEntry();
 
         expect(module).toMatchObject({ default: GREETING });
@@ -196,7 +209,7 @@ describe('dev runtime vitePlugins', () => {
                 ],
                 base.configFile
             );
-            const runtime = await startedServerRuntime({ ...base, vitePlugins });
+            await using runtime = await startedServerRuntime({ ...base, vitePlugins });
 
             const caught: unknown = await runtime.loadEntry().catch((error: unknown) => error);
 
@@ -213,15 +226,16 @@ describe('dev runtime vitePlugins', () => {
 
 describe('dev runtime importModule', () => {
     it('returns the module the running bot already imported', async () => {
-        const { runtime, ban, entry } = await startedRuntime();
+        await using started = await startedRuntime();
 
-        const imported = await runtime.importModule<Ban>(ban);
+        const imported = await started.runtime.importModule<Ban>(started.ban);
 
-        expect(imported.marker).toBe((entry as { ban: Ban }).ban.marker);
+        expect(imported.marker).toBe((started.entry as { ban: Ban }).ban.marker);
     }, 60_000);
 
     it('returns the new code of a command after it is saved', async () => {
-        const { runtime, ban } = await startedRuntime();
+        await using started = await startedRuntime();
+        const { runtime, ban } = started;
 
         await saveUntil(ban, "export const marker = { version: 'after' };\n", async () => {
             const { marker } = await runtime.importModule<Ban>(ban);
@@ -230,7 +244,8 @@ describe('dev runtime importModule', () => {
     }, 60_000);
 
     it('rejects an import once the bot stops', async () => {
-        const { runtime, ban } = await startedRuntime();
+        await using started = await startedRuntime();
+        const { runtime, ban } = started;
 
         await runtime.stop();
 

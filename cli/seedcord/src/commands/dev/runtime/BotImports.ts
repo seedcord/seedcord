@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
 
 import { flatMapAsync, uniq } from 'es-toolkit';
 import { normalizePath } from 'vite';
+
+import { hostPath } from '#core/modules/hostPath';
 
 import { importedNames, mergeNames } from './importedNames';
 
@@ -18,7 +19,7 @@ export class BotImports {
         const files = [...botModules].flatMap((mod) =>
             [...mod.importedModules].flatMap(({ id, file }) =>
                 // node_modules files would load a second copy of their packages
-                file !== null && id === file && !file.includes('/node_modules/') ? [resolve(file)] : []
+                file !== null && id === file && !file.includes('/node_modules/') ? [hostPath(file)] : []
             )
         );
         return uniq(files);
@@ -35,7 +36,7 @@ export class BotImports {
         const read = importedNames(await readFile(instance, 'utf8'), instance);
         const found = await flatMapAsync([...read], async ([source, names]) => {
             const resolvedId = await environment.pluginContainer.resolveId(source, instance);
-            const file = resolvedId ? resolve(resolvedId.id) : undefined;
+            const file = resolvedId ? hostPath(resolvedId.id) : undefined;
             return file !== undefined && imported.has(file) ? [{ file, names }] : [];
         });
         // './plugin' and './plugin.ts' are two sources for one file for example

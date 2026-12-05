@@ -485,6 +485,16 @@ describe('runPlain, without a terminal to answer prompts', () => {
         await running;
     });
 
+    it('rejects with CliDevQuitRequired when you save a file that needs a new process', async () => {
+        const store = new DevStore();
+        const runtime = fakeRuntime({ default: readyBot }, { type: 'change-needs', needs: 'quit' });
+        const runner = makeRunner({ store, runtime: () => runtime });
+
+        await expect(runPlain(store, runner, new PassThrough())).rejects.toMatchObject({
+            code: SeedcordErrorCode.CliDevQuitRequired
+        });
+    });
+
     it('refreshes commands once after a burst of saves stops', async () => {
         const store = new DevStore();
         const runtime = fakeRuntime({ default: readyBot });

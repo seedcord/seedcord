@@ -429,6 +429,8 @@ export enum SeedcordErrorCode {
     CliViteBaseUnsupported = 3157,
     /** `client.dir` in `seedcord.config.ts` is outside the config's folder, is that folder, or holds `root`. */
     CliClientDirUnusable = 3158,
+    /** `seedcord dev` without a terminal saw a preload change. Only a new dev process can load it. */
+    CliDevQuitRequired = 3159,
 
     /** A flag answers a question that the earlier answers skip. */
     CreateFlagNotApplicable = 3201,

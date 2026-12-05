@@ -25,5 +25,9 @@ export function devConfigFor(
 }
 
 export function devContextFor(config: ResolvedSeedcordConfig): DevRuntimeContext {
-    return { files: new ProjectFiles(config), state: new StateFolder(dirname(config.configFile), silentLogger) };
+    return {
+        files: new ProjectFiles(config),
+        state: new StateFolder(dirname(config.configFile), silentLogger),
+        watchedSince: Date.now()
+    };
 }

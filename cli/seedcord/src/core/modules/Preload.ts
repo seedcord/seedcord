@@ -2,6 +2,8 @@ import { BotLayout } from '@seedcord/utils/internal';
 
 import { assertConfigFileExists } from '#core/config/assertConfigFileExists';
 
+import { hostPath } from './hostPath';
+
 import type { PreloadEntry } from '#core/config/schema';
 import type { ModuleLoader } from './ModuleLoader';
 
@@ -15,7 +17,7 @@ export function preloadFiles(entries: readonly PreloadEntry[]): string[] {
 }
 
 function evaluatedFiles(modules: ModuleLoader): Set<string> {
-    return new Set(modules.evaluated().map((module) => module.file));
+    return new Set(modules.evaluated().map((module) => hostPath(module.file)));
 }
 
 async function importEntry(modules: ModuleLoader, entry: PreloadEntry): Promise<void> {

@@ -30,6 +30,7 @@ export interface DevSessionDeps {
     readonly codegenLogger: ILogger;
     readonly state: StateFolder;
     readonly lock: DevLock;
+    readonly watchedSince: number;
     readonly onServerPort: (port: number | false, instance: SeedcordInstance) => void;
 }
 
@@ -56,6 +57,7 @@ export class DevSession {
         await this.runtime.start({
             files: this.files,
             state: this.deps.state,
+            watchedSince: this.deps.watchedSince,
             onEvent: (event) => {
                 this.deps.store.apply(event);
                 if (event.type === 'server-port') this.deps.onServerPort(event.port, this.startedInstance());
