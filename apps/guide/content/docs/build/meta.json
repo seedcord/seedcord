@@ -8,9 +8,9 @@
         "env",
         "data-files",
         "server",
+        "containers",
         "workers",
         "package",
-        "embed",
-        "containers"
+        "embed"
     ]
 }
