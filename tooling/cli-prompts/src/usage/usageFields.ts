@@ -54,7 +54,7 @@ export const PLATFORMS = {
     win32: 'win32'
 } as const satisfies { [Platform in NodeJS.Platform]: Platform };
 
-// the shape crypto.randomUUID() returns. the CLI checks a saved id with it and the Worker checks every event
+// crypto.randomUUID() makes ids of this shape. The CLI and the Worker both check ids against it
 export const UUID = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
 
 export const MAX_CODES_PER_RUN = 20;

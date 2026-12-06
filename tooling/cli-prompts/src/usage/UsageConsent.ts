@@ -22,7 +22,7 @@ function parseConsent(raw: unknown): StoredConsent | undefined {
     return { status: 'accepted', version: raw.version, machineId: raw.machineId };
 }
 
-// a person who exports DO_NOT_TRACK=true expects it to work. A wrong guess here sends data they refused
+// if this misreads DO_NOT_TRACK=true, the CLI sends data after the person turned it off
 function doNotTrack(): boolean {
     return Envapter.has('DO_NOT_TRACK') && Envapter.getAs('DO_NOT_TRACK', Converters.Boolean) !== false;
 }

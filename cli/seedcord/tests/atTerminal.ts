@@ -1,4 +1,4 @@
-// GitHub Actions sets these two. Add the vars of any other CI provider the suite runs on
+// GitHub Actions sets these two. If the suite runs on another CI provider, add its vars here
 const CI_VARS = ['CI', 'GITHUB_ACTIONS'] as const;
 const COLUMNS = 80;
 

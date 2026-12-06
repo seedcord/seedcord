@@ -102,7 +102,6 @@ export class UsageReport {
             return;
         }
         if (!consent.sends()) return;
-        // fetch throws when you're offline or the 1s runs out. Letting it through would fail a command that worked
         try {
             await fetch(this.endpoint, {
                 method: 'POST',
@@ -110,6 +109,10 @@ export class UsageReport {
                 body: JSON.stringify(event),
                 signal: AbortSignal.timeout(SEND_TIMEOUT_MS)
             });
-        } catch {}
+        } catch {
+            // fetch throws if the machine is offline or the 1s timeout passes.
+            // we shouldn't rethrow here as the telemetry is optional and should
+            // not affect the command's success
+        }
     }
 }
