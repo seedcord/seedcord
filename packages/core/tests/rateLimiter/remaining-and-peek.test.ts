@@ -1,16 +1,21 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vite-plus/test';
 
 import { Kv } from '#src/kv/Kv';
-import { MemoryDriver } from '#src/kv/MemoryDriver';
 import { KvRateLimiter } from '#src/rateLimiter/KvRateLimiter';
 import { memoryRateLimiter } from '#tests/utils/memoryRateLimiter';
+import { memoryWith } from '#tests/utils/memoryWith';
 
-class SlowReadDriver extends MemoryDriver {
-    public override get(key: string): string | undefined {
-        const value = super.get(key);
+import type { MemoryDriver } from '#src/kv/MemoryDriver';
+import type { KvVersioned, KvVersionedDriver } from '@seedcord/types';
+
+// a slow backend lets a use expire after peek() reads it and before peek() counts it
+function slowReads(records: MemoryDriver): Pick<KvVersionedDriver, 'get' | 'getVersioned'> {
+    const getVersioned = (key: string): KvVersioned | undefined => {
+        const read = records.getVersioned(key);
         vi.setSystemTime(Date.now() + 2);
-        return value;
-    }
+        return read;
+    };
+    return { getVersioned, get: (key) => getVersioned(key)?.value };
 }
 
 describe('KvRateLimiter remaining semantics', () => {
@@ -38,7 +43,7 @@ describe('KvRateLimiter remaining semantics', () => {
     });
 
     it('stops counting a use that expires while peek reads it', async () => {
-        const limiter = new KvRateLimiter(new Kv(new SlowReadDriver()));
+        const limiter = new KvRateLimiter(new Kv(memoryWith(slowReads)));
         const window = { windowMs: 1000, limit: 2 };
         await limiter.charge('user', window);
         vi.advanceTimersByTime(500);

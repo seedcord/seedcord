@@ -56,11 +56,13 @@ export default seedcord;
 
 The default kv driver keeps everything in memory, so a restart deletes every user's tokens. That's why the plugin refuses to start on it.
 
-`atomic: true` keeps one process from reading a file that another is still writing. [Drivers](/built-ins/drivers#keyv-or-unstorage) covers the option.
+`atomic: true` keeps one process from reading a file that another is still writing. [Drivers](/built-ins/drivers#keyv-or-unstorage) covers the option. Keep `.kv` on a disk that a deploy doesn't wipe.
+
+The plugin stores tokens under its attach key, `'oauth'` here. If you rename that key, every user has to log in again.
 
 <Callout type="transport" only="edge">
 
-The `fs` driver in the sample needs a disk, which a worker doesn't have. Use [D1 through unstorage](/built-ins/drivers#on-cloudflare-workers) there.
+The `fs` driver in the sample needs a disk, which a worker doesn't have. Use [`D1Driver`](ref:core/D1Driver) there. It also makes [`forget()`](/plugins/oauth-calls#logging-a-user-out) hold across isolates. With another driver, an isolate that's refreshing a user's tokens can save them again after `forget()` runs.
 
 </Callout>
 
@@ -113,7 +115,7 @@ export class Login extends SlashHandler<'login'> {
 
 The link is your `server.url` followed by `oauth/login?returnTo=%2Fservers`. When a visitor opens it, your bot redirects them to Discord's consent screen. Discord then sends them back to `oauth/callback`. The plugin serves both routes.
 
-`returnTo` is where the visitor should end up afterwards, as a path on your own site. The plugin returns it to you after the login, and it discards a value that points at another site.
+`returnTo` is the path on your own site where the visitor should end up afterwards. The plugin returns it to you after the login, and it discards a value that points at another site.
 
 The callback only finishes a login that the same browser started. The login route sets a cookie in the visitor's browser, and the callback rejects a request without it. Without that check, anyone could send your users a callback link that logs them in as somebody else.
 
@@ -159,7 +161,7 @@ The plugin doesn't keep a session for you. `sessions` in the sample is a file of
 | [`scopes`](ref:plugin-oauth/OAuthLogin.scopes) | the scopes that the user has granted, earlier logins included |
 | [`returnTo`](ref:plugin-oauth/CompletedLogin.returnTo) | the path from `loginUrl({ returnTo })`, or `undefined` |
 | [`guild`](ref:plugin-oauth/OAuthLogin.guild) | the server that your bot joined, for a login that [added the bot](/plugins/oauth-calls#adding-your-bot-to-a-server) |
-| [`permissions`](ref:plugin-oauth/OAuthLogin.permissions) | the permissions of your bot's role in that server, as a `bigint`, for the same kind of login |
+| [`permissions`](ref:plugin-oauth/OAuthLogin.permissions) | the permissions of your bot's role in that server as a `bigint`, for the same kind of login |
 | [`webhook`](ref:plugin-oauth/OAuthLogin.webhook) | the webhook that Discord created, for a login with the `webhook.incoming` scope |
 
 {/* prettier-ignore-end */}
@@ -187,7 +189,7 @@ export const WithFailurePage = OAuth.with({
 | `failure.kind` | what happened |
 | --- | --- |
 | `denied` | the visitor pressed **Cancel**, or Discord refused the request. `failure.error` has Discord's reason, like `access_denied` |
-| `invalid` | the login link expired, the page was reloaded, or this browser didn't start the login |
+| `invalid` | the visitor took longer than 10 minutes, the page was reloaded, or this browser didn't start the login |
 | `unlisted` | the login link requested a scope that isn't in your [`extraScopes`](/plugins/oauth-calls#scopes-for-one-feature). `failure.scopes` lists them |
 | `failed` | Discord was down, it refused your client secret, or your `kv` didn't save the tokens. The plugin logs `failure.error` before it calls `onFailure` |
 
@@ -223,7 +225,7 @@ export class Servers extends SlashHandler<'servers'> {
 }
 ```
 
-`guilds()` returns the servers that the user is in. The call compiles because the `attach` call at the top of this page lists `guilds` in `scopes`.
+`guilds()` returns the servers that the user is in. The call compiles because `OAuth.with()` at the top of this page lists `guilds` in `scopes`.
 
 ### From your own routes
 

@@ -105,6 +105,7 @@ export type { ArraySourceBase, CursorSourceBase, PageSourceBase } from '#paginat
 export type { ControlCosmetics, ControlKey, PaginatorControls } from '#pagination/Controls';
 export type { ItemRender, PageRender } from '#pagination/render';
 
+export { D1Driver } from '#src/kv/D1Driver';
 export { KeyvDriver } from '#src/kv/KeyvDriver';
 export type { Kv, Storable } from '#src/kv/Kv';
 export type { KvCollection, Stored } from '#src/kv/KvCollection';

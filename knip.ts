@@ -66,7 +66,6 @@ export default {
                 '@types/better-sqlite3',
                 '@types/pg',
                 'better-sqlite3',
-                'db0',
                 'discord-api-types',
                 'discord.js',
                 'envapt',

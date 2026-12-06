@@ -1,9 +1,9 @@
 ---
 title: The rate limiter
-description: Count uses against any key you build with the rate limiter, and pass a durable kv driver to keep the counts through a restart.
+description: Limit how often something can happen, like three awards a day per member, and keep the counts through a restart with a kv driver.
 ---
 
-Some limits don't belong to whoever ran the command. A member can receive three awards a day, however many people hand them out. A [`Cooldown`](ref:core/Cooldown) gate can't express that since it counts per caller, per server, or per channel.
+Some limits don't belong to whoever ran the command. A member can receive three awards a day, however many people hand them out. A [`Cooldown`](ref:core/Cooldown) gate can't express that because it counts per caller, per server, or per channel.
 
 For those limits you charge a window yourself. [`core.rateLimiter`](ref:types/IRateLimiter) is the same rate limiter `Cooldown` charges. It counts uses against any key you build. A handler reads it through `this.core.rateLimiter`. A gate reads it through `ctx.core.rateLimiter`.
 
@@ -94,7 +94,7 @@ buildKey('award', null); // 'award:global'
 
 Pass as many parts as the limit needs. `buildKey('award', guildId, memberId)` gives each member their own window in each server.
 
-In a DM the guild id is `null`, so `buildKey` writes `global` in its place. If your key includes the guild id, every DM caller shares that one window. If your command only makes sense in a server, pair that key with [`GuildOnly`](ref:core/GuildOnly) to keep DM callers from spending the shared uses.
+In a DM the guild id is `null`, so `buildKey` writes `global` in its place. If the guild id is the only part after the prefix, every DM caller shares that one window. If your command only makes sense in a server, pair that key with [`GuildOnly`](ref:core/GuildOnly) to keep DM callers from spending the shared uses.
 
 `Cooldown` writes its own keys under the `cooldown` prefix in this rate limiter. Give your keys a prefix nothing else uses. If two features build the same key, their uses count against one window.
 
@@ -129,7 +129,7 @@ async function awardsLeft(memberId: string): Promise<number> {
 
 ## Clearing a key
 
-A window sometimes counts a use that shouldn't have counted, like an award that a moderator revoked. `reset` deletes every use recorded against a key, so the next `charge` starts a fresh window.
+Sometimes a key's window needs to start over, like when a moderator gives a member back their awards for the day. `reset` deletes every use recorded against a key, so the next `charge` starts a fresh window. It can't give back one use.
 
 ```ts twoslash
 import { buildKey } from '@seedcord/gateway';
@@ -148,10 +148,10 @@ async function clearAwards(memberId: string): Promise<void> {
 
 The rate limiter saves its windows through the driver you pass as `kv` in the bot's config. Without one, seedcord uses a [`MemoryDriver`](ref:core/MemoryDriver), which keeps them in the memory of one process. A restart clears every window. On a serverless deploy each running copy keeps its own counts, and on [Workers](/build/workers) each isolate is one copy.
 
-To keep the windows through a restart, pass a driver over a file or a database, as [Drivers](/built-ins/drivers) shows. Every `charge` on this page and every `Cooldown` gate then writes through it.
+To keep the windows through a restart, pass a driver over a file or a database. [Drivers](/built-ins/drivers) shows how. Every `charge` on this page and every `Cooldown` gate then writes through it.
 
 <Callout type="warning">
 
-If two copies of your bot share one database, both can read a free slot before either records a use. Both charges then pass, so the key ends up with more uses than its `limit`.
+If two copies of your bot share one database, both can read a free slot before either records a use. Both charges then pass, so the key ends up with more uses than its `limit`. [`D1Driver`](ref:core/D1Driver) and other drivers that implement [`KvVersionedDriver`](ref:types/KvVersionedDriver) prevent this.
 
 </Callout>

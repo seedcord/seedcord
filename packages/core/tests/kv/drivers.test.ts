@@ -8,14 +8,18 @@ import { createStorage } from 'unstorage';
 import fsDriver from 'unstorage/drivers/fs';
 import { createStorage as createStorageV1 } from 'unstorage-v1';
 import fsDriverV1 from 'unstorage-v1/drivers/fs';
-import { afterAll, afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vite-plus/test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vite-plus/test';
 
+import { D1Driver } from '#src/kv/D1Driver';
 import { KeyvDriver } from '#src/kv/KeyvDriver';
 import { Kv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
 import { UnstorageDriver } from '#src/kv/UnstorageDriver';
 
+import { localD1 } from './localD1';
+
 import type { KvCollection } from '#src/kv/KvCollection';
+import type { D1Database } from '@cloudflare/workers-types';
 import type { Config } from '@seedcord/types';
 
 interface Job {
@@ -36,6 +40,13 @@ const fsBase = path.join(fsRoot, 'fs');
 const fsBaseV1 = path.join(fsRoot, 'fs-v1');
 afterAll(() => rmSync(fsRoot, { recursive: true, force: true }));
 
+let d1: D1Database;
+beforeAll(async () => {
+    const local = await localD1();
+    d1 = local.database;
+    return async () => local[Symbol.asyncDispose]();
+});
+
 const memory = new MemoryDriver();
 const keyvMemory = new KeyvDriver(new Keyv());
 const unstorageMemory = new UnstorageDriver(createStorage());
@@ -55,7 +66,8 @@ const cases: Case[] = [
         name: 'unstorage 1.x fs',
         open: () => new UnstorageDriver(createStorageV1({ driver: fsDriverV1({ base: fsBaseV1 }) })),
         persists: true
-    }
+    },
+    { name: 'D1Driver', open: () => new D1Driver(d1), persists: true }
 ];
 
 const job: Job = { task: 'Reminder', runAt: new Date(0), data: { userId: '1', tags: ['a', 'b'] } };
@@ -168,6 +180,15 @@ describe.each(cases)('$name', ({ open, persists }) => {
             expect(await kv.get('k')).toBe('new');
         });
 
+        it('updates a record after its ttl passes, starting from undefined', async () => {
+            const counts = new Kv(open()).collection<number>('ttl-update');
+            await counts.set('k', 5, 1000);
+            vi.setSystemTime(Date.now() + 1000);
+
+            await expect(counts.update('k', (n) => (n ?? 0) + 1)).resolves.toBe(1);
+            await expect(counts.get('k')).resolves.toBe(1);
+        });
+
         it('takes a ttl computed from the stored value', async () => {
             const kv = new Kv(open()).collection<number>('ttl-fn');
             await kv.update(
@@ -216,12 +237,17 @@ describe('KeyvDriver', () => {
 describe('a driver that throws', () => {
     it('surfaces as CoreKvDriverFailed, with what it threw as the cause', async () => {
         const down = new Error('store down');
-        class DownDriver extends MemoryDriver {
-            public override get(): never {
+        const records = new MemoryDriver();
+        const driver: NonNullable<Config['kv']> = {
+            get: () => {
                 throw down;
-            }
-        }
-        const counts = new Kv(new DownDriver()).collection<number>('count');
+            },
+            set: (key, value) => records.set(key, value),
+            delete: (key) => records.delete(key),
+            entries: (prefix) => records.entries(prefix),
+            [Symbol.dispose]: () => undefined
+        };
+        const counts = new Kv(driver).collection<number>('count');
 
         await expect(counts.update('k', (n) => (n ?? 0) + 1)).rejects.toMatchObject({
             code: SeedcordErrorCode.CoreKvDriverFailed,

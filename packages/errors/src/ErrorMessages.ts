@@ -107,6 +107,10 @@ const messages = {
         `The value under ${paint.sky(key)} is JSON, but not a record that a kv collection wrote. Something other than seedcord writes to that key. Give the other writer its own storage or prefix, then remove the value with the collection's ${paint.bold('delete()')}.`,
     [SeedcordErrorCode.CoreKvTtlInvalid]: (key: string, ttlMs: number) =>
         `The ttl for ${paint.sky(key)} is ${paint.iris(ttlMs)}, which JSON can't store. Pass a finite number of milliseconds, or leave the ttl out to keep the record until you delete it.`,
+    [SeedcordErrorCode.CoreKvUpdateContended]: (key: string, attempts: number) =>
+        `${paint.bold('update()')} tried ${paint.iris(attempts)} times to change ${paint.sky(key)}, and another process wrote it first every time. Too many processes or isolates update this key at once. Spread the writes over more keys, like one record per user.`,
+    [SeedcordErrorCode.CoreKvTableNameInvalid]: (table: string) =>
+        `${paint.bold('D1Driver')} can't use ${paint.sky(JSON.stringify(table))} as a table name because it writes the name into its SQL. Use a name that starts with a letter or _ and holds only letters, digits, and _, like ${paint.sky("'staging_kv'")}. D1 keeps the sqlite_ and _cf_ prefixes for itself.`,
     [SeedcordErrorCode.CoreBotMemberMissing]: (guildId: string) =>
         `The member cache of guild ${paint.sky(guildId)} doesn't hold the bot's member, so seedcord can't read the bot's permissions there. If ${paint.bold('clientOptions.makeCache')} limits ${paint.bold('GuildMemberManager')}, keep the bot's member with ${paint.sky('keepOverLimit: (member) => member.id === member.client.user.id')}.`,
     [SeedcordErrorCode.CoreBuiltModuleRanDirectly]: () =>

@@ -1,4 +1,5 @@
 import { REST } from '@discordjs/rest';
+import { MemoryDriver } from '@seedcord/core';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { delay } from 'es-toolkit';
 import { describe, expect, it, vi } from 'vite-plus/test';
@@ -7,6 +8,7 @@ import { OAuthClient } from '#src/OAuthClient';
 
 import { APP_ID, CLIENT_SECRET, discordGranting, USER } from './discordGranting';
 import { ABOUT_TO_EXPIRE_SECONDS, fakeDiscord, WEEK_SECONDS } from './fakeDiscord';
+import { TestHost } from './host';
 
 import type { TokenStore } from '#src/TokenVault';
 import type { Discord } from './discordGranting';
@@ -156,6 +158,40 @@ describe('OAuthClient', () => {
 
         await expect(call).rejects.toMatchObject({ code: SeedcordErrorCode.PluginOAuthLoginNeeded });
         expect(discord.store.size).toBe(0);
+    });
+
+    it("doesn't save a refresh when another process logs the user out while it saves", async () => {
+        // deletes the record right before this process writes it, the way a forget() from another process would
+        class LoggedOutBeforeTheWrite extends MemoryDriver {
+            public armed = false;
+
+            public override set(key: string, value: string, ttlMs?: number): void {
+                this.logOut(key);
+                super.set(key, value, ttlMs);
+            }
+
+            public override setIf(key: string, value: string, version: string | undefined, ttlMs?: number): boolean {
+                this.logOut(key);
+                return super.setIf(key, value, version, ttlMs);
+            }
+
+            private logOut(key: string): void {
+                if (!this.armed) return;
+                this.armed = false;
+                this.delete(key);
+            }
+        }
+        const driver = new LoggedOutBeforeTheWrite();
+        const discord = await discordGranting(ABOUT_TO_EXPIRE_SECONDS);
+        const store = new TestHost({ api: discord.api, kv: driver }).kv.collection<string>('tokens');
+        const oauth = discord.client(store);
+        await oauth.exchange('the-code');
+
+        driver.armed = true;
+        await expect(oauth.as(USER.id).get('/users/@me/guilds')).rejects.toMatchObject({
+            code: SeedcordErrorCode.PluginOAuthLoginNeeded
+        });
+        await expect(store.get(USER.id)).resolves.toBeUndefined();
     });
 
     it('throws for a user who never logged in', async () => {

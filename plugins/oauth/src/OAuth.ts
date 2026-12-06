@@ -55,8 +55,8 @@ const FAILURE_PAGES = {
  * under Redirects on your application's OAuth2 page. The plugin logs the exact address at startup when it
  * isn't there yet.
  *
- * It reads the client secret from `DISCORD_CLIENT_SECRET`. It saves each user's tokens in your bot's `kv`,
- * so `kv` needs a driver that saves to a file or a database.
+ * It reads the client secret from `DISCORD_CLIENT_SECRET`. `kv` needs a driver that saves to a file or a
+ * database because the plugin saves each user's tokens there.
  *
  * @typeParam TScopes - The `scopes` from the options. Leave it out.
  * @typeParam TExtra - The `extraScopes` from the options. Leave it out.
@@ -152,7 +152,9 @@ export abstract class OAuth<TScopes extends OAuthScope = never, TExtra extends O
      * Deletes a user's saved tokens. It doesn't call Discord, and the user's grant there keeps working.
      *
      * When several processes or Workers isolates share one `kv`, a refresh that's running in another one
-     * can save the tokens back. Call {@link OAuth.revoke} when the login has to end for certain.
+     * can save the tokens back. If `config.kv` implements `KvVersionedDriver`, like `D1Driver`, the
+     * refresh can't save them. With any other driver, call {@link OAuth.revoke} when the login has to end
+     * for certain.
      */
     public async forget(userId: string): Promise<void> {
         await this.#client().forget(userId);
@@ -161,8 +163,8 @@ export abstract class OAuth<TScopes extends OAuthScope = never, TExtra extends O
     /**
      * Revokes a user's grant on Discord and deletes their saved tokens.
      *
-     * Discord ends every grant that the user gave your application so tokens that another `OAuthClient`
-     * saved for them stop working too. Use {@link OAuth.forget} to log someone out of one place.
+     * Discord ends every grant that the user gave your application. Tokens from other `OAuthClient`
+     * instances stop working as well. Use {@link OAuth.forget} to log someone out of one place.
      */
     public async revoke(userId: string): Promise<void> {
         await this.#client().revoke(userId);
