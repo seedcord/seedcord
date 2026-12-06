@@ -1,6 +1,7 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, SeedcordRangeError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { asError, isPlainObject } from '@seedcord/utils/internal';
+import { delay, random } from 'es-toolkit';
 
 import type { KvVersionedDriver } from '@seedcord/types';
 import type { KeyedQueue } from '@seedcord/utils/internal';
@@ -8,6 +9,9 @@ import type { Except, Jsonify, Simplify } from 'type-fest';
 
 // 16 writers on one key averaged under 2 retries per update when we measured. 50 leaves room for a busier key
 const UPDATE_ATTEMPTS = 50;
+// a random wait keeps two processes from colliding again on the next try. 49 waits of at most 10ms add up
+// to under half a second. discord waits 3 seconds for the reply to an interaction
+const RETRY_WAIT_MAX_MS = 10;
 
 /**
  * `TRecord` as a {@link KvCollection} reads it back after `JSON.stringify` and `JSON.parse`. A `Date`
@@ -151,6 +155,7 @@ export class KvCollection<TRecord> {
         const ttlOf = (value: TRecord): number | undefined => (typeof ttlMs === 'function' ? ttlMs(value) : ttlMs);
         return this.#updates.run(key, async () => {
             for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
+                if (attempt > 0) await delay(random(1, Math.min(RETRY_WAIT_MAX_MS, 2 ** attempt)));
                 const read = await this.#driver.getVersioned(key);
                 const value = next(this.#live(key, read?.value)?.value);
                 const ttl = ttlOf(value);

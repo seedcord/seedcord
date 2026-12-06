@@ -74,10 +74,13 @@ describe('KvRateLimiter concurrent charges', () => {
         const second = new KvRateLimiter(new Kv(driver));
         const window = { windowMs: 1000, limit: 3 };
 
-        const results = await Promise.all(
+        const charges = Promise.all(
             Array.from({ length: 6 }, async (_, i) => (i % 2 === 0 ? first : second).charge('user', window))
         );
+        // the retries wait on timers. fake timers only run when the test advances them
+        await vi.runAllTimersAsync();
 
+        const results = await charges;
         expect(results.filter((result) => !result.limited)).toHaveLength(3);
     });
 
