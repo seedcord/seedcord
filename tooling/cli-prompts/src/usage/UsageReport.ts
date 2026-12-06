@@ -1,4 +1,4 @@
-import { TELEMETRY_URL } from '@seedcord/brand';
+import { releaseSites } from '@seedcord/brand';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
 import { Converters, Envapter } from 'envapt';
 import { omit } from 'es-toolkit';
@@ -46,7 +46,7 @@ export class UsageReport {
     private readonly version: string;
     private readonly endpoint: string;
 
-    constructor({ command, version, endpoint = TELEMETRY_URL }: UsageReportOptions) {
+    constructor({ command, version, endpoint = releaseSites(version).telemetry }: UsageReportOptions) {
         this.command = command;
         this.version = version;
         this.endpoint = endpoint;

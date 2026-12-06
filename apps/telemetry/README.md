@@ -49,3 +49,5 @@ The query in `machines.sql` counts a machine only after it has sent on two diffe
 ## Deploying
 
 CI runs `telemetry-deploy.yml`. It applies the migrations, then deploys the Worker the same way it deploys the sites. After a push to `next`, CI deploys to `next.seedcord.org/telemetry`, which writes to the `seedcord-usage-next` database. After a push to `main`, CI deploys to `seedcord.org/telemetry`, which writes to `seedcord-usage`.
+
+A prerelease CLI, one with `-next` in its version, sends to `next.seedcord.org/telemetry`. That Worker deploys from the same branch as the prerelease, so its schema accepts every new command and plugin. A stable CLI sends to `seedcord.org/telemetry`. `releaseSites()` in `@seedcord/brand` picks the address.
