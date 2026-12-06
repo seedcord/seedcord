@@ -27,7 +27,7 @@
         "validator",
         "vue"
     ],
-    "homepage": "https://github.com/seedcord/seedcord/tree/next/packages/discord-component-embed#readme",
+    "homepage": "https://seedcord.org/docs/packages/discord-component-embed/latest",
     "bugs": "https://github.com/seedcord/seedcord/issues",
     "license": "Apache-2.0",
     "author": "Dhruv <materwelondhruv@gmail.com> (https://materwelon.dev)",
