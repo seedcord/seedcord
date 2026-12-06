@@ -10,6 +10,7 @@ import { CommandsCommand } from '#commands/commands/CommandsCommand';
 import { DeployRunner } from '#commands/commands/deploy/DeployRunner';
 import { ListRunner } from '#commands/commands/list/ListRunner';
 import { RemoveRunner } from '#commands/commands/remove/RemoveRunner';
+import { atTerminal } from '#tests/atTerminal';
 import { bindEnv } from '#tests/bindEnv';
 import { captureOutput } from '#tests/captureOutput';
 import { FAKE_TOKEN } from '#tests/commands/build/smoke';
@@ -78,20 +79,13 @@ const EMPTY_DISCORD = {
 };
 
 describe('seedcord commands, on a terminal', () => {
-    const original = { stdin: process.stdin.isTTY, stdout: process.stdout.isTTY, ci: process.env.CI };
-
     beforeEach(() => {
-        process.stdin.isTTY = true;
-        process.stdout.isTTY = true;
-        delete process.env.CI;
+        const terminal = atTerminal();
         const env = bindEnv({ DISCORD_BOT_TOKEN: FAKE_TOKEN });
-        return () => env[Symbol.dispose]();
-    });
-
-    afterEach(() => {
-        process.stdin.isTTY = original.stdin;
-        process.stdout.isTTY = original.stdout;
-        if (original.ci !== undefined) process.env.CI = original.ci;
+        return () => {
+            env[Symbol.dispose]();
+            terminal[Symbol.dispose]();
+        };
     });
 
     it.each([

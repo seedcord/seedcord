@@ -8,6 +8,7 @@ import { ListRunner } from '#commands/emojis/list/ListRunner';
 import { PullRunner } from '#commands/emojis/pull/PullRunner';
 import { PushRunner } from '#commands/emojis/push/PushRunner';
 import { RemoveRunner } from '#commands/emojis/remove/RemoveRunner';
+import { atTerminal } from '#tests/atTerminal';
 import { captureOutput } from '#tests/captureOutput';
 import { fakeEmojiDiscord, projectWith } from '#tests/commands/emojis/fakeEmojiDiscord';
 
@@ -39,18 +40,9 @@ function changes({ discord }: Ran): string[] {
 }
 
 describe('seedcord emojis, on a terminal', () => {
-    const original = { stdin: process.stdin.isTTY, stdout: process.stdout.isTTY, ci: process.env.CI };
-
     beforeEach(() => {
-        process.stdin.isTTY = true;
-        process.stdout.isTTY = true;
-        delete process.env.CI;
-    });
-
-    afterEach(() => {
-        process.stdin.isTTY = original.stdin;
-        process.stdout.isTTY = original.stdout;
-        if (original.ci !== undefined) process.env.CI = original.ci;
+        const terminal = atTerminal();
+        return () => terminal[Symbol.dispose]();
     });
 
     it('opens a menu without a subcommand and runs the picked one', async () => {
