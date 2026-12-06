@@ -2,7 +2,7 @@
 
 Rules for `apps/docs`, `apps/guide`, and `apps/home`. The root [`AGENTS.md`](../AGENTS.md) still applies.
 
-All three run Next.js with React 19 and Tailwind v4. None of them publish.
+All three run Next.js with React 19 and Tailwind v4. None of them publish. `apps/telemetry` is a Worker without pages, so only the root `AGENTS.md` applies to it.
 
 ---
 
