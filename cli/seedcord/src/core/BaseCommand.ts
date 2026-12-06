@@ -8,10 +8,15 @@ import { isVerbose } from '#core/verbose';
 import type { Command, CommandUnknownOpts } from '@commander-js/extra-typings';
 import type { UsageCommand } from '@seedcord/cli-prompts';
 
-function exitFor(error: unknown): void {
+async function exitFor(error: unknown): Promise<void> {
     CliUsage.recordError(error);
-    if (isSeedcordError(error)) process.exitCode = 1;
-    else process.exit(1);
+    if (isSeedcordError(error)) {
+        process.exitCode = 1;
+        return;
+    }
+    // process.exit skips the finish() in cli.ts. a crash still counts as a run
+    await CliUsage.finish();
+    process.exit(1);
 }
 
 export abstract class BaseCommand {
@@ -61,7 +66,7 @@ export abstract class BaseCommand {
             await run(printer);
         } catch (error: unknown) {
             printer.fail(error);
-            exitFor(error);
+            await exitFor(error);
         }
     }
 
@@ -71,7 +76,7 @@ export abstract class BaseCommand {
             process.stdout.write(`${JSON.stringify(await run(), null, 2)}\n`);
         } catch (error: unknown) {
             process.stderr.write(renderError(error, { verbose: isVerbose(command), width: undefined }));
-            exitFor(error);
+            await exitFor(error);
         }
     }
 }
