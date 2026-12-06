@@ -5,10 +5,6 @@ total = { $count ->
 }
 # the base file calls this greeting
 greting = Tippfehler
-items = { $count ->
-    [one] ein
-    [other] viele
-}
 ping = Ping
     .title = Ping
     .tooltip = extra
