@@ -73,9 +73,13 @@ The default [kv driver](/built-ins/drivers) keeps everything in memory, so a res
 
 Leave `keepTokens` out when a member's values never change after they connect. The plugin then doesn't save anything about them.
 
-`atomic: true` keeps one process from reading a file that another is still writing. [Drivers](/built-ins/drivers#keyv-or-unstorage) covers the option. Keep `.kv` on a disk that a deploy doesn't wipe.
+`atomic: true` keeps one process from reading a file that another is still writing. [Drivers](/built-ins/drivers#keyv-or-unstorage) covers the option.
 
-The plugin stores tokens under its attach key, `'linkedRoles'` here. If you rename that key or change `DISCORD_CLIENT_SECRET`, every member has to connect again before `push()` works for them.
+<Callout type="warning">
+
+Every member has to connect again before `push()` works for them if you lose the saved tokens. Most container hosts wipe the disk on each deploy, so mount a volume for `.kv`. Renaming the attach key (`'linkedRoles'` here) or changing `DISCORD_CLIENT_SECRET` loses them too.
+
+</Callout>
 
 <Callout type="transport" only="edge">
 

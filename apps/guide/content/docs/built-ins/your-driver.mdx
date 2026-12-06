@@ -80,7 +80,7 @@ If your storage can expire a key itself, like Redis with the `PX` option of `SET
 
 ## Two copies of your bot on one storage
 
-If two copies of your bot share the storage, both can run [`update`](/built-ins/#changing-a-record-two-interactions-share) on one record at once. Both can read it before either writes. The second write then replaces the first one's change. Implement [`KvVersionedDriver`](ref:types/KvVersionedDriver) to stop that. If only one copy of your bot ever uses the storage, a plain `KvDriver` is enough. It extends `KvDriver` with these methods:
+If two copies of your bot share the storage, both can run [`update`](/built-ins/#changing-a-record-two-interactions-share) on one record at once. Both can read it before either writes. The second write then replaces the first one's change. Implement [`KvVersionedDriver`](ref:types/KvVersionedDriver) to stop that from happening. But if only one copy of your bot ever uses the storage, a plain `KvDriver` is enough. It extends `KvDriver` with these methods:
 
 - `getVersioned(key)` has to return the value with a version string as a [`KvVersioned`](ref:types/KvVersioned), or `undefined` for a missing key.
 - `setIf(key, value, version, ttlMs?)` has to write only if the key still has that version, then return whether it wrote. An undefined `version` means the key has to be missing, and a key that your `getVersioned` hides as expired counts as missing.
