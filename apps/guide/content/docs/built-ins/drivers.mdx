@@ -24,7 +24,12 @@ import Keyv from 'keyv';
 
 export const seedcord = new Seedcord({
     kv: new KeyvDriver(
-        new Keyv(new KeyvSqlite('sqlite://./kv.sqlite'))
+        new Keyv(
+            new KeyvSqlite({
+                uri: 'sqlite://./kv.sqlite',
+                busyTimeout: 5 * 1000
+            })
+        )
     ),
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
@@ -38,13 +43,15 @@ export const seedcord = new Seedcord({
 export default seedcord;
 ```
 
-The records go into `kv.sqlite`, in the folder you start the bot from. If you swap `KeyvSqlite` for another adapter, like `@keyv/redis` or `@keyv/postgres`, you don't change the rest of your bot.
+The records go into `kv.sqlite`, in the folder you start the bot from. `busyTimeout` makes your bot wait up to 5 seconds when another copy of your bot has the file locked. Your bot pauses while it waits because `@keyv/sqlite` reads and writes the file synchronously. Without `busyTimeout`, a call can throw `CoreKvDriverFailed` while another copy of your bot holds the lock.
+
+If you swap `KeyvSqlite` for another adapter, like `@keyv/redis` or `@keyv/postgres`, you don't change the rest of your bot.
 
 [`entries()`](/built-ins/#reading-every-record) needs an adapter that can list its keys. A cache adapter like `@keyv/memcache` can't, so `entries()` throws a `SeedcordError` with the code `CoreKvKeysUnsupported`. `get`, `set`, `update`, and `delete` still work on it.
 
 <Callout type="warning">
 
-If you listen for Keyv's `error` event, Keyv stops throwing when the store fails. While the store is down, every read returns `undefined` as if the record didn't exist. An `update` at that moment starts from `undefined` and writes over the real record. A failed write still throws `CoreKvDriverFailed`.
+If you listen for Keyv's `error` event, Keyv stops throwing when the store fails. While the store is down, `get()` returns `undefined` for every id as if the record didn't exist. An `update` at that moment starts from `undefined` and writes over the real record. A failed write still throws `CoreKvDriverFailed`.
 
 </Callout>
 
@@ -61,7 +68,9 @@ import fsDriver from 'unstorage/drivers/fs';
 
 export const seedcord = new Seedcord({
     kv: new UnstorageDriver(
-        createStorage({ driver: fsDriver({ base: './.kv' }) })
+        createStorage({
+            driver: fsDriver({ base: './.kv', atomic: true })
+        })
     ),
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
@@ -76,6 +85,10 @@ export default seedcord;
 ```
 
 Each record becomes a file under `.kv`. `UnstorageDriver` takes a storage from unstorage 1 or 2.
+
+With `atomic: true`, the fs driver writes each record to a temporary file, then renames it over the old one. Without `atomic`, one process can read a record while another is still writing it. That read gets part of the file, so the call throws `CoreKvUnparsable`. The option needs unstorage 2.
+
+On Windows, the rename fails while any read of the file is still open, even one from the same bot, and the write throws `CoreKvDriverFailed`. Use Keyv over SQLite there instead.
 
 </Tab>
 </Tabs>
@@ -124,7 +137,7 @@ export default new Seedcord({
 
 `createDatabase` doesn't touch D1 yet. db0 looks for the binding when it runs its first query, and queries only run inside the Workers runtime. That matters because [`seedcord codegen`](/tooling/codegen) and the build load `bot.ts` in node, where `DB` doesn't exist. A query at the top level of `bot.ts` would run there too and fail to find the binding, so keep queries inside handlers and tasks.
 
-D1 gives every isolate the same records. Two isolates can still update one record at the same moment, and then one change is lost, as [the kv store](/built-ins/#changing-a-record-two-interactions-share) explains.
+Every isolate reads the same records from D1. Two isolates can still update one record at the same moment. The second write then replaces the first one's change. [The kv store](/built-ins/#changing-a-record-two-interactions-share) explains why.
 
 <Callout type="warning">
 
@@ -142,7 +155,12 @@ import { KeyvDriver } from '@seedcord/gateway';
 import Keyv from 'keyv';
 
 export const driver = new KeyvDriver(
-    new Keyv(new KeyvSqlite('sqlite://./kv.sqlite'))
+    new Keyv(
+        new KeyvSqlite({
+            uri: 'sqlite://./kv.sqlite',
+            busyTimeout: 5 * 1000
+        })
+    )
 );
 
 declare module '@seedcord/gateway' {
@@ -197,9 +215,13 @@ Keyv takes it as the `namespace` option:
 import KeyvSqlite from '@keyv/sqlite';
 import Keyv from 'keyv';
 // ---cut---
-const keyv = new Keyv(new KeyvSqlite('sqlite://./kv.sqlite'), {
-    namespace: 'staging'
-});
+const keyv = new Keyv(
+    new KeyvSqlite({
+        uri: 'sqlite://./kv.sqlite',
+        busyTimeout: 5 * 1000
+    }),
+    { namespace: 'staging' }
+);
 ```
 
 </Tab>
@@ -212,7 +234,9 @@ import { createStorage, prefixStorage } from 'unstorage';
 import fsDriver from 'unstorage/drivers/fs';
 // ---cut---
 const storage = prefixStorage(
-    createStorage({ driver: fsDriver({ base: './.kv' }) }),
+    createStorage({
+        driver: fsDriver({ base: './.kv', atomic: true })
+    }),
     'staging'
 );
 ```

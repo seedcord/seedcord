@@ -164,7 +164,11 @@ export interface DefaultSubscriptions {
         readonly userId: string | null;
         /** Guild the interaction came from, null in DMs. */
         readonly guildId: string | null;
-        /** Dispatch entry until the handler returns or seedcord answers its throw or refusal. A clock change never affects it. */
+        /**
+         * From when the dispatch's steps start until the last step and its phase hooks finish. If a step
+         * throws, it ends once seedcord has sent the error card or the notice to the user. The outer
+         * `aroundDispatch` hook's own code doesn't count. A clock change never affects it.
+         */
         readonly durationMs: number;
         /**
          * Discord's interaction creation until dispatch entry, read from the snowflake. This covers

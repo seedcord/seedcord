@@ -40,13 +40,7 @@ function renderCategory(category: NavigationCategory): ReactElement {
 }
 
 function groupReexports(reexports: readonly ReexportLink[]): [string, ReexportLink[]][] {
-    const groups = new Map<string, ReexportLink[]>();
-    for (const link of reexports) {
-        const list = groups.get(link.owner) ?? [];
-        list.push(link);
-        groups.set(link.owner, list);
-    }
-    return [...groups.entries()];
+    return [...Map.groupBy(reexports, (link) => link.owner).entries()];
 }
 
 // re-exports open the owning package's page in a new tab, matching the cross-package link convention
@@ -72,11 +66,10 @@ function toneRank(tone: EntityTone | null): number {
 }
 
 function groupByTone(links: readonly ReexportLink[]): [EntityTone | null, ReexportLink[]][] {
-    const groups = new Map<EntityTone | null, ReexportLink[]>();
-    for (const link of links) {
-        groups.set(link.tone, [...(groups.get(link.tone) ?? []), link]);
-    }
-    return [...groups.entries()].sort(([a], [b]) => toneRank(a) - toneRank(b));
+    return Map.groupBy(links, (link) => link.tone)
+        .entries()
+        .toArray()
+        .sort(([a], [b]) => toneRank(a) - toneRank(b));
 }
 
 function renderReexportGroup([owner, links]: [string, ReexportLink[]]): ReactElement {

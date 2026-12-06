@@ -13,7 +13,7 @@ export async function buildTypeParameterSummaries(
     docTypeParams?: DocTypeParameter[]
 ): Promise<EntityMemberSummary[]> {
     const params = header?.typeParams ?? [];
-    if (!params.length) {
+    if (params.length === 0) {
         return [];
     }
 
@@ -27,13 +27,13 @@ export async function buildTypeParameterSummaries(
             let description: CommentParagraph = createPlainParagraph('');
             if (docParam?.comment) {
                 const formatted = await formatCommentRich(docParam.comment, context);
-                if (formatted.paragraphs.length) {
+                if (formatted.paragraphs.length > 0) {
                     description = formatted.paragraphs[0] ?? createPlainParagraph('');
                     if (formatted.paragraphs.length > 1) {
                         documentation.push(...formatted.paragraphs.slice(1));
                     }
                 }
-                if (formatted.examples.length) {
+                if (formatted.examples.length > 0) {
                     examples.push(...formatted.examples);
                 }
             }

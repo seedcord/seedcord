@@ -82,7 +82,10 @@ function deployedIds(deploy: DeployResult): Map<string, DeployedId> {
 }
 
 function allDeployed(deploy: DeployResult): APIApplicationCommand[] {
-    return [...deploy.values()].flatMap((collection) => [...collection.values()]);
+    return deploy
+        .values()
+        .flatMap((collection) => collection.values())
+        .toArray();
 }
 
 function mentionOf(route: string, id: Snowflake | undefined): string {
@@ -102,8 +105,8 @@ class CommandLinker {
         const leaves = contextMenuLeaves(all);
         const inCode = uniqueRefs([
             ...slash.map(commandRefOf),
-            ...[...leaves.user].map((name) => ({ name, type: ApplicationCommandType.User })),
-            ...[...leaves.message].map((name) => ({ name, type: ApplicationCommandType.Message }))
+            ...leaves.user.values().map((name) => ({ name, type: ApplicationCommandType.User })),
+            ...leaves.message.values().map((name) => ({ name, type: ApplicationCommandType.Message }))
         ]);
 
         return {

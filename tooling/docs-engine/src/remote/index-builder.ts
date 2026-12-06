@@ -70,11 +70,11 @@ function buildEntry(pkg: PackageVersionsInput): PackageIndexEntry {
 /** The highest stable version in a list, ignoring prereleases and anything unparseable. */
 export function newestStable(versions: readonly string[]): string | undefined {
     const stable = versions.filter((version) => isValid(version) && !isPrerelease(version));
-    return [...stable].sort(compareReversed)[0];
+    return stable.sort(compareReversed)[0];
 }
 
 function buildStable(versions: readonly string[]): StableChannel | null {
-    const sorted = [...versions].sort(compareReversed);
+    const sorted = versions.toSorted(compareReversed);
     const [latest] = sorted;
     if (!latest) {
         return null;
@@ -88,7 +88,7 @@ function buildStable(versions: readonly string[]): StableChannel | null {
 }
 
 function buildPrerelease(versions: readonly string[]): { latest: string } | null {
-    const [latest] = [...versions].sort(compareReversed);
+    const [latest] = versions.toSorted(compareReversed);
     return latest ? { latest } : null;
 }
 

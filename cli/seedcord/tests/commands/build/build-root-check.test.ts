@@ -19,5 +19,5 @@ describe('seedcord build on a bot with a folder outside root', () => {
             code: SeedcordErrorCode.CorePathOutsideRoot
         });
         expect(existsSync(join(OUTSIDE_ROOT_BOT, 'dist'))).toBe(false);
-    }, 120_000);
+    });
 });

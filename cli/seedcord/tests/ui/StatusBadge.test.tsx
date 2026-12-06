@@ -11,10 +11,12 @@ import type { ReactElement } from 'react';
 
 const SIZE = { rows: 24, columns: 80 };
 
-// this reaches frame 4, past toggle4's four frames, because balloon2 ticks every 120ms
+// at 520ms balloon2 is on frame 4. a leftover toggle4 glyph shows from there on because toggle4 stops at frame 3
 const PAST_TOGGLE4 = 520;
 
 const TOGGLE4_FRAMES = ['■', '□', '▪', '▫'];
+
+const RUNNING = { phase: 'running', changeNeeds: null } as const;
 
 function Flipping(): ReactElement {
     const [phase, setPhase] = useState<DevPhase>('starting');
@@ -24,7 +26,7 @@ function Flipping(): ReactElement {
         return () => clearTimeout(timer);
     }, []);
 
-    return <StatusBadge phase={phase} />;
+    return <StatusBadge state={{ phase, changeNeeds: null }} />;
 }
 
 describe('StatusBadge', () => {
@@ -41,8 +43,16 @@ describe('StatusBadge', () => {
         unmount();
     });
 
+    it('shows a pending quit in place of running', async () => {
+        const { lastFrame, unmount } = renderAt(<StatusBadge state={{ ...RUNNING, changeNeeds: 'quit' }} />, SIZE);
+
+        await settled(() => expect(lastFrame()).toContain('quit required'));
+
+        unmount();
+    });
+
     it('holds the phase icon while running with animation off', async () => {
-        const { lastFrame, unmount } = renderAt(<StatusBadge phase="running" animate={false} />, SIZE);
+        const { lastFrame, unmount } = renderAt(<StatusBadge state={RUNNING} animate={false} />, SIZE);
 
         await settled(() => {
             expect(lastFrame()).toContain('●');
@@ -53,7 +63,7 @@ describe('StatusBadge', () => {
     });
 
     it('holds the live dot lit with animation off', async () => {
-        const { lastFrame, unmount } = renderAt(<StatusBadge phase="running" glyph="live" animate={false} />, SIZE);
+        const { lastFrame, unmount } = renderAt(<StatusBadge state={RUNNING} glyph="live" animate={false} />, SIZE);
 
         await settled(() => expect(lastFrame()).toContain('●'));
 

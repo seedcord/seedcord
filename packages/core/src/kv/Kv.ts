@@ -1,6 +1,6 @@
 import { KeyedQueue } from '@seedcord/utils/internal';
 
-import { keepRequestOpenFor } from '#src/requestScope';
+import { waitUntil } from '#src/requestScope';
 
 import { GuardedDriver } from './GuardedDriver';
 import { KvCollection } from './KvCollection';
@@ -68,7 +68,7 @@ export class Kv {
     public readonly driver: ConfiguredDriver;
     readonly #guarded: GuardedDriver;
     readonly #path: readonly string[];
-    readonly #updates = new KeyedQueue(keepRequestOpenFor);
+    readonly #updates = new KeyedQueue(waitUntil);
 
     constructor(driver: ConfiguredDriver, ...path: string[]) {
         this.driver = driver;

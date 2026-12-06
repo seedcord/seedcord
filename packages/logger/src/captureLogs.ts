@@ -12,7 +12,7 @@ export function captureLogs(): CapturedLogs {
     const registry = LoggerChannelRegistry.instance;
     const records: LogRecord[] = [];
     // a test run's floor is info which hides trace and debug records from a capture sink
-    registry.configure({ level: 'trace', sinks: [] });
+    registry.configure({ level: 'trace', console: false });
     const sink = registry.installSink({ kind: 'capture', onLog: (record) => records.push(record) });
 
     const atLevel = (level: LogLevel): LogRecord[] => records.filter((record) => record.level === level);

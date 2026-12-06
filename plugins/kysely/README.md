@@ -91,3 +91,7 @@ declare module '@seedcord/plugin-kysely' {
 ```
 
 Run `seedcord codegen` after you add or rename a service. It adds the service's key to `KyselyServices`, the type behind the decorator and `core.sql.services`. Then call `await this.core.sql.services.users.findByUserId(this.user.id)` from a handler. The [Kysely guide](https://seedcord.org/guide/plugins/kysely) covers the options, other databases, the schema, services, and migrations.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

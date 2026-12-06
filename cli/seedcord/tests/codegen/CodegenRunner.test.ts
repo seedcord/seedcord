@@ -53,7 +53,7 @@ function configAt(root: string, instance: string): ResolvedSeedcordConfig {
     return resolvedConfigOf(root, {
         root: at('.'),
         instance: at(instance),
-        target: { kind: 'server', start: at('index.ts'), outDir: at('dist') },
+        target: { kind: 'server', start: at('index.ts'), outDir: at('dist'), preload: [] },
         idleAnimation: false,
         tunnel: { mode: 'off' }
     });

@@ -11,7 +11,7 @@ describe('DevStore', () => {
             phase: 'starting',
             isBusy: true,
             error: null,
-            restartRequired: false,
+            changeNeeds: null,
             commandUpdatePrompt: null
         });
     });
@@ -68,7 +68,7 @@ describe('DevStore', () => {
         expect(store.getState()).toMatchObject({
             phase: 'starting',
             isBusy: true,
-            restartRequired: false,
+            changeNeeds: null,
             error: null,
             status: 'Restarting…'
         });
@@ -85,7 +85,7 @@ describe('DevStore', () => {
         expect(store.getState()).toMatchObject({
             phase: 'disconnected',
             isBusy: true,
-            restartRequired: false,
+            changeNeeds: null,
             error: null,
             status: 'Disconnecting…'
         });
@@ -103,11 +103,21 @@ describe('DevStore', () => {
         expect(onChange).toHaveBeenCalledTimes(1);
     });
 
-    it('apply reduces restart-required into restart state', () => {
+    it('sets changeNeeds to restart without changing the phase', () => {
         const store = new DevStore();
-        store.apply({ type: 'restart-required' });
+        store.setPhase('running');
+        store.apply({ type: 'change-needs', needs: 'restart' });
 
-        expect(store.getState()).toMatchObject({ phase: 'restart-required', restartRequired: true });
+        expect(store.getState()).toMatchObject({ phase: 'running', changeNeeds: 'restart' });
+    });
+
+    it('keeps a needed quit through a later restart event and a restart', () => {
+        const store = new DevStore();
+        store.apply({ type: 'change-needs', needs: 'quit' });
+        store.apply({ type: 'change-needs', needs: 'restart' });
+        store.beginRestart();
+
+        expect(store.getState().changeNeeds).toBe('quit');
     });
 
     it('apply reduces command-update-prompt into the prompt files', () => {
@@ -162,7 +172,7 @@ describe('DevStore', () => {
 
         store.setPhase('running');
         vi.setSystemTime(2000);
-        store.apply({ type: 'restart-required' });
+        store.apply({ type: 'change-needs', needs: 'restart' });
         expect(store.getState().liveSinceMs).toBe(1000);
 
         store.beginRestart();

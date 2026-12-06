@@ -46,11 +46,13 @@ function routeOf(file: string): string {
 }
 
 async function urlPathsUnder(dir: string): Promise<string[]> {
-    return (await readdir(dir, { recursive: true })).map((file) => file.split(path.sep).join('/'));
+    const entries = await readdir(dir, { recursive: true });
+    return entries.map((file) => file.split(path.sep).join('/'));
 }
 
-async function readGuidePages(): Promise<Map<string, string>> {
-    const files = (await urlPathsUnder(CONTENT_DIR)).filter((file) => file.endsWith('.mdx'));
+export async function readGuidePages(): Promise<Map<string, string>> {
+    const urlPaths = await urlPathsUnder(CONTENT_DIR);
+    const files = urlPaths.filter((file) => file.endsWith('.mdx'));
     const pages = await Promise.all(
         files.map(async (file) => [routeOf(file), await readFile(path.join(CONTENT_DIR, file), 'utf8')] as const)
     );
@@ -78,6 +80,8 @@ function anchorsOf(tree: Root): Set<string> {
     return anchors;
 }
 
+export const pageAnchors = (source: string): Set<string> => anchorsOf(parse(source));
+
 function targetsOf(tree: Root): Target[] {
     const targets: Target[] = [];
     const visit = (node: Nodes): void => {
@@ -98,7 +102,7 @@ export function siteFrom(input: {
     const sources = new Map(Object.entries(input.pages));
     return {
         sources,
-        anchors: new Map([...sources].map(([route, source]) => [route, anchorsOf(parse(source))] as const)),
+        anchors: new Map(sources.entries().map(([route, source]) => [route, pageAnchors(source)] as const)),
         files: new Set(input.files),
         symbolsByPackage: new Map(
             Object.entries(input.symbols).map(([pkg, symbols]) => [

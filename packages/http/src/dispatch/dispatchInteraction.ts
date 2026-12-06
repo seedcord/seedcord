@@ -41,18 +41,18 @@ function repliableRunConfig<Kind extends MiddlewareKind>(
     const { event, ctor: Ctor } = resolved;
     const dispatch = dispatchOf(resolved);
     const ref = { application_id: event.application_id, id: event.id, token: event.token };
-    const sender = new ReplySender(
-        ref,
-        core.rest,
-        dispatch,
-        core.bus,
-        isEphemeralByDefault(core.config.bot.interactions)
-    );
+    const sender = new ReplySender(ref, core.rest, dispatch, core.bus, {
+        ephemeral: isEphemeralByDefault(core.config.bot.interactions),
+        allowedMentions: core.config.bot.allowedMentions
+    });
     return runConfig(resolved, core, dispatch, {
         sender,
         gateContext: () => interactionGateContext(event, core, dispatch),
         handler: () => new Ctor(event, core, dispatch, sender),
-        middlewares: middlewares.map((Middleware) => () => new Middleware(event, core, dispatch, sender))
+        middlewares: middlewares.map((Middleware) => ({
+            name: Middleware.name,
+            build: () => new Middleware(event, core, dispatch, sender)
+        }))
     });
 }
 
@@ -84,14 +84,10 @@ function runConfig<Kind extends InteractionKind>(
     };
 }
 
-export function dispatchInteraction({
-    resolved,
-    core,
-    middlewares
-}: DispatchArgs): ReturnType<InteractionRun['prepare']> {
+export function dispatchInteraction({ resolved, core, middlewares }: DispatchArgs): Promise<void> {
     const config =
         resolved.kind === InteractionKind.Autocomplete
             ? autocompleteRunConfig(resolved, core)
             : repliableRunConfig(resolved, core, middlewares.chainFor(resolved.kind));
-    return new InteractionRun(config).prepare();
+    return new InteractionRun(config).run();
 }

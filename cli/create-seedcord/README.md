@@ -48,3 +48,7 @@ npm create seedcord my-bot -- --transport gateway --capabilities reactions
 A TypeScript project with one slash command, its handler, a sample plugin, `seedcord.config.ts`, ESLint, Prettier, and a `.env` for your token. A gateway bot also gets a sample event handler. An http bot on Cloudflare Workers also gets a `cloudflare.config.ts` and a `deploy` script.
 
 `pnpm dev` starts the bot with hot reload.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

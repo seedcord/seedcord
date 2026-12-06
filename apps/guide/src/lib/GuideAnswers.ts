@@ -1,10 +1,22 @@
 import { PRODUCTION_ORIGIN } from '@seedcord/brand';
-import { embedding, guideResult, loadOnce, parseQuestion, QUESTION_RULE, SectionIndex } from '@seedcord/docs-search';
+import {
+    embedding,
+    guideResult,
+    loadOnce,
+    parseQuestion,
+    QUESTION_RULE,
+    readJson,
+    SectionIndex
+} from '@seedcord/docs-search';
 import { GUIDE } from '@seedcord/ui/sites';
 
 import { ERROR_CODES } from '#lib/errorCodes';
+import { PAGE_SECTIONS } from '#lib/pageSections';
+import { SectionedHits } from '#lib/SectionedHits';
 
-import type { GuideAnswer, GuideService, Question } from '@seedcord/docs-search';
+import type { PageSections } from '#lib/pageSections';
+
+import type { GuideAnswer, GuideHit, GuideService, Question, SectionedHit } from '@seedcord/docs-search';
 import type { Assets } from '@seedcord/ui/fetchAsset';
 import type { ExtractStrict } from 'type-fest';
 
@@ -17,18 +29,19 @@ type Ranked = { hits: ReturnType<SectionIndex['rank']> } | ExtractStrict<GuideAn
 
 const RESULTS = 8;
 const SECOND_MS = 1000;
-const DAY_MS = 86_400_000;
+const DAY_MS = 24 * 60 * 60 * SECOND_MS;
 
 // workers ai puts its error code first in the message. 4006 is the daily free allowance running out
-const isOutForTheDay = (error: unknown): boolean => error instanceof Error && error.message.startsWith('4006:');
+const isOutForTheDay = (error: unknown): boolean => Error.isError(error) && error.message.startsWith('4006:');
 
 // the free allowance resets at 00:00 UTC
 const secondsUntilReset = (now: number): number => Math.ceil((DAY_MS - (now % DAY_MS)) / SECOND_MS);
 
 // the assets binding reads only the path
-const indexFor = loadOnce((env: AnswerEnv) =>
-    SectionIndex.load((path) => env.ASSETS.fetch(new Request(new URL(GUIDE.path + path, PRODUCTION_ORIGIN))))
-);
+const fetchGuideAsset = (env: AnswerEnv, path: string): Promise<Response> =>
+    env.ASSETS.fetch(new Request(new URL(GUIDE.path + path, PRODUCTION_ORIGIN)));
+
+const indexFor = loadOnce((env: AnswerEnv) => SectionIndex.load((path) => fetchGuideAsset(env, path)));
 
 export class GuideAnswers implements GuideService {
     constructor(private readonly env: AnswerEnv) {}
@@ -49,6 +62,13 @@ export class GuideAnswers implements GuideService {
         // one query in, one vector out
         const vector = embedding.vectors(result, 1).flat();
         return { hits: index.rank(vector, RESULTS) };
+    }
+
+    async withSections(hits: readonly GuideHit[]): Promise<SectionedHit[]> {
+        const sectioned = await SectionedHits.load(hits, (page) =>
+            readJson<PageSections>(PAGE_SECTIONS.exportPath(page), (path) => fetchGuideAsset(this.env, path))
+        );
+        return sectioned.answer();
     }
 
     // the calling worker limits its own users

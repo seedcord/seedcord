@@ -20,6 +20,10 @@ function isNonEmptyString(value: unknown): boolean {
     return typeof value === 'string' && value.length > 0;
 }
 
+function isPreloadList(value: unknown): boolean {
+    return Array.isArray(value) && value.every(isNonEmptyString);
+}
+
 function invalidField(field: string, expected: string): SeedcordTypeError {
     return new SeedcordTypeError(SeedcordErrorCode.CliConfigInvalidField, [field, expected]);
 }
@@ -129,7 +133,7 @@ export class ConfigValidator {
 
     public validate(raw: unknown): CheckedConfig {
         this.assertValid(raw);
-        // justified: problems() checked build.outDir and build.start on a server target
+        // justified: problems() checked build.outDir, build.start, and preload on a server target
         // a valid dev.port on a server is accepted and ignored
         return { target: this.target, config: raw } as CheckedConfig;
     }
@@ -145,6 +149,12 @@ export class ConfigValidator {
         if (!isOptionalString(raw.root)) yield invalidField('root', 'a string');
         if (raw.files !== undefined && !isStringArray(raw.files)) {
             yield invalidField('files', `an array of folder paths, like ${paint.bold("['./locales']")}`);
+        }
+        if (this.target.kind === 'server' && raw.preload !== undefined && !isPreloadList(raw.preload)) {
+            yield invalidField(
+                'preload',
+                `an array of non-empty file paths or package names, like ${paint.bold("['./instrument.ts', '@acme/tracing/register']")}`
+            );
         }
         yield* this.buildProblems(raw.build);
         yield* devProblems(raw.dev);

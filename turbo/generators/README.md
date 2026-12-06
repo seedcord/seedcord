@@ -19,7 +19,7 @@ Add a new workspace root (a sibling of `packages/`, `plugins/`, `cli/`, and `too
 The generated package is a minimal published scoped package:
 
 - `version` `0.0.0`, without runtime dependencies
-- five devDeps, the four config packages (`eslint-config`, `tsconfig`, `tsdown-config`, `vite-config`) and `@seedcord/prose`, plus the `typescript` peer (`catalog:peer`)
+- five devDeps, the four config packages (`eslint-config`, `tsconfig`, `tsdown-config`, `vite-config`) and `@seedcord/prose`, plus the `typescript` peer (`catalog:consumerTypes`)
 - a single `.` export with one tsdown entry
 - `publishConfig` with public access and provenance
 - a tsconfig that extends `@seedcord/tsconfig/node`, tsdown through `createTsdownConfig`, and the `version` export line

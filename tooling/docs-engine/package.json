@@ -12,8 +12,7 @@
         "dist",
         "src",
         "package.json",
-        "README.md",
-        "LICENSE"
+        "README.md"
     ],
     "type": "module",
     "types": "./dist/index.d.mts",
@@ -48,7 +47,7 @@
         "coverage": "vp test run --coverage"
     },
     "dependencies": {
-        "@microsoft/api-extractor-model": "7.33.14",
+        "@microsoft/api-extractor-model": "7.33.17",
         "@microsoft/tsdoc": "^0.17.1",
         "@seedcord/docs-generator": "workspace:^",
         "@seedcord/docs-search": "workspace:^",

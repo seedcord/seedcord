@@ -131,7 +131,7 @@ export class Maintenance extends InteractionMiddleware {
 
 A middleware uses the same reply methods as its handler. `reply`, `defer`, `followUp`, `edit`, `send`, and `delete` all share one record of whether the interaction has been answered yet.
 
-**If a middleware acks, its handler gets an interaction that's already acknowledged.** Keep track of what the middleware called, so the handler uses a method that fits. After a middleware calls `defer()`, the handler can `edit()` or `followUp()`. If the handler calls `reply()` there, it throws [`ReplyIllegalAckState`](/replying/ack-states). If you'd rather not track that, call `send()`. It checks what has already happened, then replies, edits, or follows up to match.
+**If a middleware acks, its handler gets an interaction that's already acknowledged.** Keep track of what the middleware called, so the handler uses a method that fits. After a middleware calls `defer()`, the handler can `edit()` or `followUp()`. The handler throws [`ReplyIllegalAckState`](/replying/ack-states) if it calls `reply()` there. If you'd rather not track that, call `send()`. It checks what has already happened, then replies, edits, or follows up to match.
 
 <Callout type="warning">
 
@@ -148,7 +148,7 @@ A middleware gets its `after()` call as long as its own `execute()` started, eve
 - If both ran, `B.after()` runs first, then `A.after()`.
 - If `A` threw, only `A.after()` runs. `B` never started, so it doesn't get one.
 
-Those calls always run. They run after a gate refuses, after a handler throws, and even after the `render()` of a refusal card throws. Use `after()` to release whatever `execute()` held open, a lock or a tracing span.
+Those calls always run. They run after a gate refuses, after a handler throws, and even after the `render()` of a refusal card throws. Use `after()` to release whatever `execute()` held open, like a lock or a tracing span.
 
 ```ts twoslash hovers title="src/handlers/middlewares/Span.ts"
 import {
@@ -182,7 +182,7 @@ export class Span extends InteractionMiddleware {
 }
 ```
 
-The base class declares `after()`, so your version overrides it. Mark it `override` since a version without it is a compile error under TypeScript's `noImplicitOverride`.
+The base class declares `after()`, so your version overrides it. Mark it `override` because TypeScript's `noImplicitOverride` rejects a version without it.
 
 `after()` receives a [`DispatchResult`](ref:core/DispatchResult) that reports how the dispatch ended. The `Span` sample ends its tracing span with `result.outcome`.
 

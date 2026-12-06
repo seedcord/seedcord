@@ -60,3 +60,7 @@ export default createPrettierConfig();
 ```
 
 The [linting guide](https://seedcord.org/guide/tooling/lint) covers what the rules catch.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

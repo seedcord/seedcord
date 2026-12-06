@@ -1,5 +1,22 @@
 # @seedcord/plugin-mongoose
 
+## 0.9.0-next.2
+
+### ✨ Minor
+
+- Other plugins can now add tasks or services for this plugin to load by listing them in their new `contributes` field. `Task`, `KyselyService`, and `MongooseService` now have a public `core` so those classes can call `Plugin.of(this)`. ([#484](https://github.com/seedcord/seedcord/pull/484))
+
+### 🩹 Patch
+
+- Bump the license copyright year to 2027. Also add creds to READMEs ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.17.0-next.0 → 0.17.0-next.1
+- `@seedcord/logger` 0.8.0-next.0 → 0.8.0-next.1
+- `@seedcord/types` 0.18.0-next.0 → 0.18.0-next.1
+- `@seedcord/utils` 0.10.1-next.1 → 0.10.1-next.2
+
 ## 0.8.2-next.1
 
 ### 🩹 Patch

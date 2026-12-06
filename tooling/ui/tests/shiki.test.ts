@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
@@ -36,7 +37,7 @@ const ANCHOR_RE = /<a\s([^>]*)>/g;
 
 // the style of the token whose text is exactly `text`
 function styleOf(html: string, text: string): string | undefined {
-    return [...html.matchAll(/<span style="([^"]*)">([^<]*)<\/span>/g)].find((match) => match[2] === text)?.[1];
+    return html.matchAll(/<span style="([^"]*)">([^<]*)<\/span>/g).find((match) => match[2] === text)?.[1];
 }
 
 function attrsFor(html: string, href: string): string[] {

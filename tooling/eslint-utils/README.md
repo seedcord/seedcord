@@ -8,3 +8,7 @@
 # @seedcord/eslint-utils
 
 A private package for the helpers that seedcord's ESLint plugins share and bundle.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

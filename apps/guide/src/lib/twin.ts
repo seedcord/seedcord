@@ -62,8 +62,9 @@ export const TWIN_OPTIONS: LLMsOptions = {
         if (!isJsx(node)) return undefined;
 
         switch (node.name) {
-            case 'Ref':
+            case 'Ref': {
                 return `[${state.containerPhrasing(node, info)}](${jsxAttribute(node, 'href') ?? ''})`;
+            }
             case 'Callout': {
                 const body =
                     node.type === 'mdxJsxFlowElement'
@@ -71,16 +72,18 @@ export const TWIN_OPTIONS: LLMsOptions = {
                         : state.containerPhrasing(node, info);
                 return quoted(`**${calloutLabel(node)}**\n\n${body}`);
             }
-            case 'Shell':
+            case 'Shell': {
                 return `\`\`\`sh\n${shellCommand(node)}\n\`\`\``;
+            }
             case 'Tabs':
             case 'Tab': {
                 if (node.type !== 'mdxJsxFlowElement') return undefined;
                 const body = state.containerFlow(node, info);
                 return node.name === 'Tab' ? `**${jsxAttribute(node, 'label') ?? ''}**\n\n${body}` : body;
             }
-            default:
+            default: {
                 return undefined;
+            }
         }
     }
 };

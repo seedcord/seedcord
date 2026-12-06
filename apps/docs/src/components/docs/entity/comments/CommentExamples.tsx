@@ -12,7 +12,7 @@ interface CommentExamplesProps {
 }
 
 export function CommentExamples({ examples, className, open = false }: CommentExamplesProps): ReactElement | null {
-    if (!examples.length) return null;
+    if (examples.length === 0) return null;
 
     return (
         <Disclosure defaultOpen={open} className={cn('space-y-3', className)}>

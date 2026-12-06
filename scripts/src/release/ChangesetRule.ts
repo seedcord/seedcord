@@ -91,7 +91,10 @@ function markerViolations(file: string, summary: string): Violation[] {
     const spoken = summary.replaceAll(CODE_SPAN, 'code').replaceAll(LINK_TARGET, '](link)');
     const rest = spoken.startsWith(LEADING_MARKER) ? spoken.slice(LEADING_MARKER.length) : spoken;
 
-    return [...rest.matchAll(MENTION)].map((match) => ({ file, reason: 'breaking-marker', detail: match[0] }));
+    return rest
+        .matchAll(MENTION)
+        .map((match) => ({ file, reason: 'breaking-marker' as const, detail: match[0] }))
+        .toArray();
 }
 
 // a breaking change needs at least a minor bump

@@ -106,7 +106,9 @@ A generic list longer than three parameters usually means the abstraction is wro
 
 ## Rule 5: Prefer built-in utility types over manual mappings
 
-TypeScript ships `Partial`, `Required`, `Readonly`, `Pick`, `Omit`, `ReturnType`, `Parameters`, `Awaited`, `NonNullable`, `Extract`, and `Exclude`. Use them over hand-written mapped types.
+TypeScript ships `Partial`, `Required`, `Readonly`, `Pick`, `ReturnType`, `Parameters`, `Awaited`, and `NonNullable`. Use them over hand-written mapped types.
+
+`Omit`, `Extract`, and `Exclude` accept a key or a member that the source type doesn't have, so a typo still compiles. Use type-fest's `Except`, `ExtractStrict`, and `ExcludeStrict`, which check it. Before you use any other built-in, check whether type-fest exports a stricter version.
 
 ```ts
 // Bad: manual mapped type
@@ -119,7 +121,7 @@ type PartialUser = Partial<User>;
 type ApiResult = Awaited<ReturnType<typeof fetchUser>>;
 
 // Specific keys made optional
-type UserDraft = Omit<User, 'id'> & Partial<Pick<User, 'id'>>;
+type UserDraft = Except<User, 'id'> & Partial<Pick<User, 'id'>>;
 ```
 
 ### type-fest
@@ -208,7 +210,7 @@ const buttonSizes = {
 
 ## Rule 8: Branded types for domain primitives
 
-Brand a primitive when two values of the same primitive type get mixed up and cause real bugs. Use `Tagged` from `type-fest`. `@seedcord/types` brands epoch milliseconds apart from epoch seconds, because Discord's `<t:...>` markup reads seconds.
+Brand a primitive when two values of the same primitive type get mixed up and cause real bugs. Use `Tagged` from `type-fest`. `@seedcord/types` brands epoch milliseconds apart from epoch seconds because Discord's `<t:...>` markup reads seconds.
 
 ```ts
 import type { Tagged } from 'type-fest';
@@ -263,6 +265,26 @@ function registerHandler(name: EventName, fn: () => void): void { ... }
 registerHandler('onClick', fn);   // ok
 registerHandler('click', fn);     // TypeScript error
 ```
+
+---
+
+## Rule 11: Call methods on the iterator, and combine Sets with Set methods
+
+`map.values()`, `.keys()`, and `.entries()` return iterators that have `map`, `filter`, `flatMap`, `some`, `every`, `find`, and `reduce` of their own. Spreading one into an array first copies every element only to call the same method. End the chain with `.toArray()` when the result has to be an array. Stop before it when the next call takes any iterable, like `new Set()` or `Map.groupBy()`.
+
+`Set` has `union`, `intersection`, `difference`, and `symmetricDifference`. Spreading two Sets into a new one rebuilds what `union` returns.
+
+```ts
+// Bad
+[...subscribers.values()].some((list) => list.has(ctor));
+new Set([...CLI_HELPER_NAMES, ...FILLED]);
+
+// Good
+subscribers.values().some((list) => list.has(ctor));
+CLI_HELPER_NAMES.union(FILLED);
+```
+
+Keep `[...new Set(items)]` to remove duplicates into an array, and keep a spread that joins plain arrays.
 
 ---
 

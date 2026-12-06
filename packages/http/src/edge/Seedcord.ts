@@ -1,3 +1,4 @@
+import { waitUntil } from '@seedcord/core';
 import {
     BAKED_IDS_KEY,
     bindBotColor,
@@ -10,7 +11,6 @@ import {
     HostHmr,
     InFlight,
     installLinks,
-    keepRequestOpenFor,
     PluginLifecycle,
     publicUrl,
     requestScope,
@@ -114,12 +114,8 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
     #prepared?: Promise<void>;
     #started?: Promise<void> | undefined;
 
-    static #isInstantiated = false;
-
     constructor(config: HttpEdgeConfig) {
         super('http', 'edge', config.kv);
-        if (Seedcord.#isInstantiated) throw new SeedcordError(SeedcordErrorCode.CoreSingletonViolation);
-        Seedcord.#isInstantiated = true;
 
         this.config = config;
         this.startup = { addTask: this.#startup.addTask.bind(this.#startup) };
@@ -217,7 +213,7 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
         const starting = this.#startOnce();
         // if discord disconnects during the first request, workers cancels startup and every later request waits on it forever.
         // waitUntil gets a promise that never rejects. the await below already throws a failed startup
-        keepRequestOpenFor(starting.catch(() => undefined));
+        waitUntil(starting.catch(() => undefined));
         await starting;
     }
 
@@ -258,17 +254,12 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
             // dev waits it out because seedcord dev starts outside a request and the init never gets cancelled.
             // we tried guarding overlapping inits on one plugin instead and every guard opened a new race. not worth it
             const waited = requestScope.getStore() ? settleWithin(oldInits, TIMED_OUT_INIT_WAIT_MS) : oldInits;
-            keepRequestOpenFor(
+            waitUntil(
                 waited.then(() => {
                     this.#started = undefined;
                 })
             );
             throw caught;
         }
-    }
-
-    /** @internal */
-    protected static reset(): void {
-        Seedcord.#isInstantiated = false;
     }
 }

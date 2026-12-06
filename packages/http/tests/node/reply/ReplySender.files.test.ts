@@ -29,7 +29,9 @@ function restMock(): RestMock {
 
 // justified: the fixture implements only the REST surface ReplySender reads
 function senderFor(rest: RestMock): ReplySender {
-    return new ReplySender(ref, rest as unknown as REST, new DispatchContext('slash', 'ban'), stubBus(), true);
+    return new ReplySender(ref, rest as unknown as REST, new DispatchContext('slash', 'ban'), stubBus(), {
+        ephemeral: true
+    });
 }
 
 function sentFiles(rest: RestMock): RawFile[] | undefined {

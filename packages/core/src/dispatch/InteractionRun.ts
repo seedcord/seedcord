@@ -4,64 +4,52 @@ import { HostPlugins } from '@seedcord/types/internal';
 import { runInteractionGates } from '#gates/runGates';
 import { FaultBoundary } from '#src/notices/FaultBoundary';
 
+import { DispatchRun } from './DispatchRun';
 import { DispatchTelemetry } from './DispatchTelemetry';
-import { outcomeFor } from './outcomeFor';
-import { resultFor, runAfter } from './runAfter';
+import { resultFor } from './runAfter';
 
 import type { GateContextBase } from '#gates/Gate';
-import type { CoreBase } from '#interfaces/CoreBase';
+import type { AnyHandler, AnyHandlerCtor } from '#src/handlers/BaseHandler';
+import type { InteractionMiddleware } from '#src/handlers/interaction/InteractionMiddleware';
 import type { FaultDetails, FaultSender } from '#src/notices/FaultBoundary';
 import type { InteractionDispatch } from './DispatchContext';
 import type { DispatchOrigin } from './DispatchOrigin';
 import type { DispatchResult } from './dispatchResult';
-import type { Logger } from '@seedcord/logger';
-import type { Promisable, SetNonNullable } from 'type-fest';
+import type { DispatchScope, MiddlewareStep } from './DispatchRun';
+import type { SetNonNullable } from 'type-fest';
 
-interface RunnableHandler {
-    execute(): Promisable<void>;
-}
-
-interface RunnableMiddleware extends RunnableHandler {
-    after?(result: DispatchResult): Promisable<void>;
-}
-
-type Answer = (caught: unknown) => Promise<void>;
-
-// null when the run has already answered a throw or a refusal
-type PreparedRun = (() => Promise<void>) | null;
+type RunnableMiddleware = Pick<InteractionMiddleware, 'execute' | 'after'>;
 
 // the transport builds these where the event and the class still have their kind's types
 interface RepliableTarget {
     readonly sender: FaultSender;
     gateContext(): GateContextBase;
-    handler(): RunnableHandler;
-    readonly middlewares: readonly (() => RunnableMiddleware)[];
+    handler(): AnyHandler;
+    readonly middlewares: readonly MiddlewareStep<RunnableMiddleware>[];
 }
 
 // discord doesn't give autocomplete a reply target
 interface AutocompleteTarget {
     readonly responder: { clear(): Promise<void> };
-    handler(): RunnableHandler;
+    handler(): AnyHandler;
 }
 
-export interface InteractionRunConfig {
+export interface InteractionRunConfig extends DispatchScope {
     readonly dispatch: InteractionDispatch;
-    readonly core: CoreBase;
     readonly customId: string | null;
-    readonly HandlerCtor: { readonly name: string };
-    readonly logger: Logger;
+    readonly HandlerCtor: AnyHandlerCtor;
     readonly interactionId: string;
     readonly origin: SetNonNullable<DispatchOrigin, 'userId'>;
     readonly target: RepliableTarget | AutocompleteTarget;
     faultDetails(): FaultDetails;
 }
 
-export class InteractionRun {
-    private readonly ran: RunnableMiddleware[] = [];
+export class InteractionRun extends DispatchRun<DispatchResult, RunnableMiddleware> {
     private readonly telemetry: DispatchTelemetry;
     private readonly boundary: FaultBoundary;
 
     constructor(private readonly config: InteractionRunConfig) {
+        super(config, config.HandlerCtor.name);
         const { core, dispatch } = config;
         this.telemetry = DispatchTelemetry.start(core.bus, config);
         this.boundary = new FaultBoundary(core, core.config.errors?.ignoreApiCodes, dispatch, () =>
@@ -69,10 +57,38 @@ export class InteractionRun {
         );
     }
 
-    public async prepare(): Promise<PreparedRun> {
-        const { target } = this.config;
+    protected async steps(): Promise<DispatchResult> {
+        const { HandlerCtor, core, dispatch, logger, target } = this.config;
         this.warnIfUnhandled();
-        return 'responder' in target ? this.prepareAutocomplete(target) : this.prepareRepliable(target);
+        logger.trace(`Processing ${paint.sky.bold(dispatch.routeId)} with ${paint.mute(HandlerCtor.name)}`);
+        await this.members();
+        // built before the middleware so a constructor that throws skips the chain
+        const handler = core[HostPlugins].assertMembersKept(target.handler(), dispatch);
+        if (!('responder' in target)) {
+            await this.middleware(target.middlewares);
+            await this.phase('gates', () => runInteractionGates(HandlerCtor, target.gateContext()));
+        }
+        await this.phase('handler', () => handler.execute());
+        return { outcome: 'handled' };
+    }
+
+    protected failed(caught: unknown): DispatchResult {
+        return resultFor(caught);
+    }
+
+    protected answer(caught: unknown): Promise<void> {
+        const { target } = this.config;
+        return 'responder' in target
+            ? this.boundary.answerWithEmptyChoices(caught, () => target.responder.clear())
+            : this.boundary.answerWithReply(caught, target.sender);
+    }
+
+    protected report(caught: unknown): void {
+        this.boundary.report(caught);
+    }
+
+    protected publish(result: DispatchResult, durationMs: number): void {
+        this.telemetry.finish(result.outcome, durationMs);
     }
 
     private warnIfUnhandled(): void {
@@ -84,79 +100,5 @@ export class InteractionRun {
             return;
         }
         logger.warn(`No handler found for ${paint.sky.bold(dispatch.routeId)}. Falling back to ${HandlerCtor.name}.`);
-    }
-
-    private async prepareAutocomplete(target: AutocompleteTarget): Promise<PreparedRun> {
-        const answer: Answer = (caught) => this.boundary.answerWithEmptyChoices(caught, () => target.responder.clear());
-        const handler = await this.builtHandler(target, answer);
-        return handler && (() => this.start(handler, answer));
-    }
-
-    private async prepareRepliable(target: RepliableTarget): Promise<PreparedRun> {
-        const answer: Answer = (caught) => this.boundary.answerWithReply(caught, target.sender);
-        const handler = await this.builtHandler(target, answer);
-        if (!handler) return null;
-
-        const refusal = await this.refusal(target);
-        if (refusal) {
-            await this.finish(answer, refusal.caught);
-            return null;
-        }
-        return () => this.start(handler, answer);
-    }
-
-    private async builtHandler(
-        target: { handler(): RunnableHandler },
-        answer: Answer
-    ): Promise<RunnableHandler | null> {
-        const { HandlerCtor, core, dispatch, logger, origin } = this.config;
-        logger.trace(`Processing ${paint.sky.bold(dispatch.routeId)} with ${paint.mute(HandlerCtor.name)}`);
-        try {
-            await core[HostPlugins].buildMembers(dispatch, origin);
-            return core[HostPlugins].assertMembersKept(target.handler(), dispatch);
-        } catch (caught) {
-            await this.finish(answer, caught);
-            return null;
-        }
-    }
-
-    private async refusal(target: RepliableTarget): Promise<{ caught: unknown } | null> {
-        try {
-            await this.runMiddlewares(target.middlewares);
-            await runInteractionGates(this.config.HandlerCtor, target.gateContext());
-            return null;
-        } catch (caught) {
-            return { caught };
-        }
-    }
-
-    private async runMiddlewares(middlewares: RepliableTarget['middlewares']): Promise<void> {
-        const { core, dispatch } = this.config;
-        for (const build of middlewares) {
-            const middleware = core[HostPlugins].assertMembersKept(build(), dispatch);
-            // pushed before the await because a middleware that throws still gets its after()
-            this.ran.push(middleware);
-            await middleware.execute();
-        }
-    }
-
-    private async start(handler: RunnableHandler, answer: Answer): Promise<void> {
-        try {
-            await handler.execute();
-        } catch (caught) {
-            await this.finish(answer, caught);
-            return;
-        }
-        this.telemetry.finish('handled');
-        await runAfter(this.ran, { outcome: 'handled' }, this.config.logger);
-    }
-
-    private async finish(answer: Answer, caught: unknown): Promise<void> {
-        try {
-            await answer(caught);
-        } finally {
-            this.telemetry.finish(outcomeFor(caught));
-            await runAfter(this.ran, resultFor(caught), this.config.logger);
-        }
     }
 }

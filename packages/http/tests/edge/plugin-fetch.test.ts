@@ -3,18 +3,8 @@ import { Plugin } from '@seedcord/core/plugin';
 import { Envapter, PortableSource } from 'envapt';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import { Seedcord } from '#src/edge/Seedcord';
-import { clearBakedIds, registerBakedIds } from '#tests/helpers/bakedIds';
-import { createSigner } from '#tests/helpers/ed25519';
-import { VALID_TOKEN } from '#tests/helpers/fixtures';
+import { EdgeBot, edgeConfig, signedEnv } from '#tests/helpers/edgeBot';
 import { capturingCtx } from '#tests/helpers/interactions';
-
-import type { HttpEdgeConfig } from '#interfaces/Config';
-
-const CONFIG: HttpEdgeConfig = {
-    bot: { interactions: { path: null }, commands: { path: null } },
-    subscribers: { path: null }
-};
 
 const calls: string[] = [];
 
@@ -31,17 +21,12 @@ class Page extends Plugin {
 
 describe('a plugin fetch method on edge', () => {
     afterEach(() => {
-        // @ts-expect-error singleton reset between tests
-        Seedcord.reset();
-        clearBakedIds();
         calls.length = 0;
     });
 
     it('starts the bot for a GET, answers it from the plugin, and ignores the dev header in production', async () => {
-        const signer = await createSigner();
-        Envapter.useSource(new PortableSource({ DISCORD_BOT_TOKEN: VALID_TOKEN }));
-        registerBakedIds({ publicKey: signer.publicKeyHex });
-        const seedcord = new Seedcord(CONFIG).attach('page', Page);
+        using _env = await signedEnv();
+        using seedcord = new EdgeBot(edgeConfig()).attach('page', Page);
         const rewrite = new Request('https://bot.test/', { headers: { [DEV_URL_HEADER]: '/page' } });
 
         const answered = await seedcord.fetch(new Request('https://bot.test/page'), undefined, capturingCtx());
@@ -60,10 +45,8 @@ describe('a plugin fetch method on edge', () => {
                 return new Response('plugin');
             }
         }
-        const signer = await createSigner();
-        Envapter.useSource(new PortableSource({ DISCORD_BOT_TOKEN: VALID_TOKEN }));
-        registerBakedIds({ publicKey: signer.publicKeyHex });
-        const seedcord = new Seedcord(CONFIG).attach('everything', Everything);
+        using _env = await signedEnv();
+        using seedcord = new EdgeBot(edgeConfig()).attach('everything', Everything);
         const forged = new Request('https://bot.test/', {
             method: 'POST',
             headers: { 'x-signature-ed25519': 'ab', 'x-signature-timestamp': String(Math.floor(Date.now() / 1000)) },
@@ -78,7 +61,7 @@ describe('a plugin fetch method on edge', () => {
 
     it("answers seedcord's probe before it starts", async () => {
         Envapter.useSource(new PortableSource({}));
-        const seedcord = new Seedcord(CONFIG).attach('page', Page);
+        using seedcord = new EdgeBot(edgeConfig()).attach('page', Page);
         const probe = new Request('https://bot.test/', { headers: { [WORKER_PROBE.header]: '1' } });
 
         const response = await seedcord.fetch(probe, undefined, capturingCtx());

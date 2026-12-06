@@ -37,7 +37,7 @@ function serving(sections: Response[] = []): Server {
         signals.set(question, init?.signal ?? undefined);
         return new Promise<Response>((resolve, reject) => {
             pending.set(question, (reply) => {
-                if (reply instanceof Error) reject(reply);
+                if (Error.isError(reply)) reject(reply);
                 else resolve(reply ?? Response.json(ANSWERS[question] ?? []));
             });
         });
@@ -79,7 +79,8 @@ const SECTIONS: GuideSection[] = [
 // the hook keeps the loaded sections for the life of the module
 async function freshSearch(): Promise<typeof useGuideSearch> {
     vi.resetModules();
-    return (await import('#components/useGuideSearch')).useGuideSearch;
+    const { useGuideSearch: freshHook } = await import('#components/useGuideSearch');
+    return freshHook;
 }
 
 async function pauseTyping(): Promise<void> {

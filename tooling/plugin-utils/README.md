@@ -14,3 +14,7 @@ Add code here when two or more first-party plugins share it and plugin authors d
 The main entry imports `reflect-metadata`, so a plugin that bundles it has to depend on that package. Put code for plugins that don't use decorators on an entry of its own, like `./oauth` for the OAuth and Linked Roles plugins.
 
 Test helpers go on the `./testing` export. Only the plugins' tests import it, so the plugin builds never bundle it.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

@@ -28,7 +28,7 @@ describe('DocsLinks', () => {
     it('returns a null href for a package name that every object inherits', async () => {
         const links = await DocsLinks.load();
         const ref = SymbolRef.fromUrl('ref:constructor');
-        if (!(ref instanceof SymbolRef)) throw new Error(`ref:constructor ${ref}`);
+        if (!(ref instanceof SymbolRef)) throw new TypeError(`ref:constructor ${ref}`);
 
         expect(links.href(ref)).toBeNull();
     });

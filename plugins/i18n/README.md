@@ -81,3 +81,7 @@ await this.reply(this.t('items', { count: cart.length }));
 ```
 
 The [i18n guide](https://seedcord.org/guide/plugins/i18n) covers the Fluent files, which language `t` picks, and `t` in gates, notices, and components. [Translating commands](https://seedcord.org/guide/plugins/i18n-commands) shows how to translate your command names and descriptions.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

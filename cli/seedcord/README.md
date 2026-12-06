@@ -57,6 +57,8 @@ Run it through your project's scripts, like `pnpm dev`. A global `seedcord` thro
 
 `codegen --check` verifies the committed augmentations match your source. Run it in CI.
 
+`ask --full` also prints the text of each matching section under its link.
+
 `make` asks for a name and each value that the template reads. The [make guide](https://seedcord.org/guide/tooling/make) shows how to write a template.
 
 `commands` reads `DISCORD_BOT_TOKEN` from your environment or `.env`:
@@ -125,3 +127,7 @@ The [config guide](https://seedcord.org/guide/build/config) covers every key.
 ## Edge bots
 
 A `cloudflare.config.ts` beside `seedcord.config.ts` turns an http bot into a Cloudflare Worker. `seedcord dev` runs it in workerd, and `seedcord build` writes a worker you deploy with `cf deploy --prebuilt`. The [Workers guide](https://seedcord.org/guide/build/workers) covers the setup.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

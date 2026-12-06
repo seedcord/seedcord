@@ -20,21 +20,21 @@ describe('the ephemeral default', () => {
     });
 
     it('makes a reply public when the bot defaults to public', async () => {
-        const sender = new TestSender(undefined, false);
+        const sender = new TestSender(undefined, { ephemeral: false });
         await sender.reply(response);
 
         expect(ephemeralBits(sender)).toEqual([0]);
     });
 
     it("lets a reply's own ephemeral override the default", async () => {
-        const sender = new TestSender(undefined, false);
+        const sender = new TestSender(undefined, { ephemeral: false });
         await sender.reply(response, { ephemeral: true });
 
         expect(ephemeralBits(sender)).toEqual([MessageFlags.Ephemeral]);
     });
 
     it('applies the default to a defer', async () => {
-        const sender = new TestSender(undefined, false);
+        const sender = new TestSender(undefined, { ephemeral: false });
         await sender.defer();
 
         expect(ephemeralBits(sender)).toEqual([0]);

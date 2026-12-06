@@ -73,14 +73,16 @@ export async function docsRoutes(): Promise<DocsRoute[]> {
 }
 
 export async function overviewParams(): Promise<VersionParams[]> {
-    return (await docsRoutes()).reduce<VersionParams[]>((params, { isOverview, packageId, versionId }) => {
+    const routes = await docsRoutes();
+    return routes.reduce<VersionParams[]>((params, { isOverview, packageId, versionId }) => {
         if (isOverview) params.push({ packageId, versionId });
         return params;
     }, []);
 }
 
 export async function entityParams(): Promise<EntityParams[]> {
-    return (await docsRoutes()).reduce<EntityParams[]>((params, route) => {
+    const routes = await docsRoutes();
+    return routes.reduce<EntityParams[]>((params, route) => {
         if (!route.isOverview) params.push(route.params);
         return params;
     }, []);

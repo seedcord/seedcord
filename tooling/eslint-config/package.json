@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/eslint-config",
-    "version": "3.0.2",
+    "version": "3.0.3-next.0",
     "description": "Shared ESLint config for seedcord projects",
     "keywords": [
         "eslint",
@@ -57,7 +57,6 @@
     },
     "dependencies": {
         "@seedcord/eslint-plugin": "workspace:^",
-        "@types/eslint-plugin-security": "catalog:eslint",
         "@typescript-eslint/parser": "catalog:eslint",
         "es-toolkit": "catalog:deps",
         "eslint-config-prettier": "catalog:eslint",

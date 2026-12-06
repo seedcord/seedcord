@@ -5,7 +5,7 @@ import { Logger } from '@seedcord/logger';
 
 import { OnceTracker } from '#src/dispatch/OnceTracker';
 import { SubscribeMetadataKey } from '#src/metadataKeys';
-import { keepRequestOpenFor } from '#src/requestScope';
+import { waitUntil } from '#src/requestScope';
 
 import { WebhookLog } from './bases/WebhookLog';
 import { WebhookSender } from './bases/WebhookSender';
@@ -90,14 +90,19 @@ export class Bus extends TypedEventEmitter<SubscriptionTuples> {
 
     /** @internal */
     public get [RegisteredCount](): number {
-        return new Set([...this.#subscribersMap.values()].flat().map((entry) => entry.ctor)).size;
+        return new Set(
+            this.#subscribersMap
+                .values()
+                .flatMap((entries) => entries)
+                .map((entry) => entry.ctor)
+        ).size;
     }
 
     /** @internal registration has already skipped every reporter without a url set */
     public async [VerifyWebhooks](): Promise<void> {
         const missing: string[] = [];
         await Promise.all(
-            [...this.#webhookProbes].map(async ([url, labels]) => {
+            this.#webhookProbes.entries().map(async ([url, labels]) => {
                 const result = await new WebhookSender(this.core.rest, url).verify();
                 if (result === 'missing') missing.push(...labels);
                 else if (result === 'unreachable')
@@ -206,13 +211,13 @@ export class Bus extends TypedEventEmitter<SubscriptionTuples> {
         event: KeyOfSubscribers,
         data: AllSubscriptions[KeyOfSubscribers]
     ): boolean {
-        keepRequestOpenFor(this.#processSubscriber(event, data));
+        waitUntil(this.#processSubscriber(event, data));
         // justified: a generic key can't reduce SubscriptionTuples[K], but data is this event's payload by the signature
         return this.emitSafe(event, ...([data] as SubscriptionTuples[KeyOfSubscribers]));
     }
 
     protected override onListenerRun(run: Promise<void>): void {
-        keepRequestOpenFor(run);
+        waitUntil(run);
     }
 
     protected override onListenerError(error: unknown, event: string | symbol): void {

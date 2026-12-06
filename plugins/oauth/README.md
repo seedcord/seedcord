@@ -53,7 +53,7 @@ const Login = OAuth.with({
 
 export default new Seedcord({
     server: { url: 'https://bot.example.com' },
-    kv: new UnstorageDriver(createStorage({ driver: fsDriver({ base: './.kv' }) })),
+    kv: new UnstorageDriver(createStorage({ driver: fsDriver({ base: './.kv', atomic: true }) })),
     bot: {
         interactions: { path: './handlers' },
         commands: { path: './commands' }
@@ -131,3 +131,7 @@ const link = oauth.loginUrl();
 On Cloudflare Workers, also pass `keepOpen: waitUntil`, with `waitUntil` imported from `cloudflare:workers`.
 
 Check out the [OAuth guide](https://seedcord.org/guide/plugins/oauth) for more details on how to use the plugin.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

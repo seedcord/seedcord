@@ -1,8 +1,8 @@
 # The prose review
 
-One Sonnet agent, up to four pages. It reads the pages and nothing else, and judges each one on its own. The content half runs as a separate agent against [`CONTENT-REVIEW.md`](./CONTENT-REVIEW.md), and the two run in parallel.
+One Sonnet agent, up to four pages. It reads only the pages and judges each one on its own. The content half runs as a separate agent against [`CONTENT-REVIEW.md`](./CONTENT-REVIEW.md), and the two run in parallel.
 
-**Send the prompt verbatim.** The only per-page addition is the file path, one `Read:` line per page in the batch. Adding what you already concluded turns the answer into your own opinion read back to you. A line like "judge whether this really breaks, since the index page already covers it" tells the agent the verdict and buys nothing.
+**Send the prompt verbatim.** The only per-page addition is the file path, one `Read:` line per page in the batch. Adding what you already concluded turns the answer into your own opinion read back to you. A line like "judge whether this really breaks, since the index page already covers it" tells the agent the verdict. The review then only repeats it.
 
 ---
 
@@ -252,8 +252,11 @@ Then six counted passes, numbered 15 through 20.
     Second, the relation each connector promises. Every connector tells the
     reader where the sentence goes before they read it. `and` promises more of
     the same, `then` a step after a step, `so` a result, `because` a reason, `if`
-    a condition. Read what follows each one on its own and compare the promised
-    relation against the real one. Report every mismatch, however few the page
+    a condition, `otherwise` what happens when the first half doesn't hold. Read
+    what follows each one on its own and compare the promised relation against
+    the real one. A `because` clause about the case the claim rules out, like
+    "make it `static` because the decorator fails to compile without it", is a
+    mismatch. Report every mismatch, however few the page
     has. A page with two is not leaning on the word, and both are still
     findings.
 
@@ -369,7 +372,9 @@ again and ask whether it lands without native intuition behind it.
 Report a phrasal verb or an idiom where one plain verb carries the same fact.
 "eats into", "buys nothing", "comes out of", "shows up", "picks up", "boils
 down to", and "on the fly" are the shape. Report a common word used in an
-uncommon sense. Report a sentence that leaves out a word the reader has to
+uncommon sense. Report a connector with two common meanings, like `or` as a
+warning in "mark it static, or the decorator fails", which also reads as a
+choice. The repair often writes the consequence as its own sentence. Report a sentence that leaves out a word the reader has to
 supply, as in "So does anyone in a server who cannot ban", where "so does"
 stands in for a verb three words back. Report a condition tucked into a
 trailing phrase, as in "ArraySource opens the last page for a number past the

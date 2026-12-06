@@ -30,7 +30,8 @@ export {
 } from '#src/webConstants';
 export { publicUrl } from '#src/publicUrl';
 export { answerPluginsOrInteractions, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerPluginsOrInteractions';
-export { keepRequestOpenFor, requestScope } from '#src/requestScope';
+export { requestScope } from '#src/requestScope';
+export { waitForRestCalls } from '#src/rest/waitForRestCalls';
 export { HostHmr, sealAttachments } from '#src/plugin/PluginHost';
 export { addViteClient, transformPage } from '#src/hmr/transformPage';
 export { PluginRegistry } from '#src/plugin/PluginRegistry';
@@ -82,7 +83,8 @@ export type { ContextMenuLeaves } from '#src/commands/contextMenuLeaves';
 export { isCommandClass, type CommandCtor } from '#src/commands/isCommandClass';
 export type { CommandBuilder, DeployResult } from '#src/commands/types';
 
-export type { AnyHandlerCtor, FitAll } from '#gates/matching';
+export type { FitAll } from '#gates/matching';
+export type { AnyHandlerCtor } from '#src/handlers/BaseHandler';
 export { assertUniqueKeys } from '#src/decorators/assertUniqueKeys';
 export { runCase, type CaseReturn, type MatchResult, type OnlyCases } from '#src/handlers/runCase';
 export type { MiddlewareRoute } from '#src/handlers/MiddlewareRoute';
@@ -136,6 +138,8 @@ export type { SlashOptions } from '#inputs/SlashOptions';
 export type { AutocompletableNames, ChoiceValueOf, EntryFor, FocusedField } from '#inputs/AutocompleteOptions';
 
 export { PAGE_MAX, pageCursor, type PageCursor } from '#pagination/cursor';
+export { PaginatorBase } from '#pagination/PaginatorBase';
+export { ArraySourceBase, CursorSourceBase } from '#pagination/sources';
 
 export { checkAckLegality, type AckState, type ReplyMethod } from '#reply/ackLegality';
 export { AckTrace } from '#reply/AckTrace';
@@ -144,6 +148,7 @@ export { isEphemeralByDefault } from '#reply/flags';
 export { replyFileInfo, type ReplyTelemetry, type SentFile } from '#reply/responseReport';
 export { translateSerializationError } from '#reply/translateSerialization';
 export { serializeReply, type SerializedReply } from '#reply/serializeReply';
+export { BaseReplySender, type ReplyDefaults } from '#reply/BaseReplySender';
 
 export { type StoredSubscriberCtor } from '#subscribers/Bus';
 export { ReportThrottle } from '#subscribers/ReportThrottle';
@@ -156,8 +161,10 @@ export {
     VerifyWebhooks
 } from '#subscribers/slots';
 export { DispatchContext, type InteractionDispatch } from '#src/dispatch/DispatchContext';
+export { DispatchRun, type FailedStep } from '#src/dispatch/DispatchRun';
 export { InteractionRun, type InteractionRunConfig } from '#src/dispatch/InteractionRun';
 export { HandlerLoader } from '#src/dispatch/HandlerLoader';
+export { IgnoredCustomIds } from '#src/dispatch/IgnoredCustomIds';
 export {
     emptyRouteMaps,
     matchRoute,
@@ -168,7 +175,7 @@ export {
     type ResolvedRoute,
     type RouteMaps
 } from '#src/dispatch/RouteRegistry';
-export { eventResultFor, resultFor, runAfter } from '#src/dispatch/runAfter';
+export { resultFor, runAfter } from '#src/dispatch/runAfter';
 export { OnceTracker } from '#src/dispatch/OnceTracker';
 // each transport declaration-merges its own default keys into this
 export type { DefaultSubscriptions } from '#subscribers/types/Subscriptions';

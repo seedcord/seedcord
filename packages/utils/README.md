@@ -80,3 +80,7 @@ const table = renderTable([
 <!-- prettier-ignore-end -->
 
 `importFiles` and `readFiles` resolve a relative folder against `root` from `seedcord.config.ts`. Outside a seedcord bot, pass them an absolute path. The [reference](https://seedcord.org/docs/packages/utils/latest) has every option.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

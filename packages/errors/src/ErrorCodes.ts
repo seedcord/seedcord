@@ -134,6 +134,16 @@ export enum SeedcordErrorCode {
     CorePluginOfOtherPlugin = 1245,
     /** A contributed class points at an attach key, but the bot doesn't have a plugin there. This is a bug in seedcord. */
     CorePluginKeyUnattached = 1246,
+    /** A plugin's `aroundDispatch` threw. A handler's own throw never raises this. */
+    CorePluginAroundDispatchThrew = 1247,
+    /** A plugin's `aroundDispatch` didn't call `next()`, called it twice, or returned before `next()` settled. */
+    CorePluginAroundDispatchNext = 1248,
+    /** A kv collection read a record that isn't valid JSON, like a file that another process was still writing. */
+    CoreKvUnparsable = 1249,
+    /** A kv collection read JSON that isn't one of its records, like a value something else wrote under its key. */
+    CoreKvNotARecord = 1250,
+    /** A kv collection's `set()` or `update()` got a ttl that isn't a finite number, like `Infinity`. */
+    CoreKvTtlInvalid = 1251,
 
     /** A command class has `@RegisterCommand` twice. */
     DecoratorCommandAlreadyRegistered = 1301,
@@ -307,7 +317,7 @@ export enum SeedcordErrorCode {
     CliConfigInvalidExport = 3101,
     /** No seedcord config file exists in the folder the CLI searched. */
     CliConfigNotFound = 3102,
-    /** The file that `instance` or `build.start` in the seedcord config points at does not exist. */
+    /** A file that the seedcord config's `instance`, `build.start`, or `preload` points at doesn't exist. */
     CliFileNotFound = 3103,
     /** The instance file's default export is not a constructed `Seedcord`. */
     CliInstanceInvalid = 3104,
@@ -419,6 +429,8 @@ export enum SeedcordErrorCode {
     CliViteBaseUnsupported = 3157,
     /** `client.dir` in `seedcord.config.ts` is outside the config's folder, is that folder, or holds `root`. */
     CliClientDirUnusable = 3158,
+    /** `seedcord dev` without a terminal saw a preload change. Only a new dev process can load it. */
+    CliDevQuitRequired = 3159,
 
     /** A flag answers a question that the earlier answers skip. */
     CreateFlagNotApplicable = 3201,

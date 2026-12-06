@@ -47,7 +47,10 @@ export class PackageDirectory {
     }
 
     listNames(tone: EntityTone): string[] {
-        return [...this.byTone[tone].keys()].sort((a, b) => a.localeCompare(b));
+        return this.byTone[tone]
+            .keys()
+            .toArray()
+            .sort((a, b) => a.localeCompare(b));
     }
 
     snapshot(): DirectorySnapshot {
@@ -56,6 +59,13 @@ export class PackageDirectory {
 
     // index.json stores this for an engine that has not loaded the package
     toneMap(): Record<string, EntityTone> {
-        return Object.fromEntries(TONES.flatMap((tone) => [...this.byTone[tone].keys()].map((slug) => [slug, tone])));
+        return Object.fromEntries(
+            TONES.flatMap((tone) =>
+                this.byTone[tone]
+                    .keys()
+                    .map((slug) => [slug, tone] as const)
+                    .toArray()
+            )
+        );
     }
 }

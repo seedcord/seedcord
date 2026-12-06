@@ -173,7 +173,12 @@ export class FolderExports<TUnit> {
 
         const affected = affectedModules?.length ? affectedModules : [file];
         const freesNames = affected.some((candidate) => this.#fileToUnits.has(candidate));
-        const retried = freesNames ? [...this.#blockedFiles].filter((blocked) => blocked !== file) : [];
+        const retried = freesNames
+            ? this.#blockedFiles
+                  .values()
+                  .filter((blocked) => blocked !== file)
+                  .toArray()
+            : [];
 
         if (type === 'delete' || type === 'deleteDir') {
             const deleted = new Set(this.#fileToUnits.get(file));
@@ -239,12 +244,14 @@ export class FolderExports<TUnit> {
                 this.#rollBack(source, units, event);
                 continue;
             }
-            this.#report('Reloaded', [...(this.#fileToUnits.get(source) ?? [])].map(displayName), [source]);
+            this.#report('Reloaded', this.#fileToUnits.get(source)?.values().map(displayName).toArray() ?? [], [
+                source
+            ]);
         }
     }
 
     #isTracked(unit: TUnit): boolean {
-        return [...this.#fileToUnits.values()].some((units) => units.has(unit));
+        return this.#fileToUnits.values().some((units) => units.has(unit));
     }
 
     #unitsIn(imported: Record<string, unknown>): TUnit[] {

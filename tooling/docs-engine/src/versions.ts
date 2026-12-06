@@ -14,7 +14,7 @@ export function isPrerelease(version: string): boolean {
 }
 
 function sortVersionsDesc(versions: readonly string[]): string[] {
-    return [...versions].sort(compareReversed);
+    return versions.toSorted(compareReversed);
 }
 
 /**

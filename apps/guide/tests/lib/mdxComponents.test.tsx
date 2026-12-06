@@ -10,7 +10,7 @@ describe('the rejected jsx tag list', () => {
     it('lists every lowercase tag the map claims', () => {
         const mapped = Object.keys(mdxComponents).filter((tag) => tag === tag.toLowerCase());
 
-        expect([...MAPPED_TAGS].sort()).toEqual(mapped.sort());
+        expect(MAPPED_TAGS.toSorted()).toEqual(mapped.sort());
     });
 });
 

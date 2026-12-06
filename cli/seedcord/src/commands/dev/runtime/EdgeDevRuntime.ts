@@ -59,17 +59,14 @@ function invokeErrorsAsJson(): Plugin {
     };
 }
 
-export class EdgeDevRuntime extends BaseDevRuntime<EdgeStarted> {
+export class EdgeDevRuntime extends BaseDevRuntime<ResolvedEdgeTarget, EdgeStarted> {
     private settleStart?: (() => void) | undefined;
 
-    public constructor(private readonly target: ResolvedEdgeTarget) {
-        super();
-    }
-
     protected async open(context: DevRuntimeContext, resources: AsyncDisposableStack): Promise<EdgeStarted> {
-        const { config } = context;
+        const { config } = this;
         const { files } = context;
-        const { viteRoot } = this.target;
+        const { target } = config;
+        const { viteRoot } = target;
         const rootKey = BotLayout.keyUnder(viteRoot, config.root);
         resources.use(fenceSignals());
 
@@ -78,17 +75,17 @@ export class EdgeDevRuntime extends BaseDevRuntime<EdgeStarted> {
         this.emit(context, { type: 'progress', status: 'Loading Cloudflare plugin…' });
         const [lists, cloudflare, workerEnv] = await Promise.all([
             files.builtLists(),
-            CloudflareWorker.load(this.target),
-            WorkerEnv.load(this.target.cloudflareConfig, config.viteMode)
+            CloudflareWorker.load(target),
+            WorkerEnv.load(target.cloudflareConfig, config.viteMode)
         ]);
-        const nodeCopy = await openModuleLoader(dirname(config.configFile), this.target, config.viteMode, config, {
+        const nodeCopy = await openModuleLoader(dirname(config.configFile), target, config.viteMode, config, {
             watch: devWatchOptions(files.layout, config.client.dir),
             workerEnv
         }).catch(rethrowVitePluginError);
         resources.use(nodeCopy);
         // vite reruns the entry's load hook after any update that reaches the entry. bot.ts throws when it runs a second time
         let functionExports: Promise<string[]> | undefined;
-        const hmr = this.openHmr(context, resources, [basename(this.target.cloudflareConfig), ...workerEnv.files]);
+        const hmr = this.openHmr(context, resources, [basename(target.cloudflareConfig), ...workerEnv.files]);
 
         const plugins = [
             workerEntry({
@@ -116,7 +113,7 @@ export class EdgeDevRuntime extends BaseDevRuntime<EdgeStarted> {
         await loadWorkerEntry(pageServer.middlewares, config.instance);
 
         const endpoint = await listenForInteractions(pageServer, {
-            port: this.target.port,
+            port: target.port,
             host: listenHostFor(config.tunnel),
             configFile: config.configFile
         });
@@ -132,7 +129,7 @@ export class EdgeDevRuntime extends BaseDevRuntime<EdgeStarted> {
     }
 
     private async readFunctionExports(context: DevRuntimeContext, modules: ModuleLoader): Promise<string[]> {
-        const { instance } = context.config;
+        const { instance } = this.config;
         this.emit(context, { type: 'progress', status: `Importing ${displayPath(instance)}…` });
         const names = await functionExportsOf(modules, instance);
         this.emit(context, { type: 'progress', status: 'Starting workerd…' });
@@ -151,7 +148,7 @@ export class EdgeDevRuntime extends BaseDevRuntime<EdgeStarted> {
                 resolve(username);
             });
             cli.on('seedcord:start-failed', ({ error }) => reject(fromWireError(error)));
-            const url = stableUrlOf(context.config.tunnel) ?? `http://localhost:${String(port)}`;
+            const url = stableUrlOf(this.config.tunnel) ?? `http://localhost:${String(port)}`;
             cli.send('seedcord:start', { colorLevel: chalk.level, url });
         });
     }

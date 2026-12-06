@@ -52,6 +52,9 @@ export class SharedTags extends Plugin {
     }
 
     public startingWith(typed: string): string[] {
-        return [...this.tags.keys()].filter((name) => name.startsWith(typed));
+        return this.tags
+            .keys()
+            .filter((name) => name.startsWith(typed))
+            .toArray();
     }
 }

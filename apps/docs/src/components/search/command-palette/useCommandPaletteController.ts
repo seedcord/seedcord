@@ -109,12 +109,12 @@ export function useCommandPaletteController(): CommandPaletteController {
 
         if (open) {
             // the input takes focus only once the Radix dialog has painted
-            const focusTimeout = window.setTimeout(() => {
+            const focusTimeout = globalThis.setTimeout(() => {
                 inputRef.current?.select();
             }, FOCUS_DELAY_MS);
             log('Command palette opened', { fromPath: pathname });
             return () => {
-                window.clearTimeout(focusTimeout);
+                globalThis.clearTimeout(focusTimeout);
             };
         }
 
@@ -134,7 +134,7 @@ export function useCommandPaletteController(): CommandPaletteController {
                 return;
             }
 
-            navigate(buildNavigationHref(action, window.location.origin));
+            navigate(buildNavigationHref(action, globalThis.location.origin));
         },
         [navigate, setOpen]
     );

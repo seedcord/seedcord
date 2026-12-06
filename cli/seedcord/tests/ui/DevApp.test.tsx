@@ -35,7 +35,7 @@ function runningStore(): DevStore {
 function squeezedStore(): DevStore {
     const store = runningStore();
     store.setError(new Error('boom'));
-    store.apply({ type: 'restart-required' });
+    store.apply({ type: 'change-needs', needs: 'restart' });
     store.apply({ type: 'command-update-prompt', files: ['a.ts', 'b.ts', 'c.ts', 'd.ts'] });
     return store;
 }

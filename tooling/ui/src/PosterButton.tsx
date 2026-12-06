@@ -5,10 +5,21 @@ import { pressable } from './lib/press';
 import { tw } from './lib/tw';
 
 import type { ReactElement } from 'react';
+import type { ExcludeStrict } from 'type-fest';
 
 // the button translates over a fixed socket sibling.
-const slide = cn('motion-safe:translate-1', 'motion-safe:hover:translate-0.5', 'motion-safe:active:translate-1.5');
-const socketSize = tw`font-display px-4 py-2.5 text-base sm:px-7 sm:py-3 sm:text-lg`;
+const slide = cn(
+    'motion-safe:translate-(--poster-press)',
+    'motion-safe:hover:translate-0.5',
+    'motion-safe:active:translate-1.5'
+);
+// two text buttons fit on one row on a phone because md and lg share this padding there
+const PHONE_TEXT = tw`px-4 py-2.5 text-base`;
+const SOCKET_SIZES = {
+    md: cn(PHONE_TEXT, 'sm:px-7 sm:py-3 sm:text-lg'),
+    lg: cn(PHONE_TEXT, 'sm:px-9 sm:py-4 sm:text-xl'),
+    icon: tw`size-(--poster-icon-size)`
+} as const;
 
 const VARIANTS = {
     solid: {
@@ -25,16 +36,23 @@ const VARIANTS = {
     }
 } as const;
 
-interface PosterButtonProps {
-    variant?: keyof typeof VARIANTS;
+interface PosterButtonBase {
     className?: string;
     wrapperClassName?: string;
     // the link to style. each site passes its own link component
     children: ReactElement;
 }
 
+// ink doesn't take a size because it sets its own padding in VARIANTS
+type PosterButtonProps = PosterButtonBase &
+    (
+        | { variant?: ExcludeStrict<keyof typeof VARIANTS, 'ink'>; size?: keyof typeof SOCKET_SIZES }
+        | { variant: 'ink'; size?: never }
+    );
+
 export function PosterButton({
     variant = 'solid',
+    size = 'md',
     className,
     wrapperClassName,
     children
@@ -45,7 +63,10 @@ export function PosterButton({
             {socket ? (
                 <span
                     aria-hidden
-                    className={cn('pointer-events-none absolute inset-0 translate-2 rounded-sm', socket)}
+                    className={cn(
+                        'pointer-events-none absolute inset-0 translate-(--poster-socket-offset) rounded-sm',
+                        socket
+                    )}
                 />
             ) : null}
             <Slot
@@ -54,7 +75,12 @@ export function PosterButton({
                     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rind)',
                     button,
                     socket
-                        ? cn('transition-[translate,background-color] duration-150 ease-out', slide, socketSize)
+                        ? cn(
+                              'transition-[translate,background-color] duration-150 ease-out',
+                              slide,
+                              'font-display',
+                              SOCKET_SIZES[size]
+                          )
                         : pressable,
                     className
                 )}

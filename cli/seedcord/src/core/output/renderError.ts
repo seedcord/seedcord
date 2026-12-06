@@ -1,4 +1,5 @@
 import { isSeedcordError, paint } from '@seedcord/errors';
+import { asError } from '@seedcord/utils/internal';
 
 import { wrapLines } from './wrapLines';
 
@@ -21,8 +22,7 @@ function indent(text: string): string {
 
 export function messageOf(error: unknown): string {
     if (isSeedcordError(error)) return `${paint.mute(`[${error.code}]`)} ${error.message}`;
-    if (Error.isError(error)) return error.message;
-    return String(error);
+    return asError(error).message;
 }
 
 // a stack opens with "Name: message"

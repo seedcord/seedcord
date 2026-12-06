@@ -50,7 +50,7 @@ class Slot {
     }
 
     public fieldShapes(): TemplateInputs {
-        return Object.fromEntries([...this.fields].map(([key, slot]) => [key, slot.shape()]));
+        return Object.fromEntries(this.fields.entries().map(([key, slot]) => [key, slot.shape()]));
     }
 
     private shape(): InputShape {

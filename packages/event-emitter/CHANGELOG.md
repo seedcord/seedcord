@@ -1,5 +1,11 @@
 # @seedcord/event-emitter
 
+## 0.2.3-next.0
+
+### 🩹 Patch
+
+- Bump the license copyright year to 2027. Also add creds to READMEs ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
+
 ## 0.2.2
 
 ### 🩹 Patch

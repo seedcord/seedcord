@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/http",
-    "version": "0.15.0-next.0",
+    "version": "0.15.0-next.1",
     "description": "HTTP interactions transport for seedcord bots",
     "keywords": [
         "discord",
@@ -69,16 +69,16 @@
         "type-fest": "catalog:deps"
     },
     "devDependencies": {
-        "@cloudflare/vitest-plugin": "^1.7.0",
+        "@cloudflare/vitest-plugin": "^1.10.2",
         "@discordjs/builders": "catalog:peer",
         "@seedcord/eslint-config": "workspace:^",
         "@seedcord/prose": "workspace:^",
         "@seedcord/tsconfig": "workspace:^",
         "@seedcord/tsdown-config": "workspace:^",
         "@seedcord/vite-config": "workspace:^",
-        "@vitest/coverage-istanbul": "5.1.1",
+        "@vitest/coverage-istanbul": "5.1.2",
         "envapt": "catalog:peer",
-        "esbuild": "^0.28.1",
+        "esbuild": "^0.28.2",
         "vitest": "catalog:test"
     },
     "peerDependencies": {

@@ -21,7 +21,7 @@
 
 </div>
 
-seedcord is a TypeScript framework for Discord bots, typed end to end. Commands, events, components, checks, lifecycle, and plugins all come with it. A wrong route or a wrong option name is a compile error before the bot ever connects.
+seedcord is a TypeScript framework and library for Discord bots, typed end to end. Commands, events, components, checks, lifecycle, and plugins all come with it. The compiler rejects a wrong route or option name, lint rules catch the mistakes that still compile, and seedcord's errors say what went wrong, where, and how to fix it. That makes a seedcord bot hard to get wrong, by hand or with [your coding agent](#agents).
 
 You can build two kinds of bots with seedcord, and each one runs on its own package, called a transport. A gateway bot runs on `@seedcord/gateway`, which holds a websocket connection to Discord through the discord.js client and gets message, member, voice, and reaction events. An http bot runs on `@seedcord/http`, which answers the interaction requests Discord posts to your URL, on your own server or on Cloudflare Workers, without a discord.js dependency. You pick one when you scaffold. Handlers, checks, and the rest of the seedcord API work the same way on both. A handler gets discord.js objects on the gateway and raw payloads on http.
 
@@ -170,6 +170,7 @@ From `pnpm create seedcord` to a running bot.
 | [`@seedcord/plugin-i18n`](plugins/i18n) | [![version](https://img.shields.io/npm/v/%40seedcord%2Fplugin-i18n?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](plugins/i18n/CHANGELOG.md) | Translated replies and commands from Fluent files |
 | [`@seedcord/plugin-oauth`](plugins/oauth) | [![version](https://img.shields.io/npm/v/%40seedcord%2Fplugin-oauth?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](plugins/oauth/CHANGELOG.md) | Discord login, with each user's tokens stored and refreshed |
 | [`@seedcord/plugin-linked-roles`](plugins/linked-roles) | [![version](https://img.shields.io/npm/v/%40seedcord%2Fplugin-linked-roles?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](plugins/linked-roles/CHANGELOG.md) | Discord's Linked Roles, with records and values typed |
+| [`@seedcord/plugin-otel`](plugins/otel) | [![version](https://img.shields.io/npm/v/%40seedcord%2Fplugin-otel?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](plugins/otel/CHANGELOG.md) | OpenTelemetry traces, metrics, and logs |
 | [`@seedcord/eslint-plugin`](tooling/eslint-plugin) | [![version](https://img.shields.io/npm/v/%40seedcord%2Feslint-plugin?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](tooling/eslint-plugin/CHANGELOG.md) | ESLint rules for seedcord bots |
 | [`@seedcord/eslint-config`](tooling/eslint-config) | [![version](https://img.shields.io/npm/v/%40seedcord%2Feslint-config?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](tooling/eslint-config/CHANGELOG.md) | shared ESLint config |
 | [`@seedcord/tsconfig`](tooling/tsconfig) | [![version](https://img.shields.io/npm/v/%40seedcord%2Ftsconfig?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](tooling/tsconfig/CHANGELOG.md) | shared TypeScript config |

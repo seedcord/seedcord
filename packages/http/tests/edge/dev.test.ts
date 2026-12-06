@@ -89,7 +89,7 @@ function stubDiscord(seedcord: Seedcord): void {
 describe('the edge Seedcord under seedcord dev', () => {
     afterEach(() => {
         // @ts-expect-error singleton reset between tests
-        Seedcord.reset();
+        Seedcord.release();
         setDevChannel(undefined);
         clearBuiltFiles();
         // each bot installs its log forwarder on the process-wide registry
@@ -189,7 +189,7 @@ describe('the edge Seedcord under seedcord dev', () => {
         await vi.waitFor(() => expect(first.events()).toContain('seedcord:started'));
         const [, deployed] = first.sent.findLast(([event]) => event === 'seedcord:commands-deployed') ?? [];
         // @ts-expect-error singleton reset between the two starts
-        Seedcord.reset();
+        Seedcord.release();
 
         const cli = connectCli(deployed as DeployedHashes);
         const seedcord = new Seedcord(commandsConfig);

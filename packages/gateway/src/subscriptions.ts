@@ -24,7 +24,10 @@ declare module '@seedcord/core/internal' {
             outcome: DispatchOutcome;
             /** One entry per handler that ran, in the order they ran. */
             handlers: readonly HandlerOutcome[];
-            /** Dispatch entry until every handler settles. A clock change never affects it. */
+            /**
+             * From when the dispatch's steps start until every handler and its phase hooks finish. The outer
+             * `aroundDispatch` hook's own code doesn't count. A clock change never affects it.
+             */
             durationMs: number;
         };
         /** Triggered for every interaction the bot receives before routing. */

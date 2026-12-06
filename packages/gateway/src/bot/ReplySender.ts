@@ -1,7 +1,6 @@
 import { basename } from 'node:path';
 
-import { BaseReplySender } from '@seedcord/core';
-import { replyFileInfo } from '@seedcord/core/internal';
+import { BaseReplySender, replyFileInfo } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { MessageFlags } from 'discord.js';
@@ -95,7 +94,7 @@ export class ReplySender extends BaseReplySender<SentMessage, GatewayFile> {
     ) {
         super(
             { bus, dispatch, interactionId: interaction.id },
-            seedEphemeral(interaction, isEphemeralByDefault),
+            { ephemeral: seedEphemeral(interaction, isEphemeralByDefault) },
             seedState(interaction)
         );
     }

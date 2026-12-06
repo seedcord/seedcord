@@ -71,6 +71,7 @@ class BoundaryHost extends PluginHost<'gateway', 'server'> {
     public readonly [HostReader] = gatewayReader;
 
     constructor(published: Published, errors: Config['errors'], interactions: InteractionsConfig) {
+        PluginHost.release();
         super('gateway', 'server', undefined);
         // justified: the boundary reads only these config sections
         this.config = { bot: { interactions }, errors, notifications: {} } as unknown as Config;
@@ -109,8 +110,7 @@ function asAutocomplete(mock: Mock): AutocompleteInteraction {
 }
 
 async function start(config: InteractionRunConfig): Promise<void> {
-    const started = await new InteractionRun(config).prepare();
-    await started?.();
+    await new InteractionRun(config).run();
 }
 
 function runSlash(

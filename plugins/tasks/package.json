@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/plugin-tasks",
-    "version": "0.1.2-next.1",
+    "version": "0.2.0-next.2",
     "description": "Run cron and scheduled tasks in a seedcord bot",
     "keywords": [
         "cron",
@@ -14,6 +14,9 @@
     "bugs": "https://github.com/seedcord/seedcord/issues",
     "license": "Apache-2.0",
     "author": "Dhruv <materwelondhruv@gmail.com> (https://materwelon.dev)",
+    "contributors": [
+        "Aldin Čamdžić <acamdzic0@proton.me> (https://github.com/camdzic)"
+    ],
     "repository": {
         "type": "git",
         "url": "https://github.com/seedcord/seedcord.git",
@@ -66,7 +69,7 @@
         "@seedcord/errors": "workspace:^",
         "@seedcord/logger": "workspace:^",
         "@seedcord/utils": "workspace:^",
-        "croner": "^11.0.0",
+        "croner": "^11.0.1",
         "es-toolkit": "catalog:deps",
         "type-fest": "catalog:deps"
     },

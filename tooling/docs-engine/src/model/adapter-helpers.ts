@@ -38,11 +38,14 @@ import type {
 // the entity page lays out sections in this first-seen kind order
 export function synthGroups(children: DocNode[]): DocGroup[] {
     const byKind = Map.groupBy(children, (child) => child.kind);
-    return [...byKind.entries()].map(([kind, nodes]) => ({
-        title: frozenKindLabel(kind),
-        kind,
-        childKeys: nodes.map((node) => node.key)
-    }));
+    return byKind
+        .entries()
+        .map(([kind, nodes]) => ({
+            title: frozenKindLabel(kind),
+            kind,
+            childKeys: nodes.map((node) => node.key)
+        }))
+        .toArray();
 }
 
 // api extractor declares these on concrete item subtypes only. reading them off an ApiItem takes a

@@ -144,7 +144,7 @@ declare function itemsOf(userId: string): Promise<string[]>;
 @SlashRoute('inventory')
 export class Inventory extends SlashHandler<'inventory'> {
     public async execute(): Promise<void> {
-        const items = await itemsOf(this.event.user.id);
+        const items = await itemsOf(this.user.id);
 
         await this.reply(this.t('items', { count: items.length }));
     }

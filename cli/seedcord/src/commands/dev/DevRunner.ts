@@ -1,4 +1,5 @@
 import { settleWithin } from '@seedcord/core/internal';
+import { asError } from '@seedcord/utils/internal';
 
 import { CodegenRunner } from '#commands/codegen/CodegenRunner';
 import { cliLogger } from '#core/cliLogger';
@@ -9,14 +10,14 @@ import { DevLock } from '#core/state/DevLock';
 import { startupShell } from '#src/core/ShellMode';
 import { resetChannelColors } from '#ui/channelColor';
 import { profileMark } from '#ui/profile';
+import { pressLine, recoveryFor } from '#ui/stores/changeNeeds';
 
 import { DevSession } from './DevSession';
-import { EdgeDevRuntime } from './runtime/EdgeDevRuntime';
-import { ServerDevRuntime } from './runtime/ServerDevRuntime';
+import { devRuntimeFor } from './runtime/devRuntimeFor';
 import { createTunnelCoordinator } from './tunnel/createTunnelCoordinator';
 import { TunnelRouter } from './tunnel/TunnelRouter';
 
-import type { ResolvedTarget, ResolvedTunnel } from '#core/config/schema';
+import type { ResolvedSeedcordConfig, ResolvedTunnel } from '#core/config/schema';
 import type { StateFolder } from '#core/state/StateFolder';
 import type { DevStore } from '#ui/stores/DevStore';
 import type { DevSessionDeps } from './DevSession';
@@ -26,10 +27,10 @@ import type { Except } from 'type-fest';
 
 const TUNNEL_TEARDOWN_MS = 3000;
 
-export interface DevRunnerDeps extends Except<DevSessionDeps, 'onServerPort'> {
+export interface DevRunnerDeps extends Except<DevSessionDeps, 'onServerPort' | 'watchedSince'> {
     readonly projectLoader: Pick<ProjectLoader, 'readConfig'>;
     readonly tunnel: TunnelRouter;
-    readonly runtime: (target: ResolvedTarget) => DevRuntime;
+    readonly runtime: (config: ResolvedSeedcordConfig) => DevRuntime;
 }
 
 type NextStep = 'session' | 'disconnected' | 'quit';
@@ -57,7 +58,7 @@ export class DevRunner {
             codegen: CodegenRunner.create(quietSteps, codegenLogger),
             codegenLogger,
             tunnel: new TunnelRouter(makeCoordinator, tunnelLogger),
-            runtime: (target) => (target.kind === 'edge' ? new EdgeDevRuntime(target) : new ServerDevRuntime())
+            runtime: devRuntimeFor
         });
     }
 
@@ -81,10 +82,14 @@ export class DevRunner {
         }
     }
 
+    private get recoveryLine(): string {
+        return pressLine(recoveryFor(this.deps.store.getState().changeNeeds));
+    }
+
     private async parkDisconnected(): Promise<void> {
         const { store } = this.deps;
         store.setPhase('disconnected');
-        store.setStatus('Disconnected. Press r to restart.');
+        store.setStatus(`Disconnected. ${this.recoveryLine}`);
         store.setBusy(false);
         await this.waitForSignal();
         store.setBusy(true);
@@ -93,8 +98,8 @@ export class DevRunner {
     private async parkError(error: unknown): Promise<void> {
         const { store } = this.deps;
         store.setPhase('error');
-        store.setError(Error.isError(error) ? error : new Error(String(error)));
-        store.setStatus('Press r to restart.');
+        store.setError(asError(error));
+        store.setStatus(this.recoveryLine);
         store.setBusy(false);
         await this.waitForSignal();
         store.setBusy(true);
@@ -106,14 +111,17 @@ export class DevRunner {
         store.setPhase('starting');
         store.setBusy(true);
         const restarts = this.restarts;
+        // taken before readConfig() so a config edit during the load still asks for a restart
+        const watchedSince = Date.now();
         await using loaded = await this.deps.projectLoader.readConfig();
         const { config, files } = loaded;
         // a key pressed during the config load didn't have a session to stop
         if (this.next !== 'session' || this.restarts !== restarts) return;
         profileMark('config');
         store.setIdleAnimation(config.idleAnimation);
-        this.currentSession = new DevSession(config, files, this.deps.runtime(config.target), {
+        this.currentSession = new DevSession(config, files, this.deps.runtime(config), {
             ...this.deps,
+            watchedSince,
             onServerPort: (port, instance) => void tunnel.route(config.tunnel, port, instance)
         });
 
@@ -128,8 +136,12 @@ export class DevRunner {
     }
 
     // run() awaits this promise because callers don't
-    public async quit(): Promise<void> {
-        this.quitting ??= this.runQuit();
+    public quit(): Promise<void> {
+        if (this.quitting) return this.quitting;
+        // set before runQuit() because its first setPhase() can call quit() again through a store listener
+        const quitting = Promise.withResolvers<undefined>();
+        this.quitting = quitting.promise;
+        this.runQuit().then(() => quitting.resolve(undefined), quitting.reject);
         return this.quitting;
     }
 

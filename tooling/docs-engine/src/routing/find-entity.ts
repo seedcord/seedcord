@@ -30,7 +30,7 @@ function pickPreferredNode(nodes: DocNode[]): DocNode | null {
         return null;
     }
 
-    const [preferred] = [...nodes].sort((a, b) => {
+    const [preferred] = nodes.toSorted((a, b) => {
         if (a.path.length !== b.path.length) {
             return a.path.length - b.path.length;
         }

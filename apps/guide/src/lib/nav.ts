@@ -30,10 +30,9 @@ function firstUrl(node: TabRoot): string | undefined {
     if (index !== undefined) return index;
     for (const child of node.children) {
         if (child.type === 'page') return child.url;
-        if (child.type === 'folder') {
-            const nested = firstUrl(child);
-            if (nested !== undefined) return nested;
-        }
+        if (child.type !== 'folder') continue;
+        const nested = firstUrl(child);
+        if (nested !== undefined) return nested;
     }
     return undefined;
 }

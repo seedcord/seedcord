@@ -89,7 +89,10 @@ export function emojiClashes<Item extends Pick<FolderEmoji, 'key'>>(
     { by, kind, note, labelOf }: ClashCheck<Item>
 ): SeedcordTypeError[] {
     const grouped = Map.groupBy(items, by);
-    const onePerGroup = [...grouped.values()].flatMap((sharing) => sharing.slice(0, 1));
+    const onePerGroup = grouped
+        .values()
+        .flatMap((sharing) => sharing.slice(0, 1))
+        .toArray();
     return [
         ...clashesIn(kind, grouped, labelOf, note),
         ...clashesIn(

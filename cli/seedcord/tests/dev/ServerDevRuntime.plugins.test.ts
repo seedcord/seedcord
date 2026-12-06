@@ -4,10 +4,13 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vite-plus/test';
 
-import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 import { linkPackages } from '#tests/edgeFolder';
+import { writePackage } from '#tests/writePackage';
 
-import { devContextFor } from './devConfigFor';
+import { devConfigFor } from './devConfigFor';
+import { startedServerRuntime } from './startedServerRuntime';
+
+import type { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 
 // stands in for @seedcord/core, whose Plugin stamps a module-level symbol that attach reads back
 const CORE_ENTRY = `const slot = Symbol('slot');
@@ -37,16 +40,6 @@ import { ThirdParty } from '${from}';
 
 export const sameCore = isBase(new ThirdParty());
 `;
-}
-
-async function writePackage(root: string, name: string, manifest: object, entry: string): Promise<void> {
-    const dir = join(root, 'node_modules', name);
-    await mkdir(dir, { recursive: true });
-    await writeFile(
-        join(dir, 'package.json'),
-        JSON.stringify({ name, version: '1.0.0', type: 'module', exports: './index.mjs', ...manifest })
-    );
-    await writeFile(join(dir, 'index.mjs'), entry);
 }
 
 // the bot depends on `from` alone and imports the plugin class through it
@@ -82,13 +75,8 @@ async function withRuntime(
 ): Promise<void> {
     await using project = await mkdtempDisposable(join(tmpdir(), 'seedcord-dev-plugin-'));
     await writeProject(project.path, from);
-    const runtime = new ServerDevRuntime();
-    try {
-        await runtime.start(devContextFor(project.path, 'bot.ts'));
-        await run(runtime);
-    } finally {
-        await runtime.stop();
-    }
+    await using runtime = await startedServerRuntime(devConfigFor(project.path, 'bot.ts'));
+    await run(runtime);
 }
 
 describe('dev runtime against a plugin published outside the @seedcord scope', () => {

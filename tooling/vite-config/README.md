@@ -8,3 +8,7 @@
 # @seedcord/vite-config
 
 The shared vite and vitest config that every package's `vite.config.ts` builds on with `createViteConfig`.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

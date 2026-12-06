@@ -1,6 +1,4 @@
-import { Logger } from '@seedcord/logger';
 import { captureLogs } from '@seedcord/logger/internal';
-import { HostPlugins } from '@seedcord/types/internal';
 import { Envapter, PortableSource } from 'envapt';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -8,40 +6,13 @@ import { defineGate } from '#gates/Gate';
 import { DispatchContext } from '#src/dispatch/DispatchContext';
 import { InteractionRun } from '#src/dispatch/InteractionRun';
 import { GatedMetadataKey, InteractionKind } from '#src/metadataKeys';
-import { PluginRegistry } from '#src/plugin/PluginRegistry';
 import { Silence } from '#stops/Silence';
 import { TestSender } from '#tests/reply/helpers';
-import { busWith } from '#tests/utils/busWith';
+import { interactionRunConfig } from '#tests/utils/interactionRunConfig';
 
 import type { GateContextBase } from '#gates/Gate';
-import type { CoreBase } from '#interfaces/CoreBase';
 import type { InteractionRunConfig } from '#src/dispatch/InteractionRun';
 import type { SubscriptionData } from '#subscribers/types/Subscriptions';
-
-function configFor(
-    kind: InteractionKind,
-    HandlerCtor: InteractionRunConfig['HandlerCtor'],
-    target: InteractionRunConfig['target']
-): InteractionRunConfig {
-    return {
-        dispatch: new DispatchContext(kind, 'probe'),
-        // justified: the run reads only core.config.errors, core.bus, and the members
-        core: { bus: busWith(), config: {}, [HostPlugins]: new PluginRegistry() } as unknown as CoreBase,
-        HandlerCtor,
-        logger: new Logger('Test'),
-        interactionId: 'i1',
-        origin: { userId: 'u1', guildId: null, channelId: null, userLocale: null, guildLocale: null },
-        customId: null,
-        target,
-        faultDetails: () => ({
-            origin: 'probe',
-            source: null,
-            guild: undefined,
-            user: undefined,
-            metadata: {}
-        })
-    };
-}
 
 describe('InteractionRun', () => {
     it('still runs after() when reporting a refusal throws', async () => {
@@ -60,20 +31,20 @@ describe('InteractionRun', () => {
         Reflect.defineMetadata(GatedMetadataKey, [gate], Refused);
 
         const config = {
-            ...configFor(InteractionKind.Slash, Refused, {
+            ...interactionRunConfig(InteractionKind.Slash, Refused, {
                 // justified: runInteractionGates reads only dispatch from this context
                 gateContext: () =>
                     ({ dispatch: new DispatchContext(InteractionKind.Slash, 'probe') }) as GateContextBase,
                 sender: { send: vi.fn().mockResolvedValue(undefined) },
                 handler: () => new Refused(),
-                middlewares: [() => new Audit()]
+                middlewares: [{ name: 'Audit', build: () => new Audit() }]
             }),
             faultDetails: () => {
                 throw new Error('details failed');
             }
         };
 
-        await expect(new InteractionRun(config).prepare()).rejects.toThrow('details failed');
+        await expect(new InteractionRun(config).run()).rejects.toThrow('details failed');
         expect(after).toHaveBeenCalledWith({ outcome: 'failed', caught: refused });
     });
 
@@ -86,7 +57,7 @@ describe('InteractionRun', () => {
         }
         using logs = captureLogs();
         const config = {
-            ...configFor(InteractionKind.Button, Unhandled, {
+            ...interactionRunConfig(InteractionKind.Button, Unhandled, {
                 responder: { clear: vi.fn() },
                 handler: () => new Unhandled()
             }),
@@ -94,7 +65,7 @@ describe('InteractionRun', () => {
             customId
         };
 
-        await new InteractionRun(config).prepare();
+        await new InteractionRun(config).run();
 
         expect(logs.at('warn')).toContainEqual(expect.stringContaining(warning));
     });
@@ -103,7 +74,7 @@ describe('InteractionRun', () => {
         class Done {
             execute = vi.fn();
         }
-        const config = configFor(InteractionKind.Autocomplete, Done, {
+        const config = interactionRunConfig(InteractionKind.Autocomplete, Done, {
             responder: { clear: vi.fn() },
             handler: () => new Done()
         });
@@ -112,8 +83,7 @@ describe('InteractionRun', () => {
             config.core.bus.on(key, ({ dispatchId }) => seen.push([key, dispatchId]));
         }
 
-        const start = await new InteractionRun(config).prepare();
-        await start?.();
+        await new InteractionRun(config).run();
 
         expect(seen).toEqual([
             ['interactionDispatching', config.dispatch.id],
@@ -129,10 +99,12 @@ describe('InteractionRun', () => {
         }
         const clear = vi.fn().mockResolvedValue(undefined);
 
-        const start = await new InteractionRun(
-            configFor(InteractionKind.Autocomplete, Quiet, { responder: { clear }, handler: () => new Quiet() })
-        ).prepare();
-        await start?.();
+        await new InteractionRun(
+            interactionRunConfig(InteractionKind.Autocomplete, Quiet, {
+                responder: { clear },
+                handler: () => new Quiet()
+            })
+        ).run();
 
         expect(clear).toHaveBeenCalledOnce();
     });
@@ -146,15 +118,14 @@ describe('a dispatch that is still running', () => {
         class Hangs {
             execute = execute;
         }
-        return configFor(InteractionKind.Autocomplete, Hangs, {
+        return interactionRunConfig(InteractionKind.Autocomplete, Hangs, {
             responder: { clear: vi.fn() },
             handler: () => new Hangs()
         });
     }
 
-    async function start(config: InteractionRunConfig): Promise<void> {
-        const run = await new InteractionRun(config).prepare();
-        void run?.();
+    function start(config: InteractionRunConfig): void {
+        void new InteractionRun(config).run();
     }
 
     beforeEach(() => {
@@ -166,12 +137,12 @@ describe('a dispatch that is still running', () => {
         Envapter.useSource(new PortableSource({}));
     });
 
-    it('publishes interactionDispatching', async () => {
+    it('publishes interactionDispatching', () => {
         const config = runningConfig();
         const starts: SubscriptionData<'interactionDispatching'>[] = [];
         config.core.bus.on('interactionDispatching', (payload) => starts.push(payload));
 
-        await start(config);
+        start(config);
 
         expect(starts).toEqual([
             {
@@ -187,11 +158,11 @@ describe('a dispatch that is still running', () => {
     it("doesn't warn once the handler has responded", async () => {
         using logs = captureLogs();
         const config: InteractionRunConfig = runningConfig(async () => {
-            await new TestSender(config.core.bus, true, config.dispatch).defer();
+            await new TestSender(config.core.bus, { ephemeral: true }, config.dispatch).defer();
             await never();
         });
 
-        await start(config);
+        start(config);
         await vi.advanceTimersByTimeAsync(2500);
 
         expect(logs.at('warn')).toEqual([]);
@@ -200,17 +171,17 @@ describe('a dispatch that is still running', () => {
     it("doesn't warn once the dispatch has finished", async () => {
         using logs = captureLogs();
 
-        await start(runningConfig(() => Promise.reject(new Silence('nothing to suggest'))));
+        start(runningConfig(() => Promise.reject(new Silence('nothing to suggest'))));
         await vi.advanceTimersByTimeAsync(2500);
 
         expect(logs.at('warn')).toEqual([]);
     });
 
-    it("doesn't warn in production", async () => {
+    it("doesn't warn in production", () => {
         Envapter.useSource(new PortableSource({ ENVIRONMENT: 'production' }));
         using logs = captureLogs();
 
-        await start(runningConfig());
+        start(runningConfig());
         vi.advanceTimersByTime(2500);
 
         expect(logs.at('warn')).toEqual([]);

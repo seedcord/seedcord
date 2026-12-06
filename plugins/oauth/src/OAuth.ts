@@ -1,5 +1,4 @@
-import { MemoryDriver } from '@seedcord/core';
-import { keepRequestOpenFor } from '@seedcord/core/internal';
+import { MemoryDriver, waitUntil } from '@seedcord/core';
 import { Plugin } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordTypeError } from '@seedcord/errors/internal';
@@ -88,7 +87,7 @@ export abstract class OAuth<TScopes extends OAuthScope = never, TExtra extends O
 
     /**
      * Returns the plugin class to attach, with your options in it. Attaching `OAuth` directly
-     * doesn't compile, because it's abstract.
+     * doesn't compile because it's abstract.
      *
      * @example
      * ```ts
@@ -162,7 +161,7 @@ export abstract class OAuth<TScopes extends OAuthScope = never, TExtra extends O
     /**
      * Revokes a user's grant on Discord and deletes their saved tokens.
      *
-     * Discord ends every grant that the user gave your application, so tokens that another `OAuthClient`
+     * Discord ends every grant that the user gave your application so tokens that another `OAuthClient`
      * saved for them stop working too. Use {@link OAuth.forget} to log someone out of one place.
      */
     public async revoke(userId: string): Promise<void> {
@@ -192,7 +191,7 @@ export abstract class OAuth<TScopes extends OAuthScope = never, TExtra extends O
             baseUrl: this.core.url,
             scopes: this.options.scopes,
             extraScopes: this.options.extraScopes,
-            keepOpen: keepRequestOpenFor
+            keepOpen: waitUntil
         });
         return this.#built;
     }

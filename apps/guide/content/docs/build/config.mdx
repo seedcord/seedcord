@@ -36,6 +36,7 @@ export default defineConfig({
 | `instance` | required | `root` | the module whose default export is your configured `Seedcord` |
 | `root` | the config's folder | the config's folder | the folder that holds your bot's code. `seedcord build` builds everything under it |
 | `files` | `[]` | `root` | folders of non-code files a built bot reads through [`readFiles`](ref:utils/readFiles). [Data files](/build/data-files) |
+| `preload` | `[]` | `root` | files and packages that seedcord imports before `instance`. [Code that runs before your bot](#code-that-runs-before-your-bot). Server bots only |
 | `vitePlugins` | none | | a function returning the Vite plugins that run on your bot's code. [Vite plugins](/build/vite-plugins) |
 | `build.start` | none | `root` | the file that calls `start()`. Leave it out to [build the bot as a package](/build/package). Server bots only |
 | `build.outDir` | `./dist` | the config's folder | where `seedcord build` writes. Server bots only |
@@ -69,15 +70,46 @@ A test or a `tsx` script that imports `bot.ts` runs without `root`, so [Your fir
 
 That's also why `root` is usually `./src`. If you leave `root` at the config's folder, `eslint.config.ts` sits under it and gets built with your bot.
 
+## Code that runs before your bot
+
+Some libraries have to start before your bot imports anything, like an OpenTelemetry instrumentation that patches `pg` when `pg` loads. A plugin's `init()` runs after your bot has already imported `pg`, which is too late. List those libraries in `preload`:
+
+```ts twoslash title="seedcord.config.ts"
+import { defineConfig } from 'seedcord';
+
+export default defineConfig({
+    root: './src',
+    instance: './bot.ts',
+    preload: ['./instrument.ts', '@acme/tracing/register']
+});
+```
+
+seedcord imports the entries in list order after it loads your env files and before it imports `instance`. seedcord imports an entry as a file if it starts with `./` or `../` or is absolute. It imports any other entry as a package, like `@acme/tracing/register`. seedcord resolves a relative file against `root`, so with `root: './src'`, `./instrument.ts` is `src/instrument.ts`. The file has to sit under `root` because `seedcord build` only bundles the files there.
+
+<Callout type="note">
+
+Only `seedcord dev` and the built `index.mjs` run `preload`. `seedcord codegen`, `seedcord build`, and the other commands skip it. They import your bot only to read which commands and handlers it declares.
+
+</Callout>
+
+When you press `r`, `seedcord dev` restarts your bot in the same process. It imports each preload entry only once per process because a second import would patch `pg` again. If an entry throws, the next restart imports it again. Only a new process loads a change to a preload file or to a file it imports, so `seedcord dev` asks you to quit and run it again.
+
+<Callout type="warning">
+
+Don't import a preload file in your bot's code. If you do, that import runs the file again after `seedcord dev` restarts and patches `pg` a second time.
+
+</Callout>
+
 ## Config mistakes
 
 The CLI checks the type of every key before it loads your bot. If several are wrong, it reports them together in one `CliProblems` error. It also checks the paths:
 
 - If `root` is `build.outDir` or inside it, the CLI throws `CliConfigOutDirDeletesRoot` because the build empties `outDir` before it writes.
-- If `instance` or `build.start` points at a missing file, the CLI throws `CliFileNotFound` and reports which key.
+- If `instance` or `build.start` points at a missing file, the CLI throws `CliFileNotFound` and reports which key. `seedcord build` and `seedcord dev` also throw it for a missing file in `preload`.
+- If `build.start` or a file in `preload` sits outside `root`, the CLI throws `CorePathOutsideRoot`.
 - If an entry in `files` sits outside the config's folder, every command throws `CliListedFolderUnusable`. `seedcord build` throws it too for an entry that's missing or is a file. If several entries are wrong, the CLI reports them together in one `CliProblems` error.
 
-If a path resolves somewhere you didn't expect, pass `--verbose` to `seedcord build`, `codegen`, or `commands`. It prints where the CLI resolved `root`, `instance`, `build.start`, and `build.outDir`.
+If a path resolves somewhere you didn't expect, pass `--verbose` to `seedcord build`, `codegen`, or `commands`. It prints where the CLI resolved `root`, `instance`, `build.start`, `build.outDir`, and each `preload` entry.
 
 ## An edge bot's config
 

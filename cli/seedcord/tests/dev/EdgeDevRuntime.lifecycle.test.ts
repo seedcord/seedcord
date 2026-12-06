@@ -10,7 +10,7 @@ import { assert, beforeAll, describe, expect, it, onTestFinished, vi } from 'vit
 
 import { CodegenRunner } from '#commands/codegen/CodegenRunner';
 import { DevRunner } from '#commands/dev/DevRunner';
-import { EdgeDevRuntime } from '#commands/dev/runtime/EdgeDevRuntime';
+import { devRuntimeFor } from '#commands/dev/runtime/devRuntimeFor';
 import { quietSteps } from '#core/output/quietSteps';
 import { deployedCommandsFile } from '#core/state/deployedCommands';
 import { DevLock } from '#core/state/DevLock';
@@ -37,9 +37,10 @@ import {
     WAVE_COMMAND
 } from './edgeDevRuntime';
 
+import type { EdgeDevRuntime } from '#commands/dev/runtime/EdgeDevRuntime';
 import type { DevEvent } from '#commands/dev/runtime/events';
 import type { TunnelRouter } from '#commands/dev/tunnel/TunnelRouter';
-import type { ResolvedEdgeTarget, ResolvedSeedcordConfig } from '#core/config/schema';
+import type { ResolvedSeedcordConfig } from '#core/config/schema';
 
 // node lists a ProcessWrap for each child process until it closes
 function runningChildren(): number {
@@ -68,7 +69,7 @@ describe('EdgeDevRuntime lifecycle', () => {
         await writeFile(join(project.projectDir, '.env'), 'API_TOKEN=from-dot-env\n');
 
         await expect(nodeCopyApiToken(project.projectDir)).resolves.toBe('from-dev-vars');
-    }, 120_000);
+    });
 
     it('reads the .dev.vars file for the vite mode', async () => {
         await using project = await edgeProject();
@@ -78,7 +79,7 @@ describe('EdgeDevRuntime lifecycle', () => {
         await writeFile(join(project.projectDir, '.dev.vars.staging'), `${staging.join('\n')}\n`);
 
         await expect(nodeCopyApiToken(project.projectDir, 'staging')).resolves.toBe('from-staging');
-    }, 120_000);
+    });
 
     it('binds a custom Vite prefix and the selected mode in both bot copies', async () => {
         await using project = await edgeProject();
@@ -96,7 +97,7 @@ ${text}`
             viteMode: 'staging',
             vitePlugins: vitePluginsOf(() => [{ name: 'env-prefix', config: () => ({ envPrefix: 'APP_' }) }])
         });
-    }, 120_000);
+    });
 
     it("reads the bot's token from .dev.vars in the CLI until the runtime stops", async () => {
         const before = Envapter.get('DISCORD_BOT_TOKEN');
@@ -108,7 +109,7 @@ ${text}`
         }
 
         expect(Envapter.get('DISCORD_BOT_TOKEN')).toBe(before);
-    }, 120_000);
+    });
 
     describe('on one started bot', () => {
         const events: DevEvent[] = [];
@@ -143,7 +144,7 @@ ${text}`
             port = started.port();
             const owned = cleanup.move();
             return () => owned.disposeAsync();
-        }, 120_000);
+        });
 
         it('reports each slow startup step before the endpoint listens', () => {
             const types = events.map((event) => event.type);
@@ -207,8 +208,7 @@ ${text}`
             codegenLogger: silentLogger,
             // justified: tunnel mode off never routes
             tunnel: { route: () => undefined, stop: () => Promise.resolve() } as unknown as TunnelRouter,
-            // justified: edgeConfig sets an edge target
-            runtime: (target) => new EdgeDevRuntime(target as ResolvedEdgeTarget)
+            runtime: devRuntimeFor
         });
         const running = runner.run();
         await using _quit = {
@@ -224,7 +224,7 @@ ${text}`
             1
         );
         await vi.waitFor(() => expect(state.read(deployedCommandsFile)?.scopes).toBeDefined());
-    }, 120_000);
+    });
 
     it('rejects with the error the worker failed to start with', async () => {
         await using project = await edgeProject({ DISCORD_PUBLIC_KEY: 'ab'.repeat(ED25519_KEY_BYTES) });
@@ -233,7 +233,7 @@ ${text}`
         const { runtime, instance } = started;
 
         await expect(runtime.startBot(instance)).rejects.toHaveProperty('code', SeedcordErrorCode.ConfigMissingEnv);
-    }, 120_000);
+    });
 
     it('rejects start when the bot throws while workerd loads it', async () => {
         await using project = await edgeProject();
@@ -303,7 +303,7 @@ ${text}`
         await runtime.stop();
 
         await expect(starting).resolves.toBeUndefined();
-    }, 120_000);
+    });
 
     it('starts a fresh worker for the next session after a stop', async () => {
         await using project = await edgeProject();
@@ -317,7 +317,7 @@ ${text}`
 
         const unsigned = await fetch(`http://localhost:${second.port()}/`, { method: 'POST', body: '{}' });
         expect(unsigned.status).toBe(401);
-    }, 120_000);
+    });
 
     it('throws CoreVitePluginThrew for a plugin that throws while edge dev starts', async () => {
         await using project = await edgeProject();
@@ -404,5 +404,5 @@ ${text}`
 
         const unsigned = await fetch(`http://localhost:${second.port()}/`, { method: 'POST', body: '{}' });
         expect(unsigned.status).toBe(401);
-    }, 120_000);
+    });
 });

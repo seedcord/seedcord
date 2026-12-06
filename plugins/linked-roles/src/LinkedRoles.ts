@@ -1,5 +1,4 @@
-import { MemoryDriver } from '@seedcord/core';
-import { keepRequestOpenFor } from '@seedcord/core/internal';
+import { MemoryDriver, waitUntil } from '@seedcord/core';
 import { Plugin } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordTypeError } from '@seedcord/errors/internal';
@@ -232,7 +231,7 @@ export abstract class LinkedRoles<
                 'Nobody can connect until this address is under Redirects on your OAuth2 page'
             );
         } catch (error) {
-            // only logging here because if we throw on edge it'd break every interaction
+            // only logging here. if this throws on edge, every interaction breaks
             this.logger.error("Couldn't set up Linked Roles on Discord", error);
         }
     }
@@ -375,7 +374,7 @@ export abstract class LinkedRoles<
             baseUrl: this.core.url,
             routes: { login: 'linked-roles/verify', callback: 'linked-roles/callback' },
             scopes: ['role_connections.write', ...(this.options.scopes ?? [])],
-            keepOpen: keepRequestOpenFor
+            keepOpen: waitUntil
         });
         return this.#built;
     }

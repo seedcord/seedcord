@@ -1,23 +1,23 @@
 ---
 name: envapt
-description: Reads typed, validated config from process.env, .env files, or any bound source for TypeScript and JavaScript with the envapt library, on Node, Bun, Deno, Cloudflare Workers, and the browser. Use when the project imports from 'envapt' or 'envapt/config', when the user mentions envapt, Envapter, or @Envapt, or when the task involves reading typed environment variables, loading .env files, validating env with zod/valibot/arktype, binding config on Cloudflare Workers or in the browser, or migrating off dotenv or the removed 'envapt/workerd' / 'envapt/browser' subpaths.
+description: Reads typed, validated config from process.env, .env files, or any bound source for TypeScript and JavaScript with the envapt library, on Node, Bun, Deno, Cloudflare Workers, and the browser. Use when the project imports from 'envapt' or 'envapt/config', or when the user mentions envapt, Envapter, or @Envapt, or when the task involves reading typed environment variables, loading .env files, validating env with zod/valibot/arktype, binding config on Cloudflare Workers or in the browser, or migrating off dotenv or the removed 'envapt/workerd' / 'envapt/browser' subpaths.
 ---
 
 # envapt
 
-envapt reads environment variables, or any config, as typed, validated values, with an optional `.env` cascade layered on top of `process.env`, and nothing in `dependencies` or `peerDependencies`. Available as `envapt` on npm and `@materwelon/envapt` on JSR. Minimum versions are Node >=22.23.3, Bun >=1.3.11, Deno >=2.5. Ships ESM only. It also runs on Cloudflare Workers and in the browser, where you bind a source yourself and read with the same typed API (see the Runtimes and sources section below). Import from `envapt` everywhere, because the package export conditions select the right build automatically.
+envapt reads environment variables or any config as typed, validated values, with an optional `.env` cascade layered on top of `process.env`, and nothing in `dependencies` or `peerDependencies`. Available as `envapt` on npm and `@materwelon/envapt` on JSR. Minimum versions are Node >=22.23.3, Bun >=1.3.11, Deno >=2.5. Ships ESM only. It also runs on Cloudflare Workers and in the browser, where you bind a source yourself and read with the same typed API (see the Runtimes and sources section below). Import from `envapt` everywhere because the package export conditions select the right build automatically.
 
 ## Choosing the API: functional vs decorators
 
 envapt has two surfaces. They read the same values through the same cache. Pick by the project.
 
-- **Default to the functional `Envapter` readers.** They work in JS and TS with no build step and no compiler flags, on every runtime envapt supports (Node, Bun, Deno, Cloudflare Workers, the browser). Off Node you bind a source first (see the Runtimes and sources section below).
-- **The `@Envapt` decorators are TypeScript-only.** The default import is a TC39 Stage 3 accessor decorator, so it needs no `experimentalDecorators` flag and runs on any runtime that supports Stage 3 decorators, including Bun and Deno executing a `.ts` file directly. Use it on a TS project that wants config on typed fields.
-- **Legacy decorators live at `envapt/legacy`.** Use them when the project already runs on `experimentalDecorators`. They keep the old `static readonly` / `declare readonly` form and need that flag set in `tsconfig.json`.
+- **Default to the functional `Envapter` readers.** They work in JS and TS without a build step or compiler flags, on every runtime envapt supports (Node, Bun, Deno, Cloudflare Workers, the browser). Off Node you bind a source first (see the Runtimes and sources section below).
+- **The `@Envapt` decorators are TypeScript-only.** The default import is a TC39 Stage 3 accessor decorator, so it doesn't need an `experimentalDecorators` flag. It runs on any runtime that supports Stage 3 decorators, including Bun and Deno executing a `.ts` file directly. Use it to put config on typed fields in a TS project.
+- **`envapt/legacy` exports the legacy decorators.** Use them when the project already runs on `experimentalDecorators`. They keep the old `static readonly` / `declare readonly` form and need that flag set in `tsconfig.json`.
 
 ## Functional API (the portable default)
 
-`Envapter` exposes the readers as static methods. Every key argument accepts a single string or an ordered array (first key that has a value wins).
+`Envapter` exposes the readers as static methods. Every key argument accepts a single string or an ordered array. With an array, envapt uses the first key that has a value.
 
 ```ts
 import { Envapter, Converters } from 'envapt';
@@ -57,7 +57,7 @@ Envapter.getRequiredAll(
 );
 ```
 
-`Envapter.resolve` is a tagged template that interpolates env values: ``Envapter.resolve`postgres://${'DB_HOST'}:${'DB_PORT'}` ``. A slot can also take an ordered key list, as in `${['READONLY_HOST', 'DB_HOST']}`. `Envapter.getRaw('KEY')` returns the raw string with no parsing.
+`Envapter.resolve` is a tagged template that interpolates env values: ``Envapter.resolve`postgres://${'DB_HOST'}:${'DB_PORT'}` ``. A slot can also take an ordered key list, as in `${['READONLY_HOST', 'DB_HOST']}`. `Envapter.getRaw('KEY')` returns the raw string without parsing it.
 
 ## Decorators
 
@@ -83,11 +83,11 @@ The legacy form (`envapt/legacy`) differs. Static fields use a plain `static rea
 
 ### Options object
 
-`@Envapt(key, options)` accepts: `{ fallback }`, `{ converter, fallback }`, `{ converter }`, `{ converter, required: true }`, `{ required: true }` (raw string, throws on missing), `{ schema }` (`undefined` on missing), `{ schema, fallback }`, and `{ schema, required: true }`. `required` and `fallback` are mutually exclusive, and so are `schema` and `converter`. Passing a Standard Schema as `converter` throws `InvalidUserDefinedConfig`, so give it to `schema`. With `required: true`, a present value the converter can't convert throws `InvalidEnvValue`. A bad combination throws `EnvaptError` when the decorator is applied, before any access.
+`@Envapt(key, options)` accepts: `{ fallback }`, `{ converter, fallback }`, `{ converter }`, `{ converter, required: true }`, `{ required: true }` (raw string, throws on missing), `{ schema }` (`undefined` on missing), `{ schema, fallback }`, and `{ schema, required: true }`. `required` and `fallback` are mutually exclusive, and so are `schema` and `converter`. Passing a Standard Schema as `converter` throws `InvalidUserDefinedConfig`, so give it to `schema`. With `required: true`, a present value the converter can't convert throws `InvalidEnvValue`. A bad combination throws `EnvaptError` when the decorator is applied. That happens before any access.
 
 ## Converters
 
-`Converters` carries the scalar tokens `String`, `Number`, `Integer`, `Float`, `Boolean`, `BigInt`, `Json`, `Url`, `RegExp`, `Date`, `Time`, `Port`, `Email`. Four carry semantics the token name alone does not give.
+`Converters` includes the scalar tokens `String`, `Number`, `Integer`, `Float`, `Boolean`, `BigInt`, `Json`, `Url`, `RegExp`, `Date`, `Time`, `Port`, `Email`. Four carry semantics the token name alone does not give.
 
 - `Time` resolves to **milliseconds**. Its fallback is a ms number or a time string like `'10s'`/`'15m'`.
 - `Url` resolves to a **`URL` instance**. Its fallback must be a `URL`, and a string fails to compile.
@@ -100,14 +100,14 @@ Arrays use the builder. `of` defaults to `Converters.String` and `delimiter` to 
 Converters.array({ of: Converters.Number, delimiter: ';' }); // "1;2;3" -> number[]
 ```
 
-A custom converter is a `(raw: string) => T` function everywhere: `getAs`, `@Envapt({ converter })`, `getRequired`, `getRequiredAll`, and `Converters.array({ of })`. envapt calls it only with a present value and applies the fallback itself. Returning `undefined` or `null` means the value can't be converted. A top-level read then uses the fallback, and an array element throws `ArrayElementConversionFailed`. An error the converter throws reaches the caller unchanged from `getAs` and an optional `@Envapt`. A required read reports it as an `InvalidEnvValue` issue carrying its message.
+A custom converter is a `(raw: string) => T` function everywhere: `getAs`, `@Envapt({ converter })`, `getRequired`, `getRequiredAll`, and `Converters.array({ of })`. envapt calls it only with a present value and applies the fallback itself. Returning `undefined` or `null` means the value can't be converted. A top-level read then uses the fallback, and an array element throws `ArrayElementConversionFailed`. If the converter throws, `getAs` and an optional `@Envapt` pass that error to the caller unchanged. A required read reports it as an `InvalidEnvValue` issue carrying its message.
 
 ## Runtimes and sources
 
-envapt reads through a pluggable `Source`, and the build you import binds the right one. Import from `envapt` everywhere, because the `exports` conditions select the build automatically.
+envapt reads through a pluggable `Source`, and each build binds the right one for its runtime. Import from `envapt` everywhere because the `exports` conditions select the build automatically.
 
 - **Node, Bun, and Deno** (`import ... from 'envapt'`): a `FileSource` is bound automatically (a `process.env` snapshot plus the `.env` cascade). Nothing to wire up.
-- **Cloudflare Workers** (`import ... from 'envapt'`): bind the `env` binding yourself, once, before any read.
+- **Cloudflare Workers** (`import ... from 'envapt'`): bind the `env` binding yourself once, and do it before any read.
 
     ```ts
     import { Envapter, PortableSource } from 'envapt';
@@ -126,13 +126,13 @@ envapt reads through a pluggable `Source`, and the build you import binds the ri
 
 `PortableSource` snapshots the object and JSON-stringifies non-string values, so you pass the runtime's object straight through. Any object with a `readVars(): Record<string, string>` method is a valid `Source`.
 
-For a source that reads one key at a time and cannot list its keys, pass a `(key) => string | undefined` reader to `useSource`, and envapt calls it per key on the first read, caching the result.
+For a source that reads one key at a time and cannot list its keys, pass a `(key) => string | undefined` reader to `useSource`. envapt calls it per key on the first read and caches the result.
 
-`Envapter.source` returns the currently bound `Source`. To add a source while keeping the existing binding, call `Envapter.useSource(merge(Envapter.source, new PortableSource(values)))`. On Node, the current source starts as `FileSource`; on portable builds, bind one with `useSource` before extending it. Calling `useSource` with only the new source replaces the old binding.
+`Envapter.source` returns the currently bound `Source`. To add a source while keeping the existing binding, call `Envapter.useSource(merge(Envapter.source, new PortableSource(values)))`. On Node the current source starts as `FileSource`. On portable builds, bind one with `useSource` before extending it. Calling `useSource` with only the new source replaces the old binding.
 
-`merge(...members)` composes several sources, last-wins across their `readVars()` snapshots. A member may be a `(key) => string | undefined` reader, which fills a key missing from every snapshot. At most one member is filesystem-backed, and the `.env` cascade and file APIs route to it. `merge` throws `EnvaptError` `InvalidMergedSource` with no members or more than one file-backed member.
+`merge(...members)` composes several sources, last-wins across their `readVars()` snapshots. A member may be a `(key) => string | undefined` reader, which fills a key missing from every snapshot. At most one member is filesystem-backed, and the `.env` cascade and file APIs route to it. `merge` throws `EnvaptError` `InvalidMergedSource` when it's given zero members or more than one file-backed member.
 
-The portable build (Workers, the browser, edge runtimes) has no filesystem. The file-only config APIs (`envPaths`, `baseDir`, `envFileOptions`, `configureProfiles`, `resetPaths`) warn once and no-op by default. Set `Envapter.fileApiMode = 'throw'` to make them throw `EnvaptError` `FileApiUnsupported`. A read before `useSource` throws `NoSourceBound` regardless of `fileApiMode`.
+The portable build (Workers, the browser, edge runtimes) doesn't have a filesystem. The file-only config APIs (`envPaths`, `baseDir`, `envFileOptions`, `configureProfiles`, `resetPaths`) warn once and no-op by default. Set `Envapter.fileApiMode = 'throw'` to make them throw `EnvaptError` `FileApiUnsupported`. Reading before you call `useSource` throws `NoSourceBound` regardless of `fileApiMode`.
 
 ## Loading .env files
 
@@ -169,7 +169,7 @@ Envapter.getRequired('PORT', z.coerce.number().int().min(1024).max(65535)); // n
 
 Two constraints: validation is **sync-only** (an async `validate` throws), and a **fallback is returned as-is and is NOT passed through the schema**. Only a present env value is validated.
 
-`getRequiredAll` takes a schema for any field, mixed with converters. A bad converter in the spec throws first. Missing keys then throw one `MissingEnvValue`, before any schema runs. A schema `.default()` never applies there. After that envapt reads every field and throws one `InvalidEnvValue` for all the bad values: a schema or converter that rejects its value, a bad array element, or a custom parser or schema that throws. Each issue's `path` starts with its env key. The error message lists only the keys, since an issue message can quote a secret value.
+`getRequiredAll` takes a schema for any field, mixed with converters. A bad converter in the spec throws first. Missing keys then throw one `MissingEnvValue` before any schema runs. A schema `.default()` never applies there. After that envapt reads every field and throws one `InvalidEnvValue` for all the bad values. The bad values are anything a schema or converter rejects, a bad array element, or an error from a custom parser or schema. Each issue's `path` starts with its env key. The error message lists only the keys because an issue message can quote a secret value.
 
 ```ts
 const db = Envapter.getRequiredAll(
@@ -184,7 +184,7 @@ const db = Envapter.getRequiredAll(
 
 ## Errors
 
-Reader and decorator failures throw `EnvaptError` with a numeric `code` (`EnvaptErrorCodes`). The common error codes are `MissingEnvValue` (a required value is absent), `SchemaValidationFailed` (`getAs` or a `schema` decorator without `required` gets a value its schema rejects), `InvalidEnvValue` (a required read gets a value it can't convert, a bad array element, or an error from a custom parser or schema). Both carry an `issues` array whose paths start with the env key, and both messages list only the keys. In a required read, an issue from a parser or schema that threw keeps the thrown value as `cause`, and the error's own `cause` is that value when exactly one issue has one. Other common codes are `InvalidUserDefinedConfig` (bad options, e.g. `required` + `fallback`), `MalformedTimeFallback`, `FileApiUnsupported` (a file-only API called with `fileApiMode = 'throw'`, or on the node build with a non-filesystem source), `NoSourceBound` (a read before `useSource` on the portable build).
+Reader and decorator failures throw `EnvaptError` with a numeric `code` (`EnvaptErrorCodes`). The common error codes are `MissingEnvValue` (a required value is absent), `SchemaValidationFailed`, and `InvalidEnvValue`. `SchemaValidationFailed` covers a schema rejecting the value in `getAs` or in a `schema` decorator without `required`. `InvalidEnvValue` covers a value that a required read can't convert, a bad array element, or an error from a custom parser or schema. Both carry an `issues` array whose paths start with the env key. Both messages list only the keys. In a required read, an issue keeps the value that its parser or schema threw as `cause`. The error's own `cause` is that value when exactly one issue has one. Other common codes are `InvalidUserDefinedConfig` (bad options, e.g. `required` + `fallback`) and `MalformedTimeFallback`. `FileApiUnsupported` covers a file-only API called with `fileApiMode = 'throw'`, or on the node build with a non-filesystem source. `NoSourceBound` covers reading before you call `useSource` on the portable build.
 
 ```ts
 import { EnvaptError, EnvaptErrorCodes } from 'envapt';
@@ -263,7 +263,7 @@ Pre-v7 code imports `@Envapt` from `envapt` and declares fields with `static rea
 <details>
 <summary>Removed in v8: <code>envapt/workerd</code> and <code>envapt/browser</code> subpaths</summary>
 
-In v8 these subpaths were removed. Import from `envapt` directly, because the package `exports` conditions resolve the portable build on Workers, edge runtimes, the browser, and react-native automatically. The portable types now include the file-only APIs, which warn once and no-op by default (set `Envapter.fileApiMode = 'throw'` for a hard `FileApiUnsupported` error). No type-only subpath is needed.
+In v8 these subpaths were removed. Import from `envapt` directly. The package `exports` conditions resolve the portable build on Workers, edge runtimes, the browser, and react-native automatically. The portable types now include the file-only APIs. By default they warn once and no-op (set `Envapter.fileApiMode = 'throw'` for a hard `FileApiUnsupported` error). No type-only subpath is needed.
 
 ```ts
 // v7 and earlier

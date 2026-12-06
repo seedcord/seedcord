@@ -36,5 +36,9 @@ export function matchChoices<Value extends string>(
         if (includesIgnoreCase(choice.label, filter) || includesIgnoreCase(choice.value, filter)) matched.add(index);
     }
 
-    return [...matched].flatMap((index) => choices[index] ?? []);
+    return matched
+        .values()
+        .map((index) => choices[index])
+        .filter((choice) => choice !== undefined)
+        .toArray();
 }

@@ -168,7 +168,7 @@ describe('packagePreview', () => {
             folderUrl: source
         });
 
-        const rows = card.extraText?.split('\n').map((row) => row.replace(/<:\w+:\d+> /g, ''));
+        const rows = card.extraText?.split('\n').map((row) => row.replaceAll(/<:\w+:\d+> /g, ''));
         expect(rows).toEqual(['1 class  2 interfaces  3 types', '4 functions']);
     });
 

@@ -9,7 +9,7 @@ function installStorageShim(): void {
         },
         clear: () => data.clear(),
         getItem: (key: string) => (data.has(key) ? (data.get(key) ?? null) : null),
-        key: (index: number) => Array.from(data.keys())[index] ?? null,
+        key: (index: number) => [...data.keys()][index] ?? null,
         removeItem: (key: string) => {
             data.delete(key);
         },
@@ -17,7 +17,7 @@ function installStorageShim(): void {
             data.set(key, String(value));
         }
     };
-    Object.defineProperty(window, 'localStorage', {
+    Object.defineProperty(globalThis, 'localStorage', {
         configurable: true,
         value: shim
     });
@@ -40,7 +40,7 @@ function resetStore(): void {
 }
 
 beforeEach(() => {
-    window.localStorage.clear();
+    globalThis.localStorage.clear();
     resetStore();
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
 });
@@ -52,12 +52,12 @@ afterEach(() => {
 describe('useUIStore', () => {
     describe('member access level', () => {
         it('persists memberAccessLevel under docs.memberAccessLevel', () => {
-            const setItem = vi.spyOn(window.localStorage, 'setItem');
+            const setItem = vi.spyOn(globalThis.localStorage, 'setItem');
 
             useUIStore.getState().setMemberAccessLevel('public');
 
             expect(setItem).toHaveBeenCalledWith('docs.memberAccessLevel', 'public');
-            expect(window.localStorage.getItem('docs.memberAccessLevel')).toBe('public');
+            expect(globalThis.localStorage.getItem('docs.memberAccessLevel')).toBe('public');
         });
 
         it('preserves unrelated fields when memberAccessLevel changes', () => {
@@ -73,9 +73,9 @@ describe('useUIStore', () => {
 
     describe('hydration', () => {
         it('does not read from localStorage on getState; prior entries do not override defaults', async () => {
-            window.localStorage.setItem('docs.memberAccessLevel', 'public');
+            globalThis.localStorage.setItem('docs.memberAccessLevel', 'public');
 
-            const getItem = vi.spyOn(window.localStorage, 'getItem');
+            const getItem = vi.spyOn(globalThis.localStorage, 'getItem');
 
             vi.resetModules();
             const { useUIStore: freshStore } = await import('#store/ui');

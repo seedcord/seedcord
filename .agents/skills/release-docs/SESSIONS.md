@@ -4,9 +4,9 @@
 
 The maintainer opens a second Claude session and gives it a name, like "guide helper". The main session reaches it with `ListAgents`, then `SendMessage` to that name. The helper replies the same way, and its message arrives in the main session's turn.
 
-- A helper may be busy with the maintainer's own work. When it says so, ask the maintainer to open another one, and send the job there.
+- A helper may be busy with the maintainer's own work. If it replies that it is, ask the maintainer to open another one, and send the job there.
 - A renamed session keeps its address under the new name. Run `ListAgents` again when a send fails.
-- Make each job message stand alone. The helper has none of this session's context, so the message lists the skills to load, where ground truth is, the rules, the batches, and the report format. [PROMPTS.md](PROMPTS.md#readme-batches) has a full example.
+- Make each job message stand alone. The helper can't see any of this session's context, so the message lists the skills to load, where ground truth is, the rules, the batches, and the report format. [PROMPTS.md](PROMPTS.md#readme-batches) has a full example.
 - Split a long job into batches. The helper stops after each batch and waits for a go, so you can review it before the next batch builds on it.
 - Tell every helper and every writer to spawn no subagents or workflows, and to skip the review step in `guide-voice`'s loop. The main session runs every review. Skills they load, like `guide-voice` and `code-quality`, tell them to start agents, and those agents never show up in your count. One helper on the Vite release started five.
 - Every helper works in its own worktree when it changes code, or in named files of the shared worktree when it writes docs. Tell it which folders the main session is using, so it doesn't touch them.
@@ -25,7 +25,7 @@ Paste this line into every agent prompt and every helper job:
 
 > Never use `sed -i` or `perl -i` on any file, temp files included, and never write a file from the shell (no `>` into a file, no heredoc that writes). Use the Write and Edit tools for every file change. Pipe plain `sed` or `awk` to stdout for transforms.
 
-The maintainer's `no-shell-file-writes` hook asks for approval when `sed -i` shares a command with `grep`, `find` or a glob, unless every file in the command is a scratch file. That one prompt holds the whole session until someone answers it. Other hooks deny outright, which only costs a retry.
+The maintainer's `no-shell-file-writes` hook asks for approval when `sed -i` shares a command with `grep`, `find` or a glob unless every file in the command is a scratch file. That one prompt holds the whole session until someone answers it. Other hooks deny outright, which only costs a retry.
 
 Also keep these off the autonomous path:
 

@@ -65,7 +65,7 @@ describe('spawnSpec', () => {
 
     // cmd reads a bare ^ as its escape character
     it('quotes a version range for the windows shell', () => {
-        expect(spawnSpec('npm', ['i', 'vite@^8.3.4'], 'win32').command).toBe('npm i "vite@^8.3.4"');
+        expect(spawnSpec('npm', ['i', 'vite@^8.4.0'], 'win32').command).toBe('npm i "vite@^8.4.0"');
     });
 
     it.runIf(process.platform === 'win32')('gets a caret through cmd to the program', async () => {

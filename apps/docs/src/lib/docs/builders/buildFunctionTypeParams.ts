@@ -12,7 +12,7 @@ export async function buildFunctionTypeParams(
     context: FormatContext
 ): Promise<FunctionTypeParameterModel[]> {
     const renderedParams = rendered?.typeParams ?? [];
-    if (!renderedParams.length) return [];
+    if (renderedParams.length === 0) return [];
 
     return Promise.all(
         renderedParams.map(async (tp, idx) => {

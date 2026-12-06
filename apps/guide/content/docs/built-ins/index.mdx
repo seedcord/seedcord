@@ -119,7 +119,7 @@ Calls to `update`, `set`, and `delete` on one id run one after another, so the s
 
 <Callout type="warning">
 
-That order holds inside one process. Two processes that share one driver's storage, like two copies of your bot, can both read a record before either one writes. The second write replaces the first one's change. Most bots run as one process, so `update` is exact for them.
+That order holds inside one process. Two processes that share one driver's storage, like two copies of your bot, can both read a record before either one writes. The second write replaces the first one's change. The [rate limiter](/checks/rate-limiter#keeping-counts-across-restarts) and [`Cooldown`](ref:core/Cooldown) both store their counts with `update`, which lets two copies of your bot push a key past its limit. Most bots run as one process, so `update` is exact for them.
 
 </Callout>
 
@@ -150,7 +150,7 @@ To run a job later and keep it through a restart, use the [Tasks plugin](/plugin
 
 ## Where the records go
 
-Every read and write uses the driver you pass as `kv` in your bot's config. If you leave `kv` out, seedcord uses a [`MemoryDriver`](ref:core/MemoryDriver), which keeps records in the memory of one process. A restart empties it. [Drivers](/built-ins/drivers) shows the ones that keep records in a file or a database.
+Every collection reads and writes through the driver you pass as `kv` in your bot's config. If you leave `kv` out, seedcord uses a [`MemoryDriver`](ref:core/MemoryDriver), which keeps records in the memory of one process. A restart empties it. [Drivers](/built-ins/drivers) shows the ones that keep records in a file or a database.
 
 <Callout type="transport" only="edge">
 

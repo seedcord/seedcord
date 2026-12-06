@@ -16,13 +16,11 @@ marked.use({
     async: true,
     walkTokens: async (token) => {
         await highlightCodeToken(token);
-        if (token.type === 'codespan') {
-            const { text } = token as Tokens.Codespan;
-            const html = await highlightInlineToHtml(text);
-            if (html) {
-                Object.assign(token, { type: 'html', text: html });
-            }
-        }
+        if (token.type !== 'codespan') return;
+        const { text } = token as Tokens.Codespan;
+        const html = await highlightInlineToHtml(text);
+        if (!html) return;
+        Object.assign(token, { type: 'html', text: html });
     }
 });
 
@@ -31,15 +29,18 @@ export function partsToMarkdown(parts: readonly CommentDisplayPart[], context: F
 
     for (const part of parts) {
         switch (part.kind) {
-            case 'text':
+            case 'text': {
                 markdown += part.text;
                 break;
-            case 'code':
+            }
+            case 'code': {
                 markdown += `\`${part.text}\``;
                 break;
-            case 'fence':
+            }
+            case 'fence': {
                 markdown += markdownFence(part.language, part.text);
                 break;
+            }
             case 'inline-tag': {
                 if (part.tag === '@link' || part.tag === '@linkcode' || part.tag === '@linkplain') {
                     const href = resolveInlineHref(part, context);
@@ -54,8 +55,9 @@ export function partsToMarkdown(parts: readonly CommentDisplayPart[], context: F
                 }
                 break;
             }
-            default:
+            default: {
                 break;
+            }
         }
     }
 
@@ -64,7 +66,7 @@ export function partsToMarkdown(parts: readonly CommentDisplayPart[], context: F
 
 export async function renderParagraphs(comment: DocComment, context: FormatContext): Promise<CommentParagraph[]> {
     const parts = collectSummaryParts(comment);
-    if (!parts.length) {
+    if (parts.length === 0) {
         return [];
     }
 
@@ -83,9 +85,9 @@ export async function renderParagraphs(comment: DocComment, context: FormatConte
 function collectSummaryParts(comment: DocComment): CommentDisplayPart[] {
     const parts: CommentDisplayPart[] = [];
 
-    if (comment.summaryParts.length) {
+    if (comment.summaryParts.length > 0) {
         parts.push(...comment.summaryParts);
-    } else if (comment.summary.length) {
+    } else if (comment.summary.length > 0) {
         parts.push({ kind: 'text', text: comment.summary });
     }
 

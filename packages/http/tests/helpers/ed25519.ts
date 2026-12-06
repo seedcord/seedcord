@@ -2,7 +2,11 @@ const encoder = new TextEncoder();
 const HEX_RADIX = 16;
 
 function toHex(bytes: ArrayBuffer): string {
-    return [...new Uint8Array(bytes)].map((byte) => byte.toString(HEX_RADIX).padStart(2, '0')).join('');
+    return new Uint8Array(bytes)
+        .values()
+        .map((byte) => byte.toString(HEX_RADIX).padStart(2, '0'))
+        .toArray()
+        .join('');
 }
 
 export interface Signer {

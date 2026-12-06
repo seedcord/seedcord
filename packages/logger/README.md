@@ -49,3 +49,7 @@ logger.warn('retrying after a timeout');
 ```
 
 The [logging guide](https://seedcord.org/guide/built-ins/logging) covers channels, and the [logger config guide](https://seedcord.org/guide/built-ins/logger-config) covers levels and sinks.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

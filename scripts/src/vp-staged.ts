@@ -45,5 +45,8 @@ export function runProse(files: readonly string[]): string[] {
 
 export function runEslint(files: readonly string[]): string[] {
     const linted = files.filter((file) => !file.endsWith('.d.ts'));
-    return [...Map.groupBy(linted, eslintRoot)].map(([root, grouped]) => eslintCommand(root, grouped));
+    return Map.groupBy(linted, eslintRoot)
+        .entries()
+        .map(([root, grouped]) => eslintCommand(root, grouped))
+        .toArray();
 }

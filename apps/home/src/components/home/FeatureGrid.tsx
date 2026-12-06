@@ -1,5 +1,6 @@
 import { cn, Icon, PosterSection, SECTION_HEADING, tw } from '@seedcord/ui';
 import {
+    Activity,
     AppWindow,
     AtSign,
     BadgeCheck,
@@ -224,6 +225,7 @@ const GROUPS: Group[] = [
             { icon: CalendarClock, label: 'Tasks', gloss: 'cron jobs and scheduled tasks' },
             { icon: UserRoundKey, label: 'OAuth', gloss: 'Discord login, and calls to Discord as that user' },
             { icon: BadgeCheck, label: 'Linked Roles', gloss: 'server roles from values your bot has' },
+            { icon: Activity, label: 'OpenTelemetry', gloss: 'traces, metrics, and logs for any otel backend' },
             { icon: Leaf, label: 'Mongoose', gloss: 'MongoDB, services typed by key' },
             { icon: Database, label: 'Kysely', gloss: 'SQLite, Postgres, or MySQL, queries typed off your schema' }
         ]

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { AnchorStrategy, ReferenceResolver } from '@seedcord/docs-engine';
 import { describe, expect, it } from 'vite-plus/test';
 

@@ -1,5 +1,27 @@
 # seedcord
 
+## 0.25.0-next.2
+
+### ✨ Minor
+
+- `seedcord codegen`, `commands`, and `build` now include the commands that your plugins list in their new `contributes` field. `seedcord dev` asks before it deploys again after you save a plugin that changes them. ([#484](https://github.com/seedcord/seedcord/pull/484))
+
+### 🩹 Patch
+
+- Bump the license copyright year to 2027. Also add creds to READMEs ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
+- Without a terminal, `seedcord dev` now keeps running when a restart fails, and logs the error and waits for `{"do":"restart"}` (better for agents). It'll still stop `seedcord dev` if the bot fails its first start. ([`7bcf741`](https://github.com/seedcord/seedcord/commit/7bcf74161db8edc139b90bb9c12a0d316c86f686))
+- Fixed `seedcord codegen`, `commands`, and `build` reporting only the first command file that fails to import. They now report every one. ([#484](https://github.com/seedcord/seedcord/pull/484))
+- `seedcord` now warns when your packages need more than one copy of `@seedcord/core`, and lists each copy with the packages that need it. You should update your dependencies to ensure only one copy is used. ([`c630a26`](https://github.com/seedcord/seedcord/commit/c630a2688069550d3ef62a53c8f1e77a8a95ea2c))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.17.0-next.0 → 0.17.0-next.1
+- `@seedcord/core` 0.15.0-next.1 → 0.15.0-next.2
+- `@seedcord/event-emitter` 0.2.2 → 0.2.3-next.0
+- `@seedcord/logger` 0.8.0-next.0 → 0.8.0-next.1
+- `@seedcord/types` 0.18.0-next.0 → 0.18.0-next.1
+- `@seedcord/utils` 0.10.1-next.1 → 0.10.1-next.2
+
 ## 0.25.0-next.1
 
 ### 🩹 Patch

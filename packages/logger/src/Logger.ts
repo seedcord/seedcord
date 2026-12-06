@@ -19,7 +19,7 @@ export class Logger implements ILogger {
 
     public readonly utils: LoggerUtilities;
 
-    /** Full-replaces the global logger configuration. */
+    /** Replaces the whole logger configuration. seedcord uses the default for each field you leave out. */
     public static configure(config: LoggerConfig): void {
         LoggerChannelRegistry.instance.configure(config);
     }

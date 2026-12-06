@@ -3,7 +3,7 @@ title: Configuring the logger
 description: Set where your bot's logs go and how much of them prints, through the logger block on your bot config.
 ---
 
-By default a node bot prints every level in development, skips `trace` in staging, and prints `info` and above everywhere else. It writes a log file in development, and the console prints readable columns or JSON lines depending on how the bot runs. Your bot config takes a `logger` block for when that doesn't fit, like a noisy channel you want quieter or logs you need sent to a service. Its three keys are `level`, `channels`, and `sinks`, all optional.
+By default a node bot prints every level in development, skips `trace` in staging, and prints `info` and above everywhere else. It writes a log file in development, and the console prints readable columns or JSON lines depending on how the bot runs. Your bot config takes a `logger` block for when that doesn't fit, like a noisy channel you want quieter or logs you need sent to a service. Its keys are `level`, `channels`, `console`, `file`, and `sinks`, all optional.
 
 ## The level floor
 
@@ -95,18 +95,18 @@ A node bot starts with the winston console sink, plus the file sink in developme
 | --- | --- | --- |
 | `seedcord dev` in a terminal | none, the [terminal UI](/tooling/dev) shows the logs | colored |
 | `node dist/index.mjs` in a terminal, in `development` mode | readable columns | colored |
-| either one in `development` mode, with its output piped or redirected, or under `CI` | JSON lines | kept in `message` |
+| either one in `development` mode, with its output piped or redirected, or under `CI` | JSON lines | not stripped from `message` |
 | any other mode | JSON lines | stripped |
 
 {/* prettier-ignore-end */}
 
-The mode is `development` unless your shell sets another one, as [Environment and config](/build/env) explains. A tool that spawns your bot can render these codes in `message`. Colors are off when stdout is a pipe, so that tool should set `FORCE_COLOR=3` on the spawned bot. A `WinstonConsoleSink` you create without a `format` follows the same table, and `format` takes `pretty`, `json`, or `json-ansi` when you want to choose.
+The mode is `development` unless your shell sets another one (shown in [Environment and config](/build/env)). A tool that spawns your bot can render these codes in `message`. Colors are off when stdout is a pipe, so `message` only has codes if that tool sets `FORCE_COLOR=3` on the spawned bot. A `WinstonConsoleSink` you create without a `format` follows the same table, and `format` takes `pretty`, `json`, or `json-ansi` when you want to choose.
 
 An edge bot starts with `ObjectConsoleSink` since both winston sinks require node. That sink puts an object you pass after the message into the record's own fields, so a Workers drain indexes `userId` on its own. A sink you write yourself runs on either runtime.
 
-### Replacing the sinks
+### Changing the console or the log file
 
-You'll replace the sinks when you want a different format or file layout, like JSON in development or rotated files. Passing `sinks` replaces the defaults completely, so list every destination you want back.
+For a different format or file layout, like JSON in development or rotated files, pass a console sink as `console` or a file sink as `file`. seedcord then uses yours in place of its own sink of that kind. Set either one to `false` to turn that default off.
 
 ```ts twoslash title="src/bot.ts"
 import {
@@ -124,17 +124,17 @@ export const seedcord = new Seedcord({
     bot: paths,
     subscribers: { path: null },
     logger: {
-        sinks: [
-            new WinstonConsoleSink({ format: 'json' }),
-            new WinstonFileSink({
-                filename: 'bot-{date}.log',
-                maxSize: 5_000_000,
-                maxFiles: 5
-            })
-        ]
+        console: new WinstonConsoleSink({ format: 'json' }),
+        file: new WinstonFileSink({
+            filename: 'bot-{date}.log',
+            maxSize: 5 * 1024 * 1024,
+            maxFiles: 5
+        })
     }
 });
 ```
+
+If you pass a file sink as `file`, seedcord uses it in every mode, production included. Without `file`, seedcord writes its own log file in development only. If you put a `WinstonFileSink` in `sinks` instead, you get two files in development: yours and seedcord's. Pass it as `file` to get only yours.
 
 <Callout type="transport">
 
@@ -142,7 +142,7 @@ export const seedcord = new Seedcord({
 
 </Callout>
 
-`WinstonConsoleSink` takes one option, `format`, which defaults to `'pretty'` and prints the readable columns you see in development. `'json'` writes one object per line.
+`WinstonConsoleSink` takes a `format` option. It accepts `'pretty'` for the readable columns, `'json'` for one object per line with the ANSI codes stripped, or `'json-ansi'` to keep them. Without `format`, the sink picks one from the table above.
 
 `WinstonFileSink` takes these, all optional.
 
@@ -151,7 +151,7 @@ export const seedcord = new Seedcord({
 | option | default | what it sets |
 | --- | --- | --- |
 | `filename` | `combined-{timestamp}.log` | the file's name inside the `logs` folder beside `seedcord.config.ts` |
-| `format` | `'pretty'` | the same two values as the console sink |
+| `format` | `'pretty'` | `'pretty'` or `'json'` |
 | `maxSize` | none | the size winston rotates at |
 | `maxFiles` | none | how many rotated files winston keeps |
 
@@ -161,7 +161,7 @@ seedcord replaces `{date}` with `2026-01-31` and `{timestamp}` with `2026-01-31-
 
 `seedcord dev` and `seedcord build` both skip the `logs` folder, so a log write never reloads a handler and never ends up in a build. That's why `filename` takes a name only. If you pass one with a folder in it, like `'logs/bot.log'`, the sink throws [`LoggerFileNameHasFolder`](ref:errors/SeedcordErrorCode).
 
-A channel can carry its own `sinks` as well. That list replaces the top-level one for that channel.
+Besides `level`, a channel in `channels` can set its own `console`, `file`, and `sinks`. Setting `console` to `false` on `gates` keeps the gate lines off the console while every other channel still prints there. seedcord sends a channel's records to that channel's own `sinks` as well as the top-level ones.
 
 ### Writing your own sink
 
@@ -174,26 +174,52 @@ export class HttpSink implements ILogSink {
     public readonly kind = 'capture';
 
     public async onLog(record: LogRecord): Promise<void> {
-        await fetch('https://logs.example.com/ingest', {
-            method: 'POST',
-            body: JSON.stringify(record)
-        });
+        try {
+            await fetch('https://logs.example.com/ingest', {
+                method: 'POST',
+                body: JSON.stringify(record)
+            });
+        } catch {
+            // a throw here turns the sink off for good
+        }
     }
 }
 ```
 
 A [`LogRecord`](ref:types/LogRecord) has the `level`, the `message`, the `label`, the `channel`, and a `timestamp` in milliseconds. It also has `args`, the values you passed after the message. A message on its own leaves `args` absent.
 
+List your sink in `sinks` to have seedcord send it every record that passes the floor, in addition to the console and the log file.
+
+```ts twoslash title="src/bot.ts"
+// ---cut-start---
+import { Seedcord } from '@seedcord/gateway';
+
+import type { GatewayConfig, ILogSink } from '@seedcord/gateway';
+
+declare const paths: GatewayConfig['bot'];
+declare const HttpSink: new () => ILogSink<'capture'>;
+// ---cut-end---
+export const seedcord = new Seedcord({
+    bot: paths,
+    subscribers: { path: null },
+    logger: {
+        sinks: [new HttpSink()]
+    }
+});
+```
+
+`sinks` takes any sink except one with `kind: 'console'`. TypeScript reports an error if you put one there, at the top level or on a channel. Pass that sink as `console` to replace the default one.
+
 Four things shape how seedcord treats your sink.
 
 - **`onLog` can return a promise.** seedcord calls it and continues, so a slow sink does not delay the handler that logged. An edge bot keeps the request open until that promise finishes.
 - **A throw turns the sink off.** seedcord catches it, prints one console line with the error, and stops sending that sink records for the rest of the process. A rejected promise counts the same way. Catching inside `onLog` keeps that from happening, so write your retry or backoff there when a failed request shouldn't cost you every later line.
 - **`kind` selects which sinks the dev terminal silences.** The dev terminal silences every `'console'` sink from `config.logger` while it draws its own lines. `'file'` and `'capture'` keep writing.
-- **`dispose` is optional.** seedcord calls it when a later `logger` config removes the sink. The winston file handle closes this way.
+- **`dispose` is optional.** seedcord calls it when a later `logger` config removes the sink, when you dispose the handle from `installSink`, and when a node bot shuts down. The winston file handle closes this way.
 
-### Adding a sink alongside the others
+### Adding a sink from a plugin or a tool
 
-A sink in `sinks` replaces the defaults. A plugin or tool that only reads your logs shouldn't change which sinks your bot runs. [`installSink`](ref:logger/LoggerChannelRegistry.installSink) puts a sink alongside whatever `config.logger` has already set, and setting `config.logger` again leaves it in place.
+If a plugin or tool only reads your logs, it shouldn't change your bot's `logger` config. seedcord replaces the whole config with a new one, so the sinks your bot set would stop getting records. [`installSink`](ref:logger/LoggerChannelRegistry.installSink) puts a sink alongside whatever `config.logger` has already set, and setting `config.logger` again leaves it in place.
 
 ```ts twoslash title="src/bot.ts"
 import { LoggerChannelRegistry } from '@seedcord/gateway';

@@ -1,6 +1,6 @@
 ---
 title: Searching the guide
-description: Search the guide from your terminal with seedcord ask, using a question, a pasted error, or an error code, and get links to the sections that match.
+description: Search the guide from your terminal with seedcord ask, using a question, a pasted error, or an error code, and get the matching sections as links or text.
 ---
 
 `seedcord ask` searches the guide from your terminal. Use it to look up an error you just hit, or to check whether seedcord already ships something before you write it yourself. A coding agent can run it too.
@@ -13,11 +13,17 @@ The answer lists each matching page with its matching sections, and a link to ea
 
 <Callout type="warning">
 
-Quote the question if it contains a flag that the CLI reads, like `--help`, `-h`, `--version`, `-V`, or `--verbose`. Quote it too if it has a character that your shell treats as special, like `?` or `[` in zsh. The CLI treats other words that look like flags as part of the question.
+Quote the question if it contains a flag that the CLI reads, like `--help`, `-h`, `--version`, `-V`, `--verbose`, or `--full`. Quote it too if it has a character that your shell treats as special, like `?` or `[` in zsh. The CLI treats other words that look like flags as part of the question.
 
 </Callout>
 
 A stable release of the CLI searches `seedcord.org/guide`. A prerelease, a version with a `-` in it like `0.14.0-next.0`, searches `next.seedcord.org/guide` because that site has the pages for code that isn't in a stable release yet.
+
+## Printing the matching sections
+
+Pass `--full` to also print the text of each matching section under its link.
+
+<Shell exec="seedcord ask --full how do i stop someone spamming a command" />
 
 ## Pasting an error
 
@@ -41,7 +47,7 @@ The answer starts with `3116 is CliDependencyMissing`. Inside a longer question,
 
 ## Running it from a script or an agent
 
-Without a terminal attached, or with `CI` set, `seedcord ask` prints only the answer. Each page in the answer links to its Markdown copy and lists the matching headings so that a coding agent can read the page without its HTML. If nothing matches, the answer links `llms.txt`, the list of every page in the guide, and the command exits with code 0. Every failure below exits with code 1.
+Without a terminal attached, or with `CI` set, `seedcord ask` prints only the answer. Each page in the answer links to its Markdown copy and lists the matching headings so that a coding agent can read the page without its HTML. With `--full`, the answer also prints each section's Markdown. If nothing matches, the answer links `llms.txt`, the list of every page in the guide, and the command exits with code 0. Every failure below exits with code 1.
 
 A project from `create-seedcord` tells coding agents to use this command in its `AGENTS.md`.
 

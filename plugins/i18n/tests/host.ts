@@ -15,6 +15,7 @@ export class TestHost extends PluginHost<'gateway', 'server'> {
     public readonly [HostReader] = {} as AnyInteractionReader;
 
     constructor() {
+        PluginHost.release();
         super('gateway', 'server', new MemoryDriver());
     }
 }

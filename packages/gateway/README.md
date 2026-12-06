@@ -92,3 +92,7 @@ Everything in [`@seedcord/core`](https://www.npmjs.com/package/@seedcord/core), 
 - handlers that read discord.js objects, like a `ChatInputCommandInteraction`
 - event handlers for every discord.js client event, through `EventHandler` and `@RegisterEvent`
 - `getConfirmation`, which shows buttons and waits for the answer in one `await`
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

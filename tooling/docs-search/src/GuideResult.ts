@@ -6,9 +6,9 @@ type FoundBy =
     | { by: 'text'; excerpt: string; terms: readonly [string] }
     | { by: 'meaning'; excerpt?: string };
 
-export type GuideResult = GuideHit & { url: string } & FoundBy;
+export type GuideResult<Hit extends GuideHit = GuideHit> = Hit & { url: string } & FoundBy;
 
-export const guideResult = (hit: GuideHit, found: FoundBy, site: SiteAddress): GuideResult => ({
+export const guideResult = <Hit extends GuideHit>(hit: Hit, found: FoundBy, site: SiteAddress): GuideResult<Hit> => ({
     ...hit,
     url: site.at(hit.path),
     ...found

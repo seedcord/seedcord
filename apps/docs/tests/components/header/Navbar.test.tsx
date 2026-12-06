@@ -30,24 +30,24 @@ describe('Navbar', () => {
         renderNavbar();
         expect(screen.getByText('closed')).toBeInTheDocument();
 
-        fireEvent.keyDown(window, { key: 'k', metaKey: true });
+        fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
         expect(screen.getByText('open')).toBeInTheDocument();
-        fireEvent.keyDown(window, { key: 'k', metaKey: true });
+        fireEvent.keyDown(globalThis.window, { key: 'k', metaKey: true });
         expect(screen.getByText('closed')).toBeInTheDocument();
 
-        fireEvent.keyDown(window, { key: '/' });
+        fireEvent.keyDown(globalThis.window, { key: '/' });
         expect(screen.getByText('open')).toBeInTheDocument();
     });
 
     it('toggles the site switcher on s and opens the key list on ?', () => {
         renderNavbar();
 
-        fireEvent.keyDown(window, { key: 's' });
+        fireEvent.keyDown(globalThis.window, { key: 's' });
         expect(screen.getByRole('listbox', { name: 'Sites' })).toBeInTheDocument();
         fireEvent.keyDown(screen.getByRole('listbox', { name: 'Sites' }), { key: 's' });
         expect(screen.queryByRole('listbox', { name: 'Sites' })).toBeNull();
 
-        fireEvent.keyDown(window, { key: '?', shiftKey: true });
+        fireEvent.keyDown(globalThis.window, { key: '?', shiftKey: true });
         const shortcuts = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
         expect(
             within(shortcuts)

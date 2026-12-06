@@ -31,10 +31,14 @@ describe('GET /api/search/[packageId]/[file]', () => {
     });
 
     it('returns a 404 for a package the index does not list', async () => {
-        expect((await search('nope', '0.9.2.json')).status).toBe(404);
+        const { status } = await search('nope', '0.9.2.json');
+
+        expect(status).toBe(404);
     });
 
     it('returns a 404 for a file without the .json extension', async () => {
-        expect((await search('core', '0.9.2')).status).toBe(404);
+        const { status } = await search('core', '0.9.2');
+
+        expect(status).toBe(404);
     });
 });

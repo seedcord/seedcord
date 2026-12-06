@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type M
 
 import { DevRunner } from '#commands/dev/DevRunner';
 import { runPlain } from '#commands/dev/runPlain';
-import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
+import { devRuntimeFor } from '#commands/dev/runtime/devRuntimeFor';
 import { ProjectLoader } from '#core/config/ProjectLoader';
 import { openModuleLoader } from '#core/modules/openModuleLoader';
 import { DevLock } from '#core/state/DevLock';
@@ -89,7 +89,6 @@ function settled(): Promise<void> {
     return new Promise((resolve) => setImmediate(resolve));
 }
 
-// resolves after the startup write, while the run loop keeps running until the test ends
 async function startedRunner(codegen: FakeCodegen, codegenLogger: ILogger = silentLogger): Promise<DevRunner> {
     const runner = makeRunner({ codegen, codegenLogger });
     const running = runner.run();
@@ -107,9 +106,11 @@ describe('DevRunner quit', () => {
         vi.useRealTimers();
     });
 
-    it('tears the tunnel down', async () => {
+    it('tears the tunnel down once, even when a store listener quits again during it', async () => {
         const stop = vi.fn().mockResolvedValue(undefined);
-        const runner = makeRunner({ tunnel: fakeTunnel({ stop }) });
+        const store = new DevStore();
+        const runner = makeRunner({ store, tunnel: fakeTunnel({ stop }) });
+        store.on('change', () => void runner.quit());
 
         await runner.quit();
 
@@ -423,7 +424,7 @@ describe('DevRunner run', () => {
             readConfig: vi.fn(() => Promise.resolve(loadedConfig(devConfigFor(process.cwd(), 'bot.ts'))))
         };
         const store = new DevStore();
-        const runner = makeRunner({ projectLoader, store, runtime: () => new ServerDevRuntime() });
+        const runner = makeRunner({ projectLoader, store, runtime: devRuntimeFor });
 
         const running = runner.run();
         const error = await untilError(store);
@@ -452,7 +453,7 @@ describe('DevRunner run', () => {
         const runner = makeRunner({
             projectLoader: { readConfig: () => loader.readConfig(temp.path) },
             store,
-            runtime: () => new ServerDevRuntime()
+            runtime: devRuntimeFor
         });
 
         const running = runner.run();
@@ -474,13 +475,26 @@ describe('runPlain, without a terminal to answer prompts', () => {
         const store = new DevStore();
         let sessions = 0;
         const runtime = (): DevRuntime =>
-            fakeRuntime({ default: readyBot }, sessions++ === 0 ? { type: 'restart-required' } : undefined);
+            fakeRuntime(
+                { default: readyBot },
+                sessions++ === 0 ? { type: 'change-needs', needs: 'restart' } : undefined
+            );
         const runner = makeRunner({ store, runtime });
 
         const running = runPlain(store, runner, new PassThrough());
         await vi.waitFor(() => expect(sessions).toBe(2));
         await runner.quit();
         await running;
+    });
+
+    it('rejects with CliDevQuitRequired when you save a file that needs a new process', async () => {
+        const store = new DevStore();
+        const runtime = fakeRuntime({ default: readyBot }, { type: 'change-needs', needs: 'quit' });
+        const runner = makeRunner({ store, runtime: () => runtime });
+
+        await expect(runPlain(store, runner, new PassThrough())).rejects.toMatchObject({
+            code: SeedcordErrorCode.CliDevQuitRequired
+        });
     });
 
     it('refreshes commands once after a burst of saves stops', async () => {
@@ -567,7 +581,7 @@ describe('runPlain, without a terminal to answer prompts', () => {
 
     it('rejects with the error of a session that fails to start', async () => {
         const store = new DevStore();
-        const runner = makeRunner({ store, runtime: () => new ServerDevRuntime() });
+        const runner = makeRunner({ store, runtime: devRuntimeFor });
 
         await expect(runPlain(store, runner, new PassThrough())).rejects.toThrow(
             /Cannot find \S+bot\.ts|Failed to load url/

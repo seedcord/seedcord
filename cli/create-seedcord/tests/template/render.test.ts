@@ -41,13 +41,13 @@ const HTTP: ScaffoldAnswers = {
 
 const EDGE: ScaffoldAnswers = { ...HTTP, runtime: 'edge' };
 
-async function render(answers: ScaffoldAnswers): Promise<Map<string, string>> {
-    const files = await renderTemplates(TEMPLATES, buildContext(answers, EXTRAS));
+async function render(answers: ScaffoldAnswers, manager = EXTRAS.manager): Promise<Map<string, string>> {
+    const files = await renderTemplates(TEMPLATES, buildContext(answers, { ...EXTRAS, manager }));
     return new Map(files.map((file) => [file.path, file.contents]));
 }
 
-async function renderOne(answers: ScaffoldAnswers, path: string): Promise<string> {
-    const files = await render(answers);
+async function renderOne(answers: ScaffoldAnswers, path: string, manager = EXTRAS.manager): Promise<string> {
+    const files = await render(answers, manager);
     const contents = files.get(path);
     // an empty string would satisfy every not.toContain below
     if (contents === undefined) throw new Error(`${path} was never rendered`);
@@ -129,7 +129,12 @@ describe('renderTemplates', () => {
     it('removes the .hbs extension', async () => {
         const files = await render(GATEWAY);
 
-        expect([...files.keys()].filter((path) => path.endsWith('.hbs'))).toEqual([]);
+        expect(
+            files
+                .keys()
+                .filter((path) => path.endsWith('.hbs'))
+                .toArray()
+        ).toEqual([]);
     });
 
     it('restores the leading dot on the files npm would remove', async () => {
@@ -159,7 +164,10 @@ describe('renderTemplates', () => {
     it('gives http every file except the events one', async () => {
         const gateway = await render(GATEWAY);
         const http = await render(HTTP);
-        const onlyOnGateway = [...gateway.keys()].filter((path) => !http.has(path));
+        const onlyOnGateway = gateway
+            .keys()
+            .filter((path) => !http.has(path))
+            .toArray();
 
         expect(onlyOnGateway).toEqual(['src/events/Ready.ts']);
     });
@@ -227,6 +235,12 @@ describe('the agent instructions', () => {
 
     it('spells the commands with the package manager the scaffold picked', async () => {
         expect(await renderOne(GATEWAY, 'AGENTS.md')).toContain('pnpm run codegen');
+    });
+
+    it('passes --full through the npm script to seedcord ask', async () => {
+        const npm = await renderOne(GATEWAY, 'AGENTS.md', new PackageManager('npm'));
+
+        expect(npm).toContain('`npm run ask -- --full "<what you need>"`');
     });
 
     // a symlink here breaks on a windows checkout

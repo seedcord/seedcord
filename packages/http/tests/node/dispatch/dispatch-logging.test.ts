@@ -23,7 +23,7 @@ let capture: LogSinkHandle;
 beforeEach(() => {
     records = [];
     // a test run defaults to the info floor, which hides debug lines
-    LoggerChannelRegistry.instance.configure({ level: 'debug', sinks: [] });
+    LoggerChannelRegistry.instance.configure({ level: 'debug', console: false });
     capture = LoggerChannelRegistry.instance.installSink({
         kind: 'capture',
         onLog: (record) => records.push(record)

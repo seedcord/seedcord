@@ -132,7 +132,7 @@ function SignatureArea({
         <>
             <SignatureBlock signature={active ? active.code : signature} />
 
-            {headerExamples.length ? (
+            {headerExamples.length > 0 ? (
                 <div className={cn('mt-3')}>
                     <CommentExamples examples={headerExamples} />
                 </div>

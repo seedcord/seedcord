@@ -7,8 +7,9 @@ import { forwardLogsToCli } from '#hmr/forwardLogsToCli';
 import { connectDevChannel, HmrManager } from '#hmr/HmrManager';
 import { Kv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
+import { reportUnknownFault } from '#src/notices/reportUnknownFault';
 import { KvRateLimiter } from '#src/rateLimiter/KvRateLimiter';
-import { keepRequestOpenFor } from '#src/requestScope';
+import { reportWaitUntilRejections, waitUntil } from '#src/requestScope';
 import { Bus } from '#subscribers/Bus';
 
 import { extendsThisCorePlugin } from './Plugin';
@@ -62,17 +63,28 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
     /** @internal */
     public readonly [HostContract] = HOST_CONTRACT;
 
+    static #isInstantiated = false;
+
     constructor(transport: BotT, runtime: BotRt, driver: Config['kv']) {
+        // check first. a second host would take the hooks below away from the live one
+        if (PluginHost.#isInstantiated) throw new SeedcordError(SeedcordErrorCode.CoreSingletonViolation);
+        PluginHost.#isInstantiated = true;
         const cli = connectDevChannel();
         // workerd's logs reach the CLI only as console lines. a node bot alrdy shares the CLI's process
         if (cli && runtime === 'edge') forwardLogsToCli();
         this[HostHmr] = HmrManager.listenTo(cli);
         this.#scope = { transport, runtime };
         this.bus = new Bus(this);
-        LoggerChannelRegistry.instance.trackSinkRuns(keepRequestOpenFor);
+        LoggerChannelRegistry.instance.trackSinkRuns(waitUntil);
+        reportWaitUntilRejections((caught) => reportUnknownFault(this, caught, 'waitUntil'));
         const kvDriver = driver ?? new MemoryDriver();
         this.kv = new Kv(kvDriver, 'app');
         this.rateLimiter = new KvRateLimiter(new Kv(kvDriver, 'seedcord'));
+    }
+
+    /** @internal lets the next host construct after this one shuts down */
+    protected static release(): void {
+        PluginHost.#isInstantiated = false;
     }
 
     /** @internal */

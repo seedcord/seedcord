@@ -4,13 +4,17 @@ import { asError } from '@seedcord/utils/internal';
 
 import { MemberValues } from '#src/dispatch/DispatchContext';
 import { pluginLoggerOf, readsCommandFile } from '#src/plugin/pluginSlots';
+import { runAroundDispatch } from '#src/plugin/runAroundDispatch';
 import { requestPath } from '#src/requestPath';
 import { INTERNAL_SERVER_ERROR } from '#src/webConstants';
 
 import type { DispatchContext } from '#src/dispatch/DispatchContext';
+import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
 import type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
+import type { DispatchResult } from '#src/dispatch/dispatchResult';
 import type { ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { PluginLike } from './Plugin';
+import type { BrokenHook } from './runAroundDispatch';
 import type { SeedcordErrorArguments } from '@seedcord/errors/internal';
 import type { ContributedClass } from '@seedcord/types';
 import type { HostPlugins, SeedcordInstance } from '@seedcord/types/internal';
@@ -160,7 +164,10 @@ export class PluginRegistry {
     }
 
     public get members(): readonly { readonly key: string; readonly member: string }[] {
-        return [...this.claimed].map(([member, { key }]) => ({ key, member }));
+        return this.claimed
+            .entries()
+            .map(([member, { key }]) => ({ key, member }))
+            .toArray();
     }
 
     public readsCommandFile(file: string): boolean {
@@ -313,7 +320,7 @@ export class PluginRegistry {
 
     public async buildMembers(dispatch: DispatchContext, origin: DispatchOrigin): Promise<void> {
         const built = await Promise.all(
-            [...this.claimed].map(async ([member, { plugin, build }]) => {
+            this.claimed.entries().map(async ([member, { plugin, build }]) => {
                 try {
                     return [member, await build(origin)] as const;
                 } catch (caught) {
@@ -326,6 +333,15 @@ export class PluginRegistry {
             })
         );
         dispatch[MemberValues] = Object.fromEntries(built);
+    }
+
+    public aroundDispatch<Result extends DispatchResult>(
+        event: () => DispatchEvent,
+        work: () => Promise<Result>,
+        broken: BrokenHook<Result>
+    ): Promise<Result> {
+        const plugins = this.list.map((attachment) => ({ label: labelOf(attachment), instance: attachment.instance }));
+        return runAroundDispatch(plugins, event, work, broken);
     }
 
     public async prepareCommands(commands: readonly RESTPostAPIApplicationCommandsJSONBody[]): Promise<void> {

@@ -53,7 +53,7 @@ function hoverInfo(text: string): string {
     const processed = defaultHoverInfoProcessor(text);
     if (processed) return processed;
 
-    return text.replace(LEADING_MODIFIER, '').replace(IMPORT_STATEMENT, '').trim();
+    return text.replaceAll(LEADING_MODIFIER, '').replace(IMPORT_STATEMENT, '').trim();
 }
 
 const rich = rendererRich({
@@ -204,7 +204,9 @@ async function learnFormatting(nodes: TwoslashShikiReturn['nodes']): Promise<voi
         pending.set(node.text, formatHoverType(hoverInfo(node.text)));
     }
 
-    await Promise.all([...pending].map(([text, printed]) => printed.then((value) => void formatted.set(text, value))));
+    await Promise.all(
+        pending.entries().map(([text, printed]) => printed.then((value) => void formatted.set(text, value)))
+    );
 }
 
 // typescript resolves the extends chain itself. the bundler rewrites a require.resolve of a json file

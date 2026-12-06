@@ -91,7 +91,7 @@ export class LogStore extends ChangeStore implements ILogSink {
     public getChannels(): readonly string[] {
         const seen = new Set<string>();
         for (const entry of this.entries) seen.add(entry.channel);
-        return [...seen].sort();
+        return seen.values().toArray().sort();
     }
 
     public getLongestLabel(): number {

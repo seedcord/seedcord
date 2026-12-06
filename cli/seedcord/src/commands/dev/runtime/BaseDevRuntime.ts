@@ -12,8 +12,9 @@ import { DevPageServer } from './DevPageServer';
 import { HmrPlugin } from './HmrPlugin';
 import { RestartFiles } from './RestartFiles';
 
+import type { ResolvedTarget } from '#core/config/schema';
 import type { EvaluatedModule, ModuleLoader } from '#core/modules/ModuleLoader';
-import type { DevRuntime, DevRuntimeContext, DevRuntimeLoadResult } from './DevRuntime';
+import type { DevRuntime, DevRuntimeConfig, DevRuntimeContext, DevRuntimeLoadResult } from './DevRuntime';
 import type { DevEvent } from './events';
 import type { SeedcordInstance } from '@seedcord/types/internal';
 import type { Server } from 'node:http';
@@ -27,10 +28,14 @@ export interface StartedRuntime {
     readonly resources: AsyncDisposableStack;
 }
 
-export abstract class BaseDevRuntime<TStarted extends StartedRuntime = StartedRuntime> implements DevRuntime {
+export abstract class BaseDevRuntime<TTarget extends ResolvedTarget, TStarted extends StartedRuntime = StartedRuntime>
+    implements DevRuntime, AsyncDisposable
+{
     private starting?: Promise<TStarted>;
     private started?: TStarted | undefined;
     private stopping?: Promise<void>;
+
+    public constructor(protected readonly config: DevRuntimeConfig<TTarget>) {}
 
     public abstract startBot(instance: SeedcordInstance): Promise<string | undefined>;
     // open() puts every resource it creates on `resources`
@@ -60,8 +65,8 @@ export abstract class BaseDevRuntime<TStarted extends StartedRuntime = StartedRu
         return this.require('importModule').modules.importModule<TModule>(path);
     }
 
-    public importPackage(name: string): Promise<Record<string, unknown>> {
-        return this.require('importPackage').modules.importPackage(name);
+    public importPackage(specifier: string): Promise<Record<string, unknown>> {
+        return this.require('importPackage').modules.importPackage(specifier);
     }
 
     public evaluated(): readonly EvaluatedModule[] {
@@ -69,8 +74,8 @@ export abstract class BaseDevRuntime<TStarted extends StartedRuntime = StartedRu
     }
 
     public async loadEntry(): Promise<DevRuntimeLoadResult> {
-        const { context, modules } = this.require('loadEntry');
-        return { module: await instanceModule(modules, context.config.instance) };
+        const { modules } = this.require('loadEntry');
+        return { module: await instanceModule(modules, this.config.instance) };
     }
 
     public refreshCommands(shouldRefresh: boolean): void {
@@ -80,6 +85,10 @@ export abstract class BaseDevRuntime<TStarted extends StartedRuntime = StartedRu
     public stop(): Promise<void> {
         this.stopping ??= this.close();
         return this.stopping;
+    }
+
+    public [Symbol.asyncDispose](): Promise<void> {
+        return this.stop();
     }
 
     private async close(): Promise<void> {
@@ -103,9 +112,9 @@ export abstract class BaseDevRuntime<TStarted extends StartedRuntime = StartedRu
         resources: AsyncDisposableStack,
         targetRestartFiles: readonly string[] = []
     ): HmrPlugin {
-        const restartFiles = new RestartFiles(context.config, context.files.layout, targetRestartFiles);
+        const restartFiles = new RestartFiles(this.config, context.files.layout, targetRestartFiles);
         restartFiles.addPatterns(context.files.client.restartPatterns());
-        const hmr = new HmrPlugin(context.config, context.state, restartFiles, context.files.layout);
+        const hmr = new HmrPlugin(this.config, context.state, restartFiles, context.files.layout, context.watchedSince);
         hmr.on('event', (event) => this.emit(context, event));
         // a restart builds a new runtime in the same process
         resources.defer(() => hmr.close());
@@ -113,13 +122,13 @@ export abstract class BaseDevRuntime<TStarted extends StartedRuntime = StartedRu
     }
 
     protected openPageServer(
-        { config, files }: DevRuntimeContext,
+        { files }: DevRuntimeContext,
         resources: AsyncDisposableStack,
         base: (sockets: Server) => InlineConfig,
         plugins: PluginOption[]
     ): Promise<DevPageServer> {
         const open = (sockets: Server): Promise<ViteDevServer> =>
-            openViteServer(resources, mergeViteConfig(base(sockets), { mode: config.viteMode, plugins }));
+            openViteServer(resources, mergeViteConfig(base(sockets), { mode: this.config.viteMode, plugins }));
 
         return DevPageServer.open(open, files.client).catch(rethrowVitePluginError);
     }

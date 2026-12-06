@@ -2,16 +2,25 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { NEXT_GUIDE } from '@seedcord/brand';
-import { embedding, GUIDE_SECTIONS_PATH, GUIDE_VECTORS_PATH, QUESTION_RULE } from '@seedcord/docs-search';
+import {
+    embedding,
+    GUIDE_ASK_SECTIONS_PARAM,
+    GUIDE_SECTIONS_PATH,
+    GUIDE_VECTORS_PATH,
+    QUESTION_RULE
+} from '@seedcord/docs-search';
 import { GUIDE as guideSite } from '@seedcord/ui/sites';
 import { parse } from 'jsonc-parser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { GuideAnswers } from '#lib/GuideAnswers';
+import { PAGE_SECTIONS } from '#lib/pageSections';
+import { TwinSections } from '#lib/TwinSections';
 
 // eslint-disable-next-line no-restricted-imports -- the app root has no alias
 import handler from '../worker';
 
+import type { GuideHit } from '@seedcord/docs-search';
 import type { Unstable_RawConfig } from 'wrangler';
 
 type Env = Parameters<typeof handler.fetch>[1];
@@ -289,7 +298,7 @@ describe('the ask endpoint', () => {
     const SECTIONS = [
         { path: '/components/buttons', tab: 'Components', page: 'Buttons', text: 'buttons' },
         {
-            path: '/checks/cooldown#the-duration',
+            path: '/checks/cooldown/#the-duration',
             tab: 'Checks',
             page: 'Cooldowns',
             heading: 'The duration',
@@ -299,17 +308,33 @@ describe('the ask endpoint', () => {
     const toward = (axis: number): number[] =>
         Array.from({ length: embedding.dimensions }, (_, index) => (index === axis ? 1 : 0));
 
-    function searching({ allowed = true, aiError }: { allowed?: boolean; aiError?: Error } = {}): Env & {
+    const THE_DURATION = 'Pass `ms` to set it.\n\n### In seconds\n\nDivide by 1000.';
+
+    function searching({
+        allowed = true,
+        aiError,
+        duration = THE_DURATION
+    }: { allowed?: boolean; aiError?: Error; duration?: string } = {}): Env & {
         embedded: string[];
     } {
         const embedded: string[] = [];
         const files: Record<string, () => Response> = {
             [`/guide${GUIDE_SECTIONS_PATH}`]: () => Response.json(SECTIONS),
-            [`/guide${GUIDE_VECTORS_PATH}`]: () => new Response(new Float32Array([...toward(0), ...toward(1)]).buffer)
+            [`/guide${GUIDE_VECTORS_PATH}`]: () => new Response(new Float32Array([...toward(0), ...toward(1)]).buffer),
+            [`/guide${PAGE_SECTIONS.exportPath('/checks/cooldown/')}`]: () =>
+                Response.json(
+                    new TwinSections(
+                        { description: 'Limit a command.', body: `## The duration\n\n${duration}\n` },
+                        1000
+                    ).cut()
+                )
         };
         return {
             embedded,
-            ASSETS: { fetch: (request) => Promise.resolve(files[new URL(request.url).pathname]?.() ?? new Response()) },
+            ASSETS: {
+                fetch: (request) =>
+                    Promise.resolve(files[new URL(request.url).pathname]?.() ?? new Response('', { status: NOT_FOUND }))
+            },
             AI: {
                 run: (_, { input }) => {
                     if (aiError) return Promise.reject(aiError);
@@ -337,12 +362,67 @@ describe('the ask endpoint', () => {
         expect(existsSync(resolve(import.meta.dirname, `../src/app${GUIDE_SECTIONS_PATH}/route.ts`))).toBe(true);
     });
 
+    it('reads the text of each page from the path its route exports to', () => {
+        const route = `../src/app/${PAGE_SECTIONS.directory}/[...slug]/route.ts`;
+
+        expect(existsSync(resolve(import.meta.dirname, route))).toBe(true);
+    });
+
     it('answers with the closest sections and lets any site read them', async () => {
         const response = await get('/api/ask?q=how+long+is+a+cooldown', searching());
 
         expect(response.headers.get('access-control-allow-origin')).toBe('*');
         expect(await response.json()).toEqual([
-            { path: '/checks/cooldown#the-duration', tab: 'Checks', page: 'Cooldowns', heading: 'The duration' }
+            { path: '/checks/cooldown/#the-duration', tab: 'Checks', page: 'Cooldowns', heading: 'The duration' }
+        ]);
+    });
+
+    it('adds the text of each section when the asker passes the sections flag', async () => {
+        const response = await get(`/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`, searching());
+
+        expect(await response.json()).toEqual([
+            {
+                path: '/checks/cooldown/#the-duration',
+                tab: 'Checks',
+                page: 'Cooldowns',
+                heading: 'The duration',
+                section: { markdown: THE_DURATION, truncated: false }
+            }
+        ]);
+    });
+
+    it.each([
+        ['without', '/api/ask?q=how+long+is+a+cooldown'],
+        ['with', `/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`]
+    ])('reuses the ranking cached %s sections, and reads the sections the current deploy has', async (_, first) => {
+        const redeployed = searching({ duration: 'Pass `seconds` to set it.' });
+
+        await get(first, searching());
+        await Promise.all(pending.splice(0));
+        const response = await get(`/api/ask?q=how+long+is+a+cooldown&${GUIDE_ASK_SECTIONS_PARAM}`, redeployed);
+
+        expect(redeployed.embedded).toEqual([]);
+        expect(await response.json()).toEqual([
+            expect.objectContaining({ section: { markdown: 'Pass `seconds` to set it.', truncated: false } })
+        ]);
+    });
+
+    it('folds a hit into the hit whose section prints it, at the better of the two ranks', async () => {
+        const hit = (path: string, heading?: string): GuideHit => ({
+            path,
+            tab: 'Checks',
+            page: 'Cooldowns',
+            ...(heading !== undefined && { heading })
+        });
+        const answer = await new GuideAnswers(searching()).withSections([
+            hit('/checks/cooldown/#in-seconds', 'In seconds'),
+            hit('/checks/cooldown/'),
+            hit('/checks/cooldown/#the-duration', 'The duration')
+        ]);
+
+        expect(answer.map(({ path, section }) => [path, section.markdown])).toEqual([
+            ['/checks/cooldown/#the-duration', THE_DURATION],
+            ['/checks/cooldown/', 'Limit a command.']
         ]);
     });
 
@@ -369,7 +449,9 @@ describe('the ask endpoint', () => {
     it('refuses a question parseQuestion rejects without embedding it', async () => {
         const env = searching();
 
-        expect((await get('/api/ask?q=k', env)).status).toBe(400);
+        const { status } = await get('/api/ask?q=k', env);
+
+        expect(status).toBe(400);
         expect(env.embedded).toEqual([]);
     });
 
@@ -392,11 +474,11 @@ describe('the ask endpoint', () => {
         await expect(new GuideAnswers(env).ask(' how long is  a cooldown ')).resolves.toEqual({
             hits: [
                 {
-                    path: '/checks/cooldown#the-duration',
+                    path: '/checks/cooldown/#the-duration',
                     tab: 'Checks',
                     page: 'Cooldowns',
                     heading: 'The duration',
-                    url: guideSite.at('/checks/cooldown#the-duration'),
+                    url: guideSite.at('/checks/cooldown/#the-duration'),
                     by: 'meaning'
                 }
             ]

@@ -1,3 +1,4 @@
+import { REST } from '@discordjs/rest';
 import {
     BuilderComponent,
     Commands,
@@ -7,7 +8,8 @@ import {
     RegisterCommand,
     StartupPhase,
     Subscribe,
-    Subscriber
+    Subscriber,
+    waitUntil
 } from '@seedcord/core';
 import { PublishDefault, storeInteractionRoute } from '@seedcord/core/internal';
 import { Plugin } from '@seedcord/core/plugin';
@@ -22,15 +24,14 @@ import { Seedcord } from '#src/edge/Seedcord';
 import { Emojis } from '#src/emojis/EmojiInjector';
 import { registerBakedIds } from '#tests/helpers/bakedIds';
 import { BUILT_ROOT, registerBuiltFiles } from '#tests/helpers/builtFiles';
-import { createSigner, signedRequest } from '#tests/helpers/ed25519';
-import { APP_ID, VALID_TOKEN } from '#tests/helpers/fixtures';
+import { signedRequest } from '#tests/helpers/ed25519';
+import { EdgeBot, edgeConfig, signedEnv } from '#tests/helpers/edgeBot';
+import { APP_ID } from '#tests/helpers/fixtures';
 import { capturingCtx, slashPayload } from '#tests/helpers/interactions';
 
-import type { HttpEdgeConfig } from '#interfaces/Config';
-import type { Signer } from '#tests/helpers/ed25519';
 import type { CapturedCtx } from '#tests/helpers/interactions';
+import type { InternalRequest } from '@discordjs/rest';
 import type { CommandInfo, ContextMenuInfo, CoreBase, ResolvedEmoji } from '@seedcord/core';
-import type { BakedIds } from '@seedcord/core/internal';
 import type { KvDriver } from '@seedcord/types';
 
 // justified: the generated registries are empty in tests
@@ -50,35 +51,9 @@ class ServerOnly extends Plugin<{ runtime: 'server' }> {
     }
 }
 
-interface Folders {
-    handlers?: string;
-    subscribers?: string;
-}
-
-function config(folders: Folders = {}): HttpEdgeConfig {
-    return {
-        bot: { interactions: { path: folders.handlers ?? null }, commands: { path: null } },
-        subscribers: { path: folders.subscribers ?? null }
-    };
-}
-
 function settledWithin(ctx: CapturedCtx): Promise<string> {
     const stillWaiting = new Promise<string>((resolve) => setTimeout(() => resolve('still waiting'), 0));
     return Promise.race([ctx.settled().then(() => 'finished'), stillWaiting]);
-}
-
-async function signedEnv(ids: Partial<BakedIds> = {}): Promise<Signer & Disposable> {
-    const signer = await createSigner();
-    Envapter.useSource(new PortableSource({ DISCORD_BOT_TOKEN: VALID_TOKEN }));
-    return { ...signer, ...registerBakedIds({ ...ids, publicKey: signer.publicKeyHex }) };
-}
-
-// only a subclass can call the protected `reset()`
-class EdgeBot extends Seedcord implements Disposable {
-    public [Symbol.dispose](): void {
-        Seedcord.reset();
-        LoggerChannelRegistry.instance.reset();
-    }
 }
 
 describe('the edge Seedcord', () => {
@@ -89,7 +64,7 @@ describe('the edge Seedcord', () => {
             emojis: { Wave: { name: 'wave', id: '55', animated: false } }
         });
 
-        using seedcord = new EdgeBot(config());
+        using seedcord = new EdgeBot(edgeConfig());
         await seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx());
 
         expect(commands.ping?.mention).toBe('</ping:7>');
@@ -110,7 +85,7 @@ describe('the edge Seedcord', () => {
         using signer = await signedEnv();
         const ctx = capturingCtx();
 
-        using seedcord = new EdgeBot(config({ handlers: `${BUILT_ROOT}/handlers` }));
+        using seedcord = new EdgeBot(edgeConfig({ handlers: `${BUILT_ROOT}/handlers` }));
         const response = await seedcord.fetch(
             await signedRequest(signer, JSON.stringify(slashPayload('ping'))),
             undefined,
@@ -136,7 +111,7 @@ describe('the edge Seedcord', () => {
         using signer = await signedEnv();
         using logs = captureLogs();
 
-        using seedcord = new EdgeBot(config()).attach('polls', Polls);
+        using seedcord = new EdgeBot(edgeConfig()).attach('polls', Polls);
         await seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx());
 
         expect(logs.at('warn').filter((line) => line.includes('nothing on this bot loaded'))).toEqual([]);
@@ -151,7 +126,7 @@ describe('the edge Seedcord', () => {
             }
         }
         Envapter.useSource(new PortableSource({}));
-        using seedcord = new EdgeBot(config()).attach('recorder', Recorder);
+        using seedcord = new EdgeBot(edgeConfig()).attach('recorder', Recorder);
 
         const response = await seedcord.fetch(new Request('https://bot.example.com/'), undefined, capturingCtx());
 
@@ -165,9 +140,9 @@ describe('the edge Seedcord', () => {
         // what seedcord dev's codegen copy shares with the CLI
         LoggerChannelRegistry.instance.configure({
             level: 'info',
-            sinks: [{ kind: 'file', onLog: (record) => written.push(record.message) }]
+            console: { kind: 'console', onLog: (record) => written.push(record.message) }
         });
-        using seedcord = new EdgeBot({ ...config(), logger: { level: 'warn' } });
+        using seedcord = new EdgeBot({ ...edgeConfig(), logger: { level: 'warn' } });
 
         new Logger('Cli').info('after construction');
         await seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx());
@@ -179,7 +154,7 @@ describe('the edge Seedcord', () => {
 
     it('answers a signed PING with a PONG', async () => {
         using signer = await signedEnv();
-        using seedcord = new EdgeBot(config());
+        using seedcord = new EdgeBot(edgeConfig());
 
         const response = await seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx());
 
@@ -200,12 +175,10 @@ describe('the edge Seedcord', () => {
             }
         }
         using signer = await signedEnv();
-        using seedcord = new EdgeBot(config()).attach('counter', Counter);
+        using seedcord = new EdgeBot(edgeConfig()).attach('counter', Counter);
 
-        await Promise.all([
-            seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx()),
-            seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx())
-        ]);
+        const requests = [await signedRequest(signer, ping), await signedRequest(signer, ping)];
+        await Promise.all(requests.map((request) => seedcord.fetch(request, undefined, capturingCtx())));
 
         expect(calls).toEqual(['init', 'ready']);
     });
@@ -222,7 +195,7 @@ describe('the edge Seedcord', () => {
             }
         }
         using signer = await signedEnv();
-        using seedcord = new EdgeBot(config()).attach('warm', Warm);
+        using seedcord = new EdgeBot(edgeConfig()).attach('warm', Warm);
         seedcord.startup.addTask(StartupPhase.Configuration, 'warm-cache', () => {
             calls.push('startup task');
             return Promise.resolve();
@@ -256,7 +229,7 @@ describe('the edge Seedcord', () => {
             }
         }
         using signer = await signedEnv();
-        using seedcord = new EdgeBot(config()).attach('database', Database).attach('cache', Cache);
+        using seedcord = new EdgeBot(edgeConfig()).attach('database', Database).attach('cache', Cache);
 
         await expect(seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx())).rejects.toThrow();
         const retried = await seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx());
@@ -277,7 +250,7 @@ describe('the edge Seedcord', () => {
         using _files = registerBuiltFiles({ '/subscribers/Seen.ts': { Seen } });
         using signer = await signedEnv();
 
-        using seedcord = new EdgeBot(config({ subscribers: `${BUILT_ROOT}/subscribers` }));
+        using seedcord = new EdgeBot(edgeConfig({ subscribers: `${BUILT_ROOT}/subscribers` }));
         await seedcord.fetch(await signedRequest(signer, unrouted), undefined, capturingCtx());
 
         await vi.waitFor(() => {
@@ -285,104 +258,124 @@ describe('the edge Seedcord', () => {
         });
     });
 
-    it("holds each request's waitUntil open for its own subscribers only", async () => {
-        const release = Promise.withResolvers<undefined>();
-        let runs = 0;
-        @Subscribe(['anyInteraction'])
-        class FirstRunStuck extends Subscriber<'anyInteraction', CoreBase> {
-            public async execute(): Promise<void> {
-                runs += 1;
-                if (runs === 1) await release.promise;
+    describe('holding the request open', () => {
+        it("holds each request's waitUntil open for its own subscribers only", async () => {
+            const release = Promise.withResolvers<undefined>();
+            let runs = 0;
+            @Subscribe(['anyInteraction'])
+            class FirstRunStuck extends Subscriber<'anyInteraction', CoreBase> {
+                public async execute(): Promise<void> {
+                    runs += 1;
+                    if (runs === 1) await release.promise;
+                }
             }
-        }
-        using _files = registerBuiltFiles({ '/subscribers/FirstRunStuck.ts': { FirstRunStuck } });
-        using signer = await signedEnv();
-        using seedcord = new EdgeBot(config({ subscribers: `${BUILT_ROOT}/subscribers` }));
-        const stuck = capturingCtx();
-        const free = capturingCtx();
+            using _files = registerBuiltFiles({ '/subscribers/FirstRunStuck.ts': { FirstRunStuck } });
+            using signer = await signedEnv();
+            using seedcord = new EdgeBot(edgeConfig({ subscribers: `${BUILT_ROOT}/subscribers` }));
+            const stuck = capturingCtx();
+            const free = capturingCtx();
 
-        await seedcord.fetch(await signedRequest(signer, '{"type":99,"id":"stuck"}'), undefined, stuck);
-        await seedcord.fetch(await signedRequest(signer, '{"type":99,"id":"free"}'), undefined, free);
+            await seedcord.fetch(await signedRequest(signer, '{"type":99,"id":"stuck"}'), undefined, stuck);
+            await seedcord.fetch(await signedRequest(signer, '{"type":99,"id":"free"}'), undefined, free);
 
-        expect(await settledWithin(free)).toBe('finished');
-        expect(await settledWithin(stuck)).toBe('still waiting');
+            expect(await settledWithin(free)).toBe('finished');
+            expect(await settledWithin(stuck)).toBe('still waiting');
 
-        release.resolve(undefined);
-        await stuck.settled();
-    });
-
-    it('holds waitUntil open for an async bus.on listener', async () => {
-        const release = Promise.withResolvers<undefined>();
-        using signer = await signedEnv();
-        using seedcord = new EdgeBot(config());
-        seedcord.bus.on('anyInteraction', () => release.promise);
-        const ctx = capturingCtx();
-
-        await seedcord.fetch(await signedRequest(signer, unrouted), undefined, ctx);
-
-        expect(await settledWithin(ctx)).toBe('still waiting');
-        release.resolve(undefined);
-        await ctx.settled();
-    });
-
-    it('holds waitUntil open for an async log sink', async () => {
-        const release = Promise.withResolvers<undefined>();
-        using signer = await signedEnv();
-        using seedcord = new EdgeBot(config());
-        using _sink = LoggerChannelRegistry.instance.installSink({ kind: 'capture', onLog: () => release.promise });
-        seedcord.bus.on('anyInteraction', () => new Logger('Spike').info('logged'));
-        const ctx = capturingCtx();
-
-        await seedcord.fetch(await signedRequest(signer, unrouted), undefined, ctx);
-
-        expect(await settledWithin(ctx)).toBe('still waiting');
-        release.resolve(undefined);
-        await ctx.settled();
-    });
-
-    it('holds the first request open while startup runs', async () => {
-        const release = Promise.withResolvers<undefined>();
-        using signer = await signedEnv();
-        using seedcord = new EdgeBot(config());
-        seedcord.startup.addTask(StartupPhase.Configuration, 'slow', () => release.promise);
-        const ctx = capturingCtx();
-
-        const answered = seedcord.fetch(await signedRequest(signer, unrouted), undefined, ctx);
-
-        expect(await settledWithin(ctx)).toBe('still waiting');
-        release.resolve(undefined);
-        await answered;
-        await ctx.settled();
-    });
-
-    it('holds waitUntil open for a subscriber that a startup task published to', async () => {
-        const release = Promise.withResolvers<undefined>();
-        @Subscribe(['anyInteraction'])
-        class StuckAtStartup extends Subscriber<'anyInteraction', CoreBase> {
-            public async execute(): Promise<void> {
-                if (this.data.interaction.id === 'startup') await release.promise;
-            }
-        }
-        using _files = registerBuiltFiles({ '/subscribers/StuckAtStartup.ts': { StuckAtStartup } });
-        using signer = await signedEnv();
-        using seedcord = new EdgeBot(config({ subscribers: `${BUILT_ROOT}/subscribers` }));
-        seedcord.startup.addTask(StartupPhase.Configuration, 'publishes', () => {
-            // justified: the subscriber reads only the id
-            seedcord.bus[PublishDefault]('anyInteraction', { interaction: { id: 'startup' } as never });
-            return Promise.resolve();
+            release.resolve(undefined);
+            await stuck.settled();
         });
-        const ctx = capturingCtx();
 
-        await seedcord.fetch(await signedRequest(signer, unrouted), undefined, ctx);
+        it('holds waitUntil open for an async bus.on listener', async () => {
+            const release = Promise.withResolvers<undefined>();
+            using signer = await signedEnv();
+            using seedcord = new EdgeBot(edgeConfig());
+            seedcord.bus.on('anyInteraction', () => release.promise);
+            const ctx = capturingCtx();
 
-        expect(await settledWithin(ctx)).toBe('still waiting');
-        release.resolve(undefined);
-        await ctx.settled();
+            await seedcord.fetch(await signedRequest(signer, unrouted), undefined, ctx);
+
+            expect(await settledWithin(ctx)).toBe('still waiting');
+            release.resolve(undefined);
+            await ctx.settled();
+        });
+
+        it('holds waitUntil open for an async log sink', async () => {
+            const release = Promise.withResolvers<undefined>();
+            using signer = await signedEnv();
+            using seedcord = new EdgeBot(edgeConfig());
+            using _sink = LoggerChannelRegistry.instance.installSink({ kind: 'capture', onLog: () => release.promise });
+            seedcord.bus.on('anyInteraction', () => new Logger('Spike').info('logged'));
+            const ctx = capturingCtx();
+
+            await seedcord.fetch(await signedRequest(signer, unrouted), undefined, ctx);
+
+            expect(await settledWithin(ctx)).toBe('still waiting');
+            release.resolve(undefined);
+            await ctx.settled();
+        });
+
+        it('holds waitUntil open for a REST call nobody awaited', async () => {
+            const release = Promise.withResolvers<undefined>();
+            using _queue = vi
+                .spyOn(REST.prototype, 'queueRequest')
+                .mockReturnValue(release.promise.then(() => new Response('{}')));
+            using signer = await signedEnv();
+            using seedcord = new EdgeBot(edgeConfig());
+            // justified: the fake REST doesn't read the request
+            seedcord.bus.on('anyInteraction', () => void seedcord.rest.queueRequest({} as InternalRequest));
+            const ctx = capturingCtx();
+
+            await seedcord.fetch(await signedRequest(signer, unrouted), undefined, ctx);
+
+            expect(await settledWithin(ctx)).toBe('still waiting');
+            release.resolve(undefined);
+            await ctx.settled();
+        });
+
+        it('holds the first request open while startup runs', async () => {
+            const release = Promise.withResolvers<undefined>();
+            using signer = await signedEnv();
+            using seedcord = new EdgeBot(edgeConfig());
+            seedcord.startup.addTask(StartupPhase.Configuration, 'slow', () => release.promise);
+            const ctx = capturingCtx();
+
+            const answered = seedcord.fetch(await signedRequest(signer, unrouted), undefined, ctx);
+
+            expect(await settledWithin(ctx)).toBe('still waiting');
+            release.resolve(undefined);
+            await answered;
+            await ctx.settled();
+        });
+
+        it('holds waitUntil open for a subscriber that a startup task published to', async () => {
+            const release = Promise.withResolvers<undefined>();
+            @Subscribe(['anyInteraction'])
+            class StuckAtStartup extends Subscriber<'anyInteraction', CoreBase> {
+                public async execute(): Promise<void> {
+                    if (this.data.interaction.id === 'startup') await release.promise;
+                }
+            }
+            using _files = registerBuiltFiles({ '/subscribers/StuckAtStartup.ts': { StuckAtStartup } });
+            using signer = await signedEnv();
+            using seedcord = new EdgeBot(edgeConfig({ subscribers: `${BUILT_ROOT}/subscribers` }));
+            seedcord.startup.addTask(StartupPhase.Configuration, 'publishes', () => {
+                // justified: the subscriber reads only the id
+                seedcord.bus[PublishDefault]('anyInteraction', { interaction: { id: 'startup' } as never });
+                return Promise.resolve();
+            });
+            const ctx = capturingCtx();
+
+            await seedcord.fetch(await signedRequest(signer, unrouted), undefined, ctx);
+
+            expect(await settledWithin(ctx)).toBe('still waiting');
+            release.resolve(undefined);
+            await ctx.settled();
+        });
     });
 
     it('refuses a plugin attached after the first request started it', async () => {
         using signer = await signedEnv();
-        using seedcord = new EdgeBot(config());
+        using seedcord = new EdgeBot(edgeConfig());
         await seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx());
 
         expect(() => seedcord.attach('late', Late)).toThrow(
@@ -391,7 +384,7 @@ describe('the edge Seedcord', () => {
     });
 
     it('reads core.url from server.url, and throws without one', () => {
-        using seedcord = new EdgeBot(config());
+        using seedcord = new EdgeBot(edgeConfig());
 
         expect(() => seedcord.url).toThrow(expect.objectContaining({ code: SeedcordErrorCode.CoreServerUrlUnset }));
 
@@ -400,7 +393,7 @@ describe('the edge Seedcord', () => {
     });
 
     it('rejects a server-only plugin', () => {
-        using seedcord = new EdgeBot(config());
+        using seedcord = new EdgeBot(edgeConfig());
 
         // @ts-expect-error ServerOnly declares runtime 'server'
         expect(() => seedcord.attach('serverOnly', ServerOnly)).toThrow(
@@ -410,14 +403,14 @@ describe('the edge Seedcord', () => {
 
     it('backs core.kv with config.kv', () => {
         const driver = new MemoryDriver();
-        using seedcord = new EdgeBot({ ...config(), kv: driver });
+        using seedcord = new EdgeBot({ ...edgeConfig(), kv: driver });
 
         expect(seedcord.kv.driver).toBe(driver);
     });
 
     it('resolves the application id from the token on the first request', async () => {
         using signer = await signedEnv();
-        using seedcord = new EdgeBot(config());
+        using seedcord = new EdgeBot(edgeConfig());
 
         expect(() => seedcord.applicationId).toThrow(
             expect.objectContaining({ code: SeedcordErrorCode.CoreApplicationUnavailable })
@@ -427,12 +420,18 @@ describe('the edge Seedcord', () => {
         expect(seedcord.applicationId).toBe(APP_ID);
     });
 
-    it('allows one Seedcord per isolate', () => {
-        using _first = new EdgeBot(config());
+    it('allows one Seedcord per isolate, and the first one keeps getting waitUntil reports', async () => {
+        using _env = await signedEnv();
+        using first = new EdgeBot(edgeConfig());
+        const reported: unknown[] = [];
+        first.bus.on('unknownException', ({ error }) => reported.push(error));
 
-        expect(() => new Seedcord(config())).toThrow(
+        expect(() => new Seedcord(edgeConfig())).toThrow(
             expect.objectContaining({ code: SeedcordErrorCode.CoreSingletonViolation })
         );
+        const failure = new Error('save failed');
+        waitUntil(Promise.reject(failure));
+        await vi.waitFor(() => expect(reported).toEqual([failure]));
     });
 
     describe('after a plugin init times out', () => {
@@ -464,7 +463,7 @@ describe('the edge Seedcord', () => {
 
         it('waits for the old init to finish and dispose before it retries', async () => {
             using signer = await signedEnv();
-            using seedcord = new EdgeBot(config()).attach('slow', Slow);
+            using seedcord = new EdgeBot(edgeConfig()).attach('slow', Slow);
             const failed = capturingCtx();
 
             await expect(seedcord.fetch(await signedRequest(signer, ping), undefined, failed)).rejects.toThrow();
@@ -481,7 +480,7 @@ describe('the edge Seedcord', () => {
 
         it('retries 25s after the timeout when the old init never settles', async () => {
             using signer = await signedEnv();
-            using seedcord = new EdgeBot(config()).attach('slow', Slow);
+            using seedcord = new EdgeBot(edgeConfig()).attach('slow', Slow);
             const failed = capturingCtx();
             const firstRequest = await signedRequest(signer, ping);
             vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
@@ -501,7 +500,7 @@ describe('the edge Seedcord', () => {
 
     it('refuses a plugin attached while startup runs', async () => {
         using signer = await signedEnv();
-        using seedcord = new EdgeBot(config());
+        using seedcord = new EdgeBot(edgeConfig());
         let caught: unknown;
         seedcord.startup.addTask(StartupPhase.Configuration, 'attach-late', () => {
             try {
@@ -521,7 +520,7 @@ describe('the edge Seedcord', () => {
         Envapter.useSource(new PortableSource({}));
         using _ids = registerBakedIds({ publicKey: 'ab'.repeat(32) });
 
-        using seedcord = new EdgeBot(config());
+        using seedcord = new EdgeBot(edgeConfig());
 
         await expect(
             seedcord.fetch(new Request('https://bot.example', { method: 'POST' }), undefined, capturingCtx())
@@ -530,7 +529,7 @@ describe('the edge Seedcord', () => {
 
     it('rethrows a failed first request on every later one', async () => {
         Envapter.useSource(new PortableSource({}));
-        using seedcord = new EdgeBot(config());
+        using seedcord = new EdgeBot(edgeConfig());
         const first = await seedcord
             .fetch(new Request('https://bot.example', { method: 'POST' }), undefined, capturingCtx())
             .catch((caught: unknown) => caught);
@@ -559,7 +558,7 @@ describe('the edge Seedcord kv', () => {
             [Symbol.dispose]: () => undefined
         };
         using signer = await signedEnv();
-        using seedcord = new EdgeBot({ ...config(), kv: slow });
+        using seedcord = new EdgeBot({ ...edgeConfig(), kv: slow });
         const runs = seedcord.kv.collection<number>('runs');
         seedcord.bus.on('anyInteraction', () => void runs.update('unrouted', (count) => (count ?? 0) + 1));
         const ctx = capturingCtx();

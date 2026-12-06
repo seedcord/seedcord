@@ -71,3 +71,7 @@ export class Heartbeat extends Task {
 ```
 
 A typo in a literal pattern fails to compile. The [Tasks guide](https://seedcord.org/guide/plugins/tasks) teaches patterns and timezones. [Scheduling jobs](https://seedcord.org/guide/plugins/tasks-scheduling) shows how to run a task once later and keep the job through a restart. [Controlling tasks](https://seedcord.org/guide/plugins/tasks-control) shows how to pause, run, and report tasks from a handler.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/camdzic">@camdzic</a> and <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

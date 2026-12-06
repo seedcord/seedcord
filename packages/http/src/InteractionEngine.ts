@@ -1,4 +1,5 @@
-import { keepRequestOpenFor, PublishDefault, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '@seedcord/core/internal';
+import { waitUntil } from '@seedcord/core';
+import { PublishDefault, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '@seedcord/core/internal';
 import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
 import { asError } from '@seedcord/utils/internal';
@@ -92,21 +93,19 @@ export class InteractionEngine {
         }
 
         // justified: the payload is signed by Discord, and the type field anchors the discriminated union
-        await this.dispatch(payload as APIInteraction);
+        this.dispatch(payload as APIInteraction);
 
         return [new Response(null, { status: ACCEPTED }), 'dispatched'];
     }
 
-    private async dispatch(interaction: APIInteraction): Promise<void> {
+    private dispatch(interaction: APIInteraction): void {
         try {
             this.core.bus[PublishDefault]('anyInteraction', { interaction });
             const resolved = resolve(this.routes, interaction);
             if (resolved) {
-                const start = await dispatchInteraction({ resolved, core: this.core, middlewares: this.middlewares });
-                // without this catch the rejection reaches the process unhandled
-                if (start) {
-                    keepRequestOpenFor(start().catch((caught: unknown) => this.rootFault(caught, interaction.id)));
-                }
+                const run = dispatchInteraction({ resolved, core: this.core, middlewares: this.middlewares });
+                // waitUntil alone would report the failure as an unknownException without this interaction's id
+                waitUntil(run.catch((caught: unknown) => this.rootFault(caught, interaction.id)));
             }
         } catch (caught) {
             // handle() has to return the 202 either way or discord fails the interaction

@@ -70,7 +70,7 @@ export function fakeEmojiDiscord({
     let created = 0;
     const idIn = (route: string): string => route.slice(Routes.applicationEmojis(APP_ID).length + 1);
     const assertFree = (name: string): void => {
-        if ([...stored.values()].some((emoji) => emoji.name === name)) throw new Error(`${name} is taken`);
+        if (stored.values().some((emoji) => emoji.name === name)) throw new Error(`${name} is taken`);
     };
     // records the request, then rejects if the test asked for that
     const send = (request: string, answer: () => unknown): Promise<unknown> => {
@@ -87,7 +87,12 @@ export function fakeEmojiDiscord({
             if (route === Routes.guildEmojis(GUILD_ID)) {
                 return Promise.resolve(guildEmojis.map((name) => ({ id: `${name}-guild-id`, name })));
             }
-            return Promise.resolve({ items: [...stored.values()].map(({ id, name }) => ({ id, name })) });
+            return Promise.resolve({
+                items: stored
+                    .values()
+                    .map(({ id, name }) => ({ id, name }))
+                    .toArray()
+            });
         },
         post: (_route: string, { body }: { body: { name: string; image: string } }) =>
             send(`POST ${body.name}`, () => {

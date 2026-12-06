@@ -3,7 +3,7 @@ title: The dev loop
 description: Run your bot locally with seedcord dev, which reloads a changed handler without restarting the process.
 ---
 
-Under a plain file watcher, every save restarts the whole process. A gateway bot then logs in to Discord again, which takes a few seconds and counts toward Discord's daily limit on new [gateway sessions](https://discord.com/developers/docs/events/gateway#session-start-limit-object). You also lose the logs from before the restart, and your handler's output shares one stream with the framework's.
+Under a plain file watcher, the whole process restarts each time you save. A gateway bot then logs in to Discord again, which takes a few seconds and counts toward Discord's daily limit on new [gateway sessions](https://discord.com/developers/docs/events/gateway#session-start-limit-object). You also lose the logs from before the restart, and your handler's output shares one stream with the framework's.
 
 `seedcord dev` keeps your bot connected to Discord while you edit. When you save a handler, seedcord swaps the new version into the running bot without restarting the process. [Hot reload](/tooling/hot-reload) lists the saves that still need a restart. Its log pane [filters by channel and level](#filtering-the-log), so you can read one part of your bot while the rest keeps running.
 
@@ -11,7 +11,7 @@ Under a plain file watcher, every save restarts the whole process. A gateway bot
 
 Its settings come from [`seedcord.config.ts`](/build/config), or `seedcord.config.mts`. The shell picks the mode, so `ENV=staging seedcord dev` loads your `.env.staging` file. [Env files and modes](/build/env) covers which variables count.
 
-A gateway bot or a node http bot hot reloads only in the `development` and `test` modes, and the `logs/` file below exists only in `development`. Under `ENV=staging`, a save takes effect only when you press `r`, and seedcord doesn't write a log file.
+A gateway bot or a node http bot hot reloads only in the `development` and `test` modes, and the `logs/` file below exists only in `development`. Under `ENV=staging`, `seedcord dev` applies your changes only when you press `r`, and seedcord doesn't write a log file.
 
 ## Running it on Bun
 
@@ -26,7 +26,7 @@ With that file, `bun run dev` runs the CLI on Bun, along with the bot it loads. 
 
 ## Running an edge bot
 
-A `cloudflare.config.ts` beside `seedcord.config.ts` makes the bot an edge bot, which [Workers](/build/workers) sets up. `seedcord dev` runs it in workerd, the runtime Cloudflare runs a Worker on, through Cloudflare's Vite plugin. The Worker listens on `dev.port` from `seedcord.config.ts`, 3000 by default, and [the dev tunnel](/tooling/tunnel) points Discord at it. A saved handler reloads in place, as it does for a server bot.
+A `cloudflare.config.ts` beside `seedcord.config.ts` makes the bot an edge bot, which [Workers](/build/workers) sets up. `seedcord dev` runs it in workerd, the runtime Cloudflare runs a Worker on, through Cloudflare's Vite plugin. The Worker listens on `dev.port` from `seedcord.config.ts`, 3000 by default, and [the dev tunnel](/tooling/tunnel) points Discord at it. A saved handler reloads in place the same way it does for a server bot.
 
 Saving `cloudflare.config.ts`, `.dev.vars`, `.dev.vars.<mode>`, or an `.env` file needs a restart with `r`. [Hot reload](/tooling/hot-reload#files-that-need-a-restart) lists every file that does.
 
@@ -50,7 +50,7 @@ If your bot throws while it starts, `seedcord dev` stops with `CliStartFailed`. 
 
 ## What the terminal shows
 
-Once it starts, your terminal turns into a console for the bot. The wide pane on the right shows every line logged through seedcord's logger, plus the `console` output from your bot and its libraries under the `Console` label. It keeps the most recent 1,000 lines. A narrow sidebar on the left shows which phase the bot is in, whether it runs on a server or the edge, how long it has been up, the log filters, and the keys you can press.
+Once it starts, your terminal turns into a console for the bot. The wide pane on the right shows every line logged through seedcord's logger, plus the `console` output from your bot and its libraries under the `Console` label. It keeps the most recent 1,000 lines. Beside that pane, a narrow sidebar on the left shows which phase the bot is in and how long it has been up. It also shows whether the bot runs on a server or the edge. It also lists the log filters and the keys you can press.
 
 ## The keys
 
@@ -80,7 +80,7 @@ The scroll keys work at any time, even while the bot is starting or shutting dow
 
 ## Filtering the log
 
-A busy bot prints more lines than you can read, though usually you only care about one part of it. Every log line has a channel and a level, which [Logging](/built-ins/logging) explains. The five levels are `error`, `warn`, `info`, `debug`, and `trace`, while your channels depend on what your bot and its plugins log to. The sidebar draws both sets as two rows of small chips, and four keys move the cursor across those chips.
+A busy bot prints more lines than you can read, though usually you only care about one part of it. Every log line has a channel and a level, which [Logging](/built-ins/logging) explains. The five levels are `error`, `warn`, `info`, `debug`, and `trace`. The channels, on the other hand, depend on what your bot and its plugins log to. The sidebar draws both sets as two rows of small chips, and four keys move the cursor across those chips.
 
 {/* prettier-ignore-start */}
 
@@ -125,7 +125,8 @@ Each log line starts with a clock and a label. While `p` is on fitting the width
 
 When stdin or stdout is a pipe, or `CI` is set to any value, `seedcord dev` skips the terminal UI and prints each log line as JSON as it comes. That's how it runs from a script, a process manager, a coding agent, or a container started without `-t`. Nobody is there to press a key, so it answers the prompts itself:
 
-- A save that needs a restart restarts the bot.
+- If you save a file that needs a restart, `seedcord dev` restarts the bot.
+- If you change [preload](/build/config#code-that-runs-before-your-bot) code, `seedcord dev` stops with `CliDevQuitRequired` and exit code 1, so your script can start it again.
 - A change to your command files refreshes your commands 2 seconds after your last save, the same as pressing `y`.
 - A bot that fails to start stops `seedcord dev` with exit code 1. If it fails after a restart, `seedcord dev` logs the error and waits for `{"do":"restart"}`.
 
@@ -148,7 +149,7 @@ Any other line logs a warning and is ignored.
 
 ## Where the logs go
 
-The terminal fills your whole console while it runs, and the log pane is the only place those lines appear on screen. In `development` mode seedcord also writes every line to a file under `logs/`, so a restart or the 1,000-line limit doesn't lose them. A `logger.sinks` list in your bot config replaces that file sink. When you quit, the terminal prints the `logs/` folder either way.
+The terminal fills your whole console while it runs, and the log pane is the only place those lines appear on screen. In `development` mode seedcord also writes every line to a file under `logs/`, so a restart or the 1,000-line limit doesn't lose them. To replace that file sink, pass your own as `logger.file` in your bot config. Set it to `false` to turn the file off. When you quit, the terminal prints the `logs/` folder either way.
 
 ```txt output
 2 Nov, 03:35:09 am [info ]: Dev - seedcord dev stopped. logs: logs/

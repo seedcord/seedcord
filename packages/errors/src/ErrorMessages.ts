@@ -101,6 +101,12 @@ const messages = {
         `The driver in ${paint.bold('config.kv')} failed to ${operation} ${paint.sky(key)}. Check that the storage it connects to is reachable.`,
     [SeedcordErrorCode.CoreKvUnserializable]: (key: string, reason: string) =>
         `The record for ${paint.sky(key)} can't be stored because ${paint.bold('JSON.stringify')} threw: ${reason}. ${paint.bold('config.kv')} stores every record as JSON. Remove the circular reference, or convert the value to a type that JSON supports, like a ${paint.bold('bigint')} to a string.`,
+    [SeedcordErrorCode.CoreKvUnparsable]: (key: string, reason: string) =>
+        `seedcord can't read the record under ${paint.sky(key)} because it isn't valid JSON: ${reason}. Another process may have been writing it, or something else stored text under that key. With unstorage 2's fs driver, pass ${paint.sky('atomic: true')} to ${paint.bold('fsDriver')} so a reader never sees a half-written file. On Windows, use ${paint.bold('KeyvDriver')} over SQLite instead, because the fs driver's rename fails while the file is open. If something else stores text there, give it its own storage or prefix.`,
+    [SeedcordErrorCode.CoreKvNotARecord]: (key: string) =>
+        `The value under ${paint.sky(key)} is JSON, but not a record that a kv collection wrote. Something other than seedcord writes to that key. Give the other writer its own storage or prefix, then remove the value with the collection's ${paint.bold('delete()')}.`,
+    [SeedcordErrorCode.CoreKvTtlInvalid]: (key: string, ttlMs: number) =>
+        `The ttl for ${paint.sky(key)} is ${paint.iris(ttlMs)}, which JSON can't store. Pass a finite number of milliseconds, or leave the ttl out to keep the record until you delete it.`,
     [SeedcordErrorCode.CoreBotMemberMissing]: (guildId: string) =>
         `The member cache of guild ${paint.sky(guildId)} doesn't hold the bot's member, so seedcord can't read the bot's permissions there. If ${paint.bold('clientOptions.makeCache')} limits ${paint.bold('GuildMemberManager')}, keep the bot's member with ${paint.sky('keepOverLimit: (member) => member.id === member.client.user.id')}.`,
     [SeedcordErrorCode.CoreBuiltModuleRanDirectly]: () =>
@@ -130,6 +136,13 @@ const messages = {
         `${paint.bold(`${plugin}.of()`)} got a ${paint.sky(className)}, but ${paint.sky(contributor)} lists ${paint.sky(className)} in its ${paint.bold('contributes')}. Call ${paint.bold(`${contributor}.of()`)}, or move ${paint.sky(className)} to the ${paint.bold('contributes')} list of ${paint.sky(plugin)}.`,
     [SeedcordErrorCode.CorePluginKeyUnattached]: (key: string) =>
         `A contributed class points at ${paint.sky(key)}, but the bot doesn't have a plugin attached there. This is a bug in seedcord.`,
+    [SeedcordErrorCode.CorePluginAroundDispatchThrew]: (plugin: string, reason: string) =>
+        `${plugin} threw from its ${paint.bold('aroundDispatch')} hook. ${sentence(reason)} Catch the error inside the hook. A handler's error never throws there because ${paint.bold('next()')} resolves with it.`,
+    [SeedcordErrorCode.CorePluginAroundDispatchNext]: (
+        plugin: string,
+        mistake: 'never called next()' | 'called next() twice' | "didn't wait for next()"
+    ) =>
+        `The ${paint.bold('aroundDispatch')} hook of ${plugin} ${mistake}. Call ${paint.bold('next()')} exactly once, and await it before the hook returns.`,
     [SeedcordErrorCode.CorePluginGroupTaken]: (head: string, key: string) =>
         `${paint.bold(head)} is already taken on this bot, so ${paint.sky(key)} cannot nest under it. Pick another group name.`,
     [SeedcordErrorCode.CorePluginKeyMalformed]: (key: string, reason: string) =>
@@ -264,7 +277,6 @@ const messages = {
         `assertNever() ran with ${value}, which its types ruled out. Something passed a value outside the union.`,
     [SeedcordErrorCode.LoggerFileNameHasFolder]: (filename: string, logsFolder: string) =>
         `${paint.bold('WinstonFileSink')} got ${paint.path(filename)} as its ${paint.bold('filename')}, which has a folder in it. File logs always go in ${paint.path(logsFolder)}. Pass only the file name, like ${paint.sky("'bot-{date}.log'")}.`,
-
     [SeedcordErrorCode.PluginOptionsRejected]: (pluginName: string, reason: string) =>
         `${paint.sky(pluginName)} rejected its options. ${sentence(capitalized(reason))}`,
     [SeedcordErrorCode.PluginDisposeFailures]: (count: number) =>
@@ -433,6 +445,8 @@ const messages = {
         `A Vite plugin in ${paint.bold('vitePlugins')} set ${paint.bold('base')} to ${paint.sky(base)}, but seedcord serves your pages from the bot's root. The pages' links would then point at files the bot doesn't serve. Remove the ${paint.bold('base')} option from that plugin.`,
     [SeedcordErrorCode.CliClientDirUnusable]: (folder: string, problem: keyof typeof clientDirProblems) =>
         `${paint.bold('client.dir')} in seedcord.config.ts points at ${paint.path(folder)}, ${clientDirProblems[problem]} Point ${paint.bold('client.dir')} at a folder of its own, like ${paint.sky('./client')}.`,
+    [SeedcordErrorCode.CliDevQuitRequired]: () =>
+        `You changed code that a ${paint.bold('preload')} entry loads, and a restart doesn't import ${paint.bold('preload')} again. Run ${paint.bold('seedcord dev')} again to load the change.`,
     [SeedcordErrorCode.CliPickerNeedsTerminal]: (opener: string, skipWith: string, example: string) =>
         `${paint.bold(opener)} without ${skipWith} opens a picker, but a picker only opens in a terminal with ${paint.bold('CI')} unset. Pass ${skipWith}, as in ${paint.bold(example)}.`,
     [SeedcordErrorCode.CliCodegenOutOfDate]: (outputPath: string) =>

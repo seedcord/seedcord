@@ -36,7 +36,7 @@ function edgeConfig(logger?: LoggerConfig): HttpEdgeConfig {
 // the bot applies config.logger when it starts, on its first POST
 async function startBot(config: HttpEdgeConfig): Promise<void> {
     // @ts-expect-error singleton reset between bots
-    Seedcord.reset();
+    Seedcord.release();
     const signer = await createSigner();
     using _bakedIds = registerBakedIds({ publicKey: signer.publicKeyHex });
     await new Seedcord(config).fetch(await signedRequest(signer, '{"type":1}'), undefined, capturingCtx());
@@ -49,7 +49,7 @@ beforeEach(() => {
 
 describe('config.logger on an edge bot', () => {
     it('sends records to a sink the config names', async () => {
-        await startBot(edgeConfig({ level: 'trace', sinks: [sink] }));
+        await startBot(edgeConfig({ level: 'trace', console: sink }));
 
         new Logger('edge').info('hello');
 
@@ -57,7 +57,7 @@ describe('config.logger on an edge bot', () => {
     });
 
     it('keeps a record below the configured level out of the sink', async () => {
-        await startBot(edgeConfig({ level: 'error', sinks: [sink] }));
+        await startBot(edgeConfig({ level: 'error', console: sink }));
         const logger = new Logger('edge');
 
         logger.info('quiet');
@@ -69,7 +69,7 @@ describe('config.logger on an edge bot', () => {
     });
 
     it('returns to the default sink when a later bot omits logger', async () => {
-        await startBot(edgeConfig({ level: 'trace', sinks: [sink] }));
+        await startBot(edgeConfig({ level: 'trace', console: sink }));
         await startBot(edgeConfig());
 
         new Logger('edge').info('after');

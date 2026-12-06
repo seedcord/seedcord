@@ -273,7 +273,7 @@ A custom id you write by hand compiles. `setCustomId('ticket:123')` skips the sh
 
 ## Clicks the router should skip
 
-A discord.js collector you opened yourself answers the clicks it waits for. seedcord's router gets those same clicks too. Without a handler registered for them, it answers with its unhandled reply. Discord then rejects whichever answer comes second. List the id under `ignoreCustomIds` to make the router return before it answers.
+Some clicks belong to code outside your handlers, like a discord.js collector or an `interactionCreate` listener from your old bot that you keep while you move it over. seedcord's router gets those clicks too, and without a handler it answers with its unhandled reply. Discord then rejects whichever answer comes second. List those ids under `ignoreCustomIds` to make the router skip them.
 
 ```ts twoslash title="src/bot.ts"
 import { resolve } from 'node:path';
@@ -283,12 +283,17 @@ import { GatewayIntentBits } from 'discord.js';
 
 export const Poll = new CustomId('poll').uuid('pollId');
 // ---cut---
+// the ids your old bot's buttons still carry
+const legacyIds = {
+    owns: (customId: string) => customId.startsWith('legacy:')
+};
+
 export const seedcord = new Seedcord({
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
         interactions: {
             path: resolve(import.meta.dirname, './handlers'),
-            ignoreCustomIds: [Poll]
+            ignoreCustomIds: [legacyIds, Poll]
         },
         commands: { path: null },
         events: { path: null }
@@ -297,10 +302,6 @@ export const seedcord = new Seedcord({
 });
 ```
 
-A click whose prefix `Poll` owns never reaches a handler. The list takes `CustomId` values. A raw string fails to compile since seedcord matches each entry by calling `owns`.
+The router calls `owns()` on each entry with the click's custom id and skips the click if any entry returns true. `legacyIds` is a plain object with that one method, so it can match ids that seedcord didn't build. A `CustomId` like `Poll` has `owns()` too, for a collector that sends buttons built with `Poll`. To declare one in its own file, type it as [`CustomIdMatcher`](ref:types/CustomIdMatcher). A raw string fails to compile since it doesn't have `owns()`.
 
-<Callout type="transport" only="gateway">
-    An http bot does not read `ignoreCustomIds`. Discord posts every
-    interaction to one endpoint, and the router dispatches all of
-    them.
-</Callout>
+An http bot skips the same clicks. seedcord has already acked the request by the time it skips one, so your own code has to answer through Discord's API with the interaction's token. seedcord still publishes the click to [`anyInteraction`](/events/default-keys), and a subscriber there can answer it.

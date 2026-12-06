@@ -114,7 +114,10 @@ async function entrySource(
     { instanceKey, functionExports, mode }: WorkerEntryOptions,
     setup: Map<string, string>
 ): Promise<string> {
-    const lines = [...setup.keys()].map((id) => `import '${id}';`);
+    const lines = setup
+        .keys()
+        .map((id) => `import '${id}';`)
+        .toArray();
     const exportsFrom = mode.kind === 'dev' ? keptInstanceExports : instanceExports;
     // cloudflare reads durable object and workflow classes from the worker's named exports
     lines.push(...exportsFrom(JSON.stringify(instanceKey), await functionExports()));

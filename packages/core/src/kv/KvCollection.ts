@@ -1,10 +1,10 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordTypeError } from '@seedcord/errors/internal';
-import { asError } from '@seedcord/utils/internal';
+import { SeedcordError, SeedcordRangeError, SeedcordTypeError } from '@seedcord/errors/internal';
+import { asError, isPlainObject } from '@seedcord/utils/internal';
 
 import type { KvDriver } from '@seedcord/types';
 import type { KeyedQueue } from '@seedcord/utils/internal';
-import type { Jsonify, Simplify } from 'type-fest';
+import type { Except, Jsonify, Simplify } from 'type-fest';
 
 /**
  * `TRecord` as a {@link KvCollection} reads it back after `JSON.stringify` and `JSON.parse`. A `Date`
@@ -14,20 +14,45 @@ import type { Jsonify, Simplify } from 'type-fest';
 export type Stored<TRecord> = Simplify<Jsonify<TRecord>>;
 
 // expiresAt covers backends that ignore a ttl, like unstorage's fs driver
-interface Envelope<TValue> {
+interface RecordJson<TValue> {
     value: TValue;
     expiresAt?: number;
 }
 
 // the record types reject a function or a bigint, but a recursive type like `{ self?: Loop }` still compiles
-function serialized(key: string, envelope: Envelope<unknown>): string {
+function serialized(key: string, record: RecordJson<unknown>): string {
     try {
-        return JSON.stringify(envelope);
+        return JSON.stringify(record);
     } catch (error) {
         throw new SeedcordTypeError(SeedcordErrorCode.CoreKvUnserializable, [key, asError(error).message], {
             cause: error
         });
     }
+}
+
+// value is optional because JSON.stringify writes `{}` for a record stored as undefined
+type ParsedRecordJson = Partial<Except<RecordJson<unknown>, 'expiresAt'>> & {
+    // versions before the ttl check stored null for a ttl of Infinity
+    expiresAt?: RecordJson<unknown>['expiresAt'] | null;
+};
+
+function isRecordJson(stored: unknown): stored is ParsedRecordJson {
+    return (
+        isPlainObject(stored) &&
+        Object.keys(stored).every((field) => field === 'value' || field === 'expiresAt') &&
+        (stored.expiresAt === undefined || stored.expiresAt === null || typeof stored.expiresAt === 'number')
+    );
+}
+
+function parsed(key: string, raw: string): ParsedRecordJson {
+    let stored: unknown;
+    try {
+        stored = JSON.parse(raw);
+    } catch (error) {
+        throw new SeedcordError(SeedcordErrorCode.CoreKvUnparsable, [key, asError(error).message], { cause: error });
+    }
+    if (!isRecordJson(stored)) throw new SeedcordError(SeedcordErrorCode.CoreKvNotARecord, [key]);
+    return stored;
 }
 
 /**
@@ -58,19 +83,25 @@ export class KvCollection<TRecord> {
         this.#updates = updates;
     }
 
-    /** Reads the record stored under `id`. Resolves to `undefined` when nothing is there or the record expired. */
+    /**
+     * Reads the record stored under `id`. Resolves to `undefined` when nothing is there or the record expired.
+     *
+     * @throws A **SeedcordError** with `CoreKvUnparsable` when the stored text isn't valid JSON, like a file that another process was still writing.
+     * @throws A **SeedcordError** with `CoreKvNotARecord` when the stored JSON isn't a record that a kv collection wrote.
+     */
     public async get(id: string): Promise<Stored<TRecord> | undefined> {
         const key = this.#prefix + id;
         const raw = await this.#updates.read(key, async () => this.#driver.get(key));
-        const value = this.#liveValue(raw);
-        if (raw !== undefined && value === undefined) await this.#deleteExpired(key);
-        return value;
+        const live = this.#live(key, raw);
+        if (raw !== undefined && live === undefined) await this.#deleteExpired(key);
+        return live?.value;
     }
 
     /**
      * Stores `value` under `id` and replaces whatever was there.
      *
      * @param ttlMs - How long the record lasts, in milliseconds. Leave it out to keep the record until you delete it.
+     * @throws A **SeedcordRangeError** with `CoreKvTtlInvalid` when the ttl isn't a finite number.
      */
     public async set(id: string, value: TRecord, ttlMs?: number): Promise<void> {
         const key = this.#prefix + id;
@@ -93,6 +124,9 @@ export class KvCollection<TRecord> {
      * before either writes.
      *
      * @param ttlMs - How many milliseconds the stored record lasts. Pass a function to work it out from the record. Leave it out to keep the record until you delete it.
+     * @throws A **SeedcordError** with `CoreKvUnparsable` when the stored text isn't valid JSON, like a file that another process was still writing.
+     * @throws A **SeedcordError** with `CoreKvNotARecord` when the stored JSON isn't a record that a kv collection wrote.
+     * @throws A **SeedcordRangeError** with `CoreKvTtlInvalid` when the ttl isn't a finite number.
      * @example
      * ```ts
      * // counts a run of the command and resolves to the new count
@@ -106,7 +140,7 @@ export class KvCollection<TRecord> {
     ): Promise<TRecord> {
         const key = this.#prefix + id;
         return this.#updates.run(key, async () => {
-            const value = next(this.#liveValue(await this.#driver.get(key)));
+            const value = next(this.#live(key, await this.#driver.get(key))?.value);
             await this.#write(key, value, typeof ttlMs === 'function' ? ttlMs(value) : ttlMs);
             return value;
         });
@@ -117,6 +151,8 @@ export class KvCollection<TRecord> {
      * back what the bot saved before a restart.
      *
      * @throws A **SeedcordError** when the backend can't list its keys, like `@keyv/memcache`.
+     * @throws A **SeedcordError** with `CoreKvUnparsable` when the stored text isn't valid JSON, like a file that another process was still writing.
+     * @throws A **SeedcordError** with `CoreKvNotARecord` when the stored JSON isn't a record that a kv collection wrote.
      * @example
      * ```ts
      * // schedules every saved reminder again after a restart
@@ -132,9 +168,9 @@ export class KvCollection<TRecord> {
                 const raw = writes.overlaps(key)
                     ? await this.#updates.read(key, async () => this.#driver.get(key))
                     : listed;
-                const value = this.#liveValue(raw);
-                if (value === undefined) expired.push(key);
-                else yield [key.slice(this.#prefix.length), value];
+                const live = this.#live(key, raw);
+                if (live === undefined) expired.push(key);
+                else yield [key.slice(this.#prefix.length), live.value];
             }
         } finally {
             writes.stop();
@@ -144,23 +180,28 @@ export class KvCollection<TRecord> {
     }
 
     async #write(key: string, value: TRecord, ttlMs: number | undefined): Promise<void> {
-        const envelope: Envelope<TRecord> = ttlMs === undefined ? { value } : { value, expiresAt: Date.now() + ttlMs };
-        await this.#driver.set(key, serialized(key, envelope), ttlMs);
+        if (ttlMs !== undefined && !Number.isFinite(ttlMs)) {
+            throw new SeedcordRangeError(SeedcordErrorCode.CoreKvTtlInvalid, [key, ttlMs]);
+        }
+        const record: RecordJson<TRecord> = ttlMs === undefined ? { value } : { value, expiresAt: Date.now() + ttlMs };
+        await this.#driver.set(key, serialized(key, record), ttlMs);
     }
 
     // reads again in the queue. a set queued after the first read may have stored a live record
     async #deleteExpired(key: string): Promise<void> {
         await this.#updates.run(key, async () => {
             const raw = await this.#driver.get(key);
-            if (raw !== undefined && this.#liveValue(raw) === undefined) await this.#driver.delete(key);
+            if (raw !== undefined && this.#live(key, raw) === undefined) await this.#driver.delete(key);
         });
     }
 
-    #liveValue(raw: string | undefined): Stored<TRecord> | undefined {
+    // a stored undefined comes back wrapped because get() and entries() delete the record when this returns undefined
+    #live(key: string, raw: string | undefined): Pick<RecordJson<Stored<TRecord>>, 'value'> | undefined {
         if (raw === undefined) return undefined;
-        // justified: only this collection writes under its prefix
-        const envelope = JSON.parse(raw) as Envelope<Stored<TRecord>>;
-        if (envelope.expiresAt !== undefined && envelope.expiresAt <= Date.now()) return undefined;
-        return envelope.value;
+        const record = parsed(key, raw);
+        const { expiresAt } = record;
+        if (expiresAt === null || (expiresAt !== undefined && expiresAt <= Date.now())) return undefined;
+        // justified: nothing can check `value` against TRecord because the type only exists at compile time
+        return { value: record.value as Stored<TRecord> };
     }
 }

@@ -19,6 +19,7 @@ import { ShutdownPhase, StartupPhase } from '#src/lifecycle/phases';
 import { PluginLifecycle } from '#src/lifecycle/PluginLifecycle';
 import { HostHmr, PluginHost, sealAttachments } from '#src/plugin/PluginHost';
 import { publicUrl } from '#src/publicUrl';
+import { logWaitUntilRejections } from '#src/requestScope';
 
 import { registerProcessErrors } from './processErrors';
 import { WebServer } from './WebServer';
@@ -54,7 +55,6 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
     #startFailed = false;
     #initPromise?: Promise<this> | undefined;
 
-    static #isInstantiated = false;
     static #liveHost?: object | undefined;
     static #liveShutdown?: CoordinatedShutdown | undefined;
     static #liveProcessErrors?: (() => void) | undefined;
@@ -63,8 +63,6 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
         // a `sideEffects: false` build would remove the same call from the node entry
         const runtime = assertDeclaredRuntime();
         super(transport, 'server', driver);
-
-        if (ServerHost.#isInstantiated) throw new SeedcordError(SeedcordErrorCode.CoreSingletonViolation);
 
         // init() opens the log file
         installNodeConsole();
@@ -75,7 +73,6 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
             );
         }
 
-        ServerHost.#isInstantiated = true;
         ServerHost.#liveHost = this;
         ServerHost.#liveShutdown = shutdown;
         this[HostShutdown] = shutdown;
@@ -240,8 +237,9 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
         ServerHost.#liveShutdown = undefined;
         ServerHost.#liveProcessErrors?.();
         ServerHost.#liveProcessErrors = undefined;
+        logWaitUntilRejections();
         ServerHost.#liveHost = undefined;
-        ServerHost.#isInstantiated = false;
+        PluginHost.release();
         // configure() keeps the dev TUI's capture sink
         LoggerChannelRegistry.instance.configure({});
         return true;

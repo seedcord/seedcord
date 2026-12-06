@@ -97,7 +97,7 @@ interface StatusBlockProps {
 export function StatusBlock({ state, uptimeMs, withTarget }: StatusBlockProps): ReactElement {
     return (
         <Box flexDirection="column">
-            <StatusBadge phase={state.phase} animate={state.idleAnimation} />
+            <StatusBadge state={state} animate={state.idleAnimation} />
             {state.status ? <Text wrap="truncate">{state.status}</Text> : null}
             {statusFacts(state, uptimeMs, withTarget).map((fact) => (
                 <Meta key={fact.label} label={fact.label} value={fact.value} />

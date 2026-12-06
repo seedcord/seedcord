@@ -63,6 +63,14 @@ describe('responseAttempted', () => {
         expect(sent[0]?.body).toEqual({ components: [text], allowedMentions: { users: ['1'] } });
     });
 
+    it('reports the default mentions a reply sent without its own', async () => {
+        const { bus, sent } = busWithSpy();
+
+        await new TestSender(bus, { ephemeral: true, allowedMentions: { parse: [] } }).reply('hi');
+
+        expect(sent[0]?.body).toMatchObject({ allowedMentions: { parse: [] } });
+    });
+
     it('reports file names and descriptions without their bytes', async () => {
         const { bus, sent } = busWithSpy();
 
@@ -144,7 +152,7 @@ describe('responseAttempted', () => {
         vi.restoreAllMocks();
     });
 
-    it('wraps a non-Error rejection, so the failed write still reports', async () => {
+    it('wraps a non-Error rejection in an Error and still reports the failed write', async () => {
         const { bus, sent } = busWithSpy();
         const sender = new TestSender(bus);
         sender.beforeWrite = vi.fn<() => Promise<void>>().mockRejectedValue('discord said no');
@@ -168,7 +176,7 @@ describe('responseAttempted', () => {
         expect(failedWrite(sent[0]).error.cause).toBe(thrown);
     });
 
-    it('reports a failed write, carrying the error and no message id', async () => {
+    it('reports a failed write with its error and a null message id', async () => {
         const { bus, sent } = busWithSpy();
         const sender = new TestSender(bus);
         sender.beforeWrite = () => Promise.reject(new Error('discord said no'));

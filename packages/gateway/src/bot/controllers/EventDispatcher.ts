@@ -1,36 +1,22 @@
 import {
-    DispatchContext,
     EventMetadataKey,
     eventMiddlewareMetaOf,
-    eventResultFor,
     HandlerLoader,
     isHandlerFor,
     MiddlewareRegistry,
     OnceTracker,
-    PublishDefault,
-    resultFor,
-    runAfter,
-    runHandlerGates
+    PublishDefault
 } from '@seedcord/core/internal';
 import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
-import { HostPlugins } from '@seedcord/types/internal';
 import { asError } from '@seedcord/utils/internal';
 
-import { eventGateContext, eventOrigin } from '#bot/gates/context';
-import { handleEventFault } from '#bot/handleEventFault';
-import { reportEventDispatched, reportEventDispatching } from '#bot/reportEventDispatch';
-import { deriveEventActor } from '#miscellaneous/deriveEventActor';
+import { EventRun } from './EventRun';
 
-import type {
-    ConstructableEventHandler,
-    EventHandlerConstructor,
-    EventMiddlewareConstructor
-} from '#handlers/constructors';
-import type { EventMiddleware } from '#handlers/event';
+import type { EventHandlerConstructor, EventMiddlewareConstructor } from '#handlers/constructors';
 import type { ValidNonInteractionKeys } from '#handlers/interactionTypes';
 import type { Core } from '#interfaces/Core';
-import type { HandlerResult } from '@seedcord/core';
+import type { RegisteredEventHandlerEntry } from './EventRun';
 import type { Initializeable, MiddlewareRegistrationOf, RegisterEventMetadataEntry } from '@seedcord/core/internal';
 import type { InFlight } from '@seedcord/core/node/internal';
 import type { EventFrequency, HmrAware, HmrUpdateEvent } from '@seedcord/types';
@@ -41,11 +27,6 @@ const eventMiddleware: MiddlewareRegistrationOf<EventMiddlewareConstructor, Vali
     if (!metadata) return undefined;
     return { priority: metadata.priority, ...(metadata.events && { keys: metadata.events }) };
 };
-
-interface RegisteredEventHandlerEntry {
-    readonly ctor: EventHandlerConstructor;
-    readonly frequency: EventFrequency;
-}
 
 /**
  * Interactions route through InteractionDispatcher.
@@ -135,41 +116,6 @@ export class EventDispatcher implements Initializeable, HmrAware {
         }
     }
 
-    private async buildMembers(args: unknown, dispatch: DispatchContext): Promise<{ caught: unknown } | null> {
-        try {
-            await this.core[HostPlugins].buildMembers(dispatch, eventOrigin(deriveEventActor(args)));
-            return null;
-        } catch (caught) {
-            handleEventFault(caught, { handlerName: 'dispatchMembers', args, dispatch }, this.core);
-            return { caught };
-        }
-    }
-
-    // a returned value is the throw that stopped the event before any handler ran
-    private async runMiddlewares<KeyOfEvents extends ValidNonInteractionKeys>(
-        eventName: KeyOfEvents,
-        args: ClientEvents[KeyOfEvents],
-        dispatch: DispatchContext,
-        ran: EventMiddleware[]
-    ): Promise<{ caught: unknown } | null> {
-        for (const Middleware of this.middlewares.chainFor(eventName)) {
-            try {
-                const middleware = this.core[HostPlugins].assertMembersKept(
-                    new Middleware(args, this.core, dispatch),
-                    dispatch
-                );
-                // pushed before the await because a middleware that throws still gets its after()
-                ran.push(middleware);
-                await middleware.execute();
-            } catch (caught) {
-                handleEventFault(caught, { handlerName: Middleware.name, args, dispatch }, this.core);
-                return { caught };
-            }
-        }
-
-        return null;
-    }
-
     private isEventHandlerClass(obj: unknown): obj is EventHandlerConstructor {
         return isHandlerFor(obj, 'gateway', 'event');
     }
@@ -239,58 +185,17 @@ export class EventDispatcher implements Initializeable, HmrAware {
         eventName: KeyOfEvents,
         args: ClientEvents[KeyOfEvents]
     ): Promise<void> {
-        const startedAt = performance.now();
-        const handlerEntries = this.eventMap.get(eventName);
-        if (!handlerEntries || handlerEntries.length === 0) return;
+        const entries = this.eventMap.get(eventName)?.filter((entry) => !this.onceRuns.isSpent(entry, eventName));
+        if (!entries?.length) return;
 
-        const handlersToExecute = handlerEntries.filter((entry) => !this.onceRuns.isSpent(entry, eventName));
-
-        if (handlersToExecute.length === 0) return;
-
-        const dispatch = new DispatchContext('event', eventName);
-        reportEventDispatching(this.core, dispatch.id, eventName, args);
-
-        const ran: EventMiddleware[] = [];
-        const handlers: HandlerResult[] = [];
-        let stopped: { caught: unknown } | null = null;
-
-        try {
-            stopped =
-                (await this.buildMembers(args, dispatch)) ??
-                (await this.runMiddlewares(eventName, args, dispatch, ran));
-            if (stopped) return;
-
-            // another dispatch may have claimed a once handler during the runMiddlewares await
-            const claimed = handlersToExecute.filter((entry) => this.onceRuns.claim(entry, eventName));
-            const results = claimed.map((entry) => this.processHandler(eventName, entry.ctor, args, dispatch));
-            handlers.push(...(await Promise.all(results)));
-        } finally {
-            const result = eventResultFor(stopped, handlers);
-            reportEventDispatched(this.core, dispatch.id, eventName, result, startedAt);
-            await runAfter(ran, result, this.logger);
-        }
-    }
-
-    private async processHandler<KeyOfEvents extends ValidNonInteractionKeys>(
-        eventName: KeyOfEvents,
-        Ctor: EventHandlerConstructor,
-        args: ClientEvents[KeyOfEvents],
-        dispatch: DispatchContext
-    ): Promise<HandlerResult> {
-        try {
-            this.logger.trace(`Processing ${paint.sky.bold(eventName)} with ${paint.mute(Ctor.name)}`);
-            const handler = this.core[HostPlugins].assertMembersKept(
-                // the event map paired this name with this class
-                new (Ctor as ConstructableEventHandler)(args, this.core, dispatch),
-                dispatch
-            );
-            const eventCtx = eventGateContext(eventName, args, this.core, dispatch);
-            await runHandlerGates(Ctor, eventCtx);
-            await handler.execute();
-            return { handler: Ctor.name, outcome: 'handled' };
-        } catch (caught) {
-            handleEventFault(caught, { handlerName: Ctor.name, args, dispatch }, this.core);
-            return { handler: Ctor.name, ...resultFor(caught) };
-        }
+        await new EventRun({
+            core: this.core,
+            logger: this.logger,
+            name: eventName,
+            args,
+            entries,
+            middlewares: this.middlewares.chainFor(eventName),
+            onceRuns: this.onceRuns
+        }).run();
     }
 }

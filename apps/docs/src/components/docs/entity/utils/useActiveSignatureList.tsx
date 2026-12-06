@@ -18,7 +18,7 @@ export function useActiveSignatureList(
         if (typeof window === 'undefined') return undefined;
 
         const handleHash = (): void => {
-            const hash = window.location.hash.slice(1);
+            const hash = globalThis.location.hash.slice(1);
             if (!hash) return;
             const matching = signatures.find((s) => s.id === hash || s.anchor === hash);
             if (matching) {
@@ -27,11 +27,11 @@ export function useActiveSignatureList(
         };
 
         // justified: window.location.hash is unavailable during SSR; the timer schedules a post-hydration read so the URL hash sets the initial active signature.
-        const initTimeout = window.setTimeout(handleHash, 0);
-        window.addEventListener('hashchange', handleHash);
+        const initTimeout = globalThis.setTimeout(handleHash, 0);
+        globalThis.addEventListener('hashchange', handleHash);
         return () => {
-            window.clearTimeout(initTimeout);
-            window.removeEventListener('hashchange', handleHash);
+            globalThis.clearTimeout(initTimeout);
+            globalThis.removeEventListener('hashchange', handleHash);
         };
     }, [signatures]);
 
@@ -40,7 +40,7 @@ export function useActiveSignatureList(
         setActiveId(id);
         if (typeof window !== 'undefined') {
             try {
-                window.location.hash = id;
+                globalThis.location.hash = id;
             } catch {
                 // ignore
             }

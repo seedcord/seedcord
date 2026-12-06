@@ -1,6 +1,6 @@
 import { expectTypeOf } from 'vite-plus/test';
 
-import type { FrameworkChannel, LoggerChannelId, LoggerConfig } from '#src/Interfaces/LogSink';
+import type { FrameworkChannel, ILogSink, LoggerChannelId, LoggerConfig } from '#src/Interfaces/LogSink';
 
 expectTypeOf<FrameworkChannel>().toExtend<LoggerChannelId>();
 expectTypeOf<'my-plugin'>().toExtend<LoggerChannelId>();
@@ -16,3 +16,7 @@ expectTypeOf<{ events: { level: 'loud' } }>().not.toExtend<Channels>();
 expectTypeOf<{ 'my-plugin': { level: 'loud' } }>().not.toExtend<Channels>();
 
 expectTypeOf<Required<Channels>>().not.toEqualTypeOf<Channels>();
+
+expectTypeOf<{ sinks: [ILogSink<'file'>, ILogSink<'capture'>] }>().toExtend<LoggerConfig>();
+expectTypeOf<{ sinks: [ILogSink<'console'>] }>().not.toExtend<LoggerConfig>();
+expectTypeOf<{ errors: { sinks: [ILogSink<'console'>] } }>().not.toExtend<Channels>();

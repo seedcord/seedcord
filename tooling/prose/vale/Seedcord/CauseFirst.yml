@@ -1,6 +1,6 @@
 extends: existence
 link: https://github.com/seedcord/seedcord/blob/next/.agents/skills/code-commenting-guidelines/SKILL.md
-message: "', so' puts the cause first. Open with the thing on the line, then give the reason."
+message: "', so' puts the cause first. Open with the thing on the line, then say why or what breaks."
 level: error
 # TSDoc gets CauseFirstDocs, a suggestion
 scope: comment.line

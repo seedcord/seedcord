@@ -30,7 +30,7 @@ export function useSidebarSelectionState(
     const normalizedPathname = useMemo(() => trimTrailingSlash(pathname), [pathname]);
 
     const resolvedFromPath = useMemo(() => {
-        if (!catalog.length || !normalizedPathname) {
+        if (catalog.length === 0 || !normalizedPathname) {
             return null;
         }
 

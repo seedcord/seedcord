@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vite-plus/test';
 
 import { renderReadme } from '#lib/docs/renderReadme';
@@ -122,7 +123,10 @@ describe('renderReadme', () => {
 
     it('keeps every id distinct when a heading already reads like a suffixed repeat', async () => {
         const html = await renderReadme('## Usage\n\n## Usage 1\n\n## Usage\n');
-        const ids = [...html.matchAll(/id="([^"]+)"/g)].map(([, id]) => id);
+        const ids = html
+            .matchAll(/id="([^"]+)"/g)
+            .map(([, id]) => id)
+            .toArray();
 
         expect(ids).toEqual(['usage', 'usage-1', 'usage-2']);
     });

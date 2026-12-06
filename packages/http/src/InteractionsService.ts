@@ -1,4 +1,4 @@
-import { CommandRegistry, readBotToken, SubscriberLoader } from '@seedcord/core/internal';
+import { CommandRegistry, readBotToken, SubscriberLoader, waitForRestCalls } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 
@@ -6,7 +6,7 @@ import { InteractionDispatcher } from '#src/dispatch/InteractionDispatcher';
 import { routesOf } from '#src/dispatch/resolve';
 import { InteractionEngine } from '#src/InteractionEngine';
 
-import type { HttpConfig, UnhandledHandler } from '#interfaces/Config';
+import type { HttpConfig } from '#interfaces/Config';
 import type { Core } from '#interfaces/Core';
 import type { REST } from '@discordjs/rest';
 import type { BotToken } from '@seedcord/errors/internal';
@@ -19,19 +19,19 @@ export class InteractionsService {
 
     private token?: BotToken;
     private builtEngine?: InteractionEngine;
-    private readonly unhandled: UnhandledHandler | undefined;
+    private readonly interactionsConfig: HttpConfig['bot']['interactions'];
 
     constructor(
         private readonly host: Core,
         config: HttpConfig,
         rest: REST
     ) {
-        this.rest = rest;
+        this.rest = waitForRestCalls(rest);
         this.subscribers = new SubscriberLoader(host.bus, config.subscribers.path, host);
 
         const { interactions } = config.bot;
         this.interactions = new InteractionDispatcher(host, interactions.path, interactions.middlewares);
-        this.unhandled = interactions.unhandled;
+        this.interactionsConfig = interactions;
         this.commands = new CommandRegistry(host);
     }
 
@@ -52,6 +52,11 @@ export class InteractionsService {
 
     public prepareEngine(publicKey: string): void {
         const { maps, middlewares } = this.interactions;
-        this.builtEngine ??= new InteractionEngine(this.host, routesOf(maps, this.unhandled), middlewares, publicKey);
+        this.builtEngine ??= new InteractionEngine(
+            this.host,
+            routesOf(maps, this.interactionsConfig),
+            middlewares,
+            publicKey
+        );
     }
 }

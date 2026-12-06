@@ -8,3 +8,7 @@
 # @seedcord/cli-templates
 
 A private package that reads and renders the Handlebars templates that `seedcord make` uses to write files.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

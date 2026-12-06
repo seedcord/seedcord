@@ -4,7 +4,7 @@ const BEFORE_CHANGE_MS = 800;
 
 export const restartRequiredFromFileChange: Scenario = {
     name: 'restart-required',
-    description: 'Running, then a critical file change forces restart-required',
+    description: 'Running, then a critical file change needs a restart',
     async run(ctx) {
         ctx.store.setTransport({ name: '@seedcord/gateway', version: '0.16.0', target: 'server' });
         ctx.store.setPhase('running');
@@ -14,6 +14,6 @@ export const restartRequiredFromFileChange: Scenario = {
         await ctx.wait(BEFORE_CHANGE_MS);
 
         ctx.log('hmr', 'changed: src/core/bot.ts (not hot-reloadable)', 'warn');
-        ctx.emit({ type: 'restart-required' });
+        ctx.emit({ type: 'change-needs', needs: 'restart' });
     }
 };

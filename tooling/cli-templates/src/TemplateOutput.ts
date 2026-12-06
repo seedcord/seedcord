@@ -52,7 +52,7 @@ export class TemplateOutput {
         // justified: handlebars types every helper argument as any
         this.handlebars.registerHelper(project.helpers as Handlebars.HelperDeclareSpec);
         this.handlebars.registerPartial(
-            Object.fromEntries([...template.partials].map(([partial, file]) => [partial, file.source]))
+            Object.fromEntries(template.partials.entries().map(([partial, file]) => [partial, file.source]))
         );
         this.targets = template.files.map((file) => ({
             file,
@@ -71,7 +71,7 @@ export class TemplateOutput {
     }
 
     public inputs(): TemplateInputs {
-        const helpers = new Set([...CLI_HELPER_NAMES, ...Object.keys(this.project.helpers)]);
+        const helpers = CLI_HELPER_NAMES.union(new Set(Object.keys(this.project.helpers)));
         const inputs = inputsOf(this.template, helpers);
         return Object.fromEntries(Object.entries(inputs).filter(([key]) => !FILLED.has(key)));
     }

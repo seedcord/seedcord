@@ -98,3 +98,7 @@ await this.core.linkedRoles.clear(this.user.id);
 `clear()` empties the values that Discord has for them. They can open the verify link again, so you have to refuse them in `values` to keep them out. Both calls only compile with `keepTokens: true`.
 
 Check out the [Linked Roles guide](https://seedcord.org/guide/plugins/linked-roles) for more details on how to use the plugin.
+
+---
+
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

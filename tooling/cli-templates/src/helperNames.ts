@@ -26,4 +26,4 @@ const HANDLEBARS_HELPERS = [
 
 // a config helper with one of these names shadows what templates already read under it
 export type TakenName = SharedHelperName | typeof IMPORT_OF | FilledName | (typeof HANDLEBARS_HELPERS)[number];
-export const TAKEN_NAMES: ReadonlySet<string> = new Set([...CLI_HELPER_NAMES, ...FILLED, ...HANDLEBARS_HELPERS]);
+export const TAKEN_NAMES: ReadonlySet<string> = CLI_HELPER_NAMES.union(FILLED).union(new Set(HANDLEBARS_HELPERS));

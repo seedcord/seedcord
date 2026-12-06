@@ -47,10 +47,10 @@ const DEV_PACKAGES = [
     // typescript-eslint 8 caps typescript below 6.1
     'typescript@~6.0',
     // seedcord's peer range
-    'vite@^8.3.4'
+    'vite@^8.4.0'
 ];
 // the plugin's latest tag still points at 1.x
-const EDGE_DEV_PACKAGES = ['cf@^1.0.0-rc.0', '@cloudflare/vite-plugin@^2.0.0-rc.0'];
+const EDGE_DEV_PACKAGES = ['cf@^1.0.0-rc.7', '@cloudflare/vite-plugin@^2.0.0-rc.0'];
 // the starters import ButtonStyle and TextInputStyle from discord-api-types
 const SHARED_PACKAGES = ['@discordjs/builders', 'discord-api-types', 'envapt'];
 

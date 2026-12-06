@@ -20,7 +20,7 @@ Before writing any new code, run the checks below. If the answer to any is "I ha
 
 ### 1. Does the helper already exist in a shared package?
 
-If you're about to write a string utility, number helper, object helper, type-fest-style mapped type, brand utility, logger, cooldown manager, lifecycle hook, typed event emitter, error class, or health check: **read the shared package indexes first.**
+If you're about to write a string utility, number helper, object helper, or type-fest-style mapped type, **read the shared package indexes first.** Do the same before you write a brand utility, logger, cooldown manager, lifecycle hook, typed event emitter, error class, or health check.
 
 - `packages/utils/src/index.ts` re-exports `files`, `misc`, `numbers`, `objects`, `strings`. Look here for guards, formatting helpers, set/object operations, and string transforms before writing your own.
 - `packages/types/src/index.ts` exports shared TypeScript `Types` and `Interfaces`. Use `import type { … } from '@seedcord/types'` for the existing alias. Do not define the same alias locally.
@@ -57,17 +57,17 @@ Before writing a new hook, Zustand store, type alias, or React context in an app
 
 If the helper would be reused across apps (`docs` + `guide` + `home`), it belongs in `@seedcord/ui`. Do not copy-paste it between apps.
 
-### 5. Where does this kind of file live in this repo?
+### 5. Where does this kind of file belong in this repo?
 
 Before creating any file, look at sibling packages. The conventions are consistent across `packages/*` and `tooling/*`:
 
-- Tests live in `<package>/tests/` mirroring `src/`. Do not put tests in `src/**/*.test.ts`.
+- Put tests in `<package>/tests/`, mirroring `src/`. Do not put tests in `src/**/*.test.ts`.
 - Vitest is the runner (`vp test run` / `vp test dev`). Coverage runs via `vp test run --coverage`.
 - Lint and tc scripts cover both `src/**` and `tests/**`.
 - ESLint configs at the package root as `eslint.config.ts` (flat config), composed from `@seedcord/eslint-config`.
 - TypeScript configs extend `@seedcord/tsconfig` and never cross package source-path boundaries (no `paths` or `include` reaching into another package's `src`).
 - Build packages use `@seedcord/tsdown-config` via tsdown, emitting `dist/index.d.mts` + `dist/index.mjs`. Published packages ship ESM only.
-- Shared deps must live in `pnpm-workspace.yaml`'s `catalogs:` (`deps:` for app/runtime, `peer:` for peer deps) and be consumed as `catalog:deps` / `catalog:peer` from every `package.json`. Never pin the same version twice.
+- Declare shared deps in `pnpm-workspace.yaml`'s `catalogs:` (`deps:` for app/runtime, `peer:` for peer deps) and be consumed as `catalog:deps` / `catalog:peer` from every `package.json`. Never pin the same version twice.
 
 If you find yourself adding a test in `src/`, putting setup in a non-conventional place, or wiring `paths` to another package's source: you're not matching the convention. Mirror an existing package.
 
@@ -132,7 +132,7 @@ Framework / packages:
 
 - **Hand-rolled rate limiters, logger wrappers, lifecycle managers, or error hierarchies** when `core.rateLimiter`, `@seedcord/logger`, `@seedcord/core/node`, and `@seedcord/errors` already provide them.
 - **Duplicate type aliases** in app or package code when `@seedcord/types` already exposes the same shape.
-- **Local string/number/object helpers** that already live in `@seedcord/utils`.
+- **Local string/number/object helpers** that `@seedcord/utils` already provides.
 - **Parallel CLI flows.** Extend `cli/seedcord`'s Commander + Ink structure.
 
 Apps:

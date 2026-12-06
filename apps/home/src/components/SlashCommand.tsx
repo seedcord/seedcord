@@ -37,7 +37,7 @@ function isEditable(target: EventTarget | null): boolean {
 function runCommand(command: SlashCommandDef, onReply: (text: string) => void): void {
     if (command.href) {
         if (linkKind(command.href) === 'external') window.open(command.href, '_blank', 'noreferrer');
-        else window.location.assign(command.href);
+        else globalThis.location.assign(command.href);
         return;
     }
     const started = performance.now();
@@ -92,8 +92,8 @@ interface PaletteProps {
     onRun: (command: SlashCommandDef) => void;
 }
 
-// the palette keeps the input mounted while closed because removing a focused input mid-keystroke makes chrome
-// collapse the selection to the removal point (the end of body here) and scroll it into view.
+// the palette keeps the input mounted while closed. if a focused input is removed mid-keystroke, Chrome moves the
+// selection to the end of body and scrolls the page there.
 function Palette({ query, selected, onSelect, onChange, onRun }: PaletteProps): ReactNode {
     const inputRef = useRef<HTMLInputElement>(null);
     const open = query !== null;
@@ -137,11 +137,13 @@ function Palette({ query, selected, onSelect, onChange, onRun }: PaletteProps): 
             onSelect((selected + step + matches.length) % matches.length);
             return;
         }
-        if (event.key === 'Tab') {
-            event.preventDefault();
-            onChange(`/${matches[selected]?.name ?? ''}`);
-            onSelect(0);
+        if (!(event.key === 'Tab')) {
+            return;
         }
+
+        event.preventDefault();
+        onChange(`/${matches[selected]?.name ?? ''}`);
+        onSelect(0);
     };
 
     const onInput = (value: string): void => {
@@ -210,8 +212,8 @@ export function SlashCommand(): ReactNode {
             setQuery('/');
             setSelected(0);
         };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
+        globalThis.addEventListener('keydown', onKeyDown);
+        return () => globalThis.removeEventListener('keydown', onKeyDown);
     }, []);
 
     const run = (command: SlashCommandDef): void => {

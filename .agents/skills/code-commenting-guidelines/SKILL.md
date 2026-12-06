@@ -1,11 +1,11 @@
 ---
 name: code-commenting-guidelines
-description: Use this when writing, refactoring, or reviewing TypeScript code. Decides whether a comment should exist at all, which is usually no. Covers the code fixes to try first, the four facts a name can never carry, and how a comment should sound once you write one.
+description: Use this when writing, refactoring, or reviewing TypeScript code. Helps you decide whether to write a comment at all, and the answer is usually no. Covers the code fixes to try first, the four facts a name can never carry, and how a comment should sound once you write one.
 ---
 
 # Comments
 
-Most code needs none. Fix the code first. When the reason sits outside the file and no name can hold it, write it the way you would say it out loud.
+Most code doesn't need one. Fix the code first. When the reason sits outside the file and a name can't hold it, write it the way you would say it out loud.
 
 For _how_ the line should read once you decide to write it, this skill and `writing-voice` both apply. That one covers word choice everywhere. This one covers whether the comment exists.
 
@@ -50,7 +50,7 @@ const DNS_PROPAGATION_MS = 4000;
 await wait(DNS_PROPAGATION_MS);
 ```
 
-A named constant carries the what. A comment above it can still carry where the number came from, which is section 2.
+A named constant covers the what. A comment above it can still state where the number came from. Section 2 covers that.
 
 ### Make the wrong call impossible
 
@@ -76,7 +76,7 @@ Four things. Everything outside this list is a code fix.
 
 **A fact about someone else's system.** Discord, Cloudflare, Node, the browser, a spec, a wire format. You cannot rename your way to "Discord rejects a hostname it already rejected".
 
-**Where an authored number came from.** Any timeout, retry count, threshold, or buffer size someone picked. The constant name says what it is. The comment says why that value and what happens at a different one.
+**Where an authored number came from.** Any timeout, retry count, threshold, or buffer size someone picked. The constant name states what it is. The comment says why that value and what happens at a different one.
 
 **A workaround.** A bug in a dependency, a language trap, a limit of the type system. Say what breaks without it. The next person needs that to leave it alone.
 
@@ -164,7 +164,7 @@ A reviewer asking "why is this comment here" is a different person asking a diff
 
 **Say what the line does that the code can't show, or what breaks if they change it.** Leave your debugging, measurements, and investigation terms out. Whatever you just worked out only helps if the next editor needs it too.
 
-**The test, run it on every draft and after every rewrite.** Read the comment as someone who never saw the debugging. Each `this`, `these`, and helper name has to point at something on the lines around it. Then read any second clause. Keep it when it says what breaks or why. Cut it when the reader loses nothing.
+**The test, run it on every draft and after every rewrite.** Read the comment as someone who never saw the debugging. Each `this`, `these`, and helper name has to point at something on the lines around it. Then read any second clause. Keep it when it tells the reader what breaks or why. Cut it when the reader knows the same without it.
 
 ```ts
 // the second half adds nothing, so cut it
@@ -181,7 +181,7 @@ A reviewer asking "why is this comment here" is a different person asking a diff
 
 Never cut or split a comment only to get past a rule. Two facts that each belong to a different line go on those lines, which section 5 covers.
 
-**Open with the thing on the line, then give the reason.** The editor is already reading that line. The reason can follow `because` or `since`, sit in a second sentence, or go when the next line already shows it. Mix them across a file. Skip `as`, which can also mean "while" or "like".
+**Open with the thing on the line, then say why or what breaks.** The editor is already reading that line. Pick the connector that fits the second half. A reason follows `because`. What breaks when the first half doesn't hold follows `otherwise`. Either one can also take a second sentence, or be cut when the next line already shows it. Mix them across a file. Skip a connector with a second meaning, like `as` or `since`. [writing-voice](../writing-voice/SKILL.md#3-one-claim-per-sentence) has why.
 
 ```ts
 // bad. the reader gets the background before the point
@@ -195,7 +195,7 @@ Writing the cause first follows the order you worked it out in, and it's what pr
 
 TSDoc reads like the docs it becomes, and there a consequence that follows a setup takes `, so`: "On a multi-route handler `this.params` is `never`, so match is the only way to read the decoded params." Vale only suggests a rewrite there. Rewrite when the `so` clause is what the reader came for, as in "Discord delivers dead resources on events, so a handler's own fetch can throw", where the reader wants to know their fetch can throw.
 
-**When you catch yourself explaining why the comment is there, delete the comment.** The urge to justify is the tell that it never earned its place. Catch the urge and you catch every version of the shape, whichever connective you reached for.
+**When you catch yourself explaining why the comment is there, delete the comment.** If you want to justify the comment, it never earned its place. Catch that urge and you catch every version of the shape, whichever connective you used.
 
 ```ts
 // two candidate comments welded together. either half alone would do
@@ -205,7 +205,7 @@ TSDoc reads like the docs it becomes, and there a consequence that follows a set
 // a type test pins these against the real enums, which keeps discord.js out of the build
 ```
 
-Both were written by someone unsure the comment belonged. The comment on the same page with a hard external fact behind it came out in one clause with no connective at all.
+Both were written by someone unsure the comment belonged. The comment on the same page with a hard external fact behind it came out in one clause without a connective.
 
 ---
 
@@ -217,9 +217,9 @@ Attach the comment to the one line whose reason is unclear, on that line or dire
 const BUTTON_STYLE_LINK = 5; // discord's wire value, stable since v8
 ```
 
-A comment inline gets deleted with its line. A block at the top of a function gets out of date as the body changes underneath it, because no sentence in it belongs to any one line.
+A comment inline gets deleted with its line. A block at the top of a function gets out of date as the body changes underneath it because its sentences don't belong to any one line.
 
-Keep a block comment only for something the whole function rests on, an invariant every line depends on or a wire format the whole body implements. `packages/custom-id/src/codec.ts:8` is a fair example, because the format description belongs to the module.
+Keep a block comment only for something the whole function rests on, an invariant every line depends on or a wire format the whole body implements. `packages/custom-id/src/codec.ts:8` is a fair example because the format description belongs to the module.
 
 Break a multi-clause header into per-line comments. Any clause that only restates its line disappears during the move, which is the point.
 
@@ -233,21 +233,21 @@ A TSDoc block needs a caller who would read the signature and still guess wrong.
 - Anything reachable only through a package's `./internal` entry gets a `//` line or nothing. Read the `exports` map in `package.json` to tell.
 - `@returns Whether the check passed` next to a declared `boolean` repeats the signature. Delete the tag. When every tag on a block does this, delete the block.
 - A tag earns its place by mapping inputs to outcomes the types cannot express, for example which of `undefined`, `true`, and an object produces which result.
-- Put every error a public symbol documents in its own `@throws` tag: the error class, then the condition. Two classes or two unrelated conditions get two tags. A throw mentioned in the description or in a `@param` is easy to miss, so move it into a tag.
-- Skip `@internal` on a member when the whole class is already internal. The entry map states it and no consumer reads the tag.
+- Put every error a public symbol documents in its own `@throws` tag: the error class, then the condition. Two classes or two unrelated conditions get two tags. If the description or a `@param` mentions a throw, move it into a tag because readers miss it there.
+- Skip `@internal` on a member when the whole class is already internal. The entry map states it and consumers don't read the tag.
 
 ---
 
 ## 7. Delete on sight
 
 - Anything restating the line below it.
-- Anything restating the name of the type, field, or function it sits on. A comment saying `BotImport` is "a file that the bot file imports" adds nothing to the name. Keep only what the name can't carry, like what `'all'` means on its `names` field.
-- `// We do X here because Y`. The next line shows you doing X. Keep the because.
+- Anything restating the name of what it's attached to, like a type, field, or function. A comment saying `BotImport` is "a file that the bot file imports" only repeats the name. Keep only what the name can't carry. An example is what `'all'` means on its `names` field.
+- `// We do X here because Y`. The next line shows you doing X. Keep the Y.
 - A comment explaining a type that sits two lines above. Fix the type name.
 - Per-overload captions. One block on the implementation signature covers the family.
 - Commented-out code.
 - A comment that mentions a symbol that no longer exists. Every refactor leaves these. Grep the names you removed. A function that exists is fine to mention, and it is often the clearest subject a comment has.
-- Bug history tied to one incident, unless the incident is the reason the code is shaped that way.
+- Bug history tied to one incident, except when the incident is why the code has its shape.
 
 ---
 

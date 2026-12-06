@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/plugin-linked-roles",
-    "version": "0.2.1-next.1",
+    "version": "0.2.1-next.2",
     "description": "Discord Linked Roles for a seedcord bot, with typed records and the verification flow",
     "keywords": [
         "discord-bot",
@@ -72,7 +72,7 @@
         "envapt": "catalog:peer"
     },
     "peerDependencies": {
-        "@seedcord/core": "workspace:>=0.15.0-next.0",
+        "@seedcord/core": "workspace:>=0.15.0-next.3",
         "envapt": "catalog:peer",
         "typescript": "catalog:consumerTypes"
     },

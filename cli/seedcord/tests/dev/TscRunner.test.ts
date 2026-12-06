@@ -37,7 +37,7 @@ async function projectWithFakeTsc(): Promise<string> {
 
 describe('TscRunner', () => {
     it('logs a line tsc writes in two chunks as one line', async () => {
-        LoggerChannelRegistry.instance.configure({ level: 'debug', sinks: [] });
+        LoggerChannelRegistry.instance.configure({ level: 'debug', console: false });
         onTestFinished(() => LoggerChannelRegistry.instance.configure({}));
         const records: LogRecord[] = [];
         const sink = LoggerChannelRegistry.instance.installSink({
