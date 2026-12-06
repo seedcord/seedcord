@@ -4,7 +4,7 @@ export type { StateFile } from './StateFolder';
 export { StepRow } from './StepRow';
 export { unlessCancelled } from './unlessCancelled';
 export { userAgentName } from './userAgentName';
-export { SEE_WHAT_GETS_SENT } from './usage/askForConsent';
+export { seeWhatGetsSent } from './usage/seeWhatGetsSent';
 export { UsageConsent } from './usage/UsageConsent';
 export type { ConsentReason } from './usage/UsageConsent';
 export { isFirstPartyPlugin } from './usage/usageFields';

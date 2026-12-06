@@ -53,14 +53,6 @@ describe('UsageConsent', () => {
         expect(consent().machineId).toBeNull();
     });
 
-    it('turns off with DO_NOT_TRACK=1 whatever else is set', () => {
-        consent().answer(true);
-        vi.stubEnv('SEEDCORD_TELEMETRY', '1');
-        vi.stubEnv('DO_NOT_TRACK', '1');
-
-        expect(consent().sends()).toBe(false);
-    });
-
     it.each(['1', 'true', 'YES', 'on'])('opts in with SEEDCORD_TELEMETRY=%s', (value) => {
         vi.stubEnv('SEEDCORD_TELEMETRY', value);
 
@@ -74,12 +66,16 @@ describe('UsageConsent', () => {
         expect(consent().sends()).toBe(false);
     });
 
-    it.each(['1', 'true', 'anything'])('turns off with DO_NOT_TRACK=%s', (value) => {
-        consent().answer(true);
-        vi.stubEnv('DO_NOT_TRACK', value);
+    it.each(['1', 'true', 'anything'])(
+        'turns off with DO_NOT_TRACK=%s, even after a yes and SEEDCORD_TELEMETRY=1',
+        (value) => {
+            consent().answer(true);
+            vi.stubEnv('SEEDCORD_TELEMETRY', '1');
+            vi.stubEnv('DO_NOT_TRACK', value);
 
-        expect(consent().reason()).toBe('doNotTrack');
-    });
+            expect(consent().reason()).toBe('doNotTrack');
+        }
+    );
 
     it.each(['', '0', 'false', 'no', 'off'])('treats DO_NOT_TRACK=%j as unset', (value) => {
         consent().answer(true);
@@ -90,10 +86,10 @@ describe('UsageConsent', () => {
 
     it("honors a newer CLI's saved decline, and neither asks nor sends for a newer CLI's yes", async () => {
         await storedAnswer({ status: 'declined', version: 99 });
-        expect([consent().reason(), consent().asking()]).toEqual(['declined', 'none']);
+        expect([consent().reason(), consent().asking('note')]).toEqual(['declined', 'none']);
 
         await storedAnswer({ status: 'accepted', version: 99, machineId: crypto.randomUUID() });
-        expect([consent().sends(), consent().asking()]).toEqual([false, 'none']);
+        expect([consent().sends(), consent().asking('note')]).toEqual([false, 'none']);
     });
 
     it('turns off in a project whose config sets telemetry to false, unless the shell turns it on', () => {
@@ -111,7 +107,7 @@ describe('UsageConsent', () => {
         await storedAnswer({ status: 'accepted', version: 0, machineId: crypto.randomUUID() });
 
         expect(consent().sends()).toBe(false);
-        expect(consent().asking()).toBe('prompt');
+        expect(consent().asking('note')).toBe('prompt');
     });
 
     it.each([
@@ -123,18 +119,18 @@ describe('UsageConsent', () => {
         expect(consent().reason()).toBe('unanswered');
     });
 
-    it('shows the note once on a machine that never answered', () => {
-        expect(consent().asking()).toBe('note');
+    it('shows the note once, and create-seedcord still asks after it', () => {
+        expect(consent().asking('note')).toBe('note');
 
         consent().noted();
 
-        expect(consent().asking()).toBe('none');
+        expect([consent().asking('note'), consent().asking('prompt')]).toEqual(['none', 'prompt']);
     });
 
     it("doesn't ask once the current version is answered", () => {
         consent().answer(false);
 
-        expect(consent().asking()).toBe('none');
+        expect(consent().asking('note')).toBe('none');
     });
 
     it.each([
@@ -146,6 +142,6 @@ describe('UsageConsent', () => {
     ])("doesn't ask %s", (_, arrange) => {
         arrange();
 
-        expect(consent().asking()).toBe('none');
+        expect(consent().asking('note')).toBe('none');
     });
 });

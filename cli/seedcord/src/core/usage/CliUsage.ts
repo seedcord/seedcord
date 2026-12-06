@@ -32,10 +32,8 @@ export function projectFacts(configDir: string, target: BuildTarget): ProjectFac
 export class CliUsage {
     private static active: CliUsage | undefined;
     private static userConsent: UsageConsent | undefined;
-    private finished: Promise<void> | undefined;
 
     private constructor(
-        private readonly command: UsageCommand,
         private readonly run: UsageRun,
         private readonly logs: LogSinkHandle
     ) {}
@@ -47,15 +45,14 @@ export class CliUsage {
             kind: 'capture',
             onLog: ({ level, args = [] }) => {
                 if (level !== 'error') return;
-                for (const arg of args) run.report.recordError(arg);
+                for (const arg of args) run.recordError(arg);
             }
         });
-        CliUsage.active = new CliUsage(command, run, logs);
+        CliUsage.active = new CliUsage(run, logs);
     }
 
-    // the question reads as part of the command because BaseCommand calls this under the header
     public static async ask(output: UsageOutput): Promise<void> {
-        await CliUsage.active?.askOnce(output);
+        await CliUsage.active?.run.ask('note', output);
     }
 
     // a second instance doesn't reread the saved answer. The run would still send the event after `seedcord telemetry disable`
@@ -65,27 +62,17 @@ export class CliUsage {
     }
 
     public static recordError(error: unknown): void {
-        CliUsage.active?.run.report.recordError(error);
+        CliUsage.active?.run.recordError(error);
     }
 
     public static describeProject(facts: ProjectFacts, telemetry: boolean): void {
-        CliUsage.active?.run.report.describeProject(facts);
+        CliUsage.active?.run.describeProject(facts);
         if (!telemetry) CliUsage.consent.turnOffForProject();
     }
 
     // dev calls this itself because it ends with process.exit()
-    public static finish(): Promise<void> {
-        return CliUsage.active?.finishOnce() ?? Promise.resolve();
-    }
-
-    private async askOnce(output: UsageOutput): Promise<void> {
-        // don't ask on top of the command that sets the answer
-        if (this.command !== 'telemetry') await this.run.ask('note', output);
-    }
-
-    private finishOnce(): Promise<void> {
-        this.finished ??= this.send();
-        return this.finished;
+    public static async finish(): Promise<void> {
+        await CliUsage.active?.send();
     }
 
     private async send(): Promise<void> {

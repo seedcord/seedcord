@@ -61,8 +61,8 @@ You can change it for one shell or one CI job with these environment variables:
 | variable | what it does |
 | --- | --- |
 | `DO_NOT_TRACK=1` | turns it off whatever else is set. Any value except an empty one, `0`, `false`, `no` or `off` turns it off |
-| `SEEDCORD_TELEMETRY=0` | turns it off. `false`, `no`, `off` and any value that the CLI doesn't recognize turn it off too |
-| `SEEDCORD_TELEMETRY=1` | turns it on, like in a CI job you want counted. `true`, `yes` and `on` work too. CI events don't carry a machine id, so each one counts as a run |
+| `SEEDCORD_TELEMETRY=0` | turns it off. `false`, `no`, `off` and any value that the CLI doesn't recognize also turn it off |
+| `SEEDCORD_TELEMETRY=1` | turns it on, like in a CI job you want counted. `true`, `yes` and `on` also work. CI events don't carry a machine id, so each one counts as a run |
 
 {/* prettier-ignore-end */}
 

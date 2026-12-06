@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import handler from '#src/worker';
 
-import type { TelemetryEnv } from '#src/worker';
 import type { UsageEvent } from '@seedcord/cli-prompts/usage';
 
 // 0.8.0 exists for create-seedcord and not for seedcord, the two packages version on their own
@@ -31,6 +30,7 @@ const EVENT: UsageEvent = {
 const MIGRATION = readFileSync(join(import.meta.dirname, '../migrations/0001_runs.sql'), 'utf8');
 
 type Row = Record<string, unknown>;
+type TelemetryEnv = Parameters<typeof handler.fetch>[1];
 
 interface FakeEnv extends TelemetryEnv {
     rows: () => Row[];

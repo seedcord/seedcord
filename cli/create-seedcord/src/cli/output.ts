@@ -37,7 +37,7 @@ export class CreateOutput {
     }
 
     public answer(label: string, shown: string): void {
-        this.line(`${paint.mint(paint.check)} ${label.padEnd(this.labelWidth)}  ${shown}`);
+        this.line(StepRow.answered(label, this.labelWidth, shown));
     }
 
     public stepRows(): StepUi {

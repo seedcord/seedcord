@@ -1,4 +1,4 @@
--- machines per week. a machine counts once it has sent on two different days, which leaves out scripted one-off ids
+-- machines per week. A machine counts only after it sent on two different days. Scripted one-off ids never get there
 WITH regulars AS (
     SELECT machine_id
     FROM runs

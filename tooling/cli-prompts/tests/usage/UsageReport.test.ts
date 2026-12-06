@@ -5,6 +5,9 @@ import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
+import { Prompter } from '#src/Prompter';
+import { KEY } from '#src/PromptTerminal';
+import { KeyboardStdin, ScreenStdout } from '#src/terminalStubs';
 import { usageEvent } from '#src/usage/usageEvent';
 import { MAX_DURATION_MS } from '#src/usage/usageFields';
 import { UsageReport } from '#src/usage/UsageReport';
@@ -96,15 +99,19 @@ describe('UsageReport', () => {
         expect(usageEvent.parse(report.event(null)).durationMs).toBe(MAX_DURATION_MS);
     });
 
-    it('leaves the time spent on the consent question out of the duration', async () => {
-        const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+    it('subtracts the time that a person spends on any prompt from the duration', async () => {
+        await using stdin = new KeyboardStdin();
+        await using stdout = new ScreenStdout({ rows: 10, columns: 80 });
+        let now = 0;
+        vi.spyOn(performance, 'now').mockImplementation(() => now);
         const report = new UsageReport({ command: 'build', version: '1.2.3' });
 
-        await report.untimed(() => {
-            now.mockReturnValue(5000);
-            return Promise.resolve();
-        });
-        now.mockReturnValue(6000);
+        const answered = new Prompter({ stdin, stdout }).confirm({ message: 'Deploy?' });
+        await vi.waitFor(async () => expect(await stdout.screen()).toContain('Deploy?'));
+        now = 5000;
+        await stdin.press(KEY.enter);
+        await answered;
+        now = 6000;
 
         expect(report.event(null).durationMs).toBe(1000);
     });

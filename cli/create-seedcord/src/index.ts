@@ -39,8 +39,8 @@ function flowMode(interactive: boolean, output: CreateOutput): FlowMode {
 }
 
 async function askAboutUsage(usage: UsageRun, answers: ScaffoldAnswers, output: CreateOutput): Promise<void> {
-    usage.report.describeProject({ transport: answers.transport, runtime: runtimeOf(answers), plugins: [] });
-    // this is where most people see the full question because they start with create-seedcord
+    usage.describeProject({ transport: answers.transport, runtime: runtimeOf(answers), plugins: [] });
+    // create-seedcord asks the full question because most people start with it
     await usage.ask('prompt', output);
 }
 
@@ -132,7 +132,7 @@ async function create(argv: string[]): Promise<void> {
     try {
         await unlessCancelled(output, () => main(output, usage, argv));
     } catch (error) {
-        usage.report.recordError(error);
+        usage.recordError(error);
         output.fail(messageOf(error));
 
         // with exitCode, node exits after a piped stdout writes the lines above. process.exit would end the process first

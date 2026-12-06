@@ -19,15 +19,22 @@ async function exitFor(error: unknown): Promise<void> {
     process.exit(1);
 }
 
+interface CommandOptions {
+    needsProject?: boolean;
+    asksAboutUsage?: boolean;
+}
+
 export abstract class BaseCommand {
     public readonly needsProject: boolean;
+    private readonly asksAboutUsage: boolean;
 
     constructor(
         public readonly name: UsageCommand,
         public readonly description: string,
-        { needsProject = true }: { needsProject?: boolean } = {}
+        { needsProject = true, asksAboutUsage = true }: CommandOptions = {}
     ) {
         this.needsProject = needsProject;
+        this.asksAboutUsage = asksAboutUsage;
     }
 
     public abstract register(program: Command): CommandUnknownOpts;
@@ -43,7 +50,7 @@ export abstract class BaseCommand {
     ): Promise<void> {
         const printer = new StepPrinter({ command: this.name, labels, verbose: isVerbose(command) });
         printer.header();
-        await CliUsage.ask(printer);
+        if (this.asksAboutUsage) await CliUsage.ask(printer);
         await this.runOn(printer, run);
     }
 

@@ -1,4 +1,4 @@
-import { SEE_WHAT_GETS_SENT } from '@seedcord/cli-prompts';
+import { seeWhatGetsSent } from '@seedcord/cli-prompts';
 import { isSeedcordError, paint, SeedcordErrorCode } from '@seedcord/errors';
 
 import { BaseCommand } from '#core/BaseCommand';
@@ -6,6 +6,7 @@ import { ProjectLoader } from '#core/config/ProjectLoader';
 import { openModuleLoader } from '#core/modules/openModuleLoader';
 import { startupShell } from '#core/ShellMode';
 import { CliUsage } from '#core/usage/CliUsage';
+import { version } from '#core/version';
 
 import type { StepPrinter } from '#core/output/StepPrinter';
 import type { Command, CommandUnknownOpts } from '@commander-js/extra-typings';
@@ -33,7 +34,11 @@ const STATUS = {
 
 export class TelemetryCommand extends BaseCommand {
     constructor() {
-        super('telemetry', 'Show, turn on, or turn off anonymous usage data', { needsProject: false });
+        // it doesn't ask about usage data because people run it to turn usage data on or off
+        super('telemetry', 'Show, turn on, or turn off anonymous usage data', {
+            needsProject: false,
+            asksAboutUsage: false
+        });
     }
 
     public register(program: Command): CommandUnknownOpts {
@@ -60,7 +65,7 @@ export class TelemetryCommand extends BaseCommand {
             const shown: StatusLines = STATUS[CliUsage.consent.reason()];
             printer.line(`Anonymous usage data is ${shown.status}`);
             if (shown.next !== undefined) printer.line(shown.next);
-            printer.line(SEE_WHAT_GETS_SENT);
+            printer.line(seeWhatGetsSent(version));
             printer.line();
         });
     }

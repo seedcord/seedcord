@@ -1,14 +1,13 @@
+import { paint } from '@seedcord/errors';
+
 import { Prompter } from '#src/Prompter';
 import { unlessCancelled } from '#src/unlessCancelled';
 
-import { askForConsent, consentNote } from './askForConsent';
-import { UsageReport } from './UsageReport';
+import { seeWhatGetsSent } from './seeWhatGetsSent';
+import { formatEvent, UsageReport } from './UsageReport';
 
-import type { UsageConsent } from './UsageConsent';
-import type { UsageReportOptions } from './UsageReport';
-
-// the seedcord CLI passes 'note' so a first run never waits on a question. create-seedcord passes 'prompt'
-type FirstAsk = 'prompt' | 'note';
+import type { FirstAsk, UsageConsent } from './UsageConsent';
+import type { ProjectFacts, UsageReportOptions } from './UsageReport';
 
 export interface UsageOutput {
     line(text?: string): void;
@@ -16,14 +15,22 @@ export interface UsageOutput {
 }
 
 export class UsageRun {
-    public readonly report: UsageReport;
+    private readonly report: UsageReport;
 
     constructor(
         private readonly consent: UsageConsent,
-        options: UsageReportOptions,
+        private readonly options: UsageReportOptions,
         private readonly prompter = new Prompter()
     ) {
         this.report = new UsageReport(options);
+    }
+
+    public recordError(error: unknown): void {
+        this.report.recordError(error);
+    }
+
+    public describeProject(facts: ProjectFacts): void {
+        this.report.describeProject(facts);
     }
 
     // Ctrl+C here means skip the question. The command still has to run
@@ -36,15 +43,38 @@ export class UsageRun {
     }
 
     private async askOnce(firstAsk: FirstAsk, output: UsageOutput): Promise<void> {
-        const asking = this.consent.asking();
+        const asking = this.consent.asking(firstAsk);
         if (asking === 'none') return;
-        if (asking === 'note' && firstAsk === 'note') {
-            for (const line of consentNote()) output.line(line);
+        if (asking === 'note') {
+            output.line(
+                `Want to help make seedcord better? Run ${paint.bold('seedcord telemetry enable')} to share anonymous usage data.`
+            );
+            output.line(seeWhatGetsSent(this.options.version));
             output.line();
             this.consent.noted();
             return;
         }
-        const accepted = await this.report.untimed(() => askForConsent(this.prompter, this.consent, this.report));
+        const accepted = await this.askForConsent();
         output.answer('usage data', accepted ? 'yes' : 'no');
+    }
+
+    private async askForConsent(): Promise<boolean> {
+        const answer = await this.prompter.select({
+            message: [
+                'Help make seedcord better?',
+                'Anonymous usage data shows us which errors people run into, so we can fix the common ones first. Each command would send something like this:',
+                // machineId shows as null because the CLI makes one only after a yes
+                formatEvent(this.report.preview()),
+                `It ${paint.italic('never')} includes your code, paths, tokens, or Discord ids. ${seeWhatGetsSent(this.options.version)}`,
+                `Turn it off any time with ${paint.bold('seedcord telemetry disable')}.`
+            ].join('\n'),
+            choices: [
+                { value: 'no', label: 'No thanks' },
+                { value: 'yes', label: 'Yes, share anonymous usage data' }
+            ]
+        });
+        const accepted = answer === 'yes';
+        this.consent.answer(accepted);
+        return accepted;
     }
 }

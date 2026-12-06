@@ -3,6 +3,7 @@ import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
 import { Converters, Envapter } from 'envapt';
 import { omit } from 'es-toolkit';
 
+import { Prompter } from '#src/Prompter';
 import { userAgentName } from '#src/userAgentName';
 
 import { ranBy } from './ranBy';
@@ -39,7 +40,7 @@ const UNKNOWN_PROJECT: ProjectFacts = { transport: null, runtime: null, plugins:
 
 export class UsageReport {
     private readonly started = performance.now();
-    private untimedMs = 0;
+    private readonly waitedBefore = Prompter.totalWaitMs;
     private readonly codes = new Set<number>();
     private project: ProjectFacts | undefined;
     private readonly command: UsageCommand;
@@ -61,14 +62,8 @@ export class UsageReport {
         this.project = facts;
     }
 
-    // the duration measures the command. A person can read a prompt for a minute while the command takes 50ms
-    public async untimed<Result>(task: () => Promise<Result>): Promise<Result> {
-        const from = performance.now();
-        try {
-            return await task();
-        } finally {
-            this.untimedMs += performance.now() - from;
-        }
+    private elapsedMs(): number {
+        return performance.now() - this.started - (Prompter.totalWaitMs - this.waitedBefore);
     }
 
     // showing the project fields as null would understate what gets sent. The seedcord CLI asks before the config loads
@@ -87,7 +82,7 @@ export class UsageReport {
             packageManager: userAgentName(),
             ranBy: ranBy(),
             // a dev session can run for days. The Worker refuses a duration over 24 hours
-            durationMs: Math.min(Math.round(performance.now() - this.started - this.untimedMs), MAX_DURATION_MS),
+            durationMs: Math.min(Math.round(this.elapsedMs()), MAX_DURATION_MS),
             // the Worker refuses a longer list. The first errors in a run usually cause the later ones
             errorCodes: this.codes.values().take(MAX_CODES_PER_RUN).toArray(),
             ...(this.project ?? UNKNOWN_PROJECT),

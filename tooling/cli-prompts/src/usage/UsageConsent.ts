@@ -13,6 +13,9 @@ type Answer = { status: 'declined'; version: number } | { status: 'accepted'; ve
 
 type StoredConsent = { status: 'noted' } | Answer;
 
+// the seedcord CLI passes 'note' so a first run never waits on a question. create-seedcord passes 'prompt'
+export type FirstAsk = 'prompt' | 'note';
+
 function parseConsent(raw: unknown): StoredConsent | undefined {
     if (!isPlainObject(raw)) return undefined;
     if (raw.status === 'noted') return { status: 'noted' };
@@ -82,10 +85,11 @@ export class UsageConsent {
         return this.current.machineId;
     }
 
-    public asking(): 'prompt' | 'note' | 'none' {
+    public asking(firstAsk: FirstAsk): FirstAsk | 'none' {
         if (SHELL_REASONS.has(this.reason()) || !isInteractive() || ranBy() === 'agent') return 'none';
-        if (this.stored === undefined) return 'note';
-        if (this.stored.status === 'noted') return 'none';
+        if (this.stored === undefined) return firstAsk;
+        // the note only said how to opt in. create-seedcord still prompts on a machine that showed it
+        if (this.stored.status === 'noted') return firstAsk === 'prompt' ? 'prompt' : 'none';
         // answer() would save the older version over a newer CLI's answer. Then the two CLIs would keep asking
         return this.stored.version < CONSENT_VERSION ? 'prompt' : 'none';
     }

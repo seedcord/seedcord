@@ -82,7 +82,7 @@ export class StepPrinter<Label extends string> implements Steps<Label>, UsageOut
     }
 
     public answer(label: string, shown: string): void {
-        this.line(StepRow.answered(label, this.labelWidth, shown));
+        this.line(StepRow.answered(label, this.labelWidth, StepRow.inTimeColumn(shown)));
     }
 
     public line(text = ''): void {

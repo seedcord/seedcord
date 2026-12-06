@@ -8,7 +8,9 @@ import { describe, expect, it } from 'vite-plus/test';
 const PAGE = readFileSync(resolve(import.meta.dirname, '../content/docs/tooling/telemetry.mdx'), 'utf8');
 
 describe('the usage data page', () => {
-    it.each(Object.keys(usageEvent.shape))('lists the %s field', (field) => {
-        expect(PAGE).toContain(`| \`${field}\` |`);
+    it('lists exactly the fields of the event', () => {
+        const listed = [...PAGE.matchAll(/^\| `(\w+)` \|/gm)].map(([, field]) => field);
+
+        expect(listed).toEqual(Object.keys(usageEvent.shape));
     });
 });
