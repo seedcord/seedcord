@@ -2,7 +2,7 @@
     "name": "@seedcord/cli-prompts",
     "version": "0.0.5-next.0",
     "private": true,
-    "description": "The Ink prompts and step spinner both seedcord CLIs bundle",
+    "description": "The Ink prompts, step spinner, and state files that both seedcord CLIs bundle",
     "repository": {
         "type": "git",
         "url": "https://github.com/seedcord/seedcord.git",
@@ -47,6 +47,7 @@
         "@seedcord/prose": "workspace:^",
         "@seedcord/tsconfig": "workspace:^",
         "@seedcord/tsdown-config": "workspace:^",
+        "@seedcord/types": "workspace:^",
         "@seedcord/vite-config": "workspace:^",
         "@types/react": "catalog:react",
         "@xterm/headless": "^6.0.0",

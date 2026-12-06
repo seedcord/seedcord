@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 
+import { StateFolder } from '@seedcord/cli-prompts';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { HostShutdown, HostStartup } from '@seedcord/types/internal';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type Mock } from 'vite-plus/test';
@@ -13,7 +14,6 @@ import { devRuntimeFor } from '#commands/dev/runtime/devRuntimeFor';
 import { ProjectLoader } from '#core/config/ProjectLoader';
 import { openModuleLoader } from '#core/modules/openModuleLoader';
 import { DevLock } from '#core/state/DevLock';
-import { StateFolder } from '#core/state/StateFolder';
 import { ShellMode } from '#src/core/ShellMode';
 import { bindEnv } from '#tests/bindEnv';
 import { APP_ID, FAKE_TOKEN } from '#tests/commands/build/smoke';
@@ -36,7 +36,7 @@ const readyBot = fakeBot();
 
 const devConfig = devConfigFor(process.cwd(), 'bot.ts');
 
-const STATE = new StateFolder(devConfig.root, silentLogger);
+const STATE = StateFolder.inProject(devConfig.root, silentLogger);
 
 function loadedDevConfig(): ReturnType<typeof loadedConfig> {
     return loadedConfig(devConfig);

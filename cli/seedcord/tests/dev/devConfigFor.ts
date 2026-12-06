@@ -1,8 +1,9 @@
 import { dirname, join } from 'node:path';
 
+import { StateFolder } from '@seedcord/cli-prompts';
+
 import { ProjectFiles } from '#core/project/ProjectFiles';
 import { realPath } from '#core/project/realPath';
-import { StateFolder } from '#core/state/StateFolder';
 import { resolvedConfigOf } from '#tests/resolvedConfigOf';
 import { silentLogger } from '#tests/silentLogger';
 
@@ -27,7 +28,7 @@ export function devConfigFor(
 export function devContextFor(config: ResolvedSeedcordConfig): DevRuntimeContext {
     return {
         files: new ProjectFiles(config),
-        state: new StateFolder(dirname(config.configFile), silentLogger),
+        state: StateFolder.inProject(dirname(config.configFile), silentLogger),
         watchedSince: Date.now()
     };
 }

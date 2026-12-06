@@ -25,13 +25,13 @@ export interface StateFile<ValueT> {
 }
 
 export class StateFolder {
-    private readonly dir: string;
+    private constructor(
+        private readonly dir: string,
+        private readonly logger: Pick<ILogger, 'warn'>
+    ) {}
 
-    constructor(
-        projectDir: string,
-        private readonly logger: ILogger
-    ) {
-        this.dir = join(projectDir, STATE_FOLDER);
+    public static inProject(projectDir: string, logger: Pick<ILogger, 'warn'>): StateFolder {
+        return new StateFolder(join(projectDir, STATE_FOLDER), logger);
     }
 
     public read<ValueT>(file: StateFile<ValueT>): ValueT {

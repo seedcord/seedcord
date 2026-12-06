@@ -1,3 +1,4 @@
+import { StateFolder } from '@seedcord/cli-prompts';
 import { GLOBAL_ID, globalFirst, planDeploy } from '@seedcord/core/internal';
 import { SeedcordErrorCode, paint } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
@@ -7,7 +8,6 @@ import { DiscordSession } from '#commands/commands/DiscordSession';
 import { cliLogger } from '#core/cliLogger';
 import { defaultRunnerDeps } from '#core/discord/runnerDeps';
 import { deployedCommandsFile, lastDeployOf } from '#core/state/deployedCommands';
-import { StateFolder } from '#core/state/StateFolder';
 
 import { diffScope } from './diffScope';
 
@@ -32,7 +32,11 @@ export class DeployRunner {
 
     public static create(): DeployRunner {
         const logger = cliLogger('Commands');
-        return new DeployRunner({ ...defaultRunnerDeps(), logger, state: new StateFolder(process.cwd(), logger) });
+        return new DeployRunner({
+            ...defaultRunnerDeps(),
+            logger,
+            state: StateFolder.inProject(process.cwd(), logger)
+        });
     }
 
     public async run(presenter: DeployPresenter, { force = false, yes = false }: DeployOptions = {}): Promise<void> {

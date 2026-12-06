@@ -2,6 +2,7 @@ import { mkdir, mkdtempDisposable, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { StateFolder } from '@seedcord/cli-prompts';
 import { SeedcordErrorCode, isSeedcordError } from '@seedcord/errors';
 import { toPosixPath } from '@seedcord/utils/internal';
 import { assert, beforeEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
@@ -11,7 +12,6 @@ import { ServerDevRuntime } from '#commands/dev/runtime/ServerDevRuntime';
 import { ProjectFiles } from '#core/project/ProjectFiles';
 import { realPath } from '#core/project/realPath';
 import { DevLock } from '#core/state/DevLock';
-import { StateFolder } from '#core/state/StateFolder';
 import { bindEnv } from '#tests/bindEnv';
 import { APP_ID, FAKE_TOKEN } from '#tests/commands/build/smoke';
 import { linkPackages } from '#tests/edgeFolder';
@@ -52,7 +52,7 @@ function sessionDeps(
         onServerPort,
         codegen: { writeFrom: () => Promise.resolve(UNCHANGED) },
         codegenLogger: silentLogger,
-        state: new StateFolder(process.cwd(), silentLogger),
+        state: StateFolder.inProject(process.cwd(), silentLogger),
         lock: new DevLock(locks.path, silentLogger),
         watchedSince: Date.now()
     };

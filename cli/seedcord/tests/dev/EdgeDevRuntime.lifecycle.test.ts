@@ -1,6 +1,7 @@
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { StateFolder } from '@seedcord/cli-prompts';
 import { readBotToken } from '@seedcord/core/internal';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
 import { posixRelative } from '@seedcord/utils/internal';
@@ -14,7 +15,6 @@ import { devRuntimeFor } from '#commands/dev/runtime/devRuntimeFor';
 import { quietSteps } from '#core/output/quietSteps';
 import { deployedCommandsFile } from '#core/state/deployedCommands';
 import { DevLock } from '#core/state/DevLock';
-import { StateFolder } from '#core/state/StateFolder';
 import { ShellMode } from '#src/core/ShellMode';
 import { READ_IN_WORKERD, writeCloudflareConfig } from '#tests/commands/build/edgeBot';
 import { ED25519_KEY_BYTES, FAKE_TOKEN } from '#tests/commands/build/smoke';
@@ -197,7 +197,7 @@ ${text}`
             idleAnimation: false
         };
         const store = new DevStore();
-        const state = new StateFolder(projectDir, silentLogger);
+        const state = StateFolder.inProject(projectDir, silentLogger);
         using locks = lockDir();
         const runner = new DevRunner({
             projectLoader: { readConfig: () => Promise.resolve(loadedConfig(config)) },

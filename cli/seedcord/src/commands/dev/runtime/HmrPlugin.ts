@@ -15,9 +15,9 @@ import { BotImports } from './BotImports';
 import { ModuleCode } from './ModuleCode';
 
 import type { ResolvedSeedcordConfig } from '#core/config/schema';
-import type { StateFolder } from '#core/state/StateFolder';
 import type { DevEvent } from './events';
 import type { RestartFiles } from './RestartFiles';
+import type { StateFolder } from '@seedcord/cli-prompts';
 import type { HmrEventType } from '@seedcord/types';
 import type { DevChannel, HmrSave, SeedcordCliEvents, SeedcordFrameworkEvents } from '@seedcord/types/internal';
 import type { BotLayout } from '@seedcord/utils/internal';

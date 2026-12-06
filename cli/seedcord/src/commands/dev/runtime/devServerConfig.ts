@@ -1,12 +1,12 @@
 import { dirname } from 'node:path';
 
+import { STATE_FOLDER } from '@seedcord/cli-prompts';
 import { isInside, posixRelative, toPosixPath } from '@seedcord/utils/internal';
 import { minimatch } from 'minimatch';
 
 import { tunnelHostsOf } from '#commands/dev/tunnel/listenHost';
 import { BOT_ENVIRONMENT } from '#core/modules/botEnvironment';
 import { mergeViteConfig, NODE_CONDITIONS, userCodeBase, userCodeConfig } from '#core/modules/userCodeConfig';
-import { STATE_FOLDER } from '#core/state/StateFolder';
 
 import { workerLogger } from './workerLogger';
 

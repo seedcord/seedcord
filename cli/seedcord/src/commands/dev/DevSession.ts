@@ -16,9 +16,9 @@ import type { CodegenRunner } from '#commands/codegen/CodegenRunner';
 import type { ResolvedSeedcordConfig } from '#core/config/schema';
 import type { ProjectFiles } from '#core/project/ProjectFiles';
 import type { DevLock } from '#core/state/DevLock';
-import type { StateFolder } from '#core/state/StateFolder';
 import type { DevStore } from '#ui/stores/DevStore';
 import type { DevRuntime } from './runtime/DevRuntime';
+import type { StateFolder } from '@seedcord/cli-prompts';
 import type { ILogger } from '@seedcord/types';
 
 // gonna wait up to 5s otherwise a command import could block quitting forever
