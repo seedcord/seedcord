@@ -1,0 +1,23 @@
+{
+    "name": "@seedcord/telemetry",
+    "version": "0.0.0",
+    "private": true,
+    "description": "The Worker that receives the seedcord CLI's anonymous usage data",
+    "type": "module",
+    "scripts": {
+        "lint": "eslint '**/*.{ts,tsx}' --max-warnings=0 --cache --no-error-on-unmatched-pattern",
+        "lint:fix": "eslint '**/*.{ts,tsx}' --fix --max-warnings=0 --cache --no-error-on-unmatched-pattern",
+        "tc": "tsgo --noEmit",
+        "test": "vp test run",
+        "test:watch": "vp test dev"
+    },
+    "devDependencies": {
+        "@seedcord/eslint-config": "workspace:^",
+        "@seedcord/prose": "workspace:^",
+        "@seedcord/tsconfig": "workspace:^",
+        "@seedcord/vite-config": "workspace:^"
+    },
+    "peerDependencies": {
+        "typescript": "catalog:peer"
+    }
+}

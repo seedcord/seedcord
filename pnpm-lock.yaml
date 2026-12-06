@@ -1003,6 +1003,25 @@ importers:
         specifier: catalog:peer
         version: 4.170.0(@cloudflare/workers-types@5.20261202.1)(@types/node@26.6.11)(vitest@5.1.2)
 
+  apps/telemetry:
+    dependencies:
+      typescript:
+        specifier: catalog:peer
+        version: 6.0.3
+    devDependencies:
+      '@seedcord/eslint-config':
+        specifier: workspace:^
+        version: link:../../tooling/eslint-config
+      '@seedcord/prose':
+        specifier: workspace:^
+        version: link:../../tooling/prose
+      '@seedcord/tsconfig':
+        specifier: workspace:^
+        version: link:../../tooling/tsconfig
+      '@seedcord/vite-config':
+        specifier: workspace:^
+        version: link:../../tooling/vite-config
+
   cli/create-seedcord:
     devDependencies:
       '@seedcord/brand':

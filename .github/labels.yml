@@ -97,6 +97,9 @@
   color: 6296bc
 - name: '📚 docs'
   color: 8762bc
+- name: '📈 telemetry'
+  color: 62bc8a
+  description: the Worker that receives CLI usage data
 - name: '🧪 tests'
   color: 62bc80
 - name: '🤖 ci'

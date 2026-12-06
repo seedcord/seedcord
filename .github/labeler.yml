@@ -115,6 +115,9 @@
 '📚 docs':
   - changed-files:
       - any-glob-to-any-file: 'apps/docs/**'
+'📈 telemetry':
+  - changed-files:
+      - any-glob-to-any-file: 'apps/telemetry/**'
 '🧪 tests':
   - changed-files:
       - any-glob-to-any-file: '**/*.test.ts'
