@@ -9,7 +9,7 @@ import { memoryWith } from '#tests/utils/memoryWith';
 import { localD1 } from './localD1';
 
 import type { KvCollection } from '#src/kv/KvCollection';
-import type { D1Database } from '@cloudflare/workers-types';
+import type { D1Database, D1PreparedStatement, D1Result } from '@cloudflare/workers-types';
 import type { KvVersionedDriver } from '@seedcord/types';
 
 interface VersionedCase {
@@ -100,17 +100,23 @@ describe('a versioned driver that throws', () => {
 });
 
 describe('a versioned driver that another process always writes first', () => {
-    it('throws CoreKvUpdateContended once update() runs out of retries', async () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('waits between retries, then throws CoreKvUpdateContended once update() runs out of them', async () => {
+        const setIf = vi.fn(() => false);
         class ContendedDriver extends MemoryDriver {
-            public override setIf(): boolean {
-                return false;
-            }
+            public override setIf = setIf;
         }
         const counts = new Kv(new ContendedDriver()).collection<number>('count');
 
-        await expect(counts.update('k', (n) => (n ?? 0) + 1)).rejects.toMatchObject({
-            code: SeedcordErrorCode.CoreKvUpdateContended
-        });
+        const failed = counts.update('k', (n) => (n ?? 0) + 1).catch((error: unknown) => error);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(setIf).toHaveBeenCalledTimes(1);
+
+        await vi.runAllTimersAsync();
+        expect(await failed).toMatchObject({ code: SeedcordErrorCode.CoreKvUpdateContended });
+        expect(setIf).toHaveBeenCalledTimes(50);
     });
 });
 
@@ -161,6 +167,42 @@ describe('D1Driver', () => {
 
         await expect(production.get('k')).resolves.toBe('production');
         await expect(staging.get('k')).resolves.toBe('staging');
+    });
+
+    it('reads only the rows of the listed collection', async () => {
+        const reads = { rows: 0 };
+        // d1 bills for every row that a query reads. meta.rows_read counts them
+        class CountedStatement {
+            public constructor(private readonly statement: D1PreparedStatement) {}
+            public bind(...values: (string | number | null)[]): CountedStatement {
+                return new CountedStatement(this.statement.bind(...values));
+            }
+            public async first<TRow>(): Promise<TRow | null> {
+                return this.statement.first<TRow>();
+            }
+            public async run(): Promise<D1Result> {
+                return this.statement.run();
+            }
+            public async all<TRow>(): Promise<D1Result<TRow>> {
+                const result = await this.statement.all<TRow>();
+                reads.rows += result.meta.rows_read;
+                return result;
+            }
+        }
+        const kv = new Kv(
+            new D1Driver(
+                { prepare: (query: string) => new CountedStatement(d1.prepare(query)) },
+                { table: 'listing_kv' }
+            )
+        );
+        const others = kv.collection<number>('other');
+        await Promise.all(Array.from({ length: 50 }, async (_, i) => others.set(String(i), i)));
+        const listed = kv.collection<number>('listed');
+        await listed.set('a', 1);
+        await listed.set('b', 2);
+
+        await expect(Array.fromAsync(listed.entries())).resolves.toHaveLength(2);
+        expect(reads.rows).toBeLessThanOrEqual(3);
     });
 
     it('takes an SQL keyword as a table name', async () => {

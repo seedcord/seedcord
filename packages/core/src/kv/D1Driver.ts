@@ -51,7 +51,9 @@ function queriesFor(table: string): Record<Query, string> {
         // index name apart from every valid table name, and SQLite keeps both in one namespace
         createIndex: `CREATE INDEX IF NOT EXISTS "${table}.expires_at" ON ${t} (expires_at)`,
         select: `SELECT value, version FROM ${t} WHERE key = ?2 AND ${live}`,
-        selectPrefixed: `SELECT key, value FROM ${t} WHERE substr(key, 1, length(?2)) = ?2 AND ${live}`,
+        // a range on key reads only the matching rows of the primary key index. it misses a key with U+10FFFF
+        // right after the prefix because that noncharacter sorts after every other character
+        selectPrefixed: `SELECT key, value FROM ${t} WHERE key >= ?2 AND key < ?2 || char(1114111) AND ${live}`,
         upsert,
         // an expired row still holds the key. this write replaces it as if the key were missing
         insertIfMissing: `${upsert} WHERE ${t}.expires_at <= ?1`,
