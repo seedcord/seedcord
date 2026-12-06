@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/plugin-otel",
-    "version": "0.0.1",
+    "version": "0.0.0",
     "description": "OpenTelemetry traces, metrics, and logs for seedcord bots.",
     "keywords": [
         "discord-bot",
@@ -17,6 +17,18 @@
     "bugs": "https://github.com/seedcord/seedcord/issues",
     "license": "Apache-2.0",
     "author": "Dhruv <materwelondhruv@gmail.com> (https://materwelon.dev)",
+    "maintainers": [
+        {
+            "name": "Dhruv",
+            "email": "materwelondhruv@gmail.com",
+            "url": "https://materwelon.dev"
+        },
+        {
+            "name": "KTrain",
+            "email": "npm@ktrain5369.dev",
+            "url": "https://ktrain5369.dev"
+        }
+    ],
     "repository": {
         "type": "git",
         "url": "https://github.com/seedcord/seedcord.git",
@@ -53,14 +65,31 @@
         "test:watch": "vp test dev",
         "coverage": "vp test run --coverage"
     },
+    "dependencies": {
+        "@opentelemetry/context-async-hooks": "^3.1.2",
+        "@opentelemetry/exporter-logs-otlp-http": "^0.302.0",
+        "@opentelemetry/exporter-metrics-otlp-http": "^0.302.0",
+        "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
+        "@opentelemetry/resources": "^3.1.2",
+        "@opentelemetry/sdk-logs": "^3.1.2",
+        "@opentelemetry/sdk-metrics": "^3.1.2",
+        "@opentelemetry/sdk-trace": "^3.1.2",
+        "@seedcord/errors": "workspace:^"
+    },
     "devDependencies": {
+        "@opentelemetry/api": "^1.10.0",
+        "@seedcord/core": "workspace:^",
         "@seedcord/eslint-config": "workspace:^",
+        "@seedcord/logger": "workspace:^",
         "@seedcord/prose": "workspace:^",
         "@seedcord/tsconfig": "workspace:^",
         "@seedcord/tsdown-config": "workspace:^",
+        "@seedcord/types": "workspace:^",
         "@seedcord/vite-config": "workspace:^"
     },
     "peerDependencies": {
+        "@opentelemetry/api": "^1.10.0",
+        "@seedcord/core": "workspace:>=0.15.0-next.2",
         "typescript": "catalog:consumerTypes"
     },
     "engines": {
