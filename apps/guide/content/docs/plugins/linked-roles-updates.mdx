@@ -75,9 +75,15 @@ Leave `keepTokens` out when a member's values never change after they connect. T
 
 `atomic: true` keeps one process from reading a file that another is still writing. [Drivers](/built-ins/drivers#keyv-or-unstorage) covers the option.
 
+<Callout type="warning">
+
+Every member has to connect again before `push()` works for them if you lose the saved tokens. Most container hosts wipe the disk on each deploy, so mount a volume for `.kv`. Renaming the attach key (`'linkedRoles'` here) or changing `DISCORD_CLIENT_SECRET` loses them too.
+
+</Callout>
+
 <Callout type="transport" only="edge">
 
-The `fs` driver in the sample needs a disk, which a worker doesn't have. Use [D1 through unstorage](/built-ins/drivers#on-cloudflare-workers) there.
+The `fs` driver in the sample needs a disk, which a worker doesn't have. Use [`D1Driver`](ref:core/D1Driver) there.
 
 </Callout>
 
@@ -157,9 +163,9 @@ export class Sync extends SlashHandler<'sync'> {
 
 {/* prettier-ignore-end */}
 
-If the member never connected, or removed your application from their account since then, `push()` throws a [`SeedcordError`](ref:errors/SeedcordError) with the code `PluginOAuthLoginNeeded`. `needsLogin()` checks for that one code, and the handler replies with [`verifyUrl()`](ref:plugin-linked-roles/LinkedRoles.verifyUrl), which returns the address of your verify route.
+If the member never connected, or removed your application from their account since then, `push()` throws a seedcord error with the code `PluginOAuthLoginNeeded`, which [`isSeedcordError()`](ref:errors/isSeedcordError) can check for. `needsLogin()` checks for that one code, and the handler replies with [`verifyUrl()`](ref:plugin-linked-roles/LinkedRoles.verifyUrl), which returns the address of your verify route.
 
-Run [`seedcord codegen`](/plugins/typing) to type `this.core.linkedRoles`. It adds each attached plugin to the `Core` type, under the name you passed to `attach`. Without `keepTokens: true` in your options, `push()` doesn't compile, and the error says to set it.
+Run [`seedcord codegen`](/plugins/typing) to type `this.core.linkedRoles`. It adds each attached plugin to the `Core` type, under the name you passed to `attach`. Without `keepTokens: true` in your options, `push()` doesn't compile, and the error says to set it. If `keepTokens` comes from a `boolean` variable, `push()` compiles, and it throws `PluginLinkedRolesTokensNotKept` at run time when the value is `false`.
 
 ## Updating from a webhook
 

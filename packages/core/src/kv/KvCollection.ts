@@ -1,10 +1,17 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, SeedcordRangeError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { asError, isPlainObject } from '@seedcord/utils/internal';
+import { delay, random } from 'es-toolkit';
 
-import type { KvDriver } from '@seedcord/types';
+import type { KvVersionedDriver } from '@seedcord/types';
 import type { KeyedQueue } from '@seedcord/utils/internal';
 import type { Except, Jsonify, Simplify } from 'type-fest';
+
+// 16 writers on one key averaged under 2 retries per update when we measured. 50 leaves room for a busier key
+const UPDATE_ATTEMPTS = 50;
+// a random wait keeps two processes from colliding again on the next try. 49 waits of at most 10ms add up
+// to under half a second. discord waits 3 seconds for the reply to an interaction
+const RETRY_WAIT_MAX_MS = 10;
 
 /**
  * `TRecord` as a {@link KvCollection} reads it back after `JSON.stringify` and `JSON.parse`. A `Date`
@@ -73,11 +80,11 @@ function parsed(key: string, raw: string): ParsedRecordJson {
  * ```
  */
 export class KvCollection<TRecord> {
-    readonly #driver: KvDriver;
+    readonly #driver: KvVersionedDriver;
     readonly #prefix: string;
     readonly #updates: KeyedQueue;
 
-    constructor(driver: KvDriver, prefix: string, updates: KeyedQueue) {
+    constructor(driver: KvVersionedDriver, prefix: string, updates: KeyedQueue) {
         this.#driver = driver;
         this.#prefix = prefix;
         this.#updates = updates;
@@ -105,7 +112,7 @@ export class KvCollection<TRecord> {
      */
     public async set(id: string, value: TRecord, ttlMs?: number): Promise<void> {
         const key = this.#prefix + id;
-        await this.#updates.run(key, async () => this.#write(key, value, ttlMs));
+        await this.#updates.run(key, async () => this.#driver.set(key, this.#serialized(key, value, ttlMs), ttlMs));
     }
 
     /** Removes the record under `id`. */
@@ -119,14 +126,20 @@ export class KvCollection<TRecord> {
      * the current record, or `undefined` when there is none.
      *
      * Use it over a `get()` then a `set()` when two calls can change one record at the same time.
-     * `set()`, `delete()`, and `update()` calls on one id run one after the other in this process.
-     * None of them loses another's change. Two processes sharing one backend can still both read
-     * before either writes.
+     * In this process, none of them loses another's change because `set()`, `delete()`, and `update()`
+     * calls on one id run one after the other.
      *
+     * Two processes sharing one backend can both read before either writes. If the driver in
+     * `config.kv` implements `KvVersionedDriver`, like `D1Driver`, `update()` reads again and calls
+     * `next` again when another process wrote the record first. With any other driver, the second
+     * write replaces the first one's change.
+     *
+     * @param next - Keep it free of side effects because it can run more than once.
      * @param ttlMs - How many milliseconds the stored record lasts. Pass a function to work it out from the record. Leave it out to keep the record until you delete it.
      * @throws A **SeedcordError** with `CoreKvUnparsable` when the stored text isn't valid JSON, like a file that another process was still writing.
      * @throws A **SeedcordError** with `CoreKvNotARecord` when the stored JSON isn't a record that a kv collection wrote.
      * @throws A **SeedcordRangeError** with `CoreKvTtlInvalid` when the ttl isn't a finite number.
+     * @throws A **SeedcordError** with `CoreKvUpdateContended` when other processes wrote the record first on every retry.
      * @example
      * ```ts
      * // counts a run of the command and resolves to the new count
@@ -139,10 +152,16 @@ export class KvCollection<TRecord> {
         ttlMs?: number | ((value: TRecord) => number)
     ): Promise<TRecord> {
         const key = this.#prefix + id;
+        const ttlOf = (value: TRecord): number | undefined => (typeof ttlMs === 'function' ? ttlMs(value) : ttlMs);
         return this.#updates.run(key, async () => {
-            const value = next(this.#live(key, await this.#driver.get(key))?.value);
-            await this.#write(key, value, typeof ttlMs === 'function' ? ttlMs(value) : ttlMs);
-            return value;
+            for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
+                if (attempt > 0) await delay(random(1, Math.min(RETRY_WAIT_MAX_MS, 2 ** attempt)));
+                const read = await this.#driver.getVersioned(key);
+                const value = next(this.#live(key, read?.value)?.value);
+                const ttl = ttlOf(value);
+                if (await this.#driver.setIf(key, this.#serialized(key, value, ttl), read?.version, ttl)) return value;
+            }
+            throw new SeedcordError(SeedcordErrorCode.CoreKvUpdateContended, [key, UPDATE_ATTEMPTS]);
         });
     }
 
@@ -179,19 +198,22 @@ export class KvCollection<TRecord> {
         }
     }
 
-    async #write(key: string, value: TRecord, ttlMs: number | undefined): Promise<void> {
+    #serialized(key: string, value: TRecord, ttlMs: number | undefined): string {
         if (ttlMs !== undefined && !Number.isFinite(ttlMs)) {
             throw new SeedcordRangeError(SeedcordErrorCode.CoreKvTtlInvalid, [key, ttlMs]);
         }
         const record: RecordJson<TRecord> = ttlMs === undefined ? { value } : { value, expiresAt: Date.now() + ttlMs };
-        await this.#driver.set(key, serialized(key, record), ttlMs);
+        return serialized(key, record);
     }
 
-    // reads again in the queue. a set queued after the first read may have stored a live record
+    // reads again in the queue. a set queued after the first read may have stored a live record. deleteIf()
+    // keeps a record that another process wrote after this read
     async #deleteExpired(key: string): Promise<void> {
         await this.#updates.run(key, async () => {
-            const raw = await this.#driver.get(key);
-            if (raw !== undefined && this.#live(key, raw) === undefined) await this.#driver.delete(key);
+            const read = await this.#driver.getVersioned(key);
+            if (read !== undefined && this.#live(key, read.value) === undefined) {
+                await this.#driver.deleteIf(key, read.version);
+            }
         });
     }
 

@@ -66,6 +66,31 @@ describe('TokenVault', () => {
         expect(await vault.read('222')).toBeUndefined();
     });
 
+    it("keeps another process's login when replace() finds the record changed", async () => {
+        const records = new Map<string, string>();
+        const vault = vaultOn(records);
+        await vault.save('111', TOKENS);
+        const sent = records.get('111') ?? '';
+        await vault.save('111', { ...TOKENS, refreshToken: 'second-login' });
+        const third: SavedTokens = { ...TOKENS, refreshToken: 'third-login' };
+        const store: TokenStore = {
+            get: (userId) => records.get(userId),
+            set: (userId, sealed) => records.set(userId, sealed),
+            delete: (userId) => records.delete(userId),
+            update: async (userId, next) => {
+                const read = records.get(userId);
+                // another process logs in here. a driver without versions allows that
+                await vault.save(userId, third);
+                const value = next(read);
+                records.set(userId, value);
+                return value;
+            }
+        };
+
+        await expect(vaultOn(store).replace('111', sent, TOKENS)).resolves.toBe(false);
+        await expect(vault.read('111')).resolves.toEqual(third);
+    });
+
     it("deletes a user's tokens", async () => {
         const vault = vaultOn(new Map());
         await vault.save('111', TOKENS);

@@ -4,11 +4,11 @@ import { KeyedQueue } from '@seedcord/utils/internal';
 import { delay } from 'es-toolkit';
 
 import { TokenEndpoint } from './TokenEndpoint';
-import { TokenVault } from './TokenVault';
+import { noSavedTokens, TokenVault } from './TokenVault';
 
 import type { OAuthLogin } from './LoginOutcome';
 import type { CodeExchange } from './TokenEndpoint';
-import type { SavedTokens, TokenStore } from './TokenVault';
+import type { SavedTokens, SealedTokens, TokenStore } from './TokenVault';
 import type { OAuthScope } from './UserCalls';
 import type { REST } from '@discordjs/rest';
 import type { EpochMs } from '@seedcord/types';
@@ -37,6 +37,17 @@ function expiresSoon(tokens: SavedTokens): boolean {
     return tokens.expiresAt - REFRESH_EARLY_MS <= Date.now();
 }
 
+function tokensFrom(granted: RESTPostOAuth2AccessTokenResult): SavedTokens {
+    return {
+        accessToken: granted.access_token,
+        refreshToken: granted.refresh_token,
+        // justified: Date.now() is epoch milliseconds, and expires_in is seconds
+        expiresAt: (Date.now() + granted.expires_in * 1000) as EpochMs,
+        // justified: discord answers with its own scope names
+        scopes: granted.scope.split(' ') as OAuthScope[]
+    };
+}
+
 // nothing in here deletes a user's tokens because discord refused them. a refresh token works once, and
 // when two processes refresh the same one, discord refuses the second. that refusal looks like the one
 // for a user who removed the app. the only difference is in the store, where the process that discord
@@ -45,7 +56,8 @@ function expiresSoon(tokens: SavedTokens): boolean {
 //
 // every change to one user's record runs through `changes` after the change before it. a forget()
 // can't run in the middle of a refresh then, and two calls can't refresh the same token. `changes`
-// only orders this process. another process, or another workers isolate, can still do both.
+// only works inside this process. another process or another Workers isolate can still forget the
+// user while this one refreshes.
 export class UserTokens {
     private readonly endpoint: TokenEndpoint;
     private readonly vault: TokenVault;
@@ -88,9 +100,8 @@ export class UserTokens {
     }
 
     public async loggedIn(userId: string): Promise<SavedTokens> {
-        const saved = await this.vault.read(userId);
-        if (!saved) throw new SeedcordError(SeedcordErrorCode.PluginOAuthLoginNeeded, [userId, 'never']);
-        return saved;
+        const { tokens } = await this.loggedInSealed(userId);
+        return tokens;
     }
 
     // `saved` itself, or the tokens from a refresh when it's about to expire
@@ -118,14 +129,15 @@ export class UserTokens {
 
     // reads the record again because the change that ran before this one may have refreshed or deleted it
     private async refreshed(userId: string): Promise<SavedTokens> {
-        const saved = await this.loggedIn(userId);
+        const read = await this.loggedInSealed(userId);
+        const saved = read.tokens;
         if (!expiresSoon(saved)) return saved;
         if (this.refused.get(userId) === saved.refreshToken) {
             throw new SeedcordError(SeedcordErrorCode.PluginOAuthLoginNeeded, [userId, 'refused']);
         }
 
         const answer = await this.endpoint.refresh(saved.refreshToken);
-        if (answer.kind === 'granted') return this.saveOver(userId, saved, answer.grant);
+        if (answer.kind === 'granted') return this.saveOver(userId, read.sealed, answer.grant);
 
         const newer = await this.newerWithinTheWait(userId, saved);
         if (newer) return newer;
@@ -134,6 +146,12 @@ export class UserTokens {
         throw new SeedcordError(SeedcordErrorCode.PluginOAuthLoginNeeded, [userId, 'refused'], {
             cause: answer.error
         });
+    }
+
+    private async loggedInSealed(userId: string): Promise<SealedTokens> {
+        const read = await this.vault.readSealed(userId);
+        if (!read) throw noSavedTokens(userId);
+        return read;
     }
 
     private async newerWithinTheWait(userId: string, stale: SavedTokens): Promise<SavedTokens | undefined> {
@@ -145,27 +163,22 @@ export class UserTokens {
         return undefined;
     }
 
-    // check the record before writing over it. another process could've logged the user out or back in
-    // while we waited on discord. kv doesn't have compare-and-swap, which leaves a tiny gap after this read
+    // another process could've logged the user out or back in while we waited on discord. replace()
+    // saves only while the record is still the one this refresh read
     private async saveOver(
         userId: string,
-        sent: SavedTokens,
+        sent: string,
         granted: RESTPostOAuth2AccessTokenResult
     ): Promise<SavedTokens> {
-        const current = await this.loggedIn(userId);
-        return current.refreshToken === sent.refreshToken ? this.save(userId, granted) : current;
+        const tokens = tokensFrom(granted);
+        // discord already ended the old refresh token. if this write fails, the user has to log in again
+        if (!(await this.vault.replace(userId, sent, tokens))) return this.loggedIn(userId);
+        this.refused.delete(userId);
+        return tokens;
     }
 
     private async save(userId: string, granted: RESTPostOAuth2AccessTokenResult): Promise<SavedTokens> {
-        const tokens: SavedTokens = {
-            accessToken: granted.access_token,
-            refreshToken: granted.refresh_token,
-            // justified: Date.now() is epoch milliseconds, and expires_in is seconds
-            expiresAt: (Date.now() + granted.expires_in * 1000) as EpochMs,
-            // justified: discord answers with its own scope names
-            scopes: granted.scope.split(' ') as OAuthScope[]
-        };
-        // discord already ended the old refresh token. if this write fails, the user has to log in again
+        const tokens = tokensFrom(granted);
         await this.vault.save(userId, tokens);
         this.refused.delete(userId);
         return tokens;

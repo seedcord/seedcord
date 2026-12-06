@@ -36,7 +36,7 @@ If you ask for `'preferences'` in another handler, you get the same records. Not
 
 ## Records are stored as JSON
 
-A driver stores strings, so seedcord turns each record into JSON when you store it and parses it when you read it back. If you read the same collection in another handler, you get this:
+seedcord turns each record into JSON when you store it and parses it when you read it back because a driver only stores strings. Reading the record back gives you this:
 
 ```ts twoslash
 import type { CoreBase } from '@seedcord/gateway';
@@ -80,15 +80,15 @@ import type { CoreBase } from '@seedcord/gateway';
 declare const core: CoreBase;
 declare const userId: string;
 // ---cut---
-const TEN_MINUTES_MS = 600_000;
+const TEN_MINUTES_MS = 10 * 60 * 1000;
 
 const codes = core.kv.collection<string>('confirm-code');
 await codes.set(userId, '4821', TEN_MINUTES_MS);
 ```
 
-Once `TEN_MINUTES_MS` has passed, `codes.get(userId)` resolves to `undefined` and deletes the record. Without a third argument, the driver keeps the record until you call `delete`.
+Once ten minutes have passed, `codes.get(userId)` resolves to `undefined` and deletes the record. Without a third argument, the driver keeps the record until you call `delete`.
 
-seedcord also hands that expiry to the driver. If the storage behind it can't expire keys itself, like unstorage's filesystem driver, nothing deletes an expired record that your code never reads again.
+seedcord also passes the ttl to the driver. If the storage behind it can't expire keys itself, like unstorage's filesystem driver, nothing deletes an expired record that your code never reads again.
 
 ## Changing a record two interactions share
 
@@ -115,11 +115,13 @@ export class Daily extends SlashHandler<'daily'> {
 
 `count` is the current record, or `undefined` when there isn't one. Like a `get` result, `count` has been through JSON. Your function returns the type you store, and `update` resolves to what it stored.
 
-Calls to `update`, `set`, and `delete` on one id run one after another, so the second claim reads `5` and writes `6`. The third argument works like `set`'s. If the expiry depends on the record, pass a function that takes the record and returns the milliseconds.
+Calls to `update`, `set`, and `delete` on one id run one after another, so the second claim reads `5` and writes `6`. The third argument works like `set`'s. If the expiry depends on the record, pass a function that takes the record you're storing and returns the milliseconds.
 
 <Callout type="warning">
 
-That order holds inside one process. Two processes that share one driver's storage, like two copies of your bot, can both read a record before either one writes. The second write replaces the first one's change. The [rate limiter](/checks/rate-limiter#keeping-counts-across-restarts) and [`Cooldown`](ref:core/Cooldown) both store their counts with `update`, which lets two copies of your bot push a key past its limit. Most bots run as one process, so `update` is exact for them.
+That order holds inside one process. Two processes that share one driver's storage, like two copies of your bot, can both read a record before either one writes. With a driver that doesn't implement `KvVersionedDriver`, like `KeyvDriver`, the second write replaces the first one's change. Two copies of your bot can then push a [rate limiter](/checks/rate-limiter#keeping-counts-across-restarts) or [`Cooldown`](ref:core/Cooldown) key past its limit because both store their counts with `update`. Most bots run as one process, so `update` is exact for them.
+
+To keep both changes, pass [`D1Driver`](ref:core/D1Driver) or another driver that implements [`KvVersionedDriver`](ref:types/KvVersionedDriver). That driver refuses the second write. `update` then reads the record again and calls your function again. Keep replies and Discord calls out of the function because it can run more than once. If other copies keep writing the record first, `update` gives up and throws `CoreKvUpdateContended`.
 
 </Callout>
 

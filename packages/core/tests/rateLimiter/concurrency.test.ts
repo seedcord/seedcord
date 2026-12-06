@@ -67,6 +67,23 @@ describe('KvRateLimiter concurrent charges', () => {
         expect(limited).toHaveLength(2);
     });
 
+    it('admits exactly limit charges from two copies of a bot over one versioned driver', async () => {
+        const driver = new MemoryDriver();
+        // each Kv has its own queue, the same as two processes
+        const first = new KvRateLimiter(new Kv(driver));
+        const second = new KvRateLimiter(new Kv(driver));
+        const window = { windowMs: 1000, limit: 3 };
+
+        const charges = Promise.all(
+            Array.from({ length: 6 }, async (_, i) => (i % 2 === 0 ? first : second).charge('user', window))
+        );
+        // the retries wait on timers. fake timers only run when the test advances them
+        await vi.runAllTimersAsync();
+
+        const results = await charges;
+        expect(results.filter((result) => !result.limited)).toHaveLength(3);
+    });
+
     it('stops counting a use that expires while a charge waits in the queue', async () => {
         const driver = new GatedDriver();
         const limiter = new KvRateLimiter(new Kv(driver));

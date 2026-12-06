@@ -1,6 +1,6 @@
 ---
 title: Cloudflare Workers
-description: Run an http bot on Cloudflare Workers, test it locally in workerd with seedcord dev, and deploy the worker that seedcord build writes with cf.
+description: Run an http bot on Cloudflare Workers, from setting up bindings and secrets to testing in workerd and deploying with cf.
 ---
 
 An http bot only does work when Discord posts an interaction to it. On a server it still holds a process open between those posts, and you keep that machine patched and running. A Cloudflare Worker starts when the request arrives, so you don't keep a process alive.
@@ -116,7 +116,7 @@ The worker reads `undefined` for a secret you set in your `.env` but never decla
 
 </Callout>
 
-`bindings.secret()` declares a name without a value, so you never commit the token in a file. Your bot reads every binding as `env` from `cloudflare:workers`:
+`bindings.secret()` declares a name without a value, so the config file never holds the token. Your bot reads every binding as `env` from `cloudflare:workers`:
 
 ```ts plain
 import { env } from 'cloudflare:workers';
@@ -128,7 +128,7 @@ On your machine, a declared secret takes its value from a `.dev.vars` file, or f
 
 ### A KV or D1 binding is undefined in codegen
 
-[`seedcord codegen`](/tooling/codegen#codegen-constructs-your-bot), `seedcord commands`, and the build's `load bot` step load your bot in node, where `env` holds only the `text`, `json`, and `secret` bindings. A KV namespace, a D1 database, or any other resource binding is `undefined` there, while workerd under `seedcord dev` gives you the real one. Read a resource binding inside a handler, and leave it out of anything `bot.ts` runs while it loads.
+[`seedcord codegen`](/tooling/codegen#codegen-constructs-your-bot), `seedcord commands`, and the build's `load bot` step load your bot in node, where `env` holds only the `text`, `json`, and `secret` bindings. A KV namespace, a D1 database, or any other resource binding is `undefined` there. Under `seedcord dev`, workerd gives you the real one. You can pass a resource binding to a constructor in `bot.ts` if the constructor doesn't use it yet. [`D1Driver`](ref:core/D1Driver) works that way. Call the binding's methods only inside a handler.
 
 ### Values per environment
 
@@ -146,7 +146,7 @@ The worker reads `cloudflare.config.ts`, `.dev.vars` and your `.env` files once 
 
 <Callout type="warning">
 
-Cloudflare's config loader throws on Bun, so the CLI throws `CliEdgeOnBun` there. Run it on Node. `bun run dev` already does, while `bun --bun run dev` runs it on Bun.
+Cloudflare's config loader throws on Bun, so the CLI throws `CliEdgeOnBun` there. Run it on Node. `bun run dev` already does. `bun --bun run dev` runs it on Bun.
 
 </Callout>
 
