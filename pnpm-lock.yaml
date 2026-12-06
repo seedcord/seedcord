@@ -2348,6 +2348,9 @@ importers:
       cli-spinners:
         specifier: catalog:deps
         version: 3.4.0
+      envapt:
+        specifier: catalog:peer
+        version: 9.2.0
       es-toolkit:
         specifier: catalog:deps
         version: 1.53.2

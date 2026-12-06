@@ -1,7 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { paint } from '@seedcord/errors';
+import { Envapter } from 'envapt';
 
 import type { ILogger } from '@seedcord/types';
 
@@ -15,6 +17,11 @@ function readJson(path: string): unknown {
     } catch {
         return undefined;
     }
+}
+
+// the XDG spec treats an empty XDG_CONFIG_HOME as unset. Envapter.get() does the same
+function userConfigDir(): string {
+    return join(Envapter.get('XDG_CONFIG_HOME', join(homedir(), '.config')), 'seedcord');
 }
 
 export interface StateFile<ValueT> {
@@ -32,6 +39,10 @@ export class StateFolder {
 
     public static inProject(projectDir: string, logger: Pick<ILogger, 'warn'>): StateFolder {
         return new StateFolder(join(projectDir, STATE_FOLDER), logger);
+    }
+
+    public static forUser(logger: Pick<ILogger, 'warn'>): StateFolder {
+        return new StateFolder(userConfigDir(), logger);
     }
 
     public read<ValueT>(file: StateFile<ValueT>): ValueT {

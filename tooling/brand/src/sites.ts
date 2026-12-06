@@ -25,6 +25,7 @@ export class SiteAddress {
 
 export const PRODUCTION_ORIGIN = 'https://seedcord.org';
 export const DISCORD_URL = `${PRODUCTION_ORIGIN}/chat/`;
+export const TELEMETRY_URL = `${PRODUCTION_ORIGIN}/telemetry`;
 
 export const PRODUCTION_SITES = {
     home: new SiteAddress(PRODUCTION_ORIGIN),

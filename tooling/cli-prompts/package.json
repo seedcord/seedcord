@@ -2,7 +2,7 @@
     "name": "@seedcord/cli-prompts",
     "version": "0.0.5-next.0",
     "private": true,
-    "description": "The Ink prompts, step spinner, and state files that both seedcord CLIs bundle",
+    "description": "The Ink prompts, step spinner, state files, and usage data that both seedcord CLIs bundle",
     "repository": {
         "type": "git",
         "url": "https://github.com/seedcord/seedcord.git",
@@ -22,6 +22,12 @@
                 "types": "./dist/testing.d.mts",
                 "default": "./dist/testing.mjs"
             }
+        },
+        "./usage": {
+            "import": {
+                "types": "./dist/usage/usageEvent.d.mts",
+                "default": "./dist/usage/usageEvent.mjs"
+            }
         }
     },
     "scripts": {
@@ -36,10 +42,17 @@
     },
     "dependencies": {
         "@leeoniya/ufuzzy": "catalog:deps",
+        "@seedcord/brand": "workspace:^",
         "@seedcord/errors": "workspace:^",
+        "@seedcord/utils": "workspace:^",
         "cli-spinners": "catalog:deps",
+        "envapt": "catalog:peer",
+        "es-toolkit": "catalog:deps",
         "ink": "catalog:deps",
-        "react": "catalog:react"
+        "package-manager-detector": "catalog:deps",
+        "react": "catalog:react",
+        "std-env": "catalog:deps",
+        "zod": "catalog:deps"
     },
     "devDependencies": {
         "@eslint-react/eslint-plugin": "catalog:eslint",

@@ -29,6 +29,11 @@ export class StepRow {
 
     constructor(private readonly options: StepRowOptions) {}
 
+    public static answered(label: string, labelWidth: number, shown: string): string {
+        // padStart because each step's duration is right-aligned in this column
+        return `${paint.mint(paint.check)} ${label.padEnd(labelWidth)}  ${shown.padStart(TIME_WIDTH)}`;
+    }
+
     public async run<Result>(task: () => Promise<Result>, ending: StepEnding<Result>): Promise<Result> {
         this.start();
 
