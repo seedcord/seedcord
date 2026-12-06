@@ -2,7 +2,7 @@ import { SeedcordErrorCode, isSeedcordError } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 
 import type { SeedcordErrorArguments } from '@seedcord/errors/internal';
-import type { KvDriver, KvEntry } from '@seedcord/types';
+import type { KvDriver, KvEntry, KvVersioned, KvVersionedDriver } from '@seedcord/types';
 import type { Promisable } from 'type-fest';
 
 type Operation = SeedcordErrorArguments<SeedcordErrorCode.CoreKvDriverFailed>[0];
@@ -20,8 +20,52 @@ async function guard<TResult>(operation: Operation, key: string, run: () => Prom
     }
 }
 
-export class GuardedDriver implements KvDriver {
+function isVersioned(driver: KvDriver): driver is KvVersionedDriver {
+    return 'getVersioned' in driver && 'setIf' in driver && 'deleteIf' in driver;
+}
+
+// update() over a plain driver reads and then writes because the driver doesn't store versions
+class LastWriteWinsDriver implements KvVersionedDriver {
     constructor(private readonly driver: KvDriver) {}
+
+    public get(key: string): Promisable<string | undefined> {
+        return this.driver.get(key);
+    }
+
+    public set(key: string, value: string, ttlMs?: number): Promisable<void> {
+        return this.driver.set(key, value, ttlMs);
+    }
+
+    public delete(key: string): Promisable<void> {
+        return this.driver.delete(key);
+    }
+
+    public entries(prefix: string): AsyncIterable<KvEntry> | Iterable<KvEntry> {
+        return this.driver.entries(prefix);
+    }
+
+    public async getVersioned(key: string): Promise<KvVersioned | undefined> {
+        const value = await this.driver.get(key);
+        return value === undefined ? undefined : { value, version: '' };
+    }
+
+    public async setIf(key: string, value: string, _version: string | undefined, ttlMs?: number): Promise<boolean> {
+        await this.driver.set(key, value, ttlMs);
+        return true;
+    }
+
+    public async deleteIf(key: string): Promise<boolean> {
+        await this.driver.delete(key);
+        return true;
+    }
+}
+
+export class GuardedDriver implements KvVersionedDriver {
+    private readonly driver: KvVersionedDriver;
+
+    constructor(driver: KvDriver) {
+        this.driver = isVersioned(driver) ? driver : new LastWriteWinsDriver(driver);
+    }
 
     public async get(key: string): Promise<string | undefined> {
         return guard('read', key, () => this.driver.get(key));
@@ -41,5 +85,17 @@ export class GuardedDriver implements KvDriver {
         } catch (error) {
             throw translated('list', prefix, error);
         }
+    }
+
+    public async getVersioned(key: string): Promise<KvVersioned | undefined> {
+        return guard('read', key, () => this.driver.getVersioned(key));
+    }
+
+    public async setIf(key: string, value: string, version: string | undefined, ttlMs?: number): Promise<boolean> {
+        return guard('write', key, () => this.driver.setIf(key, value, version, ttlMs));
+    }
+
+    public async deleteIf(key: string, version: string): Promise<boolean> {
+        return guard('delete', key, () => this.driver.deleteIf(key, version));
     }
 }

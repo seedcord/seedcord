@@ -1,13 +1,13 @@
 ---
 title: Drivers
-description: Keep core.kv records through a restart by passing a Keyv or unstorage driver as config.kv, over SQLite, Redis, the filesystem, or D1 on Workers.
+description: Keep core.kv records through a restart with a Keyv or unstorage driver over storage like SQLite or Redis, or with D1Driver on Workers.
 ---
 
 The [kv store](/built-ins/) keeps its records in memory until you give it a driver. Without one, a restart empties every saved setting and every counter, and on a serverless host each running copy of your bot keeps its own records.
 
 A driver connects the store to storage that keeps the records after the process stops. You pass one as `kv` in your bot's config. Every collection, a plugin's `this.kv`, and the [rate limiter](/checks/rate-limiter) all store their records with it.
 
-[`KeyvDriver`](ref:core/KeyvDriver) and [`UnstorageDriver`](ref:core/UnstorageDriver) each wrap a library you install. [Keyv](https://keyv.org) connects to SQLite, Redis, Postgres, MongoDB, and others through one adapter package per database. [unstorage](https://unstorage.unjs.io) has its own drivers for the filesystem, Redis, and other hosted stores, plus D1 through db0. Pick the one with an adapter for the storage you already run. On a server without storage yet, Keyv over SQLite keeps everything in one file.
+[`KeyvDriver`](ref:core/KeyvDriver) and [`UnstorageDriver`](ref:core/UnstorageDriver) each wrap a library you install. [Keyv](https://keyv.org) connects to SQLite, Redis, Postgres, MongoDB, and others through one adapter package per database. [unstorage](https://unstorage.unjs.io) does the same with its own drivers, like the filesystem and Redis. Pick the one with an adapter for the storage you already run. On a server without storage yet, Keyv over SQLite keeps everything in one file. On Cloudflare Workers, use [`D1Driver`](ref:core/D1Driver), which [keeps the records in D1](#on-cloudflare-workers).
 
 ## Keyv or unstorage
 
@@ -43,7 +43,7 @@ export const seedcord = new Seedcord({
 export default seedcord;
 ```
 
-The records go into `kv.sqlite`, in the folder you start the bot from. `busyTimeout` makes your bot wait up to 5 seconds when another copy of your bot has the file locked. Your bot pauses while it waits because `@keyv/sqlite` reads and writes the file synchronously. Without `busyTimeout`, a call can throw `CoreKvDriverFailed` while another copy of your bot holds the lock.
+The records go into `kv.sqlite`, in the folder you start the bot from. Most container hosts wipe the disk on each deploy, so mount a volume there for the file. `busyTimeout` makes your bot wait up to 5 seconds when another copy of your bot has the file locked. Your bot pauses while it waits because `@keyv/sqlite` reads and writes the file synchronously. Without `busyTimeout`, a call can throw `CoreKvDriverFailed` while another copy of your bot holds the lock.
 
 If you swap `KeyvSqlite` for another adapter, like `@keyv/redis` or `@keyv/postgres`, you don't change the rest of your bot.
 
@@ -51,7 +51,7 @@ If you swap `KeyvSqlite` for another adapter, like `@keyv/redis` or `@keyv/postg
 
 <Callout type="warning">
 
-If you listen for Keyv's `error` event, Keyv stops throwing when the store fails. While the store is down, `get()` returns `undefined` for every id as if the record didn't exist. An `update` at that moment starts from `undefined` and writes over the real record. A failed write still throws `CoreKvDriverFailed`.
+If you listen for Keyv's `error` event, Keyv stops throwing when it can't read from the store. While the store is down, `get()` returns `undefined` for every id as if the record didn't exist. An `update` at that moment starts from `undefined` and writes over the real record. A failed write still throws `CoreKvDriverFailed`.
 
 </Callout>
 
@@ -88,16 +88,14 @@ Each record becomes a file under `.kv`. `UnstorageDriver` takes a storage from u
 
 With `atomic: true`, the fs driver writes each record to a temporary file, then renames it over the old one. Without `atomic`, one process can read a record while another is still writing it. That read gets part of the file, so the call throws `CoreKvUnparsable`. The option needs unstorage 2.
 
-On Windows, the rename fails while any read of the file is still open, even one from the same bot, and the write throws `CoreKvDriverFailed`. Use Keyv over SQLite there instead.
+With `atomic: true` on Windows, the rename fails if any process still has the file open for reading, your own bot included. The write then throws `CoreKvDriverFailed`. Use Keyv over SQLite there instead.
 
 </Tab>
 </Tabs>
 
 ## On Cloudflare Workers
 
-A worker can't keep files on disk between requests, and each isolate (one running copy of your worker) has its own memory. [D1](https://developers.cloudflare.com/d1/) is Cloudflare's SQL database. Every isolate uses the same one, so a record one isolate saves is there for the next. Connect to it through unstorage's db0 driver:
-
-<Shell add="unstorage db0" />
+A worker can't keep files on disk between requests, and each isolate (one running copy of your worker) has its own memory. [D1](https://developers.cloudflare.com/d1/) is Cloudflare's SQL database. Every isolate uses the same database, so the next isolate can read what the last one saved. [`D1Driver`](ref:core/D1Driver) stores your records in it.
 
 Declare the database as a binding in `cloudflare.config.ts`, the same way the [Workers page](/build/workers) declares `DISCORD_BOT_TOKEN`. A binding is the name that your worker reads a Cloudflare resource under:
 
@@ -108,23 +106,14 @@ env: {
 }
 ```
 
-Then build the storage over it in `bot.ts`:
+Then pass the binding to `D1Driver` in `bot.ts`:
 
-```ts twoslash title="src/bot.ts"
-import { Seedcord, UnstorageDriver } from '@seedcord/http';
-import { createDatabase } from 'db0';
-import cloudflareD1 from 'db0/connectors/cloudflare-d1';
-import { createStorage } from 'unstorage';
-import db0Driver from 'unstorage/drivers/db0';
-
-const database = createDatabase(
-    cloudflareD1({ bindingName: 'DB' })
-);
+```ts plain title="src/bot.ts"
+import { D1Driver, Seedcord } from '@seedcord/http';
+import { env } from 'cloudflare:workers';
 
 export default new Seedcord({
-    kv: new UnstorageDriver(
-        createStorage({ driver: db0Driver({ database }) })
-    ),
+    kv: new D1Driver(env.DB),
     bot: {
         interactions: { path: './handlers' },
         commands: { path: './commands' }
@@ -133,15 +122,15 @@ export default new Seedcord({
 });
 ```
 
-`bindingName` has to match the key under `env`, here `DB`. The db0 driver creates its table on the first query, so you don't write a migration.
+`D1Driver` keeps every record in a table named `seedcord_kv`. It creates the table on its first query, so you don't write a migration. Creating the table and its index costs two extra queries the first time each isolate uses the driver.
 
-`createDatabase` doesn't touch D1 yet. db0 looks for the binding when it runs its first query, and queries only run inside the Workers runtime. That matters because [`seedcord codegen`](/tooling/codegen) and the build load `bot.ts` in node, where `DB` doesn't exist. A query at the top level of `bot.ts` would run there too and fail to find the binding, so keep queries inside handlers and tasks.
+`new D1Driver(env.DB)` doesn't query D1. That matters because [`seedcord codegen`](/tooling/codegen) and `seedcord build` both import `bot.ts` in node, where `env.DB` is `undefined`. If you put a query at the top level of `bot.ts`, it runs there too and fails, so keep queries inside handlers.
 
-Every isolate reads the same records from D1. Two isolates can still update one record at the same moment. The second write then replaces the first one's change. [The kv store](/built-ins/#changing-a-record-two-interactions-share) explains why.
+Two isolates can update one record at the same moment. `D1Driver` refuses a write if the other isolate wrote the record after this one read it. [`update()`](/built-ins/#changing-a-record-two-interactions-share) then reads the record again and keeps both changes. Cooldowns and the rate limiter both save their counts with `update()`, so every isolate adds to one shared count.
 
 <Callout type="warning">
 
-Cloudflare's own [KV](https://developers.cloudflare.com/kv/concepts/how-kv-works/) store is a poor place for cooldowns and counts. A write can take 60 seconds or more to reach other locations, and Cloudflare accepts [one write per second](https://developers.cloudflare.com/kv/platform/limits/) to a key. If you keep a cooldown there, a second use can pass in another isolate.
+Cloudflare's own [KV](https://developers.cloudflare.com/kv/concepts/how-kv-works/) store is a poor place for cooldowns and counts. A write can take 60 seconds or more to reach other locations, and Cloudflare allows at most [one write per second](https://developers.cloudflare.com/kv/platform/limits/) to a key. If you keep a cooldown there, a second use can get through in another isolate.
 
 </Callout>
 
@@ -196,7 +185,7 @@ const keyv = core.kv.driver.keyv;
 await keyv.clear();
 ```
 
-An `UnstorageDriver` holds its storage as `.storage` the same way. Registering a driver also makes `kv` required in your config, and `kv` then accepts only that driver's type. Without that, a bot could leave `kv` out and get a `MemoryDriver` where its types promise Keyv.
+An `UnstorageDriver` holds its storage as `.storage` the same way, and a `D1Driver` holds its binding as `.database`. Registering a driver also makes `kv` required in your config, and `kv` then accepts only that driver's type. Without that rule, a bot could leave `kv` out and get a [`MemoryDriver`](ref:core/MemoryDriver) while its types say Keyv.
 
 Declare `KvTypes` on the package your bot imports from, `@seedcord/gateway` or `@seedcord/http`.
 
@@ -204,12 +193,12 @@ Declare `KvTypes` on the package your bot imports from, `@seedcord/gateway` or `
 
 Every bot writes its keys under the same prefixes, like `app:` for `core.kv` and `seedcord:` for the rate limiter. If two bots share one database and use the same collection name and id, they read and overwrite each other's records. A dev bot and a production bot that use the same Redis do exactly that.
 
-Give each bot its own prefix.
+Give each bot its own prefix. On D1, give each bot its own table.
 
 <Tabs>
 <Tab label="Keyv">
 
-Keyv takes it as the `namespace` option:
+Keyv takes the prefix as the `namespace` option:
 
 ```ts twoslash
 import KeyvSqlite from '@keyv/sqlite';
@@ -240,6 +229,23 @@ const storage = prefixStorage(
     'staging'
 );
 ```
+
+</Tab>
+<Tab label="D1Driver">
+
+`D1Driver` takes a `table` option, which defaults to `seedcord_kv`:
+
+```ts twoslash
+import { D1Driver } from '@seedcord/http';
+
+declare const env: {
+    DB: ConstructorParameters<typeof D1Driver>[0];
+};
+// ---cut---
+const driver = new D1Driver(env.DB, { table: 'staging_kv' });
+```
+
+Start the name with a letter or `_`, use only letters, digits, and `_`, and leave out the `sqlite_` and `_cf_` prefixes that D1 reserves. Anything else throws `CoreKvTableNameInvalid`.
 
 </Tab>
 </Tabs>

@@ -144,6 +144,10 @@ export enum SeedcordErrorCode {
     CoreKvNotARecord = 1250,
     /** A kv collection's `set()` or `update()` got a ttl that isn't a finite number, like `Infinity`. */
     CoreKvTtlInvalid = 1251,
+    /** A kv collection's `update()` gave up because other processes kept writing the record first. */
+    CoreKvUpdateContended = 1252,
+    /** The `table` passed to `D1Driver` isn't a plain SQL name. */
+    CoreKvTableNameInvalid = 1253,
 
     /** A command class has `@RegisterCommand` twice. */
     DecoratorCommandAlreadyRegistered = 1301,

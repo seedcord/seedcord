@@ -184,7 +184,7 @@ export class Feed extends SlashHandler<'feed'> {
 
 If two requests for the same key arrive at the same moment, both can find room in the window before either records its use. `Cooldown` then refuses the one that exceeds `limit` in its commit, through [`ctx.core.rateLimiter.charge`](ref:types/IRateLimiter.charge), which records a use only when the window still has room. Put `Cooldown` before your other [effect gates](/checks/effect-gates) because seedcord doesn't undo a commit that has already run.
 
-If several copies of your bot run at once, each copy records its own uses one at a time, so a tight burst across copies can exceed `limit`.
+If several copies of your bot share one database, a tight burst across copies can exceed `limit`. A `kv` driver that implements [`KvVersionedDriver`](ref:types/KvVersionedDriver), like [`D1Driver`](ref:core/D1Driver), stops that.
 
 </Callout>
 

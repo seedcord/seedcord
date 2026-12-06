@@ -96,7 +96,7 @@ export class Ping extends SlashHandler<'ping'> {
 - A web server that serves your health check, plugin routes, and pages on Node and Bun
 - Web pages built with Vite and served by your bot on a server or on Workers
 - A typed event bus on both transports
-- A typed kv store, in memory or on any Keyv or unstorage driver
+- A typed kv store, in memory, on any Keyv or unstorage driver, or on D1
 - Cron jobs and scheduled tasks
 - Discord login with OAuth, and Linked Roles with typed records
 - Custom emojis read by name, typed from the files in your emojis folder

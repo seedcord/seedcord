@@ -230,7 +230,9 @@ export class OAuthClient<TScopes extends OAuthScope = never, TExtra extends OAut
      * Deletes a user's saved tokens. It doesn't call Discord, and the user's grant there keeps working.
      *
      * When several processes share one store, a refresh that's running in another one can save the tokens
-     * back. Call {@link OAuthClient.revoke} when the login has to end for certain.
+     * back. If the store is a `KvCollection` and `config.kv` implements `KvVersionedDriver`, like
+     * `D1Driver`, the other process can't save the user's tokens again. With any other store, call {@link OAuthClient.revoke} when the login
+     * has to end for certain.
      */
     public async forget(userId: string): Promise<void> {
         await this.#tokens.forget(userId);
@@ -239,8 +241,8 @@ export class OAuthClient<TScopes extends OAuthScope = never, TExtra extends OAut
     /**
      * Revokes a user's grant on Discord and deletes their saved tokens.
      *
-     * Discord ends every grant that the user gave your application, so tokens that another `OAuthClient`
-     * saved for them stop working too. Use {@link OAuthClient.forget} to log someone out of one place.
+     * Discord ends every grant that the user gave your application. Tokens from other `OAuthClient`
+     * instances stop working as well. Use {@link OAuthClient.forget} to log someone out of one place.
      */
     public async revoke(userId: string): Promise<void> {
         await this.#tokens.revoke(userId);

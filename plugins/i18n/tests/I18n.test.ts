@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
@@ -19,8 +19,12 @@ import type { DispatchOrigin } from '@seedcord/core';
 
 const FIXTURES = path.join(import.meta.dirname, 'fixtures');
 
+function i18nIn(folder: string, options: Omit<I18nOptions, 'path'> = {}): I18n {
+    return new TestHost().attach('i18n', I18n, { path: folder, ...options }).i18n;
+}
+
 function i18nAt(fixture: string, options: Omit<I18nOptions, 'path'> = {}): I18n {
-    return new TestHost().attach('i18n', I18n, { path: path.join(FIXTURES, fixture), ...options }).i18n;
+    return i18nIn(path.join(FIXTURES, fixture), options);
 }
 
 function from(locales: Partial<Pick<DispatchOrigin, 'userLocale' | 'guildLocale'>>): DispatchOrigin {
@@ -53,6 +57,16 @@ describe('I18n', () => {
         expect(() => new TestHost().attach('i18n', I18n, { path: path.join(FIXTURES, 'commands') })).toThrow(
             expect.objectContaining({ code: SeedcordErrorCode.CorePathOutsideRoot })
         );
+    });
+
+    it('skips the .ftl files in a subfolder of path', async () => {
+        await using catalog = await tempCatalog('good', 'nested-ftl');
+        await mkdir(path.join(catalog.path, 'nested'));
+        await writeFile(path.join(catalog.path, 'nested', 'pl.ftl'), 'this line breaks the Fluent parse\n');
+        const i18n = i18nIn(catalog.path);
+
+        await expect(i18n.init()).resolves.toBeUndefined();
+        await expect(i18n.codegen()).resolves.toMatchObject({ messages: { greeting: { user: 'text' } } });
     });
 
     it('rejects an empty path', () => {
@@ -138,13 +152,13 @@ describe('I18n', () => {
     describe('saves under seedcord dev', () => {
         it('reads a saved .ftl file the next time t runs', async () => {
             await using catalog = await tempCatalog('good', 'saved-ftl');
-            const host = new TestHost().attach('i18n', I18n, { path: catalog.path });
-            await host.i18n.init();
+            const i18n = i18nIn(catalog.path);
+            await i18n.init();
             const file = path.join(catalog.path, 'en-US.ftl');
             await writeFile(file, 'greeting = Hey { $user }\n');
 
-            await host.i18n.onHmr({ file, type: 'update' });
-            const t = await host.i18n.dispatchMembers.t(from({}));
+            await i18n.onHmr({ file, type: 'update' });
+            const t = await i18n.dispatchMembers.t(from({}));
 
             expect(t('greeting', { user: 'Ana' })).toBe('Hey Ana');
         });
@@ -205,7 +219,7 @@ describe('I18n', () => {
         it('reads the translation files from a folder whose path has glob characters', async () => {
             await using catalog = await tempCatalog('commands/good', 'bracket [v2]');
             const bodies = commandBodies();
-            const i18n = new TestHost().attach('i18n', I18n, { path: catalog.path }).i18n;
+            const i18n = i18nIn(catalog.path);
 
             await i18n.prepareCommands(bodies);
 
@@ -279,7 +293,13 @@ describe('I18n', () => {
         });
 
         it('reports every broken file at its line, all at once', async () => {
-            const problems = await problemsOf(i18nAt('broken').codegen());
+            await using catalog = await tempCatalog('broken', 'broken-ftl');
+            await appendFile(
+                path.join(catalog.path, 'de.ftl'),
+                'items = { $count ->\n    [one] ein\n    [other] viele\n}\n'
+            );
+
+            const problems = await problemsOf(i18nIn(catalog.path).codegen());
             expect(problems).toEqual(
                 expect.arrayContaining([
                     [
@@ -287,10 +307,10 @@ describe('I18n', () => {
                         expect.stringMatching(/de\.ftl:1 has \$username in greeting/)
                     ],
                     [SeedcordErrorCode.PluginI18nNotInBase, expect.stringMatching(/de\.ftl:7 has the message greting/)],
-                    [SeedcordErrorCode.PluginI18nSyntax, expect.stringMatching(/de\.ftl:8/)],
-                    [SeedcordErrorCode.PluginI18nNotInBase, expect.stringMatching(/de\.ftl:14 has \.tooltip on ping/)],
-                    [SeedcordErrorCode.PluginI18nMissingReference, expect.stringMatching(/de\.ftl:15 uses -brand/)],
-                    [SeedcordErrorCode.PluginI18nMissingReference, expect.stringMatching(/de\.ftl:16 uses -brand/)],
+                    [SeedcordErrorCode.PluginI18nSyntax, expect.stringMatching(/de\.ftl:13/)],
+                    [SeedcordErrorCode.PluginI18nNotInBase, expect.stringMatching(/de\.ftl:10 has \.tooltip on ping/)],
+                    [SeedcordErrorCode.PluginI18nMissingReference, expect.stringMatching(/de\.ftl:11 uses -brand/)],
+                    [SeedcordErrorCode.PluginI18nMissingReference, expect.stringMatching(/de\.ftl:12 uses -brand/)],
                     [SeedcordErrorCode.PluginI18nNotALocale, expect.stringMatching(/en-US\.ftl or .*en-GB\.ftl/)]
                 ])
             );

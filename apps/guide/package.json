@@ -73,7 +73,6 @@
         "@types/react-dom": "catalog:react",
         "better-sqlite3": "catalog:deps",
         "cross-env": "catalog:deps",
-        "db0": "catalog:deps",
         "discord-api-types": "catalog:deps",
         "discord.js": "catalog:peer",
         "envapt": "catalog:peer",

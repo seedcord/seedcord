@@ -108,6 +108,7 @@
         "verkit": "catalog:deps"
     },
     "devDependencies": {
+        "@cloudflare/workers-types": "^5.20261202.1",
         "@discordjs/builders": "catalog:peer",
         "@seedcord/eslint-config": "workspace:^",
         "@seedcord/prose": "workspace:^",
@@ -116,6 +117,7 @@
         "@seedcord/vite-config": "workspace:^",
         "envapt": "catalog:peer",
         "keyv": "catalog:deps",
+        "miniflare": "5.20261129.0-beta",
         "unstorage": "catalog:deps",
         "unstorage-v1": "npm:unstorage@1.17.6",
         "vite": "catalog:deps"
