@@ -1,0 +1,95 @@
+---
+title: Usage data
+description: Choose whether the seedcord CLI sends anonymous usage data (telemetry), and see every field it sends before you decide.
+---
+
+The seedcord CLI can send anonymous usage data (AKA telemetry) after each command. The seedcord maintainers use it to see things like which commands people run and which errors stop them, and they fix the most common errors first. The CLI doesn't send anything until you say yes.
+
+`create-seedcord` asks once after its questions. Until you answer, your first `seedcord` command in a terminal prints a short note with the command that turns it on, `seedcord telemetry enable`.
+
+Your bot **never** sends usage data, in development or after you deploy it.
+
+## What gets sent
+
+Each command sends one event when it ends. Here's every field in it:
+
+{/* prettier-ignore-start */}
+
+| field | what it holds |
+| --- | --- |
+| `command` | the CLI command you ran, like `dev`, `build`, or `create` |
+| `version` | the version of `seedcord`, or of `create-seedcord` for `create` |
+| `node` | your Node version |
+| `bun` | your Bun version, or `null` if you don't run the CLI with Bun |
+| `os` | your OS, like `linux`, `darwin`, or `win32` |
+| `packageManager` | the package manager that ran the command, like `pnpm`, or `null` if you ran the CLI directly |
+| `ranBy` | `agent` for a coding agent, `ci` for a CI job, and `person` for anyone else |
+| `durationMs` | how long the command took, in milliseconds |
+| `errorCodes` | the codes of up to 20 seedcord errors that the command throws, like `3116` for `CliDependencyMissing`. Under `seedcord dev` it includes the codes of errors that your bot logs |
+| `transport` | `gateway` or `http`, read from your `package.json`, or `null` outside a project |
+| `runtime` | `server` for Node or Bun, `edge` for Cloudflare Workers, or `null` outside a project |
+| `plugins` | the first-party plugins in your `package.json`, like `kysely` for `@seedcord/plugin-kysely` |
+| `machineId` | a random id that the CLI makes when you say yes, so the data counts machines as well as commands. It's `null` in CI |
+
+{/* prettier-ignore-end */}
+
+The event never includes your code, file paths, file names, tokens, Discord ids, error messages, or anything your bot sends or receives. The CLI sends an error's code without its message because a message can hold a path or a value from your config.
+
+The CLI waits at most 1 second for the send to finish. If sending fails or is slow, the command behaves the same and exits with the same code.
+
+### Seeing the event yourself
+
+Set `SEEDCORD_TELEMETRY_DEBUG=1` to print the event to stderr as JSON. In debug mode the CLI doesn't send the event, even after a yes, so you can check it before you decide.
+
+<Shell
+    exec="seedcord build"
+    before="export SEEDCORD_TELEMETRY_DEBUG=1"
+/>
+
+## Turning it on and off
+
+`seedcord telemetry` prints whether your machine sends usage data, and which setting decided it. `enable` and `disable` save your answer.
+
+<Shell exec="seedcord telemetry enable" />
+
+`enable` turns usage data on for every project on your machine. The CLI saves your answer in `~/.config/seedcord/telemetry.json`, or in `seedcord/telemetry.json` under `XDG_CONFIG_HOME` if you set it. When you answer no, the CLI deletes the machine id, and it makes a new one if you say yes again.
+
+You can change it for one shell or one CI job with these environment variables:
+
+{/* prettier-ignore-start */}
+
+| variable | what it does |
+| --- | --- |
+| `DO_NOT_TRACK=1` | turns it off whatever else is set. Any value except an empty one, `0`, `false`, `no` or `off` turns it off |
+| `SEEDCORD_TELEMETRY=0` | turns it off. `false`, `no`, `off` and any value that the CLI doesn't recognize turn it off too |
+| `SEEDCORD_TELEMETRY=1` | turns it on, like in a CI job you want counted. `true`, `yes` and `on` work too. CI events don't carry a machine id, so each one counts as a run |
+
+{/* prettier-ignore-end */}
+
+The CLI checks the settings in this order and uses the first one that's set: `DO_NOT_TRACK`, then `SEEDCORD_TELEMETRY`, then [`telemetry` in `seedcord.config.ts`](/build/config#every-key), and last your saved answer.
+
+### Turning it off for one project
+
+Set `telemetry: false` in a project's `seedcord.config.ts` to turn usage data off for that one project. Your other projects still use your saved answer.
+
+```ts twoslash title="seedcord.config.ts"
+import { defineConfig } from 'seedcord';
+
+export default defineConfig({
+    root: './src',
+    instance: './bot.ts',
+    telemetry: false
+});
+```
+
+The CLI reads `telemetry` on every command that loads this config, like `dev`, `build`, and `codegen`. `seedcord telemetry` reads it too when you run it in that project, so its answer matches what those commands send. If the config fails to load, the CLI can't read the key and uses your own answer for that run.
+
+You can only turn usage data off with this key. With `true`, or without the key, the CLI uses each teammate's own answer. A `SEEDCORD_TELEMETRY=1` in someone's shell still turns it on for them.
+
+## In CI and under a coding agent
+
+The CLI never asks without a terminal, in CI, or under a coding agent. There, it sends only if you set `SEEDCORD_TELEMETRY=1` or someone already said yes on that machine. A CI job starts in a new container each time, so a saved id would count every run as a new machine, and the CLI sends `null` there instead.
+
+## When the CLI asks again
+
+If a later release changes the fields, the CLI asks everyone who answered again. Until you answer, it treats your old answer as no and doesn't send anything.
