@@ -13,6 +13,7 @@ import { wrapLines } from './wrapLines';
 import type { Steps } from './Steps';
 import type { Terminal } from './terminal';
 import type { LinePrefix } from './wrapLines';
+import type { UsageOutput } from '@seedcord/cli-prompts';
 
 interface StepPrinterOptions<Label extends string> {
     command: string;
@@ -25,7 +26,7 @@ interface StepPrinterOptions<Label extends string> {
 
 const DETAIL_KEY_WIDTH = 10;
 
-export class StepPrinter<Label extends string> implements Steps<Label> {
+export class StepPrinter<Label extends string> implements Steps<Label>, UsageOutput {
     private readonly command: string;
     private readonly labelWidth: number;
     private readonly verbose: boolean;
@@ -78,6 +79,10 @@ export class StepPrinter<Label extends string> implements Steps<Label> {
 
     public warn(text: string): void {
         this.stdout.write(`  ${levelMark('warn')} ${text}\n`);
+    }
+
+    public answer(label: string, shown: string): void {
+        this.line(StepRow.answered(label, this.labelWidth, shown));
     }
 
     public line(text = ''): void {

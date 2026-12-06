@@ -1,0 +1,70 @@
+import { mkdtempDisposableSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { SeedcordErrorCode } from '@seedcord/errors';
+import { LoggerChannelRegistry } from '@seedcord/logger';
+import { Envapter, FileSource } from 'envapt';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
+
+import { realPath } from '#core/project/realPath';
+import { CliUsage, projectFacts } from '#core/usage/CliUsage';
+
+afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    Envapter.useSource(new FileSource());
+});
+
+function projectWithDependencies(dependencies: Record<string, string>): string {
+    const dir = mkdtempDisposableSync(join(tmpdir(), 'seedcord-facts-'));
+    onTestFinished(() => dir.remove());
+    writeFileSync(join(dir.path, 'package.json'), JSON.stringify({ dependencies }));
+    return dir.path;
+}
+
+describe('projectFacts', () => {
+    it('reads the transport and the first-party plugins from package.json', () => {
+        const dir = projectWithDependencies({
+            '@seedcord/http': '^1.0.0',
+            '@seedcord/plugin-kysely': '^1.0.0',
+            '@seedcord/plugin-someone-elses': '^1.0.0',
+            '@acme/plugin-tasks': '^1.0.0'
+        });
+
+        expect(projectFacts(dir, { kind: 'edge', cloudflareConfig: realPath(dir), viteRoot: realPath(dir) })).toEqual({
+            transport: 'http',
+            runtime: 'edge',
+            plugins: ['kysely']
+        });
+    });
+
+    it('reads null for a project without a seedcord transport', () => {
+        expect(projectFacts(projectWithDependencies({}), { kind: 'server' }).transport).toBeNull();
+    });
+});
+
+describe('CliUsage', () => {
+    it('records the code of a logged error that the CLI rebuilt from workerd under seedcord dev', async () => {
+        const configHome = mkdtempDisposableSync(join(tmpdir(), 'seedcord-xdg-'));
+        onTestFinished(() => configHome.remove());
+        vi.stubEnv('XDG_CONFIG_HOME', configHome.path);
+        vi.stubEnv('SEEDCORD_TELEMETRY_DEBUG', '1');
+        Envapter.useSource(new FileSource());
+        const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+        CliUsage.start('dev');
+
+        LoggerChannelRegistry.instance.dispatch({
+            level: 'error',
+            message: 'handler failed',
+            label: 'Bot',
+            channel: 'errors',
+            timestamp: Date.now(),
+            args: [Object.assign(new Error('revived'), { code: SeedcordErrorCode.PortInUse })]
+        });
+        await CliUsage.finish();
+
+        const event: unknown = JSON.parse(String(stderr.mock.calls.at(-1)?.[0]));
+        expect(event).toMatchObject({ command: 'dev', errorCodes: [SeedcordErrorCode.PortInUse] });
+    });
+});

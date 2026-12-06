@@ -4,6 +4,8 @@ import { isInteractive } from '@seedcord/utils/internal';
 
 import { BaseCommand } from '#core/BaseCommand';
 import { cliLogger } from '#core/cliLogger';
+import { StepPrinter } from '#core/output/StepPrinter';
+import { CliUsage } from '#core/usage/CliUsage';
 import { profileReport, profileStdout } from '#ui/profile';
 import { DevStore } from '#ui/stores/DevStore';
 
@@ -47,6 +49,9 @@ export class DevCommand extends BaseCommand {
 
             // the in-ui logs went with the unmount
             await this.printLogLocation();
+            // the TUI would draw over a note printed before it starts
+            await CliUsage.ask(new StepPrinter({ command: this.name, labels: [], verbose: false }));
+            await CliUsage.finish();
 
             // ink's raw stdin and vite's dev server keep the event loop alive after teardown
             process.exit();

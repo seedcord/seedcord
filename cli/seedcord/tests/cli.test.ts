@@ -1,17 +1,14 @@
-import { execFile } from 'node:child_process';
 import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { copyEdgeBotForTest } from './commands/build/edgeBot';
 import { tempProject } from './core/config/projectLoaderFixtures';
+import { BIN, cliIn, PACKAGE_DIR, run } from './runCli';
 
-const run = promisify(execFile);
-const PACKAGE_DIR = join(import.meta.dirname, '..');
-const BIN = join(PACKAGE_DIR, 'bin', 'seedcord.mjs');
+import type { CliResult } from './runCli';
 
 function jsonLine(line: string): unknown {
     try {
@@ -21,20 +18,13 @@ function jsonLine(line: string): unknown {
     }
 }
 
-async function cliIn(projectDir: string, ...args: string[]): Promise<{ code: number; stderr: string }> {
-    return run(process.execPath, [BIN, ...args], { cwd: projectDir }).then(
-        (ok) => ({ code: 0, stderr: ok.stderr }),
-        (failed: { code: number; stderr: string }) => ({ code: failed.code, stderr: failed.stderr })
-    );
-}
-
-const codegenIn = (projectDir: string): Promise<{ code: number; stderr: string }> => cliIn(projectDir, 'codegen');
+const codegenIn = (projectDir: string): Promise<CliResult> => cliIn(projectDir, ['codegen']);
 
 describe('the seedcord CLI', () => {
     it.each([[['codegen']], [['commands', 'list']]])(
         'refuses to run %j in a project without seedcord installed',
         async (args) => {
-            const { code, stderr } = await cliIn(tempProject(), ...args);
+            const { code, stderr } = await cliIn(tempProject(), args);
 
             expect(code).toBe(1);
             expect(stderr).toContain(`[${SeedcordErrorCode.CliDependencyMissing}]`);
@@ -42,7 +32,7 @@ describe('the seedcord CLI', () => {
     );
 
     it.each(['!!!', '--!'])('runs ask outside a project and reads %s as the question', async (question) => {
-        const { code, stderr } = await cliIn(tempProject(), 'ask', question);
+        const { code, stderr } = await cliIn(tempProject(), ['ask', question]);
 
         expect(code).toBe(1);
         expect(stderr).toContain(`[${SeedcordErrorCode.CliAskBadQuestion}]`);
