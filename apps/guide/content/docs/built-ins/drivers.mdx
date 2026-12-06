@@ -122,7 +122,7 @@ export default new Seedcord({
 });
 ```
 
-`D1Driver` keeps every record in a table named `seedcord_kv`. It creates the table on its first query, so you don't write a migration. That check costs each isolate one extra query when it starts.
+`D1Driver` keeps every record in a table named `seedcord_kv`. It creates the table on its first query, so you don't write a migration. Creating the table and its index costs two extra queries the first time each isolate uses the driver.
 
 `new D1Driver(env.DB)` doesn't query D1. That matters because [`seedcord codegen`](/tooling/codegen) and `seedcord build` both import `bot.ts` in node, where `env.DB` is `undefined`. If you put a query at the top level of `bot.ts`, it runs there too and fails, so keep queries inside handlers.
 

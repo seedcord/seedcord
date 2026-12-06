@@ -165,7 +165,7 @@ export class Sync extends SlashHandler<'sync'> {
 
 If the member never connected, or removed your application from their account since then, `push()` throws a seedcord error with the code `PluginOAuthLoginNeeded`, which [`isSeedcordError()`](ref:errors/isSeedcordError) can check for. `needsLogin()` checks for that one code, and the handler replies with [`verifyUrl()`](ref:plugin-linked-roles/LinkedRoles.verifyUrl), which returns the address of your verify route.
 
-Run [`seedcord codegen`](/plugins/typing) to type `this.core.linkedRoles`. It adds each attached plugin to the `Core` type, under the name you passed to `attach`. Without `keepTokens: true` in your options, `push()` doesn't compile, and the error says to set it. If `keepTokens` comes from a variable, `push()` throws `PluginLinkedRolesTokensNotKept` at run time instead.
+Run [`seedcord codegen`](/plugins/typing) to type `this.core.linkedRoles`. It adds each attached plugin to the `Core` type, under the name you passed to `attach`. Without `keepTokens: true` in your options, `push()` doesn't compile, and the error says to set it. If `keepTokens` comes from a `boolean` variable, `push()` compiles, and it throws `PluginLinkedRolesTokensNotKept` at run time when the value is `false`.
 
 ## Updating from a webhook
 

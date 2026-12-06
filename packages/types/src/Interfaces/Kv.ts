@@ -27,7 +27,8 @@ export interface KvDriver {
 export type KvEntry = [key: string, value: string];
 
 /**
- * Extends {@link KvDriver} with writes that change a key only if nothing wrote it since you read it.
+ * Extends {@link KvDriver} with writes that check the key first. `setIf()` writes only if the key still has
+ * the version you read, or is still missing when you found it missing.
  * With one in `config.kv`, a collection's `update()` doesn't lose a change when several processes or
  * Workers isolates share the backend. `update()` reads with `getVersioned()`, then writes with `setIf()`. It
  * reads again when `setIf()` resolves to `false`.
