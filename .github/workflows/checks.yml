@@ -114,6 +114,7 @@ jobs:
           turbo_team: ${{ vars.TURBO_TEAM }}
       - uses: $/.github/actions/setup
       - run: vp run build:all
+      - run: vp run check:published-deps
       - run: vp run codegen:check
 
   typescript-floor:
