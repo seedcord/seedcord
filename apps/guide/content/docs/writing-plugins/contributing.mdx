@@ -3,7 +3,9 @@ title: Adding commands and handlers
 description: List your plugin's commands, handlers, and other classes in its contributes field, so every bot that attaches the plugin loads them.
 ---
 
-A bot loads its commands, handlers, and subscribers from its own folders. Your plugin can ship its own by listing them in its [`contributes`](ref:core/Plugin.contributes) field. seedcord then loads them in every bot that [attaches](ref:core/PluginHost.attach) the plugin.
+A bot loads its commands, handlers, and subscribers from its own folders. Your plugin can ship classes like these by listing them in its [`contributes`](ref:core/Plugin.contributes) field. seedcord then loads them in every bot that [attaches](ref:core/PluginHost.attach) the plugin.
+
+The list can hold any class. The bot loads the kinds that seedcord defines, like commands and middleware. Other plugins load their own kinds, like a task for the [tasks plugin](/plugins/tasks). Your plugin can [define a kind of its own](/writing-plugins/collecting) as well.
 
 ## Listing the classes
 
@@ -233,7 +235,7 @@ export class TagHandler extends SlashHandler<'tag'> {
 
 `tags` is the `Tags` instance on the bot that `this.core` refers to. Call `Plugin.of<Tags>(this)` the same way in `TagAutocomplete`. Import `Tags` with `import type`. You already import `TagHandler` in `Tags.ts`, so a value import of `Tags` in `TagHandler.ts` makes a cycle that `import-x/no-cycle` reports in a seedcord project. `Tags.of(this)` returns the same instance, but it needs that value import.
 
-`<Tags>` sets what `of()` returns, and TypeScript checks that `this` matches a class in the `contributes` of `Tags` and has a public `core`. Handlers, middleware, subscribers, tasks, and services all have `core`. A command class doesn't have one, so it can't call `of()`. [`SlashHandler<'tag'>`](ref:gateway/SlashHandler) only compiles once codegen writes a `tag` entry, which needs a [dev bot in your package](/writing-plugins/dev-bot).
+`<Tags>` sets what `of()` returns, and TypeScript checks that `this` matches a class in the `contributes` of `Tags` and has a public `core`. So only a contributed class with a public `core` can call `of()`. Handlers, middleware, subscribers, tasks, and services have one. A command class doesn't. [`SlashHandler<'tag'>`](ref:gateway/SlashHandler) only compiles once codegen writes a `tag` entry, which needs a [dev bot in your package](/writing-plugins/dev-bot).
 
 <Callout type="warning">
 

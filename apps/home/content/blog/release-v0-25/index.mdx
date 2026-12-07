@@ -1,0 +1,236 @@
+---
+title: 'seedcord v0.25 release'
+description: Bots can serve their own web pages, plugins can ship whole commands, and saving a plugin in dev doesn't restart your bot anymore.
+authors: [materwelonDhruv]
+created: 2026-12-06
+cover:
+    src: ./cover.webp
+    alt: A transit map titled seedcord 0.25 Service Map. A green Gateway bots line and a red HTTP bots line run side by side through the Web Pages, Plugin Commands, and Background Work stations to a final stop labeled 1.0, Next stop, last 0.x train. A yellow Plugins line joins at Plugin Commands, marked change here for everything, then branches through Plugin Hot Reload and Command Tracing to the same 1.0 stop. A pale blue river labeled The Event Loop runs underneath.
+thumbnail: ./thumbnail.webp
+keywords: [release, web pages, vite, plugins, contributes, hot reload, d1, kv, waitUntil, aroundDispatch]
+---
+
+First stop this time: your bot can serve its own website. Plugins can also ship their own commands and handlers now, and saving a plugin under `seedcord dev` doesn't restart your bot anymore.
+
+63 changes since v0.24, and only 5 of them are breaking (that too only barely). After 20 and then 21 the last two times, I'm pretty happy about that one.
+
+Anyway, here's every stop on the line.
+
+---
+
+## Your bot has a website now
+
+A status page or a dashboard for your bot needs two things. The frontend that a browser loads, and some routes that hand it the bot's data. Until now that meant hosting the frontend somewhere else and running a second server next to your bot just for a route or two.
+
+Now your bot can [serve a Vite app](https://seedcord.org/guide/writing-plugins/web-requests/) from a `client/` folder next to `seedcord.config.ts`. And because it's a real Vite app, you can add your framework the way you would anywhere else, through `vitePlugins`:
+
+```ts title="seedcord.config.ts"
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'seedcord';
+
+export default defineConfig({
+    // ...
+    vitePlugins: () => [react()]
+});
+```
+
+It works the same way for Vue, Svelte, Tailwind, or whatever else you like. A `client/dashboard/index.html` becomes the page at `/dashboard/`, and React renders the whole dashboard from there. Here's a component from our own test bot that shows how many times `/ping` ran, live:
+
+```tsx title="client/dashboard/Pings.tsx"
+import { useSyncExternalStore } from 'react';
+
+let runs: number | undefined;
+
+function subscribe(onChange: () => void): () => void {
+    const events = new EventSource('/api/pings');
+    events.addEventListener('message', ({ data }: MessageEvent<string>) => {
+        runs = Number(data);
+        onChange();
+    });
+    return () => events.close();
+}
+
+export function Pings(): React.JSX.Element {
+    const current = useSyncExternalStore(subscribe, () => runs);
+
+    return <p>/ping ran {current ?? '…'} times</p>;
+}
+```
+
+On the bot's side, you need a plugin that answers `/api/pings` with the `fetch()` from last release. Your `/ping` handler then calls that plugin to send the new count. So someone runs `/ping` in Discord, and the count in your browser updates right away. `EventSource` reconnects on its own as well, so the page picks up again after the bot restarts.
+
+When you save a component under `seedcord dev`, it updates in the open tab without reloading the page. `seedcord build` bundles the pages. Node and Bun serve them from the bot's own server, and on Workers they deploy as Cloudflare static assets.
+
+Pages work on gateway and http. One heads up for edge bots though: server-sent events don't work there because each request on Workers runs on its own. Poll a route instead (the guide shows both).
+
+---
+
+## Plugins can ship whole commands
+
+A bot loaded commands and handlers only from its own folders, so a plugin couldn't give your bot a slash command.
+
+Now if you write a plugin, you can put its commands and handlers in a [`contributes` field](https://seedcord.org/guide/writing-plugins/contributing/) on the plugin class:
+
+{/* prettier-ignore */}
+```ts title="src/plugins/tags/Tags.ts"
+export class Tags extends Plugin {
+    public override readonly contributes = [
+        TagCommand,
+        TagHandler,
+        TagAutocomplete,
+        SaveTagCommand,
+        SaveTagHandler
+    ];
+
+    private readonly tags = this.kv.collection<string>('tag');
+
+    public find(name: string): Promise<string | undefined> {
+        return this.tags.get(name.toLowerCase());
+    }
+}
+```
+
+Inside one of those classes, `Plugin.of(this)` gets you the plugin, whatever key the bot attached it under:
+
+```ts title="src/plugins/tags/TagHandler.ts"
+@SlashRoute('tag')
+export class TagHandler extends SlashHandler<'tag'> {
+    public async execute(): Promise<void> {
+        const name = this.options.getString('name');
+        const text = await Plugin.of<Tags>(this).find(name);
+        await this.reply(text ?? `There isn't a tag called ${name}.`);
+    }
+}
+```
+
+Then if you want `/tag` in your bot, you install the plugin and write `.attach('tags', Tags)` in `bot.ts`. That's it. Your bot loads every class in that list. `seedcord codegen`, `commands deploy`, and `build` include the plugin's commands with yours, and `seedcord dev` asks before it deploys again when you save a plugin that changes them.
+
+If a plugin works on both transports, it can ship a single handler for both as well. The handler extends `SlashHandler` from the new `@seedcord/core/handlers` entry, and gateway and http bots both load it. Plugins can also define their own kind of class for other plugins to contribute. The tasks, Kysely, and Mongoose plugins already do, so your plugin can contribute a task or a service to them.
+
+---
+
+## Saving a plugin doesn't restart your bot
+
+Saving a plugin under `seedcord dev` used to need a full restart. On gateway that means logging in to Discord again, every single time you fix a typo in your plugin.
+
+Now seedcord [starts just that plugin again](https://seedcord.org/guide/writing-plugins/hot-reload/). It disposes the running plugin and builds the saved class with the same arguments that you passed to `attach()`. The rest of your bot keeps running. Same thing when you save a file that the plugin imports.
+
+`seedcord dev` also refuses to reload a file that reads `Emojis`, `Commands`, or `ContextMenus` at its top level now. That line used to load fine in dev and only blew up the next time you started the bot or deployed.
+
+---
+
+## Two copies of your bot, one store
+
+Picture two copies of your bot sharing one `kv` store, like two Workers isolates. Both read a cooldown count of `4`, both write `5`, and one use just vanished. That's how a `Cooldown` or the rate limiter could go over its limit.
+
+`update()` now uses cas (compare-and-swap) on drivers that support it. The driver refuses a write if someone else wrote the record after you read it, and `update()` reads it again and runs your function again. Both changes end up in the record. Your function can run more than once now, so keep replies and Discord calls out of it.
+
+The new [`D1Driver`](https://seedcord.org/guide/built-ins/drivers/) is the one you'll probably want on Workers. It stores your records in Cloudflare D1:
+
+```ts title="src/bot.ts"
+import { D1Driver, Seedcord } from '@seedcord/http';
+import { env } from 'cloudflare:workers';
+
+export default new Seedcord({
+    kv: new D1Driver(env.DB)
+    // ...
+});
+```
+
+It creates its own table on the first query, so you don't have to write a migration. `KeyvDriver` and `UnstorageDriver` still keep only the last write for now.
+
+[camdzic](https://github.com/camdzic) also fixed a couple kv bugs that only show up once two processes share a store, like `get()` deleting a record that you stored as `undefined`.
+
+---
+
+## Tracing and work after the reply
+
+The first two are for you if you trace your bot with something like OpenTelemetry.
+
+**`aroundDispatch()`** is a new [plugin hook](https://seedcord.org/guide/writing-plugins/around-dispatch/) that runs around every interaction and gateway event, and again around each step inside, like the gates or the handler. Start an OpenTelemetry span in there and the REST calls inside your handler nest under it. We're also working on `@seedcord/plugin-otel` which will integrate OpenTelemetry traces, logs, and metrics with your bot.
+
+**`preload`** is a new key in `seedcord.config.ts`. List files or packages there, and seedcord imports them before your bot. Some instrumentation might need to patch `pg` before anything imports it for example, and a plugin's `init()` would be way too late for that:
+
+```ts title="seedcord.config.ts"
+export default defineConfig({
+    root: './src',
+    instance: './bot.ts',
+    preload: ['./instrument.ts', '@acme/tracing/register']
+});
+```
+
+**`waitUntil()`** [keeps the request open](https://seedcord.org/guide/built-ins/wait-until/) until a promise settles. On Workers, Cloudflare stops a request's work once the reply is out, so if you didn't await a usage stat, it could stop halfway:
+
+```ts
+waitUntil(trackUsage('daily', this.user.id));
+await this.reply(`You got ${String(coins)} coins`);
+```
+
+seedcord already does this for Discord calls that you don't await btw. On node, the bot waits for that work too when it shuts down (up to 5 seconds).
+
+---
+
+## Some other cool things
+
+**Allowed mentions by default on http.** Set `bot.allowedMentions` once and every reply, follow-up, edit, and error card uses it unless it sets its own. Gateway already had this through `clientOptions`.
+
+**`this.api` on gateway handlers**, the same typed REST client that http handlers already had.
+
+**`init()` is optional on plugins.** If your plugin doesn't do anything at startup, just leave it out.
+
+**`seedcord ask --full`** prints the text of each matching section right under its link, so your agent (or you) doesn't have to open the page.
+
+**A warning for duplicate cores.** After an upgrade, your project can end up with two copies of `@seedcord/core`, and the errors that come from that never tell you why. `seedcord` now warns and lists which packages need each copy.
+
+**Faster exits.** A node bot exits as soon as its log files are written. It used to sit there for 3 seconds after every shutdown.
+
+**A Docker page.** [KTrain5169](https://github.com/KTrain5169) wrote [a guide page](https://seedcord.org/guide/build/containers/) for running your bot in a container, plus Compose and a dev container.
+
+Oh and I forgot to mention this last time. [`@seedcord/plugin-linked-roles`](https://seedcord.org/guide/plugins/linked-roles/) came out in a 0.24 patch. With it, members can claim roles based on data that your bot keeps outside Discord, like matches won in your game. The plugin serves _the whole_ Linked Roles flow for you.
+
+---
+
+## Fixes
+
+14 this time. Such a reduction from last release lol.
+
+- An http bot answered clicks listed in `ignoreCustomIds` with the "This doesn't do anything" reply.
+- `seedcord codegen`, `commands`, and `build` only reported the first command file that failed to import. Now you get all of them.
+- On macOS, `seedcord dev` could show its restart card right after startup if you saved a file just before running it.
+- In dev, an edge bot wouldn't start if it imported a file with `?url` or `?raw`.
+- `seedcord emojis pull` on Windows sometimes kept the old image next to the new one.
+
+We're at a point where we are tackling os specific bugs 😭
+
+---
+
+## Usage data (off by default)
+
+One more small thing. The CLI can send anonymous usage data now, like which commands people run and which errors stop them, so we know what to fix first. It's off until you say yes (`create-seedcord` asks, or run `seedcord telemetry enable`), and your bot itself never sends anything. Check the [usage data](https://seedcord.org/guide/tooling/telemetry/) to learn more about this. I'd appreciate it if you enabled it!
+
+---
+
+## Updating
+
+```sh
+pnpm update --latest seedcord @seedcord/gateway # or @seedcord/http
+pnpm exec seedcord codegen
+```
+
+Don't forget your seedcord plugins. Here are the 5 breaking changes:
+
+- `seedcord` needs vite 8.4 or later now, so bump `vite` in your bot.
+- Setting `logger.sinks` used to replace the default console and log file, and now it adds to them. Move a console sink to the new `console` key (your compiler will point at it), and a file sink to `file`. Set either one to `false` to turn that default off.
+- On http, Discord's interactions now go straight to your handlers on any path, and they never reach a plugin's `fetch()`. Nothing warns you about this one. Webhook events still reach `fetch()` though. This really isn't gonna break anything, but it changes the flow of how interactions are handled.
+- If your plugin defines `init()`, mark it `override`. The compiler tells you about this one.
+- `FolderExports` needs `host: this.core`. It also loads the classes that other plugins contribute now, so your `is` check has to skip the classes meant for other plugins.
+
+The last two only matter if you write plugins. [The changelog](https://github.com/seedcord/seedcord/releases) has everything else.
+
+---
+
+And that's the last 0.x train. You can see the next stop on the map up top.
+
+Thanks to [camdzic](https://github.com/camdzic) for the kv fixes, the allowed mentions default, and `ask --full`, and to [KTrain5169](https://github.com/KTrain5169) for the Docker page!
+
+New to seedcord? [Start here](https://seedcord.org/guide/), and come say hi in [the Discord server](https://seedcord.org/chat)!
