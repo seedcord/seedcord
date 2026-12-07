@@ -1,5 +1,15 @@
 # @seedcord/mock-http
 
+## 0.0.21-next.2
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/http` 0.15.0-next.1 → 0.15.0-next.2
+- `@seedcord/plugin-oauth` 0.2.2-next.2 → 0.3.0-next.3
+- `@seedcord/plugin-linked-roles` 0.2.1-next.2 → 0.2.1-next.3
+
 ## 0.0.21-next.1
 
 ### 🩹 Patch

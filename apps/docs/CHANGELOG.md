@@ -1,5 +1,13 @@
 # @seedcord/docs
 
+## 0.1.23-next.1
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/eslint-config` 3.0.3-next.0 → 3.1.0-next.1
+
 ## 0.1.23-next.0
 
 ### 🩹 Patch

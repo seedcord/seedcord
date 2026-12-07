@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/plugin-oauth",
-    "version": "0.2.2-next.2",
+    "version": "0.3.0-next.3",
     "description": "Log people in with Discord from a seedcord bot and call the API as them",
     "keywords": [
         "discord-auth",

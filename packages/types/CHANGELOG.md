@@ -1,5 +1,12 @@
 # @seedcord/types
 
+## 0.18.0-next.2
+
+### ✨ Minor
+
+- Added `KvVersionedDriver`, a `KvDriver` whose `setIf()` and `deleteIf()` change a key only while it still has the version that `getVersioned()` read. ([#493](https://github.com/seedcord/seedcord/pull/493))
+- Added the `console` and `file` keys to `LoggerConfig` and to each channel's override. `ILogSink` now takes its `kind` as a type parameter, like `ILogSink<'console'>`, and `sinks` only takes sinks whose `kind` isn't `'console'`. ([#491](https://github.com/seedcord/seedcord/pull/491))
+
 ## 0.18.0-next.1
 
 ### ✨ Minor

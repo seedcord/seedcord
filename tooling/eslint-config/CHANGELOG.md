@@ -1,5 +1,11 @@
 # @seedcord/eslint-config
 
+## 3.1.0-next.1
+
+### ✨ Minor
+
+- The config now depends on eslint-plugin-unicorn 80, so its rules may report code that passed before. The optional Tailwind and MDX plugin peers now need their latest minors. ([`719c849`](https://github.com/seedcord/seedcord/commit/719c849a6ecd78a407d5a3c1429ddc0370b3fa23))
+
 ## 3.0.3-next.0
 
 ### 🩹 Patch

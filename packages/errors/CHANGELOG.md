@@ -1,5 +1,13 @@
 # @seedcord/errors
 
+## 0.17.0-next.2
+
+### ✨ Minor
+
+- Added the error codes seedcord raises when a plugin's `aroundDispatch` hook throws or misuses `next()`. ([#488](https://github.com/seedcord/seedcord/pull/488))
+- Added the error code that `seedcord dev` throws without a terminal when you change preload code. ([#492](https://github.com/seedcord/seedcord/pull/492))
+- Added the error codes that a kv collection throws when it can't read a stored record, gets a ttl that JSON can't store, or runs out of retries in `update()`. Also added the one that `D1Driver` throws for a table name it can't use. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
+
 ## 0.17.0-next.1
 
 ### ✨ Minor

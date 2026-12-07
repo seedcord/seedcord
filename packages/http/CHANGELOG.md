@@ -1,5 +1,26 @@
 # @seedcord/http
 
+## 0.15.0-next.2
+
+### ✨ Minor
+
+- Added `D1Driver`, which stores `config.kv` in a Cloudflare D1 database. A collection's `update()` now keeps both changes when two copies of your bot update one record at once over `D1Driver` or another driver that implements `KvVersionedDriver`. It runs your function again on the newer record, so keep that function free of side effects. ([#493](https://github.com/seedcord/seedcord/pull/493))
+- An http bot can now set `bot.allowedMentions` in its config, and seedcord sends it with every reply, follow-up, edit, error card, and notice that doesn't set its own. If a reply sets its own `allowedMentions`, seedcord sends only that one, the same as `clientOptions.allowedMentions` on gateway. ([#486](https://github.com/seedcord/seedcord/pull/486), thanks [@camdzic](https://github.com/camdzic))
+- Added `waitUntil()`, which keeps the request open until a promise settles. If the promise rejects while the bot runs, seedcord publishes the error as `unknownException`. seedcord now also keeps the request open for a Discord call that you don't await. ([#491](https://github.com/seedcord/seedcord/pull/491))
+
+### 🩹 Patch
+
+- An http bot now sends its 202 to Discord before it runs plugin members, middleware, and gates, so Discord doesn't have to wait extra on them. ([#488](https://github.com/seedcord/seedcord/pull/488))
+- Fixed an http bot answering clicks that `ignoreCustomIds` lists with the unhandled reply. The router now skips them after it publishes them to `anyInteraction`. ([`5945602`](https://github.com/seedcord/seedcord/commit/594560200facf8dae8624c3fab5083be5598c066))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/core` 0.15.0-next.2 → 0.15.0-next.3
+- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
+- `@seedcord/logger` 0.8.0-next.1 → 0.8.0-next.2
+- `@seedcord/types` 0.18.0-next.1 → 0.18.0-next.2
+- `@seedcord/utils` 0.10.1-next.2 → 0.10.1-next.3
+
 ## 0.15.0-next.1
 
 ### ✨ Minor

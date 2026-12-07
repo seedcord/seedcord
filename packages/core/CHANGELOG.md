@@ -1,5 +1,28 @@
 # @seedcord/core
 
+## 0.15.0-next.3
+
+### ✨ Minor
+
+- Added `D1Driver`, which stores `config.kv` in a Cloudflare D1 database. A collection's `update()` now keeps both changes when two copies of your bot update one record at once over `D1Driver` or another driver that implements `KvVersionedDriver`. It runs your function again on the newer record, so keep that function free of side effects. ([#493](https://github.com/seedcord/seedcord/pull/493))
+- Added `aroundDispatch()` to `Plugin`. It runs around each interaction and gateway event, then again around each step inside, like the gates or the handler. A plugin can start an OpenTelemetry span there, and the REST calls in the handler nest under it. ([#488](https://github.com/seedcord/seedcord/pull/488))
+- Added `waitUntil()`, which keeps the request open until a promise settles. If the promise rejects while the bot runs, seedcord publishes the error as `unknownException`. seedcord now also keeps the request open for a Discord call that you don't await. ([#491](https://github.com/seedcord/seedcord/pull/491))
+
+### 🩹 Patch
+
+- Fixed a kv collection's `get()` and `entries()`, which deleted a stored value that isn't a kv record. They now throw a **SeedcordError** with `CoreKvNotARecord`. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
+- Fixed `set()` and `update()` on a kv collection storing a record with a ttl of `Infinity` or `NaN` that every later read treated as expired. They now throw a **SeedcordRangeError** with `CoreKvTtlInvalid`. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
+- Fixed a bug where a kv collection's `get()` deleted a record that you stored as `undefined`. `entries()` now yields that record too. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
+- Fixed a kv collection throwing a raw `SyntaxError` when it read a record that another copy of your bot was still writing through unstorage's fs driver. It now throws a **SeedcordError** with `CoreKvUnparsable`, and passing `atomic: true` to unstorage 2's `fsDriver` stops the partial reads. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
+- `@seedcord/gateway` and `@seedcord/http` now need this version's reply sender. ([#486](https://github.com/seedcord/seedcord/pull/486), thanks [@camdzic](https://github.com/camdzic))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
+- `@seedcord/logger` 0.8.0-next.1 → 0.8.0-next.2
+- `@seedcord/types` 0.18.0-next.1 → 0.18.0-next.2
+- `@seedcord/utils` 0.10.1-next.2 → 0.10.1-next.3
+
 ## 0.15.0-next.2
 
 ### 💥 Breaking

@@ -1,5 +1,30 @@
 # seedcord
 
+## 0.25.0-next.3
+
+### 💥 Breaking
+
+- `seedcord` now needs vite 8.4 or later. It builds with rolldown 1.3, and vite 8.4 is the first vite that uses it. ([#491](https://github.com/seedcord/seedcord/pull/491))
+
+### ✨ Minor
+
+- Added `seedcord ask --full`, which prints the text of each matching section under its link. ([#489](https://github.com/seedcord/seedcord/pull/489), thanks [@camdzic](https://github.com/camdzic))
+- Added `preload` to `seedcord.config.ts`. seedcord imports the listed files and packages before your bot, in `seedcord dev` and in the built `index.mjs`. Use it for code that has to start first, like an OpenTelemetry instrumentation for `pg`. ([#492](https://github.com/seedcord/seedcord/pull/492))
+- Added anonymous usage data to the CLI, which it sends only after you opt in with `seedcord telemetry enable`, the `create-seedcord` prompt, or `SEEDCORD_TELEMETRY=1`. Set `DO_NOT_TRACK=1` to turn it off in a shell. Set `telemetry: false` in `seedcord.config.ts` to turn it off for that one project unless someone sets `SEEDCORD_TELEMETRY=1`. ([#496](https://github.com/seedcord/seedcord/pull/496))
+
+### 🩹 Patch
+
+- The CLI's prompts and terminal UI now treat more CI setups as non-interactive, like a Jenkins job, which doesn't set `CI`. They also turn off on a terminal that reports zero columns. ([#496](https://github.com/seedcord/seedcord/pull/496))
+- Fixed `seedcord dev` showing its restart card right after startup when you saved a file just before running it because macOS reports that change about 100ms late. It now skips events for files that haven't changed since it started watching. ([#492](https://github.com/seedcord/seedcord/pull/492))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/core` 0.15.0-next.2 → 0.15.0-next.3
+- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
+- `@seedcord/logger` 0.8.0-next.1 → 0.8.0-next.2
+- `@seedcord/types` 0.18.0-next.1 → 0.18.0-next.2
+- `@seedcord/utils` 0.10.1-next.2 → 0.10.1-next.3
+
 ## 0.25.0-next.2
 
 ### ✨ Minor

@@ -1,5 +1,14 @@
 # @seedcord/guide
 
+## 0.0.7-next.2
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
+- `@seedcord/plugin-oauth` 0.2.2-next.2 → 0.3.0-next.3
+
 ## 0.0.7-next.1
 
 ### 🩹 Patch

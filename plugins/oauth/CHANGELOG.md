@@ -1,5 +1,21 @@
 # @seedcord/plugin-oauth
 
+## 0.3.0-next.3
+
+### ✨ Minor
+
+- Fixed a bug where one copy of your bot could refresh a user's tokens and save them again after `forget()` in another copy. The fix needs a `config.kv` driver that implements `KvVersionedDriver`, like `D1Driver`. ([#493](https://github.com/seedcord/seedcord/pull/493))
+
+### 🩹 Patch
+
+- Now needs `@seedcord/core` 0.15.0-next.3 or later. ([#491](https://github.com/seedcord/seedcord/pull/491))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
+- `@seedcord/types` 0.18.0-next.1 → 0.18.0-next.2
+- `@seedcord/utils` 0.10.1-next.2 → 0.10.1-next.3
+
 ## 0.2.2-next.2
 
 ### 🩹 Patch

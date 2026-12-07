@@ -1,5 +1,17 @@
 # @seedcord/plugin-linked-roles
 
+## 0.2.1-next.3
+
+### 🩹 Patch
+
+- Now needs `@seedcord/core` 0.15.0-next.3 or later. ([#491](https://github.com/seedcord/seedcord/pull/491))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
+- `@seedcord/plugin-oauth` 0.2.2-next.2 → 0.3.0-next.3
+- `@seedcord/utils` 0.10.1-next.2 → 0.10.1-next.3
+
 ## 0.2.1-next.2
 
 ### 🩹 Patch

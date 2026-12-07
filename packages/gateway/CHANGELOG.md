@@ -1,5 +1,22 @@
 # @seedcord/gateway
 
+## 0.12.0-next.2
+
+### ✨ Minor
+
+- Added `D1Driver`, which stores `config.kv` in a Cloudflare D1 database. A collection's `update()` now keeps both changes when two copies of your bot update one record at once over `D1Driver` or another driver that implements `KvVersionedDriver`. It runs your function again on the newer record, so keep that function free of side effects. ([#493](https://github.com/seedcord/seedcord/pull/493))
+- Added `waitUntil()`, which keeps the request open until a promise settles. If the promise rejects while the bot runs, seedcord publishes the error as `unknownException`. seedcord now also keeps the request open for a Discord call that you don't await. ([#491](https://github.com/seedcord/seedcord/pull/491))
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/core` 0.15.0-next.2 → 0.15.0-next.3
+- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
+- `@seedcord/logger` 0.8.0-next.1 → 0.8.0-next.2
+- `@seedcord/types` 0.18.0-next.1 → 0.18.0-next.2
+- `@seedcord/utils` 0.10.1-next.2 → 0.10.1-next.3
+
 ## 0.12.0-next.1
 
 ### ✨ Minor

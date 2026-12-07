@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/utils",
-    "version": "0.10.1-next.2",
+    "version": "0.10.1-next.3",
     "description": "Type helpers and small functions used across seedcord",
     "keywords": [
         "discord-bot",

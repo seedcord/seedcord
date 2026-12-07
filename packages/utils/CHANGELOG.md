@@ -1,5 +1,16 @@
 # @seedcord/utils
 
+## 0.10.1-next.3
+
+### 🩹 Patch
+
+- Fixed a crash in seedcord's error reporting when your code throws a value without `toString`, like `Object.create(null)`. ([#491](https://github.com/seedcord/seedcord/pull/491))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
+- `@seedcord/types` 0.18.0-next.1 → 0.18.0-next.2
+
 ## 0.10.1-next.2
 
 ### 🩹 Patch

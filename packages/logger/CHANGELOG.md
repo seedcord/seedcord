@@ -1,5 +1,22 @@
 # @seedcord/logger
 
+## 0.8.0-next.2
+
+### 💥 Breaking
+
+- The logger now keeps the default console and log file when you set `sinks`, and it keeps the top-level `sinks` when a channel sets its own. Move a console sink from `sinks` to the new `console` key because the type of `sinks` no longer allows one. Move a file sink to `file` to replace the development log file, or pass `false` to either key to turn that default off. ([#491](https://github.com/seedcord/seedcord/pull/491))
+
+### 🩹 Patch
+
+- In development, the console now prints JSON lines in more CI setups, like a Jenkins job, which doesn't set `CI`. It also prints them on a terminal that reports zero columns. ([#496](https://github.com/seedcord/seedcord/pull/496))
+- Fixed a sink added with `installSink` never getting its `dispose()` called. seedcord now calls it when you dispose the handle and when a node bot shuts down. ([`89591ef`](https://github.com/seedcord/seedcord/commit/89591ef6a7663946dae513d0b9da48c76a8eaf6f))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
+- `@seedcord/types` 0.18.0-next.1 → 0.18.0-next.2
+- `@seedcord/utils` 0.10.1-next.2 → 0.10.1-next.3
+
 ## 0.8.0-next.1
 
 ### 🩹 Patch

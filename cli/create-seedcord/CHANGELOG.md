@@ -1,5 +1,18 @@
 # create-seedcord
 
+## 0.8.0-next.2
+
+### ✨ Minor
+
+- `create-seedcord` now asks whether the seedcord CLI can send anonymous usage data, shows the event it would send, and sends its own `create` event after a yes. It doesn't ask in CI or under a coding agent. ([#496](https://github.com/seedcord/seedcord/pull/496))
+
+### 🩹 Patch
+
+- A new project's `AGENTS.md` now tells agents that `seedcord ask --full` prints the text of each matching section. ([#489](https://github.com/seedcord/seedcord/pull/489), thanks [@camdzic](https://github.com/camdzic))
+- Edge projects now install cf 1.0.0-rc.7. ([`719c849`](https://github.com/seedcord/seedcord/commit/719c849a6ecd78a407d5a3c1429ddc0370b3fa23))
+- The interview now skips its prompts in more CI setups, like a Jenkins job, which doesn't set `CI`. It also skips them on a terminal that reports zero columns. ([#496](https://github.com/seedcord/seedcord/pull/496))
+- New bots now install `vite@^8.4.0` because `seedcord` needs vite 8.4 or later. ([#491](https://github.com/seedcord/seedcord/pull/491))
+
 ## 0.7.3-next.1
 
 ### 🩹 Patch
