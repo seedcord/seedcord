@@ -23,4 +23,4 @@
 'seedcord': patch
 ---
 
-Bump the license copyright year to 2027. Also add creds to READMEs
+Updated the license year to 2027 and added credits to the README.

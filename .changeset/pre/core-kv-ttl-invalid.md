@@ -2,4 +2,4 @@
 '@seedcord/core': patch
 ---
 
-Fixed `set()` and `update()` on a kv collection storing a record with a ttl of `Infinity` or `NaN` that every later read treated as expired. They now throw a **SeedcordRangeError** with `CoreKvTtlInvalid`.
+Fixed `set()` and `update()` on a kv collection, which accepted a ttl of `Infinity` or `NaN` and stored a record that every later read treated as expired. They now throw a **SeedcordRangeError** with `CoreKvTtlInvalid`.

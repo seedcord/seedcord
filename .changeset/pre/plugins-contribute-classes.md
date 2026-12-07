@@ -4,4 +4,4 @@
 '@seedcord/http': minor
 ---
 
-Plugins have a new `contributes` field for the commands, handlers, and other classes the plugin ships, and every bot that attaches the plugin loads the ones its transport supports. Inside one of those classes, call `Plugin.of(this)` to get the plugin instance, whatever key the bot attached it under. `Subscriber` now has a public `core` so a subscriber can call `Plugin.of(this)` too.
+Plugins now have a `contributes` field for the commands, handlers, and other classes that the plugin ships. When a bot attaches the plugin, it loads those classes, except any built for the other transport. Inside one of those classes, call `Plugin.of(this)` to get the plugin instance, whatever key the bot attached it under. `Subscriber` now has a public `core` so a subscriber can call `Plugin.of(this)` too.

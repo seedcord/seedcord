@@ -3,4 +3,4 @@
 '@seedcord/plugin-linked-roles': patch
 ---
 
-Now needs `@seedcord/core` 0.15.0-next.3 or later.
+Now needs `@seedcord/core` 0.15.0 or later.
