@@ -1,4 +1,6 @@
 export { Otel } from './Otel';
+export { OtelLogSink } from './OtelLogSink';
+export { getMeter, getTracer, record, startSpan, TraceHelper } from './trace';
 
 export type { OtelFilterEvent, OtelOptions, OtelSdkConfig, OtelUserData } from './types/Otel';
 

@@ -31,13 +31,13 @@ export interface OtelFilterEvent {
     readonly routeId: string;
 }
 
-/** Which user-provided values the plugin puts on spans and log records. Each is off unless turned on. */
+/** Which user-provided values reach exception records. Each is off unless turned on. */
 export interface OtelUserData {
-    /** Put user ids on spans and records, like `discord.user.id`. */
+    /** Put user ids on exception records, like `discord.user.id`. */
     userIds?: boolean;
-    /** Put guild ids on spans and records, like `discord.guild.id`. */
+    /** Put guild ids on exception records, like `discord.guild.id`. */
     guildIds?: boolean;
-    /** Put slash command option values the user typed on spans and records. */
+    /** Put slash command option values the user typed on exception records. */
     optionValues?: boolean;
 }
 

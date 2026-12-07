@@ -25,6 +25,7 @@
         "@seedcord/gateway": "workspace:^",
         "@seedcord/plugin-i18n": "workspace:^",
         "@seedcord/plugin-mongoose": "workspace:^",
+        "@seedcord/plugin-otel": "workspace:^",
         "discord.js": "catalog:peer",
         "envapt": "catalog:peer",
         "mongoose": "catalog:peer"

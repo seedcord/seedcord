@@ -88,6 +88,52 @@ seedcord.attach('otel', Otel, {
 });
 ```
 
+## Traces and spans
+
+Every dispatch becomes a span named by its route, and each step of the dispatch nests under it. On gateway the span starts its own trace, and on http it nests under the incoming request's span when one is active. REST calls get their own spans through undici, named by route template with Discord's ids and tokens redacted before anything can see them. A failed dispatch ends with status `ERROR`, and the plugin writes the exception as a log record tied to the span.
+
+Autocomplete dispatches skip the spans unless you pass `autocomplete: true` because Discord sends one autocomplete interaction per keystroke. A `filter` that takes the kind and route skips the spans it matches.
+
+Inside a handler, `this.trace` wraps your own work in a child span, and `getMeter()` and `getTracer()` return the meter and tracer that the plugin's own telemetry uses:
+
+```ts
+export class Ban {
+    @Slash('ban')
+    public async execute(): Promise<void> {
+        // a child span of the dispatch, with the error recorded if it throws
+        await this.trace.record('lookup past bans', () => lookup(this.user.id));
+    }
+}
+```
+
+## Log lines
+
+Add `OtelLogSink` to your logger config and each log line becomes a log record carrying the trace and span ids of the dispatch that wrote it. The levels and channels you configure decide what reaches the backend, and your console output keeps running:
+
+```ts
+export default {
+    logger: { sinks: [new OtelLogSink()] }
+};
+```
+
+## Starting before the bot loads
+
+Libraries that patch their modules only produce spans when their instrumentation registers before the bot imports them. List the plugin's preload entry, and the plugin's providers start from otel's env vars before any of your code runs:
+
+```ts
+export default {
+    preload: ['./sentry.ts', '@seedcord/plugin-otel/preload']
+};
+```
+
+The plugin finds the preloaded providers through otel's globals and reuses them. A Sentry file has to come first, so the plugin reuses Sentry's tracer provider.
+
+## Gateway metrics
+
+On a gateway bot, import `Otel` from `@seedcord/plugin-otel/gateway` instead. That entry fixes the transport, bridges the event keys, and reports the discord.js client's websocket ping and status as gauges, one point per shard. On an http bot, the base `Otel` attaches without them.
+
+A negative queue time means your host clock runs behind Discord's. OpenTelemetry histograms reject negative measurements, so those dispatches never appear in the queue-time histogram, and the plugin logs each record that the SDK rejects.
+
 ---
 
 <p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a> & <a href="https://github.com/KTrain5169">@KTrain5369</a></sub></p>

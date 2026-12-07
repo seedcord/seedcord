@@ -145,6 +145,8 @@ seedcord.attach('ids', DispatchIds).attach('slow', SlowLog);
 
 Here `SlowLog` runs inside the store that `DispatchIds` sets. Your log sink can read `currentDispatch` and add the dispatch id to each warning from `SlowLog`. If several plugins have an `aroundDispatch`, attach the one that sets a context first. Hooks attached before it run outside its context. The order of plugins without the hook doesn't matter.
 
+You don't have to write this hook yourself for OpenTelemetry. [`@seedcord/plugin-otel`](/plugins/otel) implements it, so every dispatch gets a span, each phase nests under it, and each REST call and query inside the handler joins the trace. Read [OpenTelemetry](/plugins/otel) if you want tracing more than you want to write a hook.
+
 ## Calling next()
 
 Call `next()` exactly once and await it before the hook returns. seedcord throws [`CorePluginAroundDispatchNext`](ref:errors/SeedcordErrorCode) if the hook never calls `next()`, calls it twice, or returns before `next()` settles. If the hook throws an error of its own, seedcord wraps it in [`CorePluginAroundDispatchThrew`](ref:errors/SeedcordErrorCode) with the plugin's name in the message.

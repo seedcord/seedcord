@@ -1,68 +1,23 @@
 import { context, diag, DiagLogLevel, logs, metrics, trace } from '@opentelemetry/api';
-import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
-import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-http';
-import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
-import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
-import { defaultResource } from '@opentelemetry/resources';
-import { BatchLogRecordProcessor, ConsoleLogRecordExporter, LoggerProvider } from '@opentelemetry/sdk-logs';
-import { ConsoleMetricExporter, MeterProvider, PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
-import { BatchSpanProcessor, ConsoleSpanExporter, TracerProvider } from '@opentelemetry/sdk-trace';
+import { registerInstrumentations } from '@opentelemetry/instrumentation';
+import { RuntimeNodeInstrumentation } from '@opentelemetry/instrumentation-runtime-node';
 import { ShutdownPhase } from '@seedcord/core';
 import { Plugin } from '@seedcord/core/plugin';
 import { paint } from '@seedcord/errors';
 
+import { BusBridge } from './busBridge';
+import { DispatchSpans } from './dispatchSpans';
+import { SCOPE } from './names';
+import { startSignals } from './providers';
+import { countRestRequests } from './restMetrics';
+import { registerRestInstrumentation } from './restSpans';
+import { type TraceHelper, traceMember } from './trace';
+
 import type { OtelOptions } from './types/Otel';
-import type { Resource } from '@opentelemetry/resources';
-import type { LogRecordExporter } from '@opentelemetry/sdk-logs';
-import type { PushMetricExporter } from '@opentelemetry/sdk-metrics';
-import type { SpanExporter } from '@opentelemetry/sdk-trace';
-import type { CoreBase } from '@seedcord/core';
-
-// each signal gets an env var suffix and a resource path in otel's exporter spec
-const SIGNALS = {
-    trace: { env: 'TRACES', path: 'v1/traces' },
-    metrics: { env: 'METRICS', path: 'v1/metrics' },
-    logs: { env: 'LOGS', path: 'v1/logs' }
-} as const;
-
-type SignalKind = keyof typeof SIGNALS;
-
-// OTEL_EXPORTER_OTLP_ENDPOINT semantics: a base url, with the signal path appended
-function signalUrl(endpoint: string, path: string): string {
-    return endpoint.endsWith('/') ? `${endpoint}${path}` : `${endpoint}/${path}`;
-}
-
-// the exporters read these env vars themselves, and the plugin only checks whether one is set
-function endpointEnvSet(signal: SignalKind): boolean {
-    return (
-        process.env.OTEL_EXPORTER_OTLP_ENDPOINT !== undefined ||
-        process.env[`OTEL_EXPORTER_OTLP_${SIGNALS[signal].env}_ENDPOINT`] !== undefined
-    );
-}
-
-function defaultTraceExporter(options: OtelOptions): SpanExporter {
-    const { endpoint } = options;
-    if (endpoint === undefined && !endpointEnvSet('trace')) return new ConsoleSpanExporter();
-    return endpoint === undefined
-        ? new OTLPTraceExporter()
-        : new OTLPTraceExporter({ url: signalUrl(endpoint, SIGNALS.trace.path) });
-}
-
-function defaultMetricExporter(options: OtelOptions): PushMetricExporter {
-    const { endpoint } = options;
-    if (endpoint === undefined && !endpointEnvSet('metrics')) return new ConsoleMetricExporter();
-    return endpoint === undefined
-        ? new OTLPMetricExporter()
-        : new OTLPMetricExporter({ url: signalUrl(endpoint, SIGNALS.metrics.path) });
-}
-
-function defaultLogExporter(options: OtelOptions): LogRecordExporter {
-    const { endpoint } = options;
-    if (endpoint === undefined && !endpointEnvSet('logs')) return new ConsoleLogRecordExporter();
-    return endpoint === undefined
-        ? new OTLPLogExporter()
-        : new OTLPLogExporter({ url: signalUrl(endpoint, SIGNALS.logs.path) });
-}
+import type { LoggerProvider } from '@opentelemetry/sdk-logs';
+import type { MeterProvider } from '@opentelemetry/sdk-metrics';
+import type { TracerProvider } from '@opentelemetry/sdk-trace';
+import type { CoreBase, DispatchEvent, DispatchOrigin, DispatchResult, EventDispatchResult } from '@seedcord/core';
 
 // 5s because seedcord's default dispose window is 10s and other plugins flush too
 const FLUSH_GIVE_UP_MS = 5 * 1000;
@@ -70,11 +25,6 @@ const FLUSH_GIVE_UP_MS = 5 * 1000;
 interface FlushDeadline {
     readonly expires: Promise<boolean>;
     cancel(): void;
-}
-
-// the one shape every per-signal SDK config shares
-interface PerSignalResource {
-    readonly resource?: Resource;
 }
 
 function giveUpAfter(ms: number): FlushDeadline {
@@ -105,14 +55,23 @@ function giveUpAfter(ms: number): FlushDeadline {
  * seedcord.attach('otel', Otel, { endpoint: 'http://localhost:4318' });
  * ```
  */
-export class Otel extends Plugin<{ transport: 'any'; runtime: 'server' }> {
+export class Otel<CoreType extends CoreBase = CoreBase> extends Plugin<
+    { transport: 'any'; runtime: 'server' },
+    CoreType
+> {
     public static readonly id = '@seedcord/plugin-otel';
 
     #ownedTracer: TracerProvider | undefined;
     #ownedMeter: MeterProvider | undefined;
     #ownedLogger: LoggerProvider | undefined;
     #ownedContextManager = false;
-    readonly #options: OtelOptions;
+    #dispatchSpans: DispatchSpans | undefined;
+    #stopInstrumentations: (() => void) | undefined;
+    #stopRestMetrics: (() => void) | undefined;
+    #bridge: BusBridge | undefined;
+
+    /** The options that attached this plugin. A subclass reads its switches. */
+    protected readonly options: OtelOptions;
 
     public constructor(host: CoreBase, options: OtelOptions = {}) {
         // Drain: handlers still running settle their spans before the plugin flushes
@@ -127,17 +86,71 @@ export class Otel extends Plugin<{ transport: 'any'; runtime: 'server' }> {
             }
         }
 
-        this.#options = options;
+        this.options = options;
     }
 
-    /** Starts a provider for each signal that doesn't have one registered. */
+    /** Starts a provider for each signal that doesn't have one registered, and the plugin's instruments. */
     public override init(): void {
-        const status: string[] = [];
-        status.push(this.#options.traces === false ? 'traces off' : this.#startTracer());
-        status.push(this.#options.metrics === false ? 'metrics off' : this.#startMeter());
-        status.push(this.#startLogger());
+        const signals = startSignals({
+            endpoint: this.options.endpoint,
+            sdkConfig: this.options.sdkConfig,
+            traces: this.options.traces,
+            metrics: this.options.metrics
+        });
+        this.#ownedTracer = signals.tracer;
+        this.#ownedMeter = signals.meter;
+        this.#ownedLogger = signals.logger;
+        this.#ownedContextManager = signals.contextManager;
+
+        if (this.options.traces !== false) {
+            // gateway's Core exposes `bot`, and its dispatch spans start as roots
+            this.#dispatchSpans = new DispatchSpans(trace.getTracer(SCOPE), this.options, 'bot' in this.core);
+            // once per process: the preload entry may have registered it before the bot loaded
+            this.#stopInstrumentations = registerRestInstrumentation() ?? undefined;
+        }
+        if (this.options.metrics !== false) {
+            this.#stopRestMetrics = countRestRequests(metrics.getMeter(SCOPE), this.core.rest);
+            // reads perf_hooks without patching anything, and reports alongside the plugin's instruments
+            const stopRuntime = registerInstrumentations({ instrumentations: [new RuntimeNodeInstrumentation()] });
+            const stopRest = this.#stopInstrumentations;
+            this.#stopInstrumentations =
+                stopRest === undefined
+                    ? stopRuntime
+                    : () => {
+                          stopRest();
+                          stopRuntime();
+                      };
+        }
+        if (this.options.traces !== false || this.options.metrics !== false) {
+            this.#bridge = new BusBridge(this.core.bus, {
+                meter: this.options.metrics === false ? undefined : metrics.getMeter(SCOPE),
+                traces: this.options.traces !== false,
+                userData: this.options.userData
+            });
+            this.#bridge.start();
+        }
         this.#wireDiag();
-        this.logger.info(status.join(', '));
+        this.logger.info([signals.status.trace, signals.status.metrics, signals.status.logs].join(', '));
+    }
+
+    /** The `this.trace` member every handler reads. Both its calls look up the active span. */
+    public override readonly dispatchMembers = {
+        trace: (_origin: DispatchOrigin): TraceHelper => traceMember()
+    };
+
+    /**
+     * Wraps each dispatch in a span, and each phase inside it in a child span. Traces off, a filtered
+     * dispatch, and autocomplete without the opt-in skip the spans entirely.
+     */
+    public override async aroundDispatch(
+        event: DispatchEvent,
+        next: () => Promise<DispatchResult | EventDispatchResult>
+    ): Promise<void> {
+        if (this.#dispatchSpans === undefined) {
+            await next();
+            return;
+        }
+        await this.#dispatchSpans.around(event, next);
     }
 
     /** Flushes and stops what the plugin started, inside the shutdown window. */
@@ -170,68 +183,10 @@ export class Otel extends Plugin<{ transport: 'any'; runtime: 'server' }> {
             context.disable();
             this.#ownedContextManager = false;
         }
+        this.#stopInstrumentations?.();
+        this.#stopRestMetrics?.();
+        this.#bridge?.stop();
         diag.disable();
-    }
-
-    // one precedence for every signal: the signal's own resource, then the shared one, then otel's default
-    #resourceFor(config: PerSignalResource | undefined): Resource {
-        return config?.resource ?? this.#options.sdkConfig?.resource ?? defaultResource();
-    }
-
-    #startTracer(): string {
-        const config = this.#options.sdkConfig?.trace;
-        const provider = new TracerProvider({
-            ...config,
-            resource: this.#resourceFor(config),
-            spanProcessors: config?.spanProcessors ?? [
-                new BatchSpanProcessor({ exporter: defaultTraceExporter(this.#options) })
-            ]
-        });
-        if (!trace.setGlobalTracerProvider(provider)) {
-            // ours never starts: another provider is registered, from Sentry or the bot's own SDK
-            provider.shutdown().catch(() => undefined);
-            return 'traces reusing the registered provider';
-        }
-        this.#ownedTracer = provider;
-        // spans propagate through AsyncLocalStorage. a bot that registered its own manager keeps theirs
-        this.#ownedContextManager = context.setGlobalContextManager(new AsyncLocalStorageContextManager());
-        return 'traces started';
-    }
-
-    #startMeter(): string {
-        const config = this.#options.sdkConfig?.metrics;
-        const provider = new MeterProvider({
-            ...config,
-            resource: this.#resourceFor(config),
-            readers: config?.readers ?? [
-                new PeriodicExportingMetricReader({ exporter: defaultMetricExporter(this.#options) })
-            ]
-        });
-        if (!metrics.setGlobalMeterProvider(provider)) {
-            // ours never starts: another provider is registered
-            provider.shutdown().catch(() => undefined);
-            return 'metrics reusing the registered provider';
-        }
-        this.#ownedMeter = provider;
-        return 'metrics started';
-    }
-
-    #startLogger(): string {
-        const config = this.#options.sdkConfig?.logs;
-        const provider = new LoggerProvider({
-            ...config,
-            resource: this.#resourceFor(config),
-            processors: config?.processors ?? [
-                new BatchLogRecordProcessor({ exporter: defaultLogExporter(this.#options) })
-            ]
-        });
-        if (!logs.setGlobalLoggerProvider(provider)) {
-            // ours never starts: another provider is registered
-            provider.shutdown().catch(() => undefined);
-            return 'logs reusing the registered provider';
-        }
-        this.#ownedLogger = provider;
-        return 'logs started';
     }
 
     // wired after the registration attempts: a reuse then doesn't log otel's duplicate-registration error

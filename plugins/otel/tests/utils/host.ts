@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events';
+
 import { context, diag, logs, metrics, trace } from '@opentelemetry/api';
 import { PluginHost } from '@seedcord/core/plugin';
 import { LoggerChannelRegistry } from '@seedcord/logger';
@@ -30,10 +32,11 @@ export function resetOtel(): void {
     for (const name of OTEL_ENV_VARS) process.env[name] = undefined;
 }
 
-class TestHost extends PluginHost<'gateway', 'server'> {
+export class TestHost extends PluginHost<'gateway', 'server'> {
     // justified: nothing under test reads these
     public readonly config = {} as CoreBase['config'];
-    public readonly rest = {} as CoreBase['rest'];
+    // justified: nothing under test makes a request. the counter tests emit the events discord.js emits
+    public readonly rest = new EventEmitter() as CoreBase['rest'];
     public readonly applicationId = 'app';
     public readonly url = new URL('https://bot.test/');
     // justified: nothing under test dispatches an interaction
@@ -46,15 +49,21 @@ class TestHost extends PluginHost<'gateway', 'server'> {
 }
 
 export interface Booted extends AsyncDisposable {
-    otel: Otel;
+    readonly host: TestHost;
+    readonly otel: Otel;
+}
+
+/** A bot that hasn't logged in yet, on the host of your choosing. */
+export function bootOn(Host: new () => TestHost, options: OtelOptions = {}): Booted {
+    const host = new Host();
+    const bot = host.attach('otel', Otel, options);
+    bot.otel.init();
+    return { host, otel: bot.otel, [Symbol.asyncDispose]: () => bot.otel.dispose() };
 }
 
 /** A bot that hasn't logged in yet. */
 export function boot(options: OtelOptions = {}): Booted {
-    const host = new TestHost();
-    const bot = host.attach('otel', Otel, options);
-    bot.otel.init();
-    return { otel: bot.otel, [Symbol.asyncDispose]: () => bot.otel.dispose() };
+    return bootOn(TestHost, options);
 }
 
 export interface CapturedLogs extends Disposable {
