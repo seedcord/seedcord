@@ -1,5 +1,15 @@
 # @seedcord/plugin-tasks
 
+## 0.2.1
+
+### 🩹 Patch
+
+- Fixed the bot's logger setup not applying to task log lines under Yarn's pnpm linker. The plugin now peers on `envapt`, so Yarn gives it the bot's copy of `@seedcord/logger`. ([#499](https://github.com/seedcord/seedcord/pull/499))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.17.0 → 0.17.1
+
 ## 0.2.0
 
 ### ✨ Minor

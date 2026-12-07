@@ -1,5 +1,11 @@
 # @seedcord/errors
 
+## 0.17.1
+
+### 🩹 Patch
+
+- Added `CliYarnPnp`, the error code that the CLI throws when Yarn runs it under Plug'n'Play. ([#499](https://github.com/seedcord/seedcord/pull/499))
+
 ## 0.17.0
 
 ### ✨ Minor

@@ -1,5 +1,17 @@
 # seedcord
 
+## 0.25.1
+
+### 🩹 Patch
+
+- Fixed the two-copies warning for `@seedcord/core` on every CLI command under Yarn's pnpm linker. `seedcord` now peers on `@discordjs/builders`, so Yarn installs one copy of core. ([#499](https://github.com/seedcord/seedcord/pull/499))
+- Fixed `dev` in `seedcord.config.ts` accepting any key under a strict install like Yarn's pnpm linker. seedcord's types import `type-fest`, which seedcord didn't install, so TypeScript read the `dev` type as `any`. ([#499](https://github.com/seedcord/seedcord/pull/499))
+- Fixed the wrong error in a Yarn Plug'n'Play project. The CLI asked you to add `seedcord` as a dev dependency even when the project had it, and now it tells you to set `nodeLinker: node-modules` in `.yarnrc.yml`. ([#499](https://github.com/seedcord/seedcord/pull/499))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.17.0 → 0.17.1
+
 ## 0.25.0
 
 ### 💥 Breaking
