@@ -435,6 +435,8 @@ export enum SeedcordErrorCode {
     CliClientDirUnusable = 3158,
     /** `seedcord dev` without a terminal saw a preload change. Only a new dev process can load it. */
     CliDevQuitRequired = 3159,
+    /** Yarn runs the CLI with Plug'n'Play. Plug'n'Play installs packages without a `node_modules` folder. */
+    CliYarnPnp = 3160,
 
     /** A flag answers a question that the earlier answers skip. */
     CreateFlagNotApplicable = 3201,

@@ -1171,6 +1171,9 @@ importers:
       std-env:
         specifier: catalog:deps
         version: 4.3.0
+      type-fest:
+        specifier: catalog:deps
+        version: 6.0.3
       verkit:
         specifier: catalog:deps
         version: 0.5.0
@@ -1187,6 +1190,9 @@ importers:
       '@cloudflare/vite-plugin':
         specifier: catalog:peer
         version: 2.0.0-rc.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(typescript@6.0.3)(yaml@2.9.1))(workerd@1.20261129.1)
+      '@discordjs/builders':
+        specifier: catalog:peer
+        version: 1.15.0
       '@eslint-react/eslint-plugin':
         specifier: catalog:eslint
         version: 5.30.8(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
@@ -1244,9 +1250,6 @@ importers:
       ink-testing-library:
         specifier: ^4.0.0
         version: 4.0.0(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))
-      type-fest:
-        specifier: catalog:deps
-        version: 6.0.3
       typescript:
         specifier: catalog:peer
         version: 6.0.3

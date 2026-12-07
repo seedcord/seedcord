@@ -120,7 +120,7 @@ Two whole-workspace gates exist and they differ:
 - `vp run prePush` runs the checks through `turbo --affected`, against `next`.
 - `vp run prePush:all` runs every check across every package. A green `prePush` covers less than a green `prePush:all`, so run `prePush:all` before a release and at the end of a long branch.
 
-Both start with `build`, which builds everything except the three sites in `apps/`, and `codegen:check`, then `check:catalog`, the script, markdown, and prose lint, knip, react-doctor, `tc`, `lint`, `vp fmt --check`, and `test`. The root `package.json` has the exact chain.
+Both start with `build`, which builds everything except the three sites in `apps/`, and `codegen:check`, then `check:catalog`, `check:published-deps`, the script, markdown, and prose lint, knip, react-doctor, `tc`, `lint`, `vp fmt --check`, and `test`. The root `package.json` has the exact chain.
 
 `vp run lint:prose` checks docs, comments, and string literals against the writing rules, and `vp staged` runs it on what you stage. Fix a prose error by rewriting the sentence. Switch a rule off only where the flagged wording is correct, like a quote, and give the reason, the same as an `eslint-disable`. [CONTRIBUTING](.github/CONTRIBUTING.md#hooks) has the syntax.
 
