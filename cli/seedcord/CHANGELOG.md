@@ -1,6 +1,6 @@
 # seedcord
 
-## 0.25.0-next.3
+## 0.25.0
 
 ### 💥 Breaking
 
@@ -9,72 +9,30 @@
 ### ✨ Minor
 
 - Added `seedcord ask --full`, which prints the text of each matching section under its link. ([#489](https://github.com/seedcord/seedcord/pull/489), thanks [@camdzic](https://github.com/camdzic))
+- `seedcord codegen`, `commands`, and `build` now include the commands that your plugins list in their new `contributes` field. `seedcord dev` asks before it deploys again after you save a plugin that changes them. ([#484](https://github.com/seedcord/seedcord/pull/484))
+- `seedcord dev` now hot reloads a plugin that your bot file attaches when you save the plugin's file or one of its imports. It disposes the running plugin and starts the saved class with the arguments you passed to `attach()`. ([#480](https://github.com/seedcord/seedcord/pull/480))
 - Added `preload` to `seedcord.config.ts`. seedcord imports the listed files and packages before your bot, in `seedcord dev` and in the built `index.mjs`. Use it for code that has to start first, like an OpenTelemetry instrumentation for `pg`. ([#492](https://github.com/seedcord/seedcord/pull/492))
 - Added anonymous usage data to the CLI, which it sends only after you opt in with `seedcord telemetry enable`, the `create-seedcord` prompt, or `SEEDCORD_TELEMETRY=1`. Set `DO_NOT_TRACK=1` to turn it off in a shell. Set `telemetry: false` in `seedcord.config.ts` to turn it off for that one project unless someone sets `SEEDCORD_TELEMETRY=1`. ([#496](https://github.com/seedcord/seedcord/pull/496))
+- Your bot can now serve web pages built with Vite, under `seedcord dev` and after `seedcord build`. The pages go in a `client/` folder beside `seedcord.config.ts`, and each `index.html` in it is a page. ([#481](https://github.com/seedcord/seedcord/pull/481))
 
 ### 🩹 Patch
 
-- The CLI's prompts and terminal UI now treat more CI setups as non-interactive, like a Jenkins job, which doesn't set `CI`. They also turn off on a terminal that reports zero columns. ([#496](https://github.com/seedcord/seedcord/pull/496))
-- Fixed `seedcord dev` showing its restart card right after startup when you saved a file just before running it because macOS reports that change about 100ms late. It now skips events for files that haven't changed since it started watching. ([#492](https://github.com/seedcord/seedcord/pull/492))
-
-#### 📦 Seedcord packages
-
-- `@seedcord/core` 0.15.0-next.2 → 0.15.0-next.3
-- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
-- `@seedcord/logger` 0.8.0-next.1 → 0.8.0-next.2
-- `@seedcord/types` 0.18.0-next.1 → 0.18.0-next.2
-- `@seedcord/utils` 0.10.1-next.2 → 0.10.1-next.3
-
-## 0.25.0-next.2
-
-### ✨ Minor
-
-- `seedcord codegen`, `commands`, and `build` now include the commands that your plugins list in their new `contributes` field. `seedcord dev` asks before it deploys again after you save a plugin that changes them. ([#484](https://github.com/seedcord/seedcord/pull/484))
-
-### 🩹 Patch
-
-- Bump the license copyright year to 2027. Also add creds to READMEs ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
-- Without a terminal, `seedcord dev` now keeps running when a restart fails, and logs the error and waits for `{"do":"restart"}` (better for agents). It'll still stop `seedcord dev` if the bot fails its first start. ([`7bcf741`](https://github.com/seedcord/seedcord/commit/7bcf74161db8edc139b90bb9c12a0d316c86f686))
+- Fixed `seedcord emojis pull` on Windows sometimes keeping the old image beside the new `.webp` when it downloads over a file. ([`823abcc`](https://github.com/seedcord/seedcord/commit/823abccb7b3b731b3cbc7636dcb8c8081ae36d1f))
+- Updated the license year to 2027 and added credits to the README. ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
+- Without a terminal, `seedcord dev` now keeps running when a restart fails, so an agent can fix the code and send `{"do":"restart"}`. It still exits if the bot fails its first start. ([`7bcf741`](https://github.com/seedcord/seedcord/commit/7bcf74161db8edc139b90bb9c12a0d316c86f686))
 - Fixed `seedcord codegen`, `commands`, and `build` reporting only the first command file that fails to import. They now report every one. ([#484](https://github.com/seedcord/seedcord/pull/484))
-- `seedcord` now warns when your packages need more than one copy of `@seedcord/core`, and lists each copy with the packages that need it. You should update your dependencies to ensure only one copy is used. ([`c630a26`](https://github.com/seedcord/seedcord/commit/c630a2688069550d3ef62a53c8f1e77a8a95ea2c))
+- The CLI's prompts and terminal UI now treat more CI setups as non-interactive, like a Jenkins job, which doesn't set `CI`. They also turn off on a terminal that reports zero columns. ([#496](https://github.com/seedcord/seedcord/pull/496))
+- Fixed `seedcord dev` showing its restart card right after startup if you saved a file just before you ran it. macOS sends the file event roughly 100ms late, so `seedcord dev` now skips events for files that haven't changed since it started watching. ([#492](https://github.com/seedcord/seedcord/pull/492))
+- `seedcord` now warns when your packages need more than one copy of `@seedcord/core`, and lists each copy with the packages that need it. ([`c630a26`](https://github.com/seedcord/seedcord/commit/c630a2688069550d3ef62a53c8f1e77a8a95ea2c))
 
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.17.0-next.0 → 0.17.0-next.1
-- `@seedcord/core` 0.15.0-next.1 → 0.15.0-next.2
-- `@seedcord/event-emitter` 0.2.2 → 0.2.3-next.0
-- `@seedcord/logger` 0.8.0-next.0 → 0.8.0-next.1
-- `@seedcord/types` 0.18.0-next.0 → 0.18.0-next.1
-- `@seedcord/utils` 0.10.1-next.1 → 0.10.1-next.2
-
-## 0.25.0-next.1
-
-### 🩹 Patch
-
-- Fixed `seedcord dev` failing to start an edge bot that imports a file with `?url` or `?raw`, like `import styles from './styles.css?url'`. ([#482](https://github.com/seedcord/seedcord/pull/482))
-
-#### 📦 Seedcord packages
-
-- `@seedcord/utils` 0.10.1-next.0 → 0.10.1-next.1
-
-## 0.25.0-next.0
-
-### ✨ Minor
-
-- `seedcord dev` now _hot_ reloads a plugin that your bot file attaches when you save the plugin's file or one of its imports. It disposes the running plugin and starts the saved class with the arguments you passed to `attach()`. ([#480](https://github.com/seedcord/seedcord/pull/480))
-- Your bot can now serve web pages built with Vite, under `seedcord dev` and after `seedcord build`. The pages go in a `client/` folder beside `seedcord.config.ts` where each `index.html` is a page. ([#481](https://github.com/seedcord/seedcord/pull/481))
-
-### 🩹 Patch
-
-- Fixed `seedcord emojis pull` on Windows sometimes keeping the old image beside the new `.webp` when it downloads over a file.
-
-#### 📦 Seedcord packages
-
-- `@seedcord/types` 0.17.0 → 0.18.0-next.0
-- `@seedcord/logger` 0.7.0 → 0.8.0-next.0
-- `@seedcord/errors` 0.16.1 → 0.17.0-next.0
-- `@seedcord/utils` 0.10.0 → 0.10.1-next.0
-- `@seedcord/core` 0.14.1 → 0.15.0-next.0
+- `@seedcord/types` 0.17.0 → 0.18.0
+- `@seedcord/logger` 0.7.0 → 0.8.0
+- `@seedcord/errors` 0.16.1 → 0.17.0
+- `@seedcord/core` 0.14.1 → 0.15.0
+- `@seedcord/event-emitter` 0.2.2 → 0.2.3
+- `@seedcord/utils` 0.10.0 → 0.10.1
 
 ## 0.24.3
 

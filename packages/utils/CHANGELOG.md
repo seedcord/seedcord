@@ -1,43 +1,16 @@
 # @seedcord/utils
 
-## 0.10.1-next.3
+## 0.10.1
 
 ### 🩹 Patch
 
+- Updated the license year to 2027 and added credits to the README. ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
 - Fixed a crash in seedcord's error reporting when your code throws a value without `toString`, like `Object.create(null)`. ([#491](https://github.com/seedcord/seedcord/pull/491))
 
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
-- `@seedcord/types` 0.18.0-next.1 → 0.18.0-next.2
-
-## 0.10.1-next.2
-
-### 🩹 Patch
-
-- Bump the license copyright year to 2027. Also add creds to READMEs ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
-
-#### 📦 Seedcord packages
-
-- `@seedcord/errors` 0.17.0-next.0 → 0.17.0-next.1
-- `@seedcord/types` 0.18.0-next.0 → 0.18.0-next.1
-
-## 0.10.1-next.1
-
-### 🩹 Patch
-
-- `seedcord` imports more internals from here. ([#482](https://github.com/seedcord/seedcord/pull/482))
-
-## 0.10.1-next.0
-
-### 🩹 Patch
-
-- `@seedcord/core` and `seedcord` read some more internals from here. ([#481](https://github.com/seedcord/seedcord/pull/481))
-
-#### 📦 Seedcord packages
-
-- `@seedcord/types` 0.17.0 → 0.18.0-next.0
-- `@seedcord/errors` 0.16.1 → 0.17.0-next.0
+- `@seedcord/types` 0.17.0 → 0.18.0
+- `@seedcord/errors` 0.16.1 → 0.17.0
 
 ## 0.10.0
 

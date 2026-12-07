@@ -1,22 +1,14 @@
 # @seedcord/custom-id
 
-## 0.3.3-next.1
+## 0.3.3
 
 ### 🩹 Patch
 
-- Bump the license copyright year to 2027. Also add creds to READMEs ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
+- Updated the license year to 2027 and added credits to the README. ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
 
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.17.0-next.0 → 0.17.0-next.1
-
-## 0.3.3-next.0
-
-### 🩹 Patch
-
-#### 📦 Seedcord packages
-
-- `@seedcord/errors` 0.16.1 → 0.17.0-next.0
+- `@seedcord/errors` 0.16.1 → 0.17.0
 
 ## 0.3.2
 

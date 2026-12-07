@@ -1,22 +1,14 @@
 # @seedcord/docs
 
-## 0.1.23-next.1
+## 0.1.23
 
 ### 🩹 Patch
 
 #### 📦 Seedcord packages
 
-- `@seedcord/eslint-config` 3.0.3-next.0 → 3.1.0-next.1
-
-## 0.1.23-next.0
-
-### 🩹 Patch
-
-#### 📦 Seedcord packages
-
-- `@seedcord/eslint-config` 3.0.2 → 3.0.3-next.0
-- `discord-component-embed` 1.1.1 → 1.1.2-next.0
-- `@seedcord/ui` 0.2.3 → 0.2.4-next.0
+- `@seedcord/eslint-config` 3.0.2 → 3.1.0
+- `discord-component-embed` 1.1.1 → 1.1.2
+- `@seedcord/ui` 0.2.3 → 0.2.4
 
 ## 0.1.22
 

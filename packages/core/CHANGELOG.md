@@ -1,78 +1,41 @@
 # @seedcord/core
 
-## 0.15.0-next.3
-
-### ✨ Minor
-
-- Added `D1Driver`, which stores `config.kv` in a Cloudflare D1 database. A collection's `update()` now keeps both changes when two copies of your bot update one record at once over `D1Driver` or another driver that implements `KvVersionedDriver`. It runs your function again on the newer record, so keep that function free of side effects. ([#493](https://github.com/seedcord/seedcord/pull/493))
-- Added `aroundDispatch()` to `Plugin`. It runs around each interaction and gateway event, then again around each step inside, like the gates or the handler. A plugin can start an OpenTelemetry span there, and the REST calls in the handler nest under it. ([#488](https://github.com/seedcord/seedcord/pull/488))
-- Added `waitUntil()`, which keeps the request open until a promise settles. If the promise rejects while the bot runs, seedcord publishes the error as `unknownException`. seedcord now also keeps the request open for a Discord call that you don't await. ([#491](https://github.com/seedcord/seedcord/pull/491))
-
-### 🩹 Patch
-
-- Fixed a kv collection's `get()` and `entries()`, which deleted a stored value that isn't a kv record. They now throw a **SeedcordError** with `CoreKvNotARecord`. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
-- Fixed `set()` and `update()` on a kv collection storing a record with a ttl of `Infinity` or `NaN` that every later read treated as expired. They now throw a **SeedcordRangeError** with `CoreKvTtlInvalid`. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
-- Fixed a bug where a kv collection's `get()` deleted a record that you stored as `undefined`. `entries()` now yields that record too. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
-- Fixed a kv collection throwing a raw `SyntaxError` when it read a record that another copy of your bot was still writing through unstorage's fs driver. It now throws a **SeedcordError** with `CoreKvUnparsable`, and passing `atomic: true` to unstorage 2's `fsDriver` stops the partial reads. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
-- `@seedcord/gateway` and `@seedcord/http` now need this version's reply sender. ([#486](https://github.com/seedcord/seedcord/pull/486), thanks [@camdzic](https://github.com/camdzic))
-
-#### 📦 Seedcord packages
-
-- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
-- `@seedcord/logger` 0.8.0-next.1 → 0.8.0-next.2
-- `@seedcord/types` 0.18.0-next.1 → 0.18.0-next.2
-- `@seedcord/utils` 0.10.1-next.2 → 0.10.1-next.3
-
-## 0.15.0-next.2
+## 0.15.0
 
 ### 💥 Breaking
 
-- `FolderExports` now needs `host: this.core`. It also loads the classes that other plugins list in their new `contributes` field, so your `is` check has to reject the ones meant for other registries. ([#484](https://github.com/seedcord/seedcord/pull/484))
+- `FolderExports` now needs `host: this.core`. It also loads the classes that other plugins list in their new `contributes` field, so any plugin can define a kind of class for other plugins to contribute. Your `is` check has to reject the classes meant for other registries. ([#484](https://github.com/seedcord/seedcord/pull/484))
+- `init()` on `Plugin` is now optional, like `ready()` and `dispose()`, so a plugin without startup work can leave it out. If your plugin defines `init()`, mark it `override` because `@seedcord/tsconfig` turns on `noImplicitOverride`. ([`b38e7c5`](https://github.com/seedcord/seedcord/commit/b38e7c549022e684a636757ee89538f2318e55e2))
 
 ### ✨ Minor
 
-- Plugins have a new `contributes` field for the commands, handlers, and other classes the plugin ships, and every bot that attaches the plugin loads the ones its transport supports. Inside one of those classes, call `Plugin.of(this)` to get the plugin instance, whatever key the bot attached it under. `Subscriber` now has a public `core` so a subscriber can call `Plugin.of(this)` too. ([#484](https://github.com/seedcord/seedcord/pull/484))
+- Added `D1Driver`, which stores `config.kv` in a Cloudflare D1 database. A collection's `update()` now keeps both changes when two copies of your bot update one record at once through `D1Driver` or another driver that implements `KvVersionedDriver`. It runs your function again on the newer record, so keep that function free of side effects. ([#493](https://github.com/seedcord/seedcord/pull/493))
+- A node bot now exits as soon as its log files are written. It used to wait 3 seconds after every shutdown. ([`a1566f9`](https://github.com/seedcord/seedcord/commit/a1566f96deb0b954caac2e0ce5e0ae03d673e238))
+- Added `aroundDispatch()` to `Plugin`. It runs around each interaction and gateway event, then again around each step inside, like the gates or the handler. A plugin can start an OpenTelemetry span there, and the REST calls in the handler nest under it. ([#488](https://github.com/seedcord/seedcord/pull/488))
+- `seedcord dev` now hot reloads a plugin that your bot file attaches when you save the plugin's file or one of its imports. It disposes the running plugin and starts the saved class with the arguments you passed to `attach()`. ([#480](https://github.com/seedcord/seedcord/pull/480))
+- Plugins now have a `contributes` field for the commands, handlers, and other classes that the plugin ships. When a bot attaches the plugin, it loads those classes, except any built for the other transport. Inside one of those classes, call `Plugin.of(this)` to get the plugin instance, whatever key the bot attached it under. `Subscriber` now has a public `core` so a subscriber can call `Plugin.of(this)` too. ([#484](https://github.com/seedcord/seedcord/pull/484))
 - A plugin for both transports can now ship one `SlashHandler` for its command. Gateway and http bots both load a handler that extends a base from the new `@seedcord/core/handlers` entry. `@Gated` now comes from `@seedcord/core` and works on those handlers too. ([#485](https://github.com/seedcord/seedcord/pull/485))
+- Added `waitUntil()`, which keeps the request open until a promise settles. If the promise rejects while the bot runs, seedcord publishes the error as `unknownException`. seedcord now also keeps the request open for a Discord call that you don't await. ([#491](https://github.com/seedcord/seedcord/pull/491))
+- Your bot can now serve web pages built with Vite, under `seedcord dev` and after `seedcord build`. The pages go in a `client/` folder beside `seedcord.config.ts`, and each `index.html` in it is a page. ([#481](https://github.com/seedcord/seedcord/pull/481))
 
 ### 🩹 Patch
 
-- Bump the license copyright year to 2027. Also add creds to READMEs ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
+- Fixed a node bot that waited 5 extra seconds to shut down when a plugin's `fetch()` had returned a server-sent events stream. ([`823abcc`](https://github.com/seedcord/seedcord/commit/823abccb7b3b731b3cbc7636dcb8c8081ae36d1f))
+- Fixed a kv collection's `get()` and `entries()`, which deleted a stored value that isn't a kv record. They now throw a **SeedcordError** with `CoreKvNotARecord`. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
+- Fixed `set()` and `update()` on a kv collection, which accepted a ttl of `Infinity` or `NaN` and stored a record that every later read treated as expired. They now throw a **SeedcordRangeError** with `CoreKvTtlInvalid`. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
+- Fixed a kv collection's `get()` deleting a record that you stored as `undefined`. `entries()` now yields that record too. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
+- Fixed a kv collection throwing a raw `SyntaxError` when it read a record that another copy of your bot was still writing through unstorage's fs driver. It now throws a **SeedcordError** with `CoreKvUnparsable`, and passing `atomic: true` to unstorage 2's `fsDriver` stops the partial reads. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
+- Updated the license year to 2027 and added credits to the README. ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
 - `seedcord dev` now refuses to reload a file you save if it reads `Emojis`, `Commands`, or `ContextMenus` at its top level, the same as when the bot starts. That line used to load fine in dev and only throw the next time the bot started or you deployed. ([`e8fa2fe`](https://github.com/seedcord/seedcord/commit/e8fa2fe6562590c5dd93e08686a44020385dc369))
 
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.17.0-next.0 → 0.17.0-next.1
-- `@seedcord/custom-id` 0.3.3-next.0 → 0.3.3-next.1
-- `@seedcord/event-emitter` 0.2.2 → 0.2.3-next.0
-- `@seedcord/logger` 0.8.0-next.0 → 0.8.0-next.1
-- `@seedcord/types` 0.18.0-next.0 → 0.18.0-next.1
-- `@seedcord/utils` 0.10.1-next.1 → 0.10.1-next.2
-
-## 0.15.0-next.1
-
-### 💥 Breaking
-
-- `init()` on `Plugin` is now optional, like `ready()` and `dispose()`, so a plugin without startup work can leave it out. If your plugin defines `init()`, mark it `override` since `@seedcord/tsconfig` turns on `noImplicitOverride`. ([`b38e7c5`](https://github.com/seedcord/seedcord/commit/b38e7c549022e684a636757ee89538f2318e55e2))
-
-## 0.15.0-next.0
-
-### ✨ Minor
-
-- A node bot now exits as soon as its log files are written. It used to wait 3 seconds after every shutdown. ([`a1566f9`](https://github.com/seedcord/seedcord/commit/a1566f96deb0b954caac2e0ce5e0ae03d673e238))
-- `seedcord dev` now _hot_ reloads a plugin that your bot file attaches when you save the plugin's file or one of its imports. It disposes the running plugin and starts the saved class with the arguments you passed to `attach()`. ([#480](https://github.com/seedcord/seedcord/pull/480))
-- Your bot can now serve web pages built with Vite, under `seedcord dev` and after `seedcord build`. The pages go in a `client/` folder beside `seedcord.config.ts` where each `index.html` is a page. ([#481](https://github.com/seedcord/seedcord/pull/481))
-
-### 🩹 Patch
-
-- Fixed a node bot that waited 5 extra seconds to shut down after a page's server-sent events stream closed. ([#481](https://github.com/seedcord/seedcord/pull/481))
-
-#### 📦 Seedcord packages
-
-- `@seedcord/types` 0.17.0 → 0.18.0-next.0
-- `@seedcord/logger` 0.7.0 → 0.8.0-next.0
-- `@seedcord/errors` 0.16.1 → 0.17.0-next.0
-- `@seedcord/utils` 0.10.0 → 0.10.1-next.0
-- `@seedcord/custom-id` 0.3.2 → 0.3.3-next.0
+- `@seedcord/types` 0.17.0 → 0.18.0
+- `@seedcord/logger` 0.7.0 → 0.8.0
+- `@seedcord/errors` 0.16.1 → 0.17.0
+- `@seedcord/custom-id` 0.3.2 → 0.3.3
+- `@seedcord/event-emitter` 0.2.2 → 0.2.3
+- `@seedcord/utils` 0.10.0 → 0.10.1
 
 ## 0.14.1
 

@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/eslint-plugin",
-    "version": "0.5.3-next.0",
+    "version": "0.5.3",
     "description": "ESLint rules for seedcord bots",
     "keywords": [
         "discord-bot",

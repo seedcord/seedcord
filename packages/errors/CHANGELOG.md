@@ -1,28 +1,18 @@
 # @seedcord/errors
 
-## 0.17.0-next.2
-
-### ✨ Minor
-
-- Added the error codes seedcord raises when a plugin's `aroundDispatch` hook throws or misuses `next()`. ([#488](https://github.com/seedcord/seedcord/pull/488))
-- Added the error code that `seedcord dev` throws without a terminal when you change preload code. ([#492](https://github.com/seedcord/seedcord/pull/492))
-- Added the error codes that a kv collection throws when it can't read a stored record, gets a ttl that JSON can't store, or runs out of retries in `update()`. Also added the one that `D1Driver` throws for a table name it can't use. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
-
-## 0.17.0-next.1
-
-### ✨ Minor
-
-- Added `CorePluginOfNotContributed`, `CorePluginOfOtherPlugin`, and `CorePluginKeyUnattached`. Removed `CoreControllerPathMissing`. ([#484](https://github.com/seedcord/seedcord/pull/484))
-
-### 🩹 Patch
-
-- Bump the license copyright year to 2027. Also add creds to READMEs ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
-
-## 0.17.0-next.0
+## 0.17.0
 
 ### ✨ Minor
 
 - Added the error codes that `seedcord dev` and `seedcord build` throw for a bot's web pages. ([#481](https://github.com/seedcord/seedcord/pull/481))
+- Added the error codes seedcord raises when a plugin's `aroundDispatch` hook throws or misuses `next()`. ([#488](https://github.com/seedcord/seedcord/pull/488))
+- Added `CorePluginOfNotContributed`, `CorePluginOfOtherPlugin`, and `CorePluginKeyUnattached`. Removed `CoreControllerPathMissing`. ([#484](https://github.com/seedcord/seedcord/pull/484))
+- Added the error code that `seedcord dev` throws without a terminal when you change preload code. ([#492](https://github.com/seedcord/seedcord/pull/492))
+- Added the error codes that a kv collection throws when it can't read a stored record, gets a ttl that JSON can't store, or runs out of retries in `update()`. Also added the one that `D1Driver` throws for a table name it can't use. ([#490](https://github.com/seedcord/seedcord/pull/490), thanks [@camdzic](https://github.com/camdzic))
+
+### 🩹 Patch
+
+- Updated the license year to 2027 and added credits to the README. ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
 
 ## 0.16.1
 

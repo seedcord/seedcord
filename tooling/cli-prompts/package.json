@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/cli-prompts",
-    "version": "0.0.5-next.0",
+    "version": "0.0.5",
     "private": true,
     "description": "The Ink prompts, step spinner, state files, and usage data that both seedcord CLIs bundle",
     "repository": {

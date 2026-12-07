@@ -1,12 +1,12 @@
 # @seedcord/ui
 
-## 0.2.4-next.0
+## 0.2.4
 
 ### 🩹 Patch
 
 #### 📦 Seedcord packages
 
-- `discord-component-embed` 1.1.1 → 1.1.2-next.0
+- `discord-component-embed` 1.1.1 → 1.1.2
 
 ## 0.2.3
 

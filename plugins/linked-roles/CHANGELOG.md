@@ -1,49 +1,18 @@
 # @seedcord/plugin-linked-roles
 
-## 0.2.1-next.3
+## 0.2.1
 
 ### 🩹 Patch
 
-- Now needs `@seedcord/core` 0.15.0-next.3 or later. ([#491](https://github.com/seedcord/seedcord/pull/491))
+- Updated the license year to 2027 and added credits to the README. ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
+- Now needs `@seedcord/core` 0.15.0 or later. ([#491](https://github.com/seedcord/seedcord/pull/491))
 
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
-- `@seedcord/plugin-oauth` 0.2.2-next.2 → 0.3.0-next.3
-- `@seedcord/utils` 0.10.1-next.2 → 0.10.1-next.3
-
-## 0.2.1-next.2
-
-### 🩹 Patch
-
-- Bump the license copyright year to 2027. Also add creds to READMEs ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
-
-#### 📦 Seedcord packages
-
-- `@seedcord/errors` 0.17.0-next.0 → 0.17.0-next.1
-- `@seedcord/plugin-oauth` 0.2.2-next.1 → 0.2.2-next.2
-- `@seedcord/utils` 0.10.1-next.1 → 0.10.1-next.2
-
-## 0.2.1-next.1
-
-### 🩹 Patch
-
-- `init()` is now marked `override` as `init()` is optional on `Plugin` in `@seedcord/core`. ([`b38e7c5`](https://github.com/seedcord/seedcord/commit/b38e7c549022e684a636757ee89538f2318e55e2))
-
-#### 📦 Seedcord packages
-
-- `@seedcord/plugin-oauth` 0.2.2-next.0 → 0.2.2-next.1
-
-## 0.2.1-next.0
-
-### 🩹 Patch
-
-#### 📦 Seedcord packages
-
-- `@seedcord/errors` 0.16.1 → 0.17.0-next.0
-- `@seedcord/utils` 0.10.0 → 0.10.1-next.0
-- `@seedcord/core` 0.14.1 → 0.15.0-next.0
-- `@seedcord/plugin-oauth` 0.2.1 → 0.2.2-next.0
+- `@seedcord/errors` 0.16.1 → 0.17.0
+- `@seedcord/plugin-oauth` 0.2.1 → 0.3.0
+- `@seedcord/utils` 0.10.0 → 0.10.1
+- `@seedcord/core` 0.14.1 → 0.15.0
 
 ## 0.2.0
 

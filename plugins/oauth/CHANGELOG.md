@@ -1,6 +1,6 @@
 # @seedcord/plugin-oauth
 
-## 0.3.0-next.3
+## 0.3.0
 
 ### ✨ Minor
 
@@ -8,13 +8,14 @@
 
 ### 🩹 Patch
 
-- Now needs `@seedcord/core` 0.15.0-next.3 or later. ([#491](https://github.com/seedcord/seedcord/pull/491))
+- Updated the license year to 2027 and added credits to the README. ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
+- Now needs `@seedcord/core` 0.15.0 or later. ([#491](https://github.com/seedcord/seedcord/pull/491))
 
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.17.0-next.1 → 0.17.0-next.2
-- `@seedcord/types` 0.18.0-next.1 → 0.18.0-next.2
-- `@seedcord/utils` 0.10.1-next.2 → 0.10.1-next.3
+- `@seedcord/types` 0.18.0-next.1 → 0.18.0
+- `@seedcord/errors` 0.17.0-next.1 → 0.17.0
+- `@seedcord/utils` 0.10.1-next.2 → 0.10.1
 
 ## 0.2.2-next.2
 
