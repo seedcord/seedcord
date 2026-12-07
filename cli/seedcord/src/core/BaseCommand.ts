@@ -2,24 +2,37 @@ import { isSeedcordError } from '@seedcord/errors';
 
 import { renderError } from '#core/output/renderError';
 import { StepPrinter } from '#core/output/StepPrinter';
+import { CliUsage } from '#core/usage/CliUsage';
 import { isVerbose } from '#core/verbose';
 
 import type { Command, CommandUnknownOpts } from '@commander-js/extra-typings';
+import type { UsageCommand } from '@seedcord/cli-prompts';
 
-function exitFor(error: unknown): void {
-    if (isSeedcordError(error)) process.exitCode = 1;
-    else process.exit(1);
+async function exitFor(error: unknown): Promise<void> {
+    CliUsage.recordError(error);
+    if (isSeedcordError(error)) {
+        process.exitCode = 1;
+        return;
+    }
+    await CliUsage.exit(1);
+}
+
+interface CommandOptions {
+    needsProject?: boolean;
+    asksAboutUsage?: boolean;
 }
 
 export abstract class BaseCommand {
     public readonly needsProject: boolean;
+    private readonly asksAboutUsage: boolean;
 
     constructor(
-        public readonly name: string,
+        public readonly name: UsageCommand,
         public readonly description: string,
-        { needsProject = true }: { needsProject?: boolean } = {}
+        { needsProject = true, asksAboutUsage = true }: CommandOptions = {}
     ) {
         this.needsProject = needsProject;
+        this.asksAboutUsage = asksAboutUsage;
     }
 
     public abstract register(program: Command): CommandUnknownOpts;
@@ -28,14 +41,15 @@ export abstract class BaseCommand {
         return program.command(this.name).description(this.description);
     }
 
-    protected runSteps<Label extends string>(
+    protected async runSteps<Label extends string>(
         command: CommandUnknownOpts,
         labels: readonly Label[],
         run: (printer: StepPrinter<Label>) => Promise<void>
     ): Promise<void> {
         const printer = new StepPrinter({ command: this.name, labels, verbose: isVerbose(command) });
         printer.header();
-        return this.runOn(printer, run);
+        if (this.asksAboutUsage) await CliUsage.ask(printer);
+        await this.runOn(printer, run);
     }
 
     protected runQuietSteps<Label extends string>(
@@ -57,7 +71,7 @@ export abstract class BaseCommand {
             await run(printer);
         } catch (error: unknown) {
             printer.fail(error);
-            exitFor(error);
+            await exitFor(error);
         }
     }
 
@@ -67,7 +81,7 @@ export abstract class BaseCommand {
             process.stdout.write(`${JSON.stringify(await run(), null, 2)}\n`);
         } catch (error: unknown) {
             process.stderr.write(renderError(error, { verbose: isVerbose(command), width: undefined }));
-            exitFor(error);
+            await exitFor(error);
         }
     }
 }

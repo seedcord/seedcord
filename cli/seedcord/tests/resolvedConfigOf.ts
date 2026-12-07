@@ -23,6 +23,7 @@ export function resolvedConfigOf(
         idleAnimation: true,
         tunnel: { mode: 'quick' },
         viteMode: 'development',
+        telemetry: true,
         vitePlugins: vitePluginsOf(),
         make: { templates: at('templates'), helpers: {} },
         emojis: { dir: at('emojis') },

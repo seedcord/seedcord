@@ -1,4 +1,4 @@
-import { NEXT_GUIDE, PRODUCTION_SITES } from '@seedcord/brand';
+import { releaseSites } from '@seedcord/brand';
 import { GuideSearch } from '@seedcord/docs-search';
 import { isInteractive } from '@seedcord/utils/internal';
 
@@ -10,10 +10,7 @@ import { AskRunner } from './AskRunner';
 
 import type { Command, CommandUnknownOpts } from '@commander-js/extra-typings';
 
-const isPrerelease = version.includes('-');
-
-// production only has what's on main
-const GUIDE_SITE = isPrerelease ? NEXT_GUIDE : PRODUCTION_SITES.guide;
+const GUIDE_SITE = releaseSites(version).guide;
 
 export class AskCommand extends BaseCommand {
     private readonly runner = new AskRunner(GUIDE_SITE, new GuideSearch(GUIDE_SITE));

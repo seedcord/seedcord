@@ -47,6 +47,7 @@
         "@discordjs/builders": "catalog:peer",
         "@keyv/sqlite": "6.1.0",
         "@mdx-js/mdx": "catalog:deps",
+        "@seedcord/cli-prompts": "workspace:^",
         "@seedcord/core": "workspace:^",
         "@seedcord/eslint-config": "workspace:^",
         "@seedcord/gateway": "workspace:^",

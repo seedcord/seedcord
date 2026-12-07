@@ -42,7 +42,7 @@ Six workspace globs, declared in `pnpm-workspace.yaml`.
 | `plugins/*` | first-party plugins, each published as `@seedcord/plugin-<name>` |
 | `cli/*` | command-line tools |
 | `tooling/*` | shared configs, the lint rules, the docs pipeline, and the UI kit |
-| `apps/*` | the Next.js sites |
+| `apps/*` | the Next.js sites, and the Worker that receives the CLI's usage data |
 | `mocks/*` | one runnable bot per transport |
 
 <!-- prettier-ignore-end -->

@@ -60,6 +60,7 @@
         "discord-api-types": "catalog:deps",
         "es-toolkit": "catalog:deps",
         "picomatch": "^4.0.7",
+        "std-env": "catalog:deps",
         "type-fest": "catalog:deps"
     },
     "devDependencies": {

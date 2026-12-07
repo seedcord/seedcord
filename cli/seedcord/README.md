@@ -52,6 +52,7 @@ Run it through your project's scripts, like `pnpm dev`. A global `seedcord` thro
 | `seedcord emojis` | uploads the images in your `emojis` folder to your application, and lists, downloads or deletes its emojis |
 | `seedcord make` | writes new files from one of your Handlebars templates, or one an installed plugin ships |
 | `seedcord ask` | searches the guide for a question, a pasted error, or an error code, and works outside a project |
+| `seedcord telemetry` | shows whether the CLI sends anonymous usage data, and turns it on or off |
 
 <!-- prettier-ignore-end -->
 
@@ -123,6 +124,10 @@ export default defineConfig({
 `ENV=staging pnpm build` builds in staging mode and loads your `.env.staging` files. [envapt](https://envapt.materwelon.dev) reads the same mode in your bot.
 
 The [config guide](https://seedcord.org/guide/build/config) covers every key.
+
+## Usage data
+
+The CLI sends anonymous usage data only after you opt in with `seedcord telemetry enable`, a yes to the usage data question in `create-seedcord`, or `SEEDCORD_TELEMETRY=1`. Each event has the command, the versions, the OS, and any seedcord error codes. It never includes your code, paths, tokens, or Discord ids. Set `DO_NOT_TRACK=1` to turn it off in a shell. Set `telemetry: false` in `seedcord.config.ts` to turn it off for that one project, unless `SEEDCORD_TELEMETRY=1` is set. Check the [telemetry guide](https://seedcord.org/guide/tooling/telemetry) for details.
 
 ## Edge bots
 

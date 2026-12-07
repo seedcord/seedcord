@@ -1,14 +1,20 @@
-import { mkdir, mkdtempDisposable, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtempDisposable, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
+import { Envapter, FileSource } from 'envapt';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
 import { StateFolder } from '#src/StateFolder';
 
 import type { StateFile } from '#src/StateFolder';
 
 const quiet = { warn: () => undefined };
+
+afterEach(() => {
+    vi.unstubAllEnvs();
+    Envapter.useSource(new FileSource());
+});
 
 async function tempDir(): Promise<string> {
     const tmp = await mkdtempDisposable(join(tmpdir(), 'seedcord-state-'));
@@ -80,5 +86,15 @@ describe('StateFolder', () => {
         state.write(counter, { count: 3 });
 
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('counter.json'), expect.any(Error));
+    });
+
+    it('keeps user files in a seedcord folder under XDG_CONFIG_HOME', async () => {
+        const configHome = await tempDir();
+        vi.stubEnv('XDG_CONFIG_HOME', configHome);
+        Envapter.useSource(new FileSource());
+
+        StateFolder.forUser(quiet).write(counter, { count: 3 });
+
+        expect(JSON.parse(await readFile(join(configHome, 'seedcord', 'counter.json'), 'utf8'))).toEqual({ count: 3 });
     });
 });

@@ -562,6 +562,13 @@ describe('ProjectLoader validation', () => {
         });
     });
 
+    it('rejects a non-boolean telemetry', async () => {
+        await expect(projectWith({ ...MINIMAL, telemetry: 'off' }).load()).rejects.toMatchObject({
+            code: SeedcordErrorCode.CliConfigInvalidField,
+            message: 'telemetry in the seedcord config must be a boolean.'
+        });
+    });
+
     it('rejects vitePlugins written as an array', async () => {
         await expect(projectWith({ ...MINIMAL, vitePlugins: [{ name: 'yaml' }] }).load()).rejects.toMatchObject({
             code: SeedcordErrorCode.CliConfigInvalidField,

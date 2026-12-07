@@ -108,7 +108,7 @@
         "verkit": "catalog:deps"
     },
     "devDependencies": {
-        "@cloudflare/workers-types": "^5.20261202.1",
+        "@cloudflare/workers-types": "catalog:deps",
         "@discordjs/builders": "catalog:peer",
         "@seedcord/eslint-config": "workspace:^",
         "@seedcord/prose": "workspace:^",
