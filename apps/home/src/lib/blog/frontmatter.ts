@@ -1,5 +1,5 @@
 import { pageSchema } from 'fumadocs-core/source/schema';
-import { z } from 'zod/v4';
+import { z } from 'zod';
 
 import { AUTHORS_BY_HANDLE } from './authors';
 import { readPostImage } from './postFiles';
