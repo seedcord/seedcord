@@ -51,10 +51,9 @@ export class DevCommand extends BaseCommand {
             await this.printLogLocation();
             // the TUI would draw over a note printed before it starts
             await CliUsage.ask(new StepPrinter({ command: this.name, labels: [], verbose: false }));
-            await CliUsage.finish();
 
             // ink's raw stdin and vite's dev server keep the event loop alive after teardown
-            process.exit();
+            await CliUsage.exit();
         });
     }
 

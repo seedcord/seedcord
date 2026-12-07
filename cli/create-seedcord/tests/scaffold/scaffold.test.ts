@@ -368,6 +368,7 @@ describe('scaffold', () => {
 
         expect(result.pending.map((add) => add.args[0])).toEqual(['add', 'add']);
         expect(result.failed).toBe(true);
+        expect(result.failures).toEqual([new Error('-D blew up')]);
         expect(seen).toContain('failed: deps');
         expect(result.notices.join('\n')).not.toContain('-D blew up');
         expect(calls.map((call) => call.command)).toContain('git');
@@ -470,7 +471,7 @@ describe('scaffold cleanup', () => {
             runner
         );
 
-        expect(result).toEqual({ created: false });
+        expect(result).toMatchObject({ created: false, failures: [expect.any(Error)] });
         expect(seen).toContain('failed: files');
         await expect(readdir(target)).rejects.toThrow();
     });
@@ -482,7 +483,7 @@ describe('scaffold cleanup', () => {
 
         await expect(
             scaffold({ ...baseInput(target), templatesRoot: join(target, 'missing-templates') }, runner)
-        ).resolves.toEqual({ created: false });
+        ).resolves.toMatchObject({ created: false });
         // claimTarget only accepts an empty target
         await expect(readdir(target)).resolves.toEqual([]);
     });

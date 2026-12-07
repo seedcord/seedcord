@@ -14,9 +14,7 @@ async function exitFor(error: unknown): Promise<void> {
         process.exitCode = 1;
         return;
     }
-    // process.exit skips the finish() in cli.ts. a crash still counts as a run
-    await CliUsage.finish();
-    process.exit(1);
+    await CliUsage.exit(1);
 }
 
 interface CommandOptions {

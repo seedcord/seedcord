@@ -31,7 +31,14 @@ interface DependencyOutcome {
     failed: boolean;
 }
 
-export type ScaffoldResult = { created: false } | ({ created: true } & DependencyOutcome);
+export type ScaffoldResult = { failures: readonly unknown[] } & (
+    | { created: false }
+    | ({ created: true } & DependencyOutcome)
+);
+
+interface ScaffoldJob extends ScaffoldInput {
+    readonly failures: unknown[];
+}
 
 const DEV_PACKAGES = [
     '@seedcord/eslint-config',
@@ -86,23 +93,24 @@ async function writeTree(target: string, files: { path: string; contents: string
 }
 
 // a throw here would cut the summary in index.ts short
-async function succeeded(steps: StepUi, label: StepLabel, work: () => Promise<unknown>): Promise<boolean> {
+async function succeeded(job: ScaffoldJob, label: StepLabel, work: () => Promise<unknown>): Promise<boolean> {
     try {
-        await steps.run(label, work);
+        await job.steps.run(label, work);
         return true;
-    } catch {
+    } catch (error: unknown) {
         // StepUi has already printed the failure
+        job.failures.push(error);
         return false;
     }
 }
 
-async function gitNoticeFor(input: ScaffoldInput, run: CommandRunner, plan: GitPlan): Promise<string | null> {
+async function gitNoticeFor(input: ScaffoldJob, run: CommandRunner, plan: GitPlan): Promise<string | null> {
     if (!plan.init) {
         input.steps.skip('git');
         return plan.notice;
     }
 
-    const committed = await succeeded(input.steps, 'git', async () => {
+    const committed = await succeeded(input, 'git', async () => {
         await run('git', ['init'], input.target);
         await run('git', ['add', '.'], input.target);
         await run('git', ['commit', '-m', 'chore: create seedcord bot'], input.target);
@@ -112,15 +120,16 @@ async function gitNoticeFor(input: ScaffoldInput, run: CommandRunner, plan: GitP
 }
 
 async function formatAndWriteTypes(
-    { manager, steps, target }: ScaffoldInput,
+    job: ScaffoldJob,
     run: CommandRunner,
     { isEdge }: TemplateContext
 ): Promise<boolean> {
+    const { manager, target } = job;
     const format = manager.exec(['prettier', '--write', '.']);
     const codegen = manager.exec(['seedcord', 'codegen']);
 
-    const formatted = await succeeded(steps, 'format', () => run(format.command, format.args, target));
-    const generated = await succeeded(steps, 'types', async () => {
+    const formatted = await succeeded(job, 'format', () => run(format.command, format.args, target));
+    const generated = await succeeded(job, 'types', async () => {
         await run(codegen.command, codegen.args, target);
         if (!isEdge) return;
 
@@ -133,7 +142,7 @@ async function formatAndWriteTypes(
 }
 
 async function setUpDependencies(
-    input: ScaffoldInput,
+    input: ScaffoldJob,
     run: CommandRunner,
     context: TemplateContext
 ): Promise<DependencyOutcome> {
@@ -143,7 +152,7 @@ async function setUpDependencies(
     const commands = answers.install ? adds : adds.map((add) => manager.lockfileOnly(add));
 
     const notices: string[] = [];
-    const added = await succeeded(steps, 'deps', async () => {
+    const added = await succeeded(input, 'deps', async () => {
         for (const { command, args } of commands) {
             const warning = await run(command, args, target);
             if (warning !== null) notices.push(warning);
@@ -161,8 +170,8 @@ async function setUpDependencies(
 }
 
 // scaffold deletes this directory when writing fails; every step after it keeps the tree
-async function writeProject(input: ScaffoldInput, context: TemplateContext, existed: boolean): Promise<boolean> {
-    const written = await succeeded(input.steps, 'files', async () => {
+async function writeProject(input: ScaffoldJob, context: TemplateContext, existed: boolean): Promise<boolean> {
+    const written = await succeeded(input, 'files', async () => {
         await mkdir(input.target, { recursive: true });
         const files = await Promise.all([
             renderTemplates(input.templatesRoot, context),
@@ -187,15 +196,17 @@ export async function scaffold(input: ScaffoldInput, run: CommandRunner): Promis
     const parent = dirname(input.target);
     await mkdir(parent, { recursive: true });
 
+    const job: ScaffoldJob = { ...input, failures: [] };
     const plan = gitPlanFrom(await probeGit(parent), input.answers.git);
     const context = buildContext(input.answers, { developerUsername: plan.developerUsername, manager: input.manager });
-    if (!(await writeProject(input, context, existed))) return { created: false };
+    if (!(await writeProject(job, context, existed))) return { created: false, failures: job.failures };
 
-    const outcome = await setUpDependencies(input, run, context);
-    const gitNotice = await gitNoticeFor(input, run, plan);
+    const outcome = await setUpDependencies(job, run, context);
+    const gitNotice = await gitNoticeFor(job, run, plan);
 
     return {
         created: true,
+        failures: job.failures,
         ...outcome,
         notices: gitNotice === null ? outcome.notices : [...outcome.notices, gitNotice]
     };

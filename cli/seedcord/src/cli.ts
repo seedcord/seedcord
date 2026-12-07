@@ -59,7 +59,7 @@ async function main(): Promise<void> {
     }
 }
 
-void main().catch((error) => {
+void main().catch(async (error) => {
     cliLogger('CLI').error('Unexpected CLI error', error);
-    process.exit(1);
+    await CliUsage.exit(1);
 });

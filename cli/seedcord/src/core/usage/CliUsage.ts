@@ -70,9 +70,16 @@ export class CliUsage {
         CliUsage.consent.applyProjectSetting(telemetry);
     }
 
-    // dev calls this itself because it ends with process.exit()
     public static async finish(): Promise<void> {
-        await CliUsage.active?.send();
+        const finished = CliUsage.active;
+        CliUsage.active = undefined;
+        await finished?.send();
+    }
+
+    // process.exit() skips the finally in cli.ts that sends the event
+    public static async exit(code?: number): Promise<never> {
+        await CliUsage.finish();
+        process.exit(code);
     }
 
     private async send(): Promise<void> {

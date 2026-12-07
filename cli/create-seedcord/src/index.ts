@@ -14,7 +14,7 @@ import { messageOf } from '#cli/messageOf';
 import { CreateOutput } from '#cli/output';
 import { PackageManager } from '#cli/PackageManager';
 import { parseInput, wantsHelp, wantsVerbose, wantsVersion } from '#cli/parseInput';
-import { recordingFailures, STEP_LABELS } from '#cli/steps';
+import { STEP_LABELS } from '#cli/steps';
 import { dashboardToggles, nextSteps, pendingNotice, reproducingCommand } from '#cli/summary';
 import { version } from '#cli/version';
 import { runFlow } from '#interview/runFlow';
@@ -62,12 +62,11 @@ async function main(output: CreateOutput, usage: UsageRun, argv: string[]): Prom
             startersRoot: STARTERS,
             answers,
             manager,
-            steps: recordingFailures(interactive ? output.stepRows() : output.plainSteps(), (error) =>
-                usage.recordError(error)
-            )
+            steps: interactive ? output.stepRows() : output.plainSteps()
         },
         createExecRunner({ verbose: wantsVerbose(argv), color: Boolean(process.stdout.isTTY) })
     );
+    for (const failure of result.failures) usage.recordError(failure);
 
     if (!result.created) {
         output.nothingCreated();
