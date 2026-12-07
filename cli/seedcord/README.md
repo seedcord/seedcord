@@ -127,7 +127,7 @@ The [config guide](https://seedcord.org/guide/build/config) covers every key.
 
 ## Usage data
 
-The CLI sends anonymous usage data only after you opt in with `seedcord telemetry enable`, a yes to the usage data question in `create-seedcord`, or `SEEDCORD_TELEMETRY=1`. Each event has the command, the versions, the OS, and any seedcord error codes. It never includes your code, paths, tokens, or Discord ids. Set `DO_NOT_TRACK=1` to turn it off in a shell. Set `telemetry: false` in `seedcord.config.ts` to turn it off for that one project. Check the [telemetry guide](https://seedcord.org/guide/tooling/telemetry) for details.
+The CLI sends anonymous usage data only after you opt in with `seedcord telemetry enable`, a yes to the usage data question in `create-seedcord`, or `SEEDCORD_TELEMETRY=1`. Each event has the command, the versions, the OS, and any seedcord error codes. It never includes your code, paths, tokens, or Discord ids. Set `DO_NOT_TRACK=1` to turn it off in a shell. Set `telemetry: false` in `seedcord.config.ts` to turn it off for that one project, unless `SEEDCORD_TELEMETRY=1` is set. Check the [telemetry guide](https://seedcord.org/guide/tooling/telemetry) for details.
 
 ## Edge bots
 

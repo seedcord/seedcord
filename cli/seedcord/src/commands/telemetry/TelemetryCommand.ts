@@ -77,9 +77,7 @@ export class TelemetryCommand extends BaseCommand {
         } catch (error: unknown) {
             // seedcord telemetry also runs outside a project
             if (isSeedcordError(error, undefined, SeedcordErrorCode.CliConfigNotFound)) return;
-            printer.warn(
-                `The project's seedcord config didn't load, so this status ignores its ${paint.bold('telemetry')} key.`
-            );
+            printer.warn("The project's seedcord config has an error.");
             printer.fail(error);
         }
     }

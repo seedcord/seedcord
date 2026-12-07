@@ -9,8 +9,11 @@ import { Envapter, FileSource } from 'envapt';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
 import { cliLogger } from '#core/cliLogger';
+import { ProjectLoader } from '#core/config/ProjectLoader';
 import { realPath } from '#core/project/realPath';
 import { CliUsage, projectFacts } from '#core/usage/CliUsage';
+import { ShellMode } from '#src/core/ShellMode';
+import { MINIMAL, stubModulesExporting, tempProject } from '#tests/core/config/projectLoaderFixtures';
 
 afterEach(() => {
     vi.unstubAllEnvs();
@@ -88,5 +91,24 @@ describe('CliUsage', () => {
 
         const event = stderr.mock.calls.map(([text]) => String(text)).find((text) => text.startsWith('{\n'));
         expect(JSON.parse(event ?? '{}')).toMatchObject({ errorCodes: [SeedcordErrorCode.PortInUse] });
+    });
+
+    it('turns usage data off for a project with telemetry false when a later project check fails', async () => {
+        vi.stubEnv('DO_NOT_TRACK', undefined);
+        vi.stubEnv('SEEDCORD_TELEMETRY', undefined);
+        Envapter.useSource(new FileSource());
+        onTestFinished(() => CliUsage.consent.applyProjectSetting(true));
+        const projectDir = tempProject();
+        writeFileSync(join(projectDir, 'seedcord.config.ts'), '');
+        const { open } = stubModulesExporting({ ...MINIMAL, telemetry: false });
+        const failingCheck = (): never => {
+            throw new Error('check failed');
+        };
+
+        await expect(new ProjectLoader(open, new ShellMode()).readConfig(projectDir, failingCheck)).rejects.toThrow(
+            'check failed'
+        );
+
+        expect(CliUsage.consent.reason()).toBe('projectOff');
     });
 });
