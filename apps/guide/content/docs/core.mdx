@@ -23,7 +23,7 @@ export class Ping extends SlashHandler<'ping'> {
 
 `this.core.config` is the object you passed to `new Seedcord()`. The type under the `ownerIds` line marks it optional, which is why the sample guards it with `owners?.length`. [`OwnerOnly`](ref:core/OwnerOnly) reads the same key.
 
-Other code reaches the same object. A gate, which is a check that runs before a handler, reads it as `ctx.core`. A subscriber, which listens for your own events, and a plugin read `this.core` like a handler does.
+Other code reaches the same object. A _gate_ is a check that runs before a handler, and it reads the object as `ctx.core`. A _subscriber_ listens for your own events and reads `this.core` like a handler does. A plugin reads `this.core` the same way.
 
 ## What it holds
 
@@ -50,7 +50,7 @@ Other code reaches the same object. A gate, which is a check that runs before a 
 
 Suppose your bot uses a cache of its own. It has to open before the first command runs and close when the bot stops. Without seedcord, you listen for `SIGTERM` yourself to close it.
 
-You write a function that opens the cache and another that closes it. You register them with [`startup.addTask`](ref:core/CoordinatedStartup.addTask) and [`shutdown.addTask`](ref:core/CoordinatedShutdown.addTask), each in a phase, which is a stage of startup or shutdown. seedcord runs the phases in order. If the cache needs options of its own or its own log channel, write a [plugin](/plugins/) instead. A plugin starts and stops in these same phases.
+You write a function that opens the cache and another that closes it. You register them with [`startup.addTask`](ref:core/CoordinatedStartup.addTask) and [`shutdown.addTask`](ref:core/CoordinatedShutdown.addTask), each in a _phase_, which is a stage of startup or shutdown. seedcord runs the phases in order. If the cache needs options of its own or its own log channel, write a [plugin](/plugins/) instead. A plugin starts and stops in these same phases.
 
 ```ts twoslash title="src/bot.ts"
 import {

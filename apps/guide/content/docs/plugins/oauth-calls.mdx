@@ -46,7 +46,7 @@ This bot attaches the plugin with `scopes: ['guilds']`, so `calls.guilds()` comp
 | [`guilds()`](ref:plugin-oauth/UserCalls.guilds) | `guilds` | the servers that the user is in |
 | [`guildMember(guildId)`](ref:plugin-oauth/UserCalls.guildMember) | `guilds.members.read` | the user's member object in one server |
 | [`connections()`](ref:plugin-oauth/UserCalls.connections) | `connections` | the accounts that the user connected on Discord, like GitHub |
-| [`joinGuild(guildId)`](ref:plugin-oauth/UserCalls.joinGuild) | `guilds.join` | `{ added: true, member }`, or `{ added: false }` for a user who was already in the server. Your bot has to be in that server and [have Create Invite there](https://docs.discord.com/developers/resources/guild#add-guild-member) |
+| [`joinGuild(guildId)`](ref:plugin-oauth/UserCalls.joinGuild) | `guilds.join` | `{ added: true, member }`, or `{ added: false }` for a user who was already in the server. Your bot has to be in that server and [have **Create Invite** there](https://docs.discord.com/developers/resources/guild#add-guild-member) |
 | [`roleConnection()`](ref:plugin-oauth/UserCalls.roleConnection) | `role_connections.write` | what your application stored for the user's Linked Roles |
 | [`setRoleConnection(connection)`](ref:plugin-oauth/UserCalls.setRoleConnection) | `role_connections.write` | the role connection that Discord stored |
 
@@ -67,9 +67,9 @@ await oauth
 
 This bot only lists `guilds`, and `guildMember()` needs `guilds.members.read`. The error has the scope to add in it.
 
-The last two calls in the table are for Linked Roles, Discord's feature that lets a server role require a value from your application. A login that requests `role_connections.write` skips PKCE, because [Discord answers `invalid_scope`](https://github.com/discord/discord-api-docs/issues/5751) when a login has both. The cookie check still ties that login to the browser that started it.
+The last two calls in the table are for Linked Roles, Discord's feature that lets a server role require a value from your application. A login that requests `role_connections.write` skips PKCE because [Discord answers `invalid_scope`](https://github.com/discord/discord-api-docs/issues/5751) when a login has both. The cookie check still ties that login to the browser that started it.
 
-For a route without a typed call, [`UserCalls`](ref:plugin-oauth/UserCalls) also has `get`, `post`, `put`, `patch`, and `delete`. They take what the same methods on `this.core.rest` take, and send the request with the user's token. These five don't check scopes, because the plugin can't tell which scope a route needs. When Discord refuses the user's token on one of them, you get Discord's own error.
+For a route without a typed call, [`UserCalls`](ref:plugin-oauth/UserCalls) also has `get`, `post`, `put`, `patch`, and `delete`. They take what the same methods on `this.core.rest` take, and send the request with the user's token. These five don't check scopes because the plugin can't tell which scope a route needs. When Discord refuses the user's token on one of them, you get Discord's own error.
 
 ```ts twoslash
 import type { OAuth } from '@seedcord/plugin-oauth';

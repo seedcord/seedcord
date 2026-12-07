@@ -5,7 +5,7 @@ description: Keep settings, counters, and short-lived codes between interactions
 
 Your bot has to remember some things after a handler returns, like a member's timezone, how often they claimed a daily reward, or a reminder due tomorrow. By hand, you'd keep them in a `Map` at the top of a module, which empties when the process restarts. Every handler that needs it would import it, and nothing would remove an entry once it's stale.
 
-[`this.core.kv`](ref:core/Kv) keeps them instead. Its records can expire, and with a [driver](/built-ins/drivers) they last through a restart. You ask it for a [collection](ref:core/KvCollection), which is the set of records of one type stored under one name, then read and write each record by an id.
+[`this.core.kv`](ref:core/Kv) keeps them instead. Its records can expire, and with a [driver](/built-ins/drivers) they last through a restart. You ask it for a [_collection_](ref:core/KvCollection), which is the set of records of one type stored under one name, then read and write each record by an id.
 
 ```ts twoslash title="src/handlers/Timezone.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';

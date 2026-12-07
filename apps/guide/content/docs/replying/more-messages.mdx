@@ -119,7 +119,7 @@ export class Ban extends SlashHandler<'ban'> {
 
 ## Targets have to come from this interaction
 
-Discord lets an interaction's token edit and delete only the messages sent with that token. seedcord stores the id of every message it sends, and a targeted `edit()` or `delete()` checks the id against that list before calling Discord.
+Discord lets an interaction's token edit and delete _only_ the messages sent with that token. seedcord stores the id of every message it sends, and a targeted `edit()` or `delete()` checks the id against that list before calling Discord.
 
 ```txt output
 edit() was passed message 1287, which this interaction did not send.

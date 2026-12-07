@@ -222,7 +222,7 @@ class Maintenance extends SlashHandler<'maintenance'> {
 
 Without `addChannelTypes` you get every channel kind Discord might send, so `send` is no longer guaranteed. A forum channel doesn't have it.
 
-Threads are the one pair you cannot split. Asking for `PublicThread` alone gives you `PublicThread | AnnouncementThread` since discord.js types a thread's `type` as both at once.
+Threads are the one pair you cannot split. Asking for `PublicThread` _alone_ gives you `PublicThread | AnnouncementThread` because discord.js types a thread's `type` as both at once.
 
 ## When a getter is missing
 

@@ -43,7 +43,7 @@ Every gate in the table below throws a [`Notice`](ref:core/Notice) except [`Igno
 
 `@Gated` takes one gate or several, and all of them have to pass. They run left to right, and the first one to refuse stops the rest.
 
-The order you pick matters once a gate does something costly, like reading a database. Put the cheap checks first, so a caller who fails one never reaches the read behind it.
+The order you pick matters once a gate does something costly, like reading a database. Put the cheap checks first, so a caller who fails one never reaches the costly gate behind it.
 
 A second `@Gated` on the same class adds its gates to the list. TypeScript applies class decorators from the bottom up, so the one nearer the class runs first. One `@Gated` with every gate in it keeps the order where you can read it.
 
@@ -118,7 +118,7 @@ export class Welcome extends EventHandler<Events.MessageCreate> {
 
 ### Who counts as an owner
 
-`OwnerOnly` fits a command only you should run, like a reload or a shutdown. It reads `ownerIds` from your bot config, and with that key unset it refuses _everyone_.
+`OwnerOnly` fits a command only you should run, like one that reloads or shuts down the bot. It reads `ownerIds` from your bot config, and with that key unset it refuses _everyone_.
 
 ```ts twoslash title="src/bot.ts"
 import { resolve } from 'node:path';
@@ -185,4 +185,4 @@ OwnerOnly({ notice: Locked });
 
 A gate that can refuse for more than one reason takes a class per reason. `RequirePermissions` takes `notInGuild`, `unresolved`, and `missing`. seedcord constructs each class with that refusal's data, so `missing` gets the permission names and `Cooldown`'s `notice` gets `resetAt`, the time in milliseconds when the caller can try again. Each gate in [the catalog table](#the-catalog-gates) links to its API page, which lists every option it takes.
 
-[Permissions](/checks/permissions) takes the permission gates in turn, including what Administrator does to them. When none of the shipped gates fits, you can [write your own](/checks/your-own) or [combine several into one](/checks/combining).
+[Permissions](/checks/permissions) takes the permission gates in turn, including what **Administrator** does to them. When none of the shipped gates fits, you can [write your own](/checks/your-own) or [combine several into one](/checks/combining).

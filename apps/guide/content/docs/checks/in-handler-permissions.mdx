@@ -114,11 +114,11 @@ async function banMember(target: GuildMember): Promise<void> {
 }
 ```
 
-If the target holds Administrator, `assertPermissions` throws before `target.ban()` runs.
+If the target holds **Administrator**, `assertPermissions` throws before `target.ban()` runs.
 
 <Callout type="warning">
 
-The Administrator rule from [permissions](/checks/permissions) applies here too. The inverse check reports every bit in `scope` as present for anyone holding Administrator. Put only the bits you mean in `scope`, and read the refusal as "holds at least one of these".
+The **Administrator** rule from [permissions](/checks/permissions) applies here too. The inverse check reports every bit in `scope` as present for anyone holding **Administrator**. Put _only_ the bits you mean in `scope`, and read the refusal as "holds at least one of these".
 
 </Callout>
 
@@ -151,7 +151,7 @@ assertPermissions({
 
 On gateway you already hold a discord.js member or role, so you can skip reading its bitfield and writing its mention. [`checkPermissions`](ref:gateway/checkPermissions) takes the member or role as `for`, computes the bitfield, builds `subject` as `<@id>` or `<@&id>`, and calls `assertPermissions` with both. Its other fields match `assertPermissions`.
 
-Leave `in` out for a server-wide permission like Kick Members, and `checkPermissions` reads the base set from the target's roles. Pass a channel or thread as `in` for a permission its overwrites can change, like Send Messages.
+Leave `in` out for a server-wide permission like **Kick Members**, and `checkPermissions` reads the base set from the target's roles. Pass a channel or thread as `in` for a permission its overwrites can change, like **Send Messages**.
 
 ```ts twoslash
 import { checkPermissions } from '@seedcord/gateway';
@@ -205,4 +205,4 @@ checkBotPermissions({
 
 If your bot's own member isn't in the member cache, `checkBotPermissions` throws `CoreBotMemberMissing`. The error says how to keep it there.
 
-A passing check for Manage Roles still leaves role position to check. Discord rejects a role that your bot assigns if that role is at or above the bot's highest role. [Changing roles](/checks/changing-roles) covers that check.
+Your bot can pass a check for **Manage Roles** and still fail on role position. Discord rejects a role that your bot assigns if that role is at or above the bot's highest role. [Changing roles](/checks/changing-roles) covers that check.

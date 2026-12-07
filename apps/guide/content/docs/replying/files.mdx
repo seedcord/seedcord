@@ -49,7 +49,7 @@ export class Ban extends SlashHandler<'ban'> {
 
 Under ComponentsV2, Discord renders an attachment where a component references it. Set the component's URL to `attachment://` plus the name you gave the file. A file component, a thumbnail, and a media gallery item all take that URL.
 
-Use a media gallery for images and video you want shown inline, a thumbnail for one small image beside a section's text, and a file component for a download row like `report.pdf` above.
+Use a media gallery for images and video that you want shown inline. Use a thumbnail for one small image beside a section's text, and a file component for a download row like `report.pdf` above.
 
 ## The fields
 
@@ -83,7 +83,7 @@ files: [
 
 <Callout type="transport">
 
-Http takes `ReplyFile` alone, so a discord.js file form is a compile error there.
+Http takes `ReplyFile` _alone_, so a discord.js file form is a compile error there.
 
 Gateway takes every form that discord.js takes since it passes `files` straight to the library.
 

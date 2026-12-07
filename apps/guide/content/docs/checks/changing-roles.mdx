@@ -3,7 +3,7 @@ title: Changing roles
 description: Check that your bot can assign a role with hasPermsToAssign(), then build and write a member's new role list with mergeRoles().
 ---
 
-Your bot holds Manage Roles, yet `roles.add` still fails. Holding the permission isn't enough because Discord also checks role position. A bot can change only the roles below its own highest role. Discord rejects a write to a role at or above it. Without a check first, you only find out from the error Discord returns.
+Your bot holds **Manage Roles**, but `roles.add` still fails. Holding the permission isn't enough because Discord also checks role position. A bot can change only the roles below its own highest role. Discord rejects a write to a role at or above it. Without a check first, you only find out from the error Discord returns.
 
 [`hasPermsToAssign`](ref:gateway/hasPermsToAssign) checks role position and two other rules before the write. If one fails, it refuses with a card the caller can read. [`mergeRoles`](ref:core/mergeRoles) returns the list to write.
 
@@ -13,7 +13,7 @@ Your bot holds Manage Roles, yet `roles.add` still fails. Holding the permission
 
 1. The target role is at or above the bot's highest role.
 2. The target role is managed.
-3. The bot lacks Manage Roles.
+3. The bot lacks **Manage Roles**.
 
 A managed role belongs to an integration. Every bot's own role and the Nitro booster role have `managed` set to `true`. So does any role a linked service hands out, like a Twitch subscriber tier. Discord assigns those roles itself, so nobody else can assign one.
 
@@ -31,11 +31,11 @@ declare const role: Role;
 hasPermsToAssign({ role });
 ```
 
-To compare positions, `hasPermsToAssign` reads your bot's own role from the guild's role cache. If the cache doesn't have it, the call throws a `SeedcordError` with the code `CoreBotRoleMissing`. If the member cache doesn't have your bot's member, the Manage Roles check throws `CoreBotMemberMissing`.
+To compare positions, `hasPermsToAssign` reads your bot's own role from the guild's role cache. If the cache doesn't have it, the call throws a `SeedcordError` with the code `CoreBotRoleMissing`. If the member cache doesn't have your bot's member, the **Manage Roles** check throws `CoreBotMemberMissing`.
 
 <Callout type="transport" only="gateway">
 
-`hasPermsToAssign` takes a discord.js `Role`, so it's gateway only. On http, compare `position` on the two role payloads and read `managed` on the target yourself. Then check Manage Roles with [`assertPermissions`](ref:core/assertPermissions).
+`hasPermsToAssign` takes a discord.js `Role`, so it's gateway only. On http, compare `position` on the two role payloads and read `managed` on the target yourself. Then check **Manage Roles** with [`assertPermissions`](ref:core/assertPermissions).
 
 </Callout>
 
@@ -49,7 +49,7 @@ The default cards say what went wrong in general terms. To tell the caller somet
 | --- | --- | --- |
 | `higher` | the role is at or above your bot's | the role, then your bot's role |
 | `managed` | an integration manages the role | the role |
-| `missing` | your bot lacks Manage Roles | your bot's mention, then the permission names |
+| `missing` | your bot lacks **Manage Roles** | your bot's mention, then the permission names |
 
 {/* prettier-ignore-end */}
 

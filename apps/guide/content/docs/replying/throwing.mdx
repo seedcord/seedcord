@@ -48,7 +48,7 @@ if (!profile) throw new NoProfile();
 
 `NoProfile` is a `Notice` like the one in the next section.
 
-Replying with an error message and returning only stops the function you're in. Say your ban handler checks for an open case in a helper. Returning a flag means `execute()` has to check it, and every caller of every helper that can refuse has to check one too. Throw from the helper instead. The handler stops at the line that found the problem, and nothing has to pass a value up a few layers to check it.
+If you reply with an error message and return, you _only_ stop the function you're in. Say your ban handler checks for an open case in a helper. Returning a flag means `execute()` has to check it, and every caller of every helper that can refuse has to check one too. Throw from the helper instead. The handler stops at the line that found the problem, and nothing has to pass a value up a few layers to check it.
 
 ## Writing a Notice
 

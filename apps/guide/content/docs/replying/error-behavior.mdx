@@ -148,7 +148,7 @@ Add the row to `BrandedCard` through `addActionRowComponents`, passing it `new R
 
 Both ignore lists start empty, so every api code your own work throws reports as a fault. A real bug surfaces that way, like a double ack from a misplaced `defer()`. Add a code once you've confirmed it's an expected dead end for your bot. A swallowed code still writes a debug line.
 
-Sending the fault card itself is a separate case. seedcord always ignores a 10062, 40060, or 10008 that comes back from that send, whatever these lists hold. `UnknownInteraction` (10062) means the interaction expired. `InteractionHasAlreadyBeenAcknowledged` (40060) means something has already answered it. `UnknownMessage` (10008) means the message the card would edit was deleted.
+Sending the fault card itself is a separate case. seedcord _always_ ignores a 10062, 40060, or 10008 that comes back from that send, whatever these lists hold. `UnknownInteraction` (10062) means the interaction expired. `InteractionHasAlreadyBeenAcknowledged` (40060) means something has already answered it. `UnknownMessage` (10008) means the message the card would edit was deleted.
 
 <Callout type="transport" only="gateway">
 

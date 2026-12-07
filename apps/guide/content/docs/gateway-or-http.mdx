@@ -3,7 +3,7 @@ title: Gateway or http
 description: Pick the gateway or http transport for your Discord bot by what each one receives from Discord and where your bot runs.
 ---
 
-Every page after this one assumes you've picked how Discord reaches your bot. That choice is the transport. The setup command asks for it, and your answer decides whether your bot imports `Seedcord` from `@seedcord/gateway` or from `@seedcord/http`.
+Every page after this one assumes you've picked how Discord reaches your bot. That choice is the _transport_. The setup command asks for it. If you pick gateway, your bot imports `Seedcord` from `@seedcord/gateway`, and if you pick http, it imports from `@seedcord/http`.
 
 ## Gateway
 
@@ -31,7 +31,7 @@ Some bots act without anyone running a command. Welcoming a member who joins nee
 
 A bot that only answers commands, buttons, and modals runs on either one. For those bots, the deciding question is where the bot runs. Gateway needs a process that is up all the time. Http needs a URL Discord can reach. It also fits a serverless host that starts your code for each request because that host can't keep a websocket open.
 
-Gateway also fits a bot that reads server state often because discord.js serves those reads from its cache. On http, each read is a REST call.
+Gateway also fits a bot that reads server state often because discord.js keeps that state in its cache. On http, your bot calls Discord's REST API each time it reads server state.
 
 ## Switching later
 

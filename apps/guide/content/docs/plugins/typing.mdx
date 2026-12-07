@@ -3,7 +3,7 @@ title: Typing a plugin
 description: Run seedcord codegen to type the plugins you attached on this.core, and learn when to run it again after you change one.
 ---
 
-You've attached the plugin, but `this.core.db` still fails to compile. The property is there when the bot runs, so only the types are missing. `attach` returns a bot typed with `db`, but a handler reads `this.core`. seedcord declares the type of `this.core` in its own package, which never imports your bot file.
+You've attached the plugin, but `this.core.db` still fails to compile. The property is there when the bot runs, so _only_ the types are missing. `attach` returns a bot typed with `db`, but a handler reads `this.core`. seedcord declares the type of `this.core` in its own package, which never imports your bot file.
 
 Without codegen, you'd declare those types by hand in a `declare module` block and update it each time you rename a key. `seedcord codegen` writes that block for you into `src/seedcord-gen.ts`.
 

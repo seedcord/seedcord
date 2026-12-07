@@ -3,7 +3,7 @@ title: seedcord.config.ts
 description: Tell the seedcord CLI where your bot lives and how to build it with seedcord.config.ts, and look up what each key does and where its paths resolve.
 ---
 
-The CLI has to find `bot.ts` before it can import it, so you can't put the paths that locate it inside `bot.ts`. Put them in `seedcord.config.ts`, beside your `package.json`. `seedcord.config.mts` works too. The CLI looks only in the folder you run it from, which is your project folder when you run it through a `package.json` script.
+The CLI has to find `bot.ts` before it can import it, so you can't put the paths that locate it inside `bot.ts`. Put them in `seedcord.config.ts`, beside your `package.json`. `seedcord.config.mts` works too. The CLI looks _only_ in the folder you run it from, which is your project folder when you run it through a `package.json` script.
 
 Put your bot's own settings, like its intents and its handler folders, in `new Seedcord({ ... })` in `bot.ts`. [Your first bot](/first-bot#your-bots-settings) shows those.
 
@@ -93,7 +93,7 @@ Only `seedcord dev` and the built `index.mjs` run `preload`. `seedcord codegen`,
 
 </Callout>
 
-When you press `r`, `seedcord dev` restarts your bot in the same process. It imports each preload entry only once per process because a second import would patch `pg` again. If an entry throws, the next restart imports it again. Only a new process loads a change to a preload file or to a file it imports, so `seedcord dev` asks you to quit and run it again.
+When you press `r`, `seedcord dev` restarts your bot in the same process. It imports each preload entry only once per process because a second import would patch `pg` again. If an entry throws, the next restart imports it again. _Only_ a new process loads a change to a preload file or to a file it imports, so `seedcord dev` asks you to quit and run it again.
 
 <Callout type="warning">
 
