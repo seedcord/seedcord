@@ -29,7 +29,7 @@ export class CreateOutput {
         private readonly stdout: Stdout = process.stdout,
         private readonly stderr: Stdout = process.stderr
     ) {
-        this.labelWidth = Math.max(...[...labels, ...SUMMARY_LABELS].map((label) => label.length));
+        this.labelWidth = StepRow.labelWidth([...labels, ...SUMMARY_LABELS]);
     }
 
     public header(): void {

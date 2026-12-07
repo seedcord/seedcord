@@ -6,8 +6,10 @@ import { unlessCancelled } from '#src/unlessCancelled';
 import { seeWhatGetsSent } from './seeWhatGetsSent';
 import { formatEvent, UsageReport } from './UsageReport';
 
-import type { FirstAsk, UsageConsent } from './UsageConsent';
+import type { Ask, UsageConsent } from './UsageConsent';
 import type { ProjectFacts, UsageReportOptions } from './UsageReport';
+
+export const USAGE_ANSWER_LABEL = 'usage data';
 
 export interface UsageOutput {
     line(text?: string): void;
@@ -16,13 +18,15 @@ export interface UsageOutput {
 
 export class UsageRun {
     private readonly report: UsageReport;
+    private readonly version: string;
 
     constructor(
         private readonly consent: UsageConsent,
-        private readonly options: UsageReportOptions,
+        options: UsageReportOptions,
         private readonly prompter = new Prompter()
     ) {
         this.report = new UsageReport(options);
+        this.version = options.version;
     }
 
     public recordError(error: unknown): void {
@@ -34,28 +38,29 @@ export class UsageRun {
     }
 
     // Ctrl+C here means skip the question. The command still has to run
-    public async ask(firstAsk: FirstAsk, output: UsageOutput): Promise<void> {
-        await unlessCancelled(output, () => this.askOnce(firstAsk, output));
+    public async ask(first: Ask, output: UsageOutput): Promise<void> {
+        await unlessCancelled(output, () => this.askOnce(first, output));
     }
 
     public finish(): Promise<void> {
+        this.consent.refresh();
         return this.report.finish(this.consent);
     }
 
-    private async askOnce(firstAsk: FirstAsk, output: UsageOutput): Promise<void> {
-        const asking = this.consent.asking(firstAsk);
+    private async askOnce(first: Ask, output: UsageOutput): Promise<void> {
+        const asking = this.consent.asking(first);
         if (asking === 'none') return;
         if (asking === 'note') {
             output.line(
                 `Want to help make seedcord better? Run ${paint.bold('seedcord telemetry enable')} to share anonymous usage data.`
             );
-            output.line(seeWhatGetsSent(this.options.version));
+            output.line(seeWhatGetsSent(this.version));
             output.line();
             this.consent.noted();
             return;
         }
         const accepted = await this.askForConsent();
-        output.answer('usage data', accepted ? 'yes' : 'no');
+        output.answer(USAGE_ANSWER_LABEL, accepted ? 'yes' : 'no');
     }
 
     private async askForConsent(): Promise<boolean> {
@@ -65,7 +70,7 @@ export class UsageRun {
                 'Anonymous usage data shows us which errors people run into, so we can fix the common ones first. Each command would send something like this:',
                 // machineId shows as null because the CLI makes one only after a yes
                 formatEvent(this.report.preview()),
-                `It ${paint.italic('never')} includes your code, paths, tokens, or Discord ids. ${seeWhatGetsSent(this.options.version)}`,
+                `It ${paint.italic('never')} includes your code, paths, tokens, or Discord ids. ${seeWhatGetsSent(this.version)}`,
                 `Turn it off any time with ${paint.bold('seedcord telemetry disable')}.`
             ].join('\n'),
             choices: [

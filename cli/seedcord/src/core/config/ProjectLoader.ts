@@ -94,12 +94,13 @@ export class ProjectLoader {
         await using stack = new AsyncDisposableStack();
         const configModules = stack.use(await this.openModules(configDir, target, mode, 'config'));
         const config = await this.resolveConfig(configModules, configPath, target, mode);
-        CliUsage.describeProject(projectFacts(configDir, target), config.telemetry);
         const project = new Project(config, new ProjectFiles(config), configModules);
         assertPathsBundled(project);
         await check?.(project);
         await assertNoHashPaths(project);
         await assertTargetMatchesTsconfig(project);
+        // the setting applies only after every check passes. For a failed check, `seedcord telemetry` prints a warning about the ignored config
+        CliUsage.describeProject(projectFacts(configDir, target), config.telemetry);
         const loaded = new LoadedConfig(config, project.files);
         return loaded.hasVitePlugins ? new LoadedConfig(config, project.files, stack.move()) : loaded;
     }

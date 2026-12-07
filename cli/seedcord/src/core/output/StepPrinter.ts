@@ -43,7 +43,7 @@ export class StepPrinter<Label extends string> implements Steps<Label>, UsageOut
         stderr = process.stderr
     }: StepPrinterOptions<Label>) {
         this.command = command;
-        this.labelWidth = Math.max(...labels.map((label) => label.length));
+        this.labelWidth = StepRow.labelWidth(labels);
         this.verbose = verbose;
         this.rows = rows;
         this.stdout = stdout;

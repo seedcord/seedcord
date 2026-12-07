@@ -67,7 +67,7 @@ export class CliUsage {
 
     public static describeProject(facts: ProjectFacts, telemetry: boolean): void {
         CliUsage.active?.run.describeProject(facts);
-        if (!telemetry) CliUsage.consent.turnOffForProject();
+        CliUsage.consent.applyProjectSetting(telemetry);
     }
 
     // dev calls this itself because it ends with process.exit()

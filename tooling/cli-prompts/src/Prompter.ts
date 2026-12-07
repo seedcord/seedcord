@@ -29,7 +29,6 @@ export class Prompter {
     private static waitedMs = 0;
     private readonly streams: PromptStreams;
 
-    // UsageReport subtracts this from a run's duration. A person can read a prompt for a minute while the command takes 50ms
     public static get totalWaitMs(): number {
         return Prompter.waitedMs;
     }

@@ -27,14 +27,15 @@ describe('CreateOutput', () => {
         const { stdout, text } = captured();
         const output = new CreateOutput(['folder', 'transport', 'files'], stdout);
 
-        output.answer('folder', 'my-bot');
+        // with a value shorter than 6 characters, this test fails if the answer gets right-aligned. 'my-bot' is exactly 6
+        output.answer('folder', 'bot');
         await output.stepRows().run('files', () => Promise.resolve());
 
         const [answerRow = '', stepRow = ''] = text().trimEnd().split('\n');
-        const afterLabels = stepRow.indexOf('files') + 'transport  '.length;
+        const afterLabels = stepRow.indexOf('files') + 'usage data  '.length;
 
         expect(answerRow.indexOf('folder')).toBe(stepRow.indexOf('files'));
-        expect(answerRow.indexOf('my-bot')).toBe(afterLabels);
+        expect(answerRow.indexOf('bot')).toBe(afterLabels);
     });
 
     it('starts every line of a summary row in the answer column', () => {

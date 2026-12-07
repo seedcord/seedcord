@@ -53,10 +53,11 @@ export class PackageManifest {
     }
 
     public dependencyNames(fields: readonly string[]): string[] {
-        return fields.flatMap((field) => {
+        const names = fields.flatMap((field) => {
             const deps = this.json[field];
             return isPlainObject(deps) ? Object.keys(deps) : [];
         });
+        return [...new Set(names)];
     }
 
     public installedDependencies(fields: readonly string[]): Map<string, PackageManifest> {

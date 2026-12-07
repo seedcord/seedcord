@@ -13,8 +13,8 @@ type Answer = { status: 'declined'; version: number } | { status: 'accepted'; ve
 
 type StoredConsent = { status: 'noted' } | Answer;
 
-// the seedcord CLI passes 'note' so a first run never waits on a question. create-seedcord passes 'prompt'
-export type FirstAsk = 'prompt' | 'note';
+// 'note' prints how to opt in and never waits. 'prompt' shows the full question
+export type Ask = 'prompt' | 'note';
 
 function parseConsent(raw: unknown): StoredConsent | undefined {
     if (!isPlainObject(raw)) return undefined;
@@ -62,8 +62,15 @@ export class UsageConsent {
         this.stored = folder.read(consentFile);
     }
 
-    public turnOffForProject(): void {
-        this.isProjectOff = true;
+    // dev reads the config again on each change. If someone sets telemetry back to true, this has to clear
+    public applyProjectSetting(telemetry: boolean): void {
+        this.isProjectOff = !telemetry;
+    }
+
+    // someone can run `seedcord telemetry disable` in another terminal during a long dev session.
+    // the CLI reads the saved answer again only if it is a yes. If saving a decline failed, it keeps the decline in memory
+    public refresh(): void {
+        if (this.stored?.status === 'accepted') this.stored = this.folder.read(consentFile);
     }
 
     public reason(): ConsentReason {
@@ -85,18 +92,19 @@ export class UsageConsent {
         return this.current.machineId;
     }
 
-    public asking(firstAsk: FirstAsk): FirstAsk | 'none' {
+    public asking(first: Ask): Ask | 'none' {
         if (SHELL_REASONS.has(this.reason()) || !isInteractive() || ranBy() === 'agent') return 'none';
-        if (this.stored === undefined) return firstAsk;
+        if (this.stored === undefined) return first;
         // the note only said how to opt in. create-seedcord still prompts on a machine that showed it
-        if (this.stored.status === 'noted') return firstAsk === 'prompt' ? 'prompt' : 'none';
+        if (this.stored.status === 'noted') return first === 'prompt' ? 'prompt' : 'none';
         // answer() would save the older version over a newer CLI's answer. Then the two CLIs would keep asking
         return this.stored.version < CONSENT_VERSION ? 'prompt' : 'none';
     }
 
     public answer(accepted: boolean): void {
         if (!accepted) {
-            this.save({ status: 'declined', version: CONSENT_VERSION });
+            // the next run would send if it read the old yes. After remove(), the CLI treats the question as unanswered and doesn't send
+            if (!this.save({ status: 'declined', version: CONSENT_VERSION })) this.folder.remove(consentFile);
             return;
         }
         const machineId = this.stored?.status === 'accepted' ? this.stored.machineId : crypto.randomUUID();
@@ -107,9 +115,9 @@ export class UsageConsent {
         if (this.stored === undefined) this.save({ status: 'noted' });
     }
 
-    private save(consent: StoredConsent): void {
+    private save(consent: StoredConsent): boolean {
         this.stored = consent;
-        this.folder.write(consentFile, consent);
+        return this.folder.write(consentFile, consent);
     }
 
     // the CLI honors a decline from any version. A yes applies only to the fields of the version it was given for

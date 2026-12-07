@@ -10,12 +10,13 @@ import { cliIn } from '#tests/runCli';
 
 import type { CliResult } from '#tests/runCli';
 
-// the developer's own saved answer and a CI runner's env would change what these tests see
+// the developer's own saved answer and switches, and a CI runner's env, would change what these tests see.
+// with SEEDCORD_TELEMETRY_DEBUG set, the CLI prints the event and doesn't post it, even after a test saves a yes
 function shellEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
     const configHome = mkdtempDisposableSync(join(tmpdir(), 'seedcord-xdg-'));
     onTestFinished(() => configHome.remove());
-    const { CI: _ci, GITHUB_ACTIONS: _actions, DO_NOT_TRACK: _dnt, ...env } = process.env;
-    return { ...env, XDG_CONFIG_HOME: configHome.path, ...extra };
+    const { CI: _ci, GITHUB_ACTIONS: _actions, DO_NOT_TRACK: _dnt, SEEDCORD_TELEMETRY: _shell, ...env } = process.env;
+    return { ...env, XDG_CONFIG_HOME: configHome.path, SEEDCORD_TELEMETRY_DEBUG: '1', ...extra };
 }
 
 function telemetry(projectDir: string, env: NodeJS.ProcessEnv, ...args: string[]): Promise<CliResult> {

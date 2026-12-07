@@ -24,7 +24,7 @@ Each command sends one event when it ends. Here's every field in it:
 | `os` | your OS, like `linux`, `darwin`, or `win32` |
 | `packageManager` | the package manager that ran the command, like `pnpm`, or `null` if you ran the CLI directly |
 | `ranBy` | `agent` for a coding agent, `ci` for a CI job, and `person` for anyone else |
-| `durationMs` | how long the command took, in milliseconds |
+| `durationMs` | how long the command took in milliseconds, without the time you spent answering prompts. It stops at 24 hours for a long `seedcord dev` session |
 | `errorCodes` | the codes of up to 20 seedcord errors that the command throws, like `3116` for `CliDependencyMissing`. Under `seedcord dev` it includes the codes of errors that your bot logs |
 | `transport` | `gateway` or `http`, read from your `package.json`, or `null` outside a project |
 | `runtime` | `server` for Node or Bun, `edge` for Cloudflare Workers, or `null` outside a project |
@@ -54,7 +54,7 @@ Set `SEEDCORD_TELEMETRY_DEBUG=1` to print the event to stderr as JSON. In debug 
 
 `enable` turns usage data on for every project on your machine. The CLI saves your answer in `~/.config/seedcord/telemetry.json`, or in `seedcord/telemetry.json` under `XDG_CONFIG_HOME` if you set it. When you answer no, the CLI deletes the machine id, and it makes a new one if you say yes again.
 
-You can change it for one shell or one CI job with these environment variables:
+You can change it for one shell, one CI job, or one project's `.env` file with these environment variables:
 
 {/* prettier-ignore-start */}
 
@@ -62,7 +62,7 @@ You can change it for one shell or one CI job with these environment variables:
 | --- | --- |
 | `DO_NOT_TRACK=1` | turns it off whatever else is set. Any value except an empty one, `0`, `false`, `no` or `off` turns it off |
 | `SEEDCORD_TELEMETRY=0` | turns it off. `false`, `no`, `off` and any value that the CLI doesn't recognize also turn it off |
-| `SEEDCORD_TELEMETRY=1` | turns it on, like in a CI job you want counted. `true`, `yes` and `on` also work. CI events don't carry a machine id, so each one counts as a run |
+| `SEEDCORD_TELEMETRY=1` | turns it on, like in a CI job you want counted. `true`, `yes` and `on` also work |
 
 {/* prettier-ignore-end */}
 

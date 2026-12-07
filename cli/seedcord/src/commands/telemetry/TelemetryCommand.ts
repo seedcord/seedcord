@@ -27,8 +27,8 @@ const STATUS = {
     declined: { status: 'off.', next: TURN_ON },
     unanswered: { status: 'off.', next: TURN_ON },
     doNotTrack: { status: `off because ${paint.bold('DO_NOT_TRACK')} is set.` },
-    shellOff: { status: `off because ${paint.bold('SEEDCORD_TELEMETRY')} turns it off in this shell.` },
-    shellOn: { status: `on because ${paint.bold('SEEDCORD_TELEMETRY')} turns it on in this shell.` },
+    shellOff: { status: `off because ${paint.bold('SEEDCORD_TELEMETRY')} turns it off in your shell or .env.` },
+    shellOn: { status: `on because ${paint.bold('SEEDCORD_TELEMETRY')} turns it on in your shell or .env.` },
     projectOff: { status: `off in this project because its seedcord config sets ${paint.bold('telemetry: false')}.` }
 } satisfies Record<ConsentReason, StatusLines>;
 

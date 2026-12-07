@@ -1,4 +1,5 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { chmod, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { Envapter, FileSource } from 'envapt';
@@ -42,8 +43,30 @@ describe('UsageConsent', () => {
         expect(consent().machineId).toBe(first);
 
         consent().answer(false);
+        const saved: unknown = JSON.parse(readFileSync(join(configHome, 'seedcord', 'telemetry.json'), 'utf8'));
+        expect(saved).toEqual({ status: 'declined', version: 1 });
+
         consent().answer(true);
         expect(consent().machineId).not.toBe(first);
+    });
+
+    it('reads a no saved by another process before it sends', () => {
+        consent().answer(true);
+        const running = consent();
+
+        consent().answer(false);
+        running.refresh();
+
+        expect(running.sends()).toBe(false);
+    });
+
+    it("deletes the saved yes if it can't save a no, and the next run doesn't send", async () => {
+        consent().answer(true);
+        await chmod(join(configHome, 'seedcord', 'telemetry.json'), 0o444);
+
+        consent().answer(false);
+
+        expect(consent().reason()).toBe('unanswered');
     });
 
     it("doesn't send the machine id in CI", () => {
@@ -95,8 +118,12 @@ describe('UsageConsent', () => {
     it('turns off in a project whose config sets telemetry to false, unless the shell turns it on', () => {
         consent().answer(true);
         const inProject = consent();
-        inProject.turnOffForProject();
+        inProject.applyProjectSetting(false);
         expect(inProject.reason()).toBe('projectOff');
+
+        inProject.applyProjectSetting(true);
+        expect(inProject.reason()).toBe('accepted');
+        inProject.applyProjectSetting(false);
 
         vi.stubEnv('SEEDCORD_TELEMETRY', '1');
         Envapter.useSource(new FileSource());
@@ -130,7 +157,7 @@ describe('UsageConsent', () => {
     it("doesn't ask once the current version is answered", () => {
         consent().answer(false);
 
-        expect(consent().asking('note')).toBe('none');
+        expect([consent().asking('note'), consent().asking('prompt')]).toEqual(['none', 'none']);
     });
 
     it.each([
@@ -142,6 +169,6 @@ describe('UsageConsent', () => {
     ])("doesn't ask %s", (_, arrange) => {
         arrange();
 
-        expect(consent().asking('note')).toBe('none');
+        expect([consent().asking('note'), consent().asking('prompt')]).toEqual(['none', 'none']);
     });
 });

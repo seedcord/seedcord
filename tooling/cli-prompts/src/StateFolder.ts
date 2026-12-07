@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -49,13 +49,24 @@ export class StateFolder {
         return file.parse(readJson(this.pathOf(file.name))) ?? file.defaults;
     }
 
-    public write<ValueT>(file: StateFile<ValueT>, value: ValueT): void {
+    public write<ValueT>(file: StateFile<ValueT>, value: ValueT): boolean {
         const path = this.pathOf(file.name);
         try {
             mkdirSync(this.dir, { recursive: true });
             writeFileSync(path, `${JSON.stringify(file.serialize(value), null, JSON_INDENT)}\n`);
+            return true;
         } catch (error: unknown) {
             this.logger.warn(`Could not save ${paint.path(path)}`, error);
+            return false;
+        }
+    }
+
+    public remove<ValueT>(file: StateFile<ValueT>): void {
+        const path = this.pathOf(file.name);
+        try {
+            rmSync(path, { force: true });
+        } catch (error: unknown) {
+            this.logger.warn(`Could not delete ${paint.path(path)}`, error);
         }
     }
 
