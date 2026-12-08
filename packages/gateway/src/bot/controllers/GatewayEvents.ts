@@ -37,7 +37,7 @@ export class GatewayEvents implements EventTransport<GatewayLens> {
         name: Name,
         args: Events[Name],
         dispatch: DispatchContext
-    ): ReturnType<typeof eventGateContext> {
+    ): GatewayLens['eventGate'] {
         return eventGateContext(name, args, this.core, dispatch);
     }
 

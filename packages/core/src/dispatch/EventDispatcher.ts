@@ -11,7 +11,6 @@ import { HandlerLoader } from './HandlerLoader';
 import { MiddlewareRegistry } from './MiddlewareRegistry';
 import { OnceTracker } from './OnceTracker';
 
-import type { GateContextBase } from '#gates/Gate';
 import type { EventHandler } from '#src/handlers/event/EventHandler';
 import type { EventMiddleware } from '#src/handlers/event/EventMiddleware';
 import type { EventName, HandlerLens } from '#src/handlers/HandlerLens';
@@ -48,7 +47,7 @@ export interface EventTransport<Lens extends HandlerLens> {
         name: Name,
         args: Lens['events'][Name],
         dispatch: DispatchContext
-    ): GateContextBase;
+    ): Lens['eventGate'];
     reportFault(caught: unknown, fault: EventFault): void;
     dispatching<Name extends EventName<Lens>>(dispatchId: string, name: Name, args: Lens['events'][Name]): void;
     dispatched(dispatchId: string, name: EventName<Lens>, result: EventDispatchResult, durationMs: number): void;
