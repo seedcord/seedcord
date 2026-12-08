@@ -10,26 +10,25 @@ process.env.HANDLED_EXCEPTION_WEBHOOK_URL = 'https://discord.com/api/webhooks/2/
 
 // publishing a default key runs a shipped reporter, and a real REST client would post to discord.
 // a test spies on REST.prototype to read or change a call
-vi.mock('@discordjs/rest', async (importOriginal) => ({
-    ...(await importOriginal<typeof DiscordRest>()),
-    REST: class {
-        public get(): Promise<unknown> {
-            return Promise.resolve({});
+vi.mock('@discordjs/rest', async (importOriginal) => {
+    // imported here because vitest hoists this call above the file's imports
+    const { TypedEventEmitter } = await import('@seedcord/event-emitter');
+    return {
+        ...(await importOriginal<typeof DiscordRest>()),
+        // a test can emit what the real client emits, like rateLimited
+        REST: class extends TypedEventEmitter<DiscordRest.RestEvents> {
+            public get(): Promise<unknown> {
+                return Promise.resolve({});
+            }
+            public post(): Promise<unknown> {
+                return Promise.resolve(undefined);
+            }
+            public patch(): Promise<unknown> {
+                return Promise.resolve(undefined);
+            }
+            public setToken(): this {
+                return this;
+            }
         }
-        public post(): Promise<unknown> {
-            return Promise.resolve(undefined);
-        }
-        public patch(): Promise<unknown> {
-            return Promise.resolve(undefined);
-        }
-        public setToken(): this {
-            return this;
-        }
-        public on(): this {
-            return this;
-        }
-        public off(): this {
-            return this;
-        }
-    }
-}));
+    };
+});

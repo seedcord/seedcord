@@ -1,4 +1,3 @@
-import { EventEmitter } from 'node:events';
 import { mkdir, mkdtempDisposable, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -6,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { REST } from '@discordjs/rest';
 import { StateFolder } from '@seedcord/cli-prompts';
 import { BuilderComponent, RegisterCommand } from '@seedcord/core';
+import { TypedEventEmitter } from '@seedcord/event-emitter';
 import { HOST_CONTRACT, HostContract, HostPlugins, SeedcordBrand } from '@seedcord/types/internal';
 import { ApplicationCommandType, Routes } from 'discord-api-types/v10';
 import { onTestFinished, vi } from 'vite-plus/test';
@@ -21,6 +21,7 @@ import type { RemoveDeps } from '#commands/commands/remove/RemoveRunner';
 import type { ProjectOpener } from '#core/config/openProjectWithSteps';
 import type { DiscordRest } from '#core/discord/runnerDeps';
 import type { ModuleLoader } from '#core/modules/ModuleLoader';
+import type { RestEvents } from '@discordjs/rest';
 import type { CommandBody } from '@seedcord/core/internal';
 import type { SeedcordInstance } from '@seedcord/types/internal';
 import type { APIApplicationCommand } from 'discord-api-types/v10';
@@ -181,7 +182,7 @@ export function fakeDiscord(onDiscord: Record<string, unknown> = {}): FakeDiscor
         [Routes.userGuilds()]: [],
         ...onDiscord
     };
-    const rest = Object.assign(new EventEmitter(), {
+    const rest = Object.assign(new TypedEventEmitter<RestEvents>(), {
         get: vi.fn((route: string, options?: { query?: URLSearchParams }) => {
             gets.push(route);
             const answer = answers[route];
