@@ -4,13 +4,7 @@ import { deriveEventActor } from '#miscellaneous/deriveEventActor';
 import { eventFaultReport } from '#miscellaneous/faultReports';
 
 import type { Core } from '#interfaces/Core';
-import type { DispatchContext } from '@seedcord/core';
-
-interface EventFault {
-    readonly handlerName: string;
-    readonly args: unknown;
-    readonly dispatch: DispatchContext;
-}
+import type { EventFault } from '@seedcord/core/internal';
 
 // a generic event doesn't have a reply target
 export function handleEventFault(caught: unknown, fault: EventFault, core: Core): void {

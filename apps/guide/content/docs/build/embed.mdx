@@ -15,7 +15,6 @@ export default new Seedcord({
         interactions: { path: './handlers' },
         commands: { path: './commands' }
     },
-    subscribers: { path: null },
     server: { port: false }
 });
 ```
@@ -165,7 +164,6 @@ export default new Seedcord({
         interactions: { path: './handlers' },
         commands: { path: './commands' }
     },
-    subscribers: { path: null },
     server: {
         port: Envapter.getAs('BOT_PORT', Converters.Port) ?? false
     }

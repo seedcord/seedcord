@@ -85,12 +85,11 @@ export const seedcord = new Seedcord({
             path: resolve(import.meta.dirname, './commands')
         },
         events: { path: resolve(import.meta.dirname, './events') }
-    },
-    subscribers: { path: null }
+    }
 });
 ```
 
-If your bot doesn't have event handlers, set `events: { path: null }`. seedcord then skips the scan.
+If your bot doesn't have event handlers, don't set `events`. seedcord then skips the scan.
 
 ## Intents, and a handler that never runs
 

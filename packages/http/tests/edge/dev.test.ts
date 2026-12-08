@@ -22,8 +22,7 @@ import type { DeployedHashes } from '@seedcord/types/internal';
 const ping = '{"type":1}';
 
 const config: HttpEdgeConfig = {
-    bot: { interactions: { path: null }, commands: { path: null } },
-    subscribers: { path: null }
+    bot: { interactions: { path: null }, commands: { path: null } }
 };
 
 interface FakeCli {

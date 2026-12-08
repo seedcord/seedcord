@@ -57,8 +57,7 @@ export default new Seedcord({
             path: './commands',
             guilds: Envapter.getAs('TESTING_GUILD_IDS', Converters.array(), [])
         }
-    },
-    subscribers: { path: null }
+    }
 });
 ```
 

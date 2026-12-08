@@ -1,8 +1,7 @@
 import { StartupPhase } from '@seedcord/core';
-import { COMMAND_DEPLOY_TIMEOUT_MS } from '@seedcord/core/internal';
+import { COMMAND_DEPLOY_TIMEOUT_MS, publicKeyOf } from '@seedcord/core/internal';
 
 import { EmojiInjector } from '#src/emojis/EmojiInjector';
-import { publicKeyOf } from '#src/publicKey';
 
 import type { Core } from '#interfaces/Core';
 import type { InteractionsService } from '#src/InteractionsService';

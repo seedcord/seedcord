@@ -209,8 +209,7 @@ import { Seedcord } from '@seedcord/gateway';
 import { GatewayIntentBits } from 'discord.js';
 
 const rest = {
-    commands: { path: null },
-    events: { path: null }
+    commands: { path: null }
 } as const;
 // ---cut---
 export const seedcord = new Seedcord({
@@ -224,8 +223,7 @@ export const seedcord = new Seedcord({
                 './handlers/middlewares'
             )
         }
-    },
-    subscribers: { path: null }
+    }
 });
 ```
 

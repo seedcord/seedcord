@@ -166,7 +166,7 @@ export class LevelLog extends Subscriber<'levelUp' | 'levelReset'> {
 
 ## Where to put subscribers
 
-seedcord loads subscribers from the folder you set in `subscribers.path`. The scaffold sets it to `null`, so point it at your folder when you write your first subscriber.
+seedcord loads subscribers from the folder you set in `subscribers.path`. The scaffold doesn't set one, so add the key when you write your first subscriber.
 
 ```ts twoslash title="src/bot.ts"
 import { resolve } from 'node:path';
@@ -177,8 +177,7 @@ import { GatewayIntentBits } from 'discord.js';
 const bot = {
     clientOptions: { intents: [GatewayIntentBits.Guilds] },
     interactions: { path: null },
-    commands: { path: null },
-    events: { path: null }
+    commands: { path: null }
 } as const;
 // ---cut---
 export const seedcord = new Seedcord({

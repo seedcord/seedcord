@@ -123,10 +123,8 @@ export default new Seedcord({
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
         interactions: { path: './handlers' },
-        commands: { path: './commands' },
-        events: { path: null }
+        commands: { path: './commands' }
     },
-    subscribers: { path: null },
     server: {
         port: 8080,
         health: '/healthz',

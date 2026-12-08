@@ -96,10 +96,8 @@ export const seedcord = new Seedcord({
         commands: {
             path: './commands',
             guilds: ['613425648685547541']
-        },
-        events: { path: null }
-    },
-    subscribers: { path: null }
+        }
+    }
 });
 ```
 
@@ -226,10 +224,8 @@ export const seedcord = new Seedcord({
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
         interactions: { path: './handlers', unhandled: Unhandled },
-        commands: { path: './commands' },
-        events: { path: null }
-    },
-    subscribers: { path: null }
+        commands: { path: './commands' }
+    }
 });
 ```
 

@@ -14,9 +14,6 @@ export default new Seedcord({
             path: './commands'
         }
     },
-    subscribers: {
-        path: null
-    },
     botColor: '#fe565a',
     kv: new D1Driver(env.DB)
 })

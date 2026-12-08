@@ -42,14 +42,11 @@ export function testConfig(overrides: TestConfigOverrides = {}): GatewayConfig {
                           ...(unhandled && { unhandled }),
                           ...(interactionMiddlewares && { middlewares: interactionMiddlewares })
                       },
-            events:
-                events === undefined
-                    ? { path: null }
-                    : { path: events, ...(eventMiddlewares && { middlewares: eventMiddlewares }) },
+            ...(events && { events: { path: events, ...(eventMiddlewares && { middlewares: eventMiddlewares }) } }),
             commands: commands === undefined ? { path: null } : { path: commands },
             clientOptions: { intents: [] }
         },
-        subscribers: subscribers === undefined ? { path: null } : { path: subscribers },
+        ...(subscribers && { subscribers: { path: subscribers } }),
         server
     };
 

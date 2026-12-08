@@ -123,7 +123,7 @@ If the function returns `undefined`, the reporter is off and your bot warns at b
 
 The shipped `handledException` reporter uses `files` to attach `source.json` every time. The `unknownException` one attaches `metadata.json` only when the throw has metadata, so a process listener's card arrives without a file.
 
-seedcord scans the folder set in `subscribers.path` for your reporters. The scaffold ships `null` there, so point it at your folder.
+seedcord scans the folder set in `subscribers.path` for your reporters. The scaffold doesn't set one, so add the key and point it at your folder.
 
 ```ts twoslash title="src/bot.ts"
 import { resolve } from 'node:path';
@@ -136,8 +136,7 @@ const bot = {
     interactions: {
         path: resolve(import.meta.dirname, './handlers')
     },
-    commands: { path: resolve(import.meta.dirname, './commands') },
-    events: { path: null }
+    commands: { path: resolve(import.meta.dirname, './commands') }
 };
 // ---cut---
 export const seedcord = new Seedcord({

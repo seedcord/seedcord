@@ -44,9 +44,6 @@ export const seedcord = new Seedcord({
             middlewares: './events/middlewares'
         }
     },
-    subscribers: {
-        path: null
-    },
     botColor: '#fe565a'
 })
     .attach('db', Mongoose, {

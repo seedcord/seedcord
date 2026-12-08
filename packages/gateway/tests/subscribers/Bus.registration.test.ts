@@ -11,7 +11,7 @@ import type { REST } from '@discordjs/rest';
 
 // Seedcord builds the same loader from its config
 function loaderOf(instance: Seedcord): SubscriberLoader {
-    return new SubscriberLoader(instance.bus, instance.config.subscribers.path, instance);
+    return new SubscriberLoader(instance.bus, instance.config.subscribers, instance);
 }
 
 // envapt snapshots process.env on its first read before any test runs
