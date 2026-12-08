@@ -45,7 +45,7 @@ async function loadInto(bus: Bus, subscriber: abstract new (...args: never[]) =>
     using _builtFiles = registerBuiltFiles({
         [`/subscribers/${subscriber.name}.ts`]: { [subscriber.name]: subscriber }
     });
-    await new SubscriberLoader(bus, `${BUILT_ROOT}/subscribers`, emptyHost()).init();
+    await new SubscriberLoader(bus, { path: `${BUILT_ROOT}/subscribers` }, emptyHost()).init();
 }
 
 const payload = (): SubscriptionData<'unknownException'> => ({

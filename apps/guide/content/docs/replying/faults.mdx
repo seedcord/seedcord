@@ -69,13 +69,11 @@ const bot = {
     interactions: {
         path: resolve(import.meta.dirname, './handlers')
     },
-    commands: { path: resolve(import.meta.dirname, './commands') },
-    events: { path: null }
+    commands: { path: resolve(import.meta.dirname, './commands') }
 };
 // ---cut---
 export const seedcord = new Seedcord({
     bot,
-    subscribers: { path: null },
     notifications: {
         developerUsername: 'materwelon'
     }

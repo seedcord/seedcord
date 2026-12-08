@@ -224,13 +224,11 @@ declare class TranslatedNotice extends Notice {
 export const seedcord = new Seedcord({
     bot: {
         commands: { path: null },
-        events: { path: null },
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
         interactions: {
             path: resolve(import.meta.dirname, './handlers')
         }
     },
-    subscribers: { path: null },
     errors: { defaultError: TranslatedNotice }
 });
 ```

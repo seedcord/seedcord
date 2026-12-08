@@ -149,10 +149,8 @@ const seedcord = new Seedcord({
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
         interactions: { path: './handlers' },
-        commands: { path: null },
-        events: { path: null }
+        commands: { path: null }
     },
-    subscribers: { path: null },
     // 25s plus the 3s log flush fits inside kubernetes' 30s window
     lifecycle: { shutdownDeadline: 25_000 }
 });

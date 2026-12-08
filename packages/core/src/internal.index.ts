@@ -30,6 +30,9 @@ export {
 } from '#src/webConstants';
 export { publicUrl } from '#src/publicUrl';
 export { answerPluginsOrInteractions, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerPluginsOrInteractions';
+export { EventDispatcher, type EventTransport } from '#src/dispatch/EventDispatcher';
+export { publicKeyOf } from '#src/receiver/publicKeyOf';
+export { SignedRequests, type SignedRead } from '#src/receiver/SignedRequests';
 export { requestScope } from '#src/requestScope';
 export { waitForRestCalls } from '#src/rest/waitForRestCalls';
 export { HostHmr, sealAttachments } from '#src/plugin/PluginHost';

@@ -1,8 +1,9 @@
-import { currentApplication } from '@seedcord/core/internal';
 import { SeedcordErrorCode, paint } from '@seedcord/errors';
 import { SeedcordError, token } from '@seedcord/errors/internal';
 import { asError } from '@seedcord/utils/internal';
 import { Envapter } from 'envapt';
+
+import { currentApplication } from '#src/miscellaneous/currentApplication';
 
 import type { REST } from '@discordjs/rest';
 

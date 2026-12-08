@@ -60,8 +60,7 @@ export default new Seedcord({
             guilds: Envapter.getAs('TESTING_GUILD_IDS', Converters.array(), [])
         },
         events: { path: './events' }
-    },
-    subscribers: { path: null }
+    }
 });
 ```
 

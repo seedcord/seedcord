@@ -26,9 +26,6 @@ const withDatabase = new Seedcord({
             guilds: Envapter.getAs('TEST_GUILD_IDS', Converters.array(), [])
         }
     },
-    subscribers: {
-        path: null
-    },
     botColor: '#fe565a',
     server: { url: 'http://localhost:6967', port: 6967 },
     logger: {

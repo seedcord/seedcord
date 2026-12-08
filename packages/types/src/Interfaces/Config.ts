@@ -207,7 +207,12 @@ type ConfigKv = KvTypes extends { driver: infer TDriver extends DisposableKvDriv
 /** Main configuration object for Seedcord bot */
 export interface Config extends ConfigKv {
     bot: BotConfig;
-    subscribers: SubscribersConfig;
+
+    /**
+     * Your bus subscribers folder. Leave it out if your bot
+     * doesn't have subscribers of its own.
+     */
+    subscribers?: SubscribersConfig;
 
     /**
      * Settings for how the framework renders errors and reports faults.

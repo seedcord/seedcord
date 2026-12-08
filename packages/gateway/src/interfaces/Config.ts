@@ -33,7 +33,11 @@ export interface GatewayBotConfig extends BotConfig {
      */
     clientOptions: ClientOptions;
 
-    events: EventsConfig;
+    /**
+     * Your event handlers folder. Leave it out if your bot
+     * doesn't have event handlers of its own.
+     */
+    events?: EventsConfig;
 }
 
 /**

@@ -7,13 +7,14 @@ import type { BotConfig, CommandsConfig, Config, InteractionsConfig, Subscribers
 
 type FolderSection = InteractionsConfig | CommandsConfig | SubscribersConfig | EventsConfig;
 
-function hasEvents(bot: BotConfig): bot is BotConfig & { events: EventsConfig } {
+function hasEvents(bot: BotConfig): bot is BotConfig & { events?: EventsConfig } {
     return 'events' in bot;
 }
 
 function configuredFolders({ bot, subscribers }: Config): string[] {
-    const sections: FolderSection[] = [bot.interactions, bot.commands, subscribers];
-    if (hasEvents(bot)) sections.push(bot.events);
+    const sections: FolderSection[] = [bot.interactions, bot.commands];
+    if (subscribers) sections.push(subscribers);
+    if (hasEvents(bot) && bot.events) sections.push(bot.events);
 
     return sections.flatMap((section) => {
         const middlewares = 'middlewares' in section ? section.middlewares : undefined;

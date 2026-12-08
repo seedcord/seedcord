@@ -2,7 +2,7 @@ import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Ed25519Verifier } from '#src/receiver/Ed25519Verifier';
-import { createSigner } from '#tests/helpers/ed25519';
+import { createSigner } from '#tests/utils/ed25519';
 
 const encoder = new TextEncoder();
 

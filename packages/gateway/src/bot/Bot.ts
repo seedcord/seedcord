@@ -1,4 +1,4 @@
-import { COMMAND_DEPLOY_TIMEOUT_MS, CommandRegistry, readBotToken } from '@seedcord/core/internal';
+import { COMMAND_DEPLOY_TIMEOUT_MS, CommandRegistry, EventDispatcher, readBotToken } from '@seedcord/core/internal';
 import {
     DRAIN_TASK_TIMEOUT_MS,
     DRAIN_WINDOW_MS,
@@ -11,12 +11,13 @@ import { SeedcordError } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
 import { Client, Events } from 'discord.js';
 
-import { EventDispatcher } from '#bControllers/EventDispatcher';
+import { gatewayEvents } from '#bControllers/gatewayEvents';
 import { InteractionDispatcher } from '#bControllers/InteractionDispatcher';
 import { assertGuildsIntent } from '#miscellaneous/assertGuildsIntent';
 
 import { EmojiInjector } from './injectors/EmojiInjector';
 
+import type { GatewayLens } from '#handlers/GatewayLens';
 import type { Core } from '#interfaces/Core';
 import type { HmrManager } from '@seedcord/core/internal';
 import type { HmrAware, HmrUpdateEvent } from '@seedcord/types';
@@ -30,7 +31,7 @@ const controllersSlot = Symbol('seedcord:bot:controllers');
 
 interface Controllers {
     readonly interactions: InteractionDispatcher;
-    readonly events: EventDispatcher;
+    readonly events: EventDispatcher<GatewayLens>;
     readonly commandRegistry: CommandRegistry;
 }
 
@@ -54,7 +55,7 @@ export class Bot implements HmrAware {
     readonly #client: Client;
     readonly #emojiInjector: EmojiInjector;
     readonly #interactions: InteractionDispatcher;
-    readonly #events: EventDispatcher;
+    readonly #events: EventDispatcher<GatewayLens>;
     readonly #commandRegistry: CommandRegistry;
 
     /** @internal */
@@ -75,7 +76,7 @@ export class Bot implements HmrAware {
         this.#client = new Client(core.config.bot.clientOptions);
 
         this.#interactions = new InteractionDispatcher(core, this.#inFlight);
-        this.#events = new EventDispatcher(core, this.#inFlight);
+        this.#events = new EventDispatcher(gatewayEvents(core, this.#client), this.#inFlight);
         this.#commandRegistry = new CommandRegistry(core);
 
         this.#emojiInjector = new EmojiInjector(core);
@@ -200,7 +201,7 @@ export function interactionsOf(bot: Bot): InteractionDispatcher {
     return bot[controllersSlot].interactions;
 }
 
-export function eventsOf(bot: Bot): EventDispatcher {
+export function eventsOf(bot: Bot): EventDispatcher<GatewayLens> {
     return bot[controllersSlot].events;
 }
 
