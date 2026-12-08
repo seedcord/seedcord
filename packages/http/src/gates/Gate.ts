@@ -1,7 +1,8 @@
 import type { Core } from '#interfaces/Core';
 import type { Repliables } from '#src/handlers/interactionTypes';
-import type { AppPermissionsContext, GateContextBase, WebhookEventName, WebhookEventPayloads } from '@seedcord/core';
-import type { APIGuild, APIInteractionGuildMember, APIUser } from 'discord-api-types/v10';
+import type { AppPermissionsContext, WebhookEventName } from '@seedcord/core';
+import type { WebhookEventGate } from '@seedcord/core/internal';
+import type { APIInteractionGuildMember, APIUser } from 'discord-api-types/v10';
 
 /**
  * The interaction gate context on the HTTP transport. It extends the scalar {@link AppPermissionsContext} with the
@@ -51,15 +52,4 @@ export interface InteractionGateContext<Repliable extends Repliables = Repliable
  * });
  * ```
  */
-export interface EventGateContext<Names extends WebhookEventName = WebhookEventName> extends GateContextBase {
-    /** A gate that also runs on interactions has to check this first. Only an event context has `payload`. */
-    readonly kind: 'event';
-    readonly core: Core;
-    readonly eventName: Names;
-    /** `[data, sentAt]`, as the handler gets it in `this.event`. */
-    readonly payload: WebhookEventPayloads[Names];
-    /** The user in the event's data. It's null on an entitlement. Discord sends only the user's id there. */
-    readonly user: APIUser | null;
-    /** The guild on a guild install. It's null on every other event. */
-    readonly guild: APIGuild | null;
-}
+export type EventGateContext<Names extends WebhookEventName = WebhookEventName> = WebhookEventGate<Core, Names>;

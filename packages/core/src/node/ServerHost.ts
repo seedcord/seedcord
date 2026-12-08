@@ -25,6 +25,7 @@ import { registerProcessErrors } from './processErrors';
 import { WebServer } from './WebServer';
 
 import type { CoordinatedShutdown, ShutdownTasks } from '#node/Lifecycle/CoordinatedShutdown';
+import type { DiscordAnswers } from '#src/answerDiscordOrPlugins';
 import type { CoordinatedStartup, StartupTasks } from '#src/lifecycle/CoordinatedStartup';
 import type { Transport } from '#src/plugin/options';
 import type { Config, ServerHostConfig } from '@seedcord/types';
@@ -91,8 +92,7 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
             shutdown: this.shutdown,
             startup,
             plugins: this[HostPlugins],
-            interactions: this.answerInteractions?.bind(this),
-            webhookEvents: this.answerWebhookEvents?.bind(this),
+            discord: () => this.discordAnswers,
             clientDir: builtClientDir()
         });
         startup.addTask(StartupPhase.Ready, 'web-server', async () => {
@@ -103,10 +103,9 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
     }
 
     /** @internal */
-    protected answerInteractions?(request: Request): Promise<Response>;
-
-    /** @internal */
-    protected answerWebhookEvents?(request: Request): Promise<Response>;
+    protected get discordAnswers(): DiscordAnswers {
+        return {};
+    }
 
     // seedcord dev sets this before start() because serve() reads servesPages to decide on a port
     /** @internal */
@@ -116,7 +115,7 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
 
     // seedcord dev opens its tunnel only to a server that takes interactions
     get #devTunnel(): { listenHost: string | undefined; url: string | undefined } | undefined {
-        if (!this.answerInteractions) return undefined;
+        if (!this.discordAnswers.interactions) return undefined;
         return { listenHost: this[HostListenHost], url: this[HostDevUrl] };
     }
 

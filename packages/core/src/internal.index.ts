@@ -22,7 +22,12 @@ export type { PluginCtor } from '#src/plugin/Plugin';
 export type { Runtime, Transport } from '#src/plugin/options';
 export { DEFAULT_SERVER_PORT, DEV_URL_HEADER, FOLDER_REDIRECT, HASHED_ASSETS, WORKER_PROBE } from '#src/webConstants';
 export { publicUrl } from '#src/publicUrl';
-export { answerDiscordOrPlugins, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerDiscordOrPlugins';
+export {
+    answerDiscordOrPlugins,
+    SIGNATURE_HEADER,
+    TIMESTAMP_HEADER,
+    type DiscordAnswers
+} from '#src/answerDiscordOrPlugins';
 export { EventDispatcher, type EventFault, type EventTransport } from '#src/dispatch/EventDispatcher';
 export { eventDispatchedData, eventDispatchingData } from '#src/dispatch/eventDispatchedData';
 export type {
@@ -35,7 +40,8 @@ export { publicKeyOf } from '#src/receiver/publicKeyOf';
 export { SignedRequests, type SignedRead } from '#src/receiver/SignedRequests';
 export { WebhookEventSource } from '#src/receiver/WebhookEventSource';
 export { WebhookReceiver } from '#src/receiver/WebhookReceiver';
-export { webhookActors, webhookFaultReport } from '#src/receiver/webhookActors';
+export { reportWebhookFault, webhookOrigin } from '#src/receiver/webhookActors';
+export { webhookEventGate, type WebhookEventGate } from '#gates/WebhookEventGate';
 export { requestScope } from '#src/requestScope';
 export { waitForRestCalls } from '#src/rest/waitForRestCalls';
 export { HostHmr, sealAttachments } from '#src/plugin/PluginHost';

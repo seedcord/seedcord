@@ -1,3 +1,7 @@
+import { FaultBoundary } from '#src/notices/FaultBoundary';
+
+import type { CoreBase } from '#interfaces/CoreBase';
+import type { DispatchContext } from '#src/dispatch/DispatchContext';
 import type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
 import type { FaultDetails } from '#src/notices/FaultBoundary';
 import type { WebhookEventName, WebhookEventPayloads } from './WebhookEvents';
@@ -33,11 +37,19 @@ export function webhookActors(args: WebhookEventPayloads[WebhookEventName]): Web
     };
 }
 
-export function webhookFaultReport(
-    name: WebhookEventName,
-    handler: string,
-    args: WebhookEventPayloads[WebhookEventName]
-): FaultDetails {
+export function webhookOrigin(args: WebhookEventPayloads[WebhookEventName]): DispatchOrigin {
+    const { user: _user, guild: _guild, ...origin } = webhookActors(args);
+    return origin;
+}
+
+interface WebhookFault {
+    readonly name: WebhookEventName;
+    readonly handlerName: string;
+    readonly args: WebhookEventPayloads[WebhookEventName];
+    readonly dispatch: DispatchContext;
+}
+
+function webhookFaultReport({ name, handlerName: handler, args }: WebhookFault): FaultDetails {
     const { user, guild, userId, guildId, channelId } = webhookActors(args);
     return {
         origin: `event:${name}:${handler}`,
@@ -46,4 +58,9 @@ export function webhookFaultReport(
         user: user ? { id: user.id, username: user.username } : undefined,
         metadata: { eventName: name, handler, args }
     };
+}
+
+export function reportWebhookFault(caught: unknown, core: CoreBase, fault: WebhookFault): void {
+    const ignoredCodes = core.config.errors?.ignoreEventApiCodes;
+    new FaultBoundary(core, ignoredCodes, fault.dispatch, () => webhookFaultReport(fault)).report(caught);
 }

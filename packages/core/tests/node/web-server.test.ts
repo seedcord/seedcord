@@ -14,7 +14,7 @@ import { beforeAll, describe, expect, it, onTestFinished } from 'vite-plus/test'
 import { WebServer } from '#node/WebServer';
 import { addViteClient, transformPage } from '#src/hmr/transformPage';
 
-import type { WebServerOptions } from '#node/WebServer';
+import type { DiscordAnswers } from '#src/answerDiscordOrPlugins';
 import type { ServerConfig } from '@seedcord/types';
 import type { DevServer } from '@seedcord/types/internal';
 import type { IncomingMessage } from 'node:http';
@@ -31,8 +31,8 @@ interface Setup {
     startup?: Startup;
     answer?: (request: Request) => Promise<Response | undefined>;
     answersRequests?: boolean;
-    interactions?: WebServerOptions['interactions'];
-    webhookEvents?: WebServerOptions['webhookEvents'];
+    interactions?: DiscordAnswers['interactions'];
+    webhookEvents?: DiscordAnswers['webhookEvents'];
     dev?: DevServer | undefined;
     clientDir?: string;
 }
@@ -56,8 +56,7 @@ function webServer(setup: Setup = {}): WebServer {
         shutdown: { addTask: () => undefined },
         startup,
         plugins: { answer, answersRequests: setup.answersRequests ?? true },
-        interactions: setup.interactions,
-        webhookEvents: setup.webhookEvents,
+        discord: () => ({ interactions: setup.interactions, webhookEvents: setup.webhookEvents }),
         clientDir: setup.clientDir
     });
     if (setup.dev) server.dev = setup.dev;

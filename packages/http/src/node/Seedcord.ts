@@ -13,6 +13,7 @@ import { usernameOf } from '#src/username';
 import { version as packageVersion } from '#src/version';
 
 import type { HttpServerConfig } from '#interfaces/Config';
+import type { DiscordAnswers } from '@seedcord/core/internal';
 import type { SeedcordInstance } from '@seedcord/types/internal';
 
 /**
@@ -73,13 +74,11 @@ export class Seedcord extends ServerHost<'http'> implements SeedcordInstance {
     }
 
     /** @internal */
-    protected override answerInteractions(request: Request): Promise<Response> {
-        return this.#service.engine.handle(request);
-    }
-
-    /** @internal */
-    protected override answerWebhookEvents(request: Request): Promise<Response> {
-        return this.#service.receiver.answer(request);
+    protected override get discordAnswers(): DiscordAnswers {
+        return {
+            interactions: (request) => this.#service.engine.handle(request),
+            webhookEvents: (request) => this.#service.receiver.answer(request)
+        };
     }
 
     #registerStartupTasks(): void {

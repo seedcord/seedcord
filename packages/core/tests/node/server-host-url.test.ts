@@ -7,11 +7,12 @@ import { CoordinatedShutdown } from '#node/Lifecycle/CoordinatedShutdown';
 import { CoordinatedStartup } from '#src/lifecycle/CoordinatedStartup';
 import { TestServerHost } from '#tests/utils/TestServerHost';
 
+import type { DiscordAnswers } from '#src/answerDiscordOrPlugins';
 import type { ServerConfig, ServerHostConfig } from '@seedcord/types';
 
 class InteractionsHost extends TestServerHost {
-    protected override answerInteractions(): Promise<Response> {
-        return Promise.resolve(new Response());
+    protected override get discordAnswers(): DiscordAnswers {
+        return { interactions: () => Promise.resolve(new Response()) };
     }
 }
 

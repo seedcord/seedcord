@@ -35,7 +35,9 @@ const DEFAULT_BODY_LIMIT = 1024 * 1024;
 const STOP_TIMEOUT_MS = 5000;
 
 // http answers Discord's interactions here. a gateway bot takes them over its websocket
-export interface WebServerOptions extends DiscordAnswers {
+export interface WebServerOptions {
+    // a gateway bot answers webhook events only once it has built a receiver at Login
+    readonly discord: () => DiscordAnswers;
     readonly config: () => ServerConfig | undefined;
     readonly shutdown: ShutdownTasks;
     readonly startup: Pick<CoordinatedStartup, 'isReady' | 'hasBegun'>;
@@ -106,7 +108,7 @@ export class WebServer {
     private async answerFrom(request: Request): Promise<Response> {
         const file = await this.clientFiles?.answer(request);
         if (file) return file;
-        return answerDiscordOrPlugins(request, this.options.plugins, this.options);
+        return answerDiscordOrPlugins(request, this.options.plugins, this.options.discord());
     }
 
     // ServerHost calls this when Ready begins, and requests that arrive earlier wait until then.
@@ -129,7 +131,8 @@ export class WebServer {
     }
 
     private get hasRoutes(): boolean {
-        const { interactions, webhookEvents, plugins } = this.options;
+        const { interactions, webhookEvents } = this.options.discord();
+        const { plugins } = this.options;
         return (
             this.healthPath !== undefined ||
             interactions !== undefined ||

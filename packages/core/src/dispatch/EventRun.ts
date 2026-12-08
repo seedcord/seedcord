@@ -49,7 +49,7 @@ export class EventRun<Lens extends HandlerLens, Name extends EventName<Lens>> ex
                 core: transport.core,
                 logger: config.logger,
                 dispatch: new DispatchContext('event', name),
-                origin: transport.origin(args)
+                origin: transport.origin(name, args)
             },
             null
         );

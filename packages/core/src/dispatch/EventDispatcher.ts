@@ -44,7 +44,7 @@ export interface EventTransport<Lens extends HandlerLens> {
     readonly folder: EventsConfig | undefined;
     // the listener resolves when the event's handlers finish, for a transport that passes the work to waitUntil
     listen<Name extends EventName<Lens>>(name: Name, listener: (args: Lens['events'][Name]) => Promise<void>): void;
-    origin(args: Lens['events'][EventName<Lens>]): DispatchOrigin;
+    origin<Name extends EventName<Lens>>(name: Name, args: Lens['events'][Name]): DispatchOrigin;
     gateContext<Name extends EventName<Lens>>(
         name: Name,
         args: Lens['events'][Name],

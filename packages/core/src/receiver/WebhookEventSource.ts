@@ -15,6 +15,11 @@ export class WebhookEventSource {
         else this.listeners.set(name, [stored]);
     }
 
+    // gateway reads the public key and builds a receiver only for a bot with webhook handlers
+    public get hasListeners(): boolean {
+        return this.listeners.size > 0;
+    }
+
     // the listeners have to start inside the request. The caller passes the promise to waitUntil
     public emit<Name extends WebhookEventName>(name: Name, args: WebhookEventPayloads[Name]): Promise<void> {
         const runs = (this.listeners.get(name) ?? []).map(async (listener) => listener(args));

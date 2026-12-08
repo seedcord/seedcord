@@ -1,10 +1,10 @@
 import {
     eventDispatchedData,
     eventDispatchingData,
-    FaultBoundary,
     PublishDefault,
-    webhookActors,
-    webhookFaultReport
+    reportWebhookFault,
+    webhookEventGate,
+    webhookOrigin
 } from '@seedcord/core/internal';
 
 import type { HttpLens } from '#handlers/HttpLens';
@@ -31,9 +31,8 @@ export class HttpEvents implements EventTransport<HttpLens> {
         this.source.listen(name, listener);
     }
 
-    public origin(args: Events[WebhookEventName]): DispatchOrigin {
-        const { user: _user, guild: _guild, ...origin } = webhookActors(args);
-        return origin;
+    public origin(_name: WebhookEventName, args: Events[WebhookEventName]): DispatchOrigin {
+        return webhookOrigin(args);
     }
 
     public gateContext<Name extends WebhookEventName>(
@@ -41,23 +40,11 @@ export class HttpEvents implements EventTransport<HttpLens> {
         args: Events[Name],
         dispatch: DispatchContext
     ): HttpLens['eventGate'] {
-        return {
-            kind: 'event',
-            core: this.core,
-            dispatch,
-            eventName: name,
-            payload: args,
-            ...webhookActors(args),
-            memberRoleIds: [],
-            memberPermissions: null
-        };
+        return webhookEventGate(this.core, name, args, dispatch);
     }
 
-    public reportFault(caught: unknown, { name, handlerName, args, dispatch }: EventFault<HttpLens>): void {
-        const boundary = new FaultBoundary(this.core, this.core.config.errors?.ignoreEventApiCodes, dispatch, () =>
-            webhookFaultReport(name, handlerName, args)
-        );
-        boundary.report(caught);
+    public reportFault(caught: unknown, fault: EventFault<HttpLens>): void {
+        reportWebhookFault(caught, this.core, fault);
     }
 
     public dispatching<Name extends WebhookEventName>(dispatchId: string, name: Name, args: Events[Name]): void {

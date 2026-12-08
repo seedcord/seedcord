@@ -1,7 +1,7 @@
 import { registerEvent } from '@seedcord/core/internal';
 
 import type { GatewayLens } from '#handlers/GatewayLens';
-import type { ValidNonInteractionKeys } from '#src/handlers/interactionTypes';
+import type { GatewayEventName } from '#src/handlers/interactionTypes';
 import type { EventSpec } from '@seedcord/core/handlers';
 
 /**
@@ -44,7 +44,7 @@ import type { EventSpec } from '@seedcord/core/handlers';
  * }
  * ```
  */
-export function RegisterEvent<const Defs extends readonly EventSpec<ValidNonInteractionKeys>[]>(
+export function RegisterEvent<const Defs extends readonly EventSpec<GatewayEventName>[]>(
     ...defs: Defs
 ): ReturnType<typeof registerEvent<GatewayLens, Defs>> {
     return registerEvent<GatewayLens, Defs>(defs);
