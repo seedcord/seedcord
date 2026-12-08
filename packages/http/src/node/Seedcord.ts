@@ -1,7 +1,7 @@
 import { REST } from '@discordjs/rest';
 import { bindBotColor, busLoggerOf, HostHmr } from '@seedcord/core/internal';
 import { CoordinatedShutdown, CoordinatedStartup, ServerHost } from '@seedcord/core/node';
-import { StartupPhase } from '@seedcord/core/node/internal';
+import { ShutdownPhase, StartupPhase } from '@seedcord/core/node/internal';
 import { Logger } from '@seedcord/logger';
 import { HostReader, HostAugmentTarget, HostVersion, SeedcordBrand } from '@seedcord/types/internal';
 import { Envapter } from 'envapt';
@@ -58,6 +58,13 @@ export class Seedcord extends ServerHost<'http'> implements SeedcordInstance {
         this.rest = this.#service.rest;
 
         this.#registerStartupTasks();
+        // otherwise @discordjs/rest's sweep intervals keep this client, and its listeners keep this host,
+        // alive after a seedcord dev restart
+        this.shutdown.addTask(ShutdownPhase.Logout, 'stop-rest', () => {
+            this.rest.clearHashSweeper();
+            this.rest.clearHandlerSweeper();
+            return Promise.resolve();
+        });
     }
 
     /** The bot's discord username, populated by the ready fetch. */

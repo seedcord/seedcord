@@ -5,6 +5,8 @@ import type { Mock } from 'vite-plus/test';
 interface FakeRestClient {
     readonly post: Mock;
     readonly patch: Mock;
+    readonly clearHashSweeper: Mock;
+    readonly clearHandlerSweeper: Mock;
 }
 
 // tests/setup.ts swaps REST for a fake that lists every client in the order they were built

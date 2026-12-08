@@ -26,6 +26,8 @@ vi.mock('@discordjs/rest', async (importOriginal) => {
         public readonly setToken = vi.fn().mockReturnThis();
         public readonly on = vi.fn().mockReturnThis();
         public readonly off = vi.fn().mockReturnThis();
+        public readonly clearHashSweeper = vi.fn();
+        public readonly clearHandlerSweeper = vi.fn();
 
         public constructor(public readonly options: Partial<DiscordRest.RESTOptions> = {}) {
             FakeRest.instances.push(this);

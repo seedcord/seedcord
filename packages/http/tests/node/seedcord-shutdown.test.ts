@@ -10,6 +10,7 @@ import { Seedcord } from '#src/node/Seedcord';
 import { signedHeaders, type Signer } from '#tests/helpers/ed25519';
 import { slashPayload } from '#tests/helpers/interactions';
 import { bindSignedEnv, postSigned, serverConfig } from '#tests/helpers/nodeHost';
+import { restClients } from '#tests/helpers/restClients';
 
 import { whileGateHolds } from './discovery/fixtures/handlers/SlowGateCommand';
 
@@ -67,6 +68,19 @@ describe('http Seedcord shutdown', () => {
         expect(signalListeners()).toEqual(base);
         await host.start();
         expect(signalListeners()).toEqual(base.map((count) => count + 1));
+    });
+
+    it("stops the REST client's sweep intervals, which would keep the stopped bot in memory", async () => {
+        await bindSignedEnv();
+        const host = new Seedcord(config());
+        const [rest] = restClients().slice(-1);
+        if (rest === undefined) throw new TypeError('the host built no REST client');
+        await host.start();
+
+        await host[Symbol.asyncDispose]();
+
+        expect(rest.clearHashSweeper).toHaveBeenCalledOnce();
+        expect(rest.clearHandlerSweeper).toHaveBeenCalledOnce();
     });
 
     it('answers 503 to a request whose body arrives after shutdown starts', async () => {
