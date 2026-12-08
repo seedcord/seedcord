@@ -1,3 +1,4 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -224,7 +225,10 @@ describe('useGuideSearch', () => {
             initialProps: { typed: 'cooldown', open: true }
         });
         await pauseTyping();
-        await answer('cooldown', new Response(null, { status: 429, headers: { 'retry-after': '60' } }));
+        await answer(
+            'cooldown',
+            new Response(null, { status: HttpStatus.TooManyRequests, headers: { 'retry-after': '60' } })
+        );
         expect(noticeOf(result.current, 'Related')).toBe('Too many searches. Try again in 1 minute.');
 
         rerender({ typed: 'kysely', open: true });
@@ -257,7 +261,10 @@ describe('useGuideSearch', () => {
     });
 
     it('loads the guide sections once the dialog opens, and again on the next open after a failure', async () => {
-        const { sectionLoads } = serving([new Response(null, { status: 503 }), Response.json(SECTIONS)]);
+        const { sectionLoads } = serving([
+            new Response(null, { status: HttpStatus.ServiceUnavailable }),
+            Response.json(SECTIONS)
+        ]);
         const search = await freshSearch();
         const { result, rerender } = renderHook(({ open }) => search('cool', open).groups, {
             initialProps: { open: false }

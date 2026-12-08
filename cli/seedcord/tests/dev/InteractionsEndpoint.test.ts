@@ -1,5 +1,6 @@
 import { DiscordAPIError, RateLimitError, REST } from '@discordjs/rest';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { RESTJSONErrorCodes, Routes } from 'discord-api-types/v10';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
@@ -48,7 +49,7 @@ function unverifiable(): DiscordAPIError {
             }
         },
         RESTJSONErrorCodes.InvalidFormBodyOrContentType,
-        400,
+        HttpStatus.BadRequest,
         'PATCH',
         'https://discord.com/api/v10/applications/@me',
         { body: undefined, files: undefined }
@@ -60,7 +61,7 @@ function refusalWith(errors: unknown): DiscordAPIError {
         // justified: the field is typed as an optional object, and a null arrives on the wire
         { code: RESTJSONErrorCodes.InvalidFormBodyOrContentType, message: 'Invalid Form Body', errors } as never,
         RESTJSONErrorCodes.InvalidFormBodyOrContentType,
-        400,
+        HttpStatus.BadRequest,
         'PATCH',
         'https://discord.com/api/v10/applications/@me',
         { body: undefined, files: undefined }

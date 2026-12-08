@@ -1,4 +1,5 @@
 import { PRODUCTION_SITES } from '@seedcord/brand';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { GuideMatches } from '#src/GuideMatches';
@@ -76,7 +77,7 @@ describe('GuideMatches', () => {
     });
 
     it('throws with the status when the sections file fails to load', async () => {
-        vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 404 })));
+        vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: HttpStatus.NotFound })));
 
         await expect(GuideMatches.load(SITE)).rejects.toThrow(/404/);
     });

@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 
 import { DiscordAPIError, RESTEvents } from '@discordjs/rest';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { ApplicationCommandType, Routes } from 'discord-api-types/v10';
 import { assert, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -54,9 +55,12 @@ function rateLimitedRest(limited: (route: string) => RateLimitData): FakeRest {
 }
 
 // the errors @discordjs/rest throws for a 401 and for a body that fails discord's validation
-function discordRefusal(status: 400 | 401, ApiError: typeof DiscordAPIError = DiscordAPIError): DiscordAPIError {
+function discordRefusal(
+    status: typeof HttpStatus.BadRequest | typeof HttpStatus.Unauthorized,
+    ApiError: typeof DiscordAPIError = DiscordAPIError
+): DiscordAPIError {
     const rawError =
-        status === 401
+        status === HttpStatus.Unauthorized
             ? { message: '401: Unauthorized', code: 0 }
             : {
                   message: 'Invalid Form Body',
@@ -146,7 +150,7 @@ describe('putCommands', () => {
     });
 
     it('reports the guild whose deploy discord refused, pointing at the token on a 401', async () => {
-        const refusal = discordRefusal(401);
+        const refusal = discordRefusal(HttpStatus.Unauthorized);
 
         const error = await deployFailure('999', refusal);
 
@@ -158,7 +162,7 @@ describe('putCommands', () => {
     });
 
     it('shows which field discord rejected when the global commands fail its validation', async () => {
-        const refusal = discordRefusal(400);
+        const refusal = discordRefusal(HttpStatus.BadRequest);
 
         const error = await deployFailure(GLOBAL_ID, refusal);
 
@@ -172,7 +176,7 @@ describe('putCommands', () => {
         ['', DiscordAPIError],
         [", from a gateway bot's rest", CommonJsDiscordAPIError]
     ])('points at the token when discord rejects it during the global deploy%s', async (_rest, ApiError) => {
-        const { message } = await deployFailure(GLOBAL_ID, discordRefusal(401, ApiError));
+        const { message } = await deployFailure(GLOBAL_ID, discordRefusal(HttpStatus.Unauthorized, ApiError));
 
         expect(message).toContain('401: Unauthorized');
         expect(message).toContain('DISCORD_BOT_TOKEN');

@@ -2,6 +2,7 @@ import 'reflect-metadata';
 
 import { InteractionKind } from '@seedcord/core';
 import { emptyRouteMaps, interactionMiddleware, MiddlewareRegistry } from '@seedcord/core/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Envapter, PortableSource } from 'envapt';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -51,7 +52,7 @@ describe('the http root catch', () => {
         const { response, seen } = await routerThrows(new Error('router exploded'));
 
         // handle() still returns the ack because a dispatch throw never stops it
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         expect(seen).toHaveLength(1);
         expect(seen[0]).toMatchObject({ error: { message: 'router exploded' }, interactionId: 'int-1' });
     });

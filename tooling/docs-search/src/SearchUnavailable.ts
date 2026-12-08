@@ -1,6 +1,11 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
+
 import type { ValueOf } from 'type-fest';
 
-export const ASK_WAIT_STATUS = { tooManySearches: 429, outOfAllowance: 503 } as const;
+export const ASK_WAIT_STATUS = {
+    tooManySearches: HttpStatus.TooManyRequests,
+    outOfAllowance: HttpStatus.ServiceUnavailable
+} as const;
 
 export type AskWaitStatus = ValueOf<typeof ASK_WAIT_STATUS>;
 

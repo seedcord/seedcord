@@ -1,3 +1,4 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { embedding } from '#src/embedding';
@@ -36,7 +37,7 @@ function assets(sections: unknown, vectors: number[][]): (path: string) => Promi
         [GUIDE_SECTIONS_PATH]: () => Response.json(sections),
         [GUIDE_VECTORS_PATH]: () => new Response(new Float32Array(vectors.flat()).buffer)
     };
-    return (path) => Promise.resolve(files[path]?.() ?? new Response(null, { status: 404 }));
+    return (path) => Promise.resolve(files[path]?.() ?? new Response(null, { status: HttpStatus.NotFound }));
 }
 
 describe('SectionIndex', () => {
@@ -78,7 +79,7 @@ describe('SectionIndex', () => {
     });
 
     it('throws with the status when a file is missing', async () => {
-        const missing = (): Promise<Response> => Promise.resolve(new Response(null, { status: 404 }));
+        const missing = (): Promise<Response> => Promise.resolve(new Response(null, { status: HttpStatus.NotFound }));
         await expect(SectionIndex.load(missing)).rejects.toThrow(/404/);
     });
 });

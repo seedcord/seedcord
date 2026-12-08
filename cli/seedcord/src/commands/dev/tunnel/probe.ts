@@ -1,6 +1,7 @@
-const UNAUTHORIZED = 401;
+import { HttpStatus } from '@seedcord/utils/internal/http';
+
 const POLL_INTERVAL_MS = 250;
-const BUDGET_MS = 60_000;
+const BUDGET_MS = 60 * 1000;
 
 export const PROBE_SECONDS = BUDGET_MS / 1000;
 
@@ -17,7 +18,7 @@ export async function awaitReachable(url: string, deps: ProbeDeps, signal: Abort
     for (let attempt = 0; attempt < BUDGET_MS / POLL_INTERVAL_MS; attempt++) {
         try {
             const response = await deps.fetch(url, { method: 'POST', signal: budget });
-            if (response.status === UNAUTHORIZED) return true;
+            if (response.status === HttpStatus.Unauthorized) return true;
         } catch {
             signal.throwIfAborted();
         }

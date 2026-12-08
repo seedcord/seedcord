@@ -6,12 +6,13 @@ import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
 import { asError, CLIENT_FOLDER, isPortInUse } from '@seedcord/utils/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { answerPluginsOrInteractions } from '#src/answerPluginsOrInteractions';
 import { InFlight } from '#src/lifecycle/InFlight';
 import { ShutdownPhase } from '#src/lifecycle/phases';
 import { requestPath } from '#src/requestPath';
-import { DEFAULT_SERVER_PORT, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE } from '#src/webConstants';
+import { DEFAULT_SERVER_PORT } from '#src/webConstants';
 
 import { answerHealth } from './answerHealth';
 import { ClientFiles } from './ClientFiles';
@@ -30,9 +31,7 @@ import type { AddressInfo } from 'node:net';
 
 const DEFAULT_HEALTH_PATH = '/health';
 // far above any interaction payload. it keeps a large POST from filling memory
-const DEFAULT_BODY_LIMIT = 1_048_576;
-const NOT_FOUND = 404;
-const PAYLOAD_TOO_LARGE = 413;
+const DEFAULT_BODY_LIMIT = 1024 * 1024;
 const STOP_TIMEOUT_MS = 5000;
 
 export interface WebServerOptions {
@@ -98,7 +97,7 @@ export class WebServer {
         if (health) return health;
 
         const response = await this.inFlight.admit(() => this.respond(request));
-        return response ?? new Response(null, { status: SERVICE_UNAVAILABLE });
+        return response ?? new Response(null, { status: HttpStatus.ServiceUnavailable });
     }
 
     private async respond(request: Request): Promise<Response> {
@@ -110,7 +109,7 @@ export class WebServer {
         const file = await this.clientFiles?.answer(request);
         if (file) return file;
         if (interactions) return answerPluginsOrInteractions(request, plugins, interactions);
-        return (await plugins.answer(request)) ?? new Response(null, { status: NOT_FOUND });
+        return (await plugins.answer(request)) ?? new Response(null, { status: HttpStatus.NotFound });
     }
 
     // ServerHost calls this when Ready begins, and requests that arrive earlier wait until then.
@@ -162,7 +161,7 @@ export class WebServer {
                 );
                 // once a stream's status is out, closing the socket is the only way left to report a failure
                 if (outgoing.headersSent) outgoing.destroy(asError(error));
-                else outgoing.writeHead(INTERNAL_SERVER_ERROR).end();
+                else outgoing.writeHead(HttpStatus.InternalServerError).end();
             });
         });
         this.server = server;
@@ -192,7 +191,9 @@ export class WebServer {
     private async answer(server: Server, incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> {
         if (!(await this.dev.serve(incoming, outgoing))) {
             const request = await toWebRequest(incoming, this.config.bodyLimit ?? DEFAULT_BODY_LIMIT);
-            const response = request ? await this.fetch(request) : new Response(null, { status: PAYLOAD_TOO_LARGE });
+            const response = request
+                ? await this.fetch(request)
+                : new Response(null, { status: HttpStatus.ContentTooLarge });
             await writeWebResponse(response, outgoing);
         }
         // node's close() only closes connections that are idle when it runs. this one turns idle here once dispose() ends its SSE stream

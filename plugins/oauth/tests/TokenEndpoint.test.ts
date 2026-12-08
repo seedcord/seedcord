@@ -1,5 +1,6 @@
 import { REST } from '@discordjs/rest';
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { TokenEndpoint } from '#src/TokenEndpoint';
@@ -20,7 +21,10 @@ const GRANTED = {
     scope: 'identify guilds'
 };
 
-const refusal = (error: string): { status: number; json: { error: string } } => ({ status: 400, json: { error } });
+const refusal = (error: string): { status: number; json: { error: string } } => ({
+    status: HttpStatus.BadRequest,
+    json: { error }
+});
 
 async function endpointAgainst(reply: Parameters<typeof fakeDiscord>[0]): Promise<{
     endpoint: TokenEndpoint;
@@ -95,7 +99,9 @@ describe('TokenEndpoint', () => {
 
     it("throws with the fix when Discord refuses the client secret, and keeps the bot's token set", async () => {
         const { endpoint, rest, requests } = await endpointAgainst((request) =>
-            request.route === '/oauth2/token' ? { status: 401, json: { error: 'invalid_client' } } : {}
+            request.route === '/oauth2/token'
+                ? { status: HttpStatus.Unauthorized, json: { error: 'invalid_client' } }
+                : {}
         );
 
         await expect(endpoint.refresh('refresh-0')).rejects.toMatchObject({

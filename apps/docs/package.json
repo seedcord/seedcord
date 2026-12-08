@@ -21,6 +21,7 @@
         "@seedcord/docs-search": "workspace:^",
         "@seedcord/eslint-config": "workspace:^",
         "@seedcord/ui": "workspace:^",
+        "@seedcord/utils": "workspace:^",
         "@tailwindcss/postcss": "catalog:deps",
         "discord-component-embed": "workspace:^",
         "envapt": "catalog:peer",

@@ -1,6 +1,7 @@
 import { Buffer } from 'node:buffer';
 
 import { makeURLSearchParams } from '@discordjs/rest';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { OAuth2Routes } from 'discord-api-types/v10';
 import { compact, difference, union } from 'es-toolkit';
 
@@ -41,7 +42,6 @@ interface FlowOptions {
 
 const ISSUER = 'https://discord.com';
 const RANDOM_BYTES = 32;
-const FOUND = 302;
 
 function randomToken(): string {
     return Buffer.from(crypto.getRandomValues(new Uint8Array(RANDOM_BYTES))).toString('base64url');
@@ -155,7 +155,7 @@ export class AuthorizationFlow {
             codeChallenge: verifier === undefined ? undefined : await challengeOf(verifier),
             scopes: extra
         });
-        const response = this.uncached(new Response(null, { status: FOUND, headers: { location } }));
+        const response = this.uncached(new Response(null, { status: HttpStatus.Found, headers: { location } }));
         const returnTo = query.get('returnTo') ?? undefined;
         response.headers.append('set-cookie', this.cookies.save(state, { verifier, returnTo }));
         return response;

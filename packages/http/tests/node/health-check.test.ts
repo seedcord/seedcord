@@ -1,3 +1,4 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { Seedcord } from '#src/node/Seedcord';
@@ -34,13 +35,17 @@ describe('the health path on a node http bot', () => {
         finishReady(undefined);
         await starting;
 
-        expect([whileReadying, await page.text(), await healthStatus(host)]).toEqual([503, 'page', 200]);
+        expect([whileReadying, await page.text(), await healthStatus(host)]).toEqual([
+            HttpStatus.ServiceUnavailable,
+            'page',
+            HttpStatus.Ok
+        ]);
     });
 
     it('returns 404 for /health with health: false', async () => {
         await bindSignedEnv();
         await using host = await new Seedcord({ ...serverConfig(), server: { port: 0, health: false } }).start();
 
-        expect(await healthStatus(host)).toBe(404);
+        expect(await healthStatus(host)).toBe(HttpStatus.NotFound);
     });
 });

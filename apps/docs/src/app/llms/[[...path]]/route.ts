@@ -2,6 +2,7 @@ import { findPackageVersion } from '#lib/docs/catalog';
 import { DocsRoute, docsRoutes } from '#lib/docs/DocsRoute';
 import { entityToMarkdown } from '#lib/docs/entityMarkdown';
 import { TWIN } from '@seedcord/ui/PageAsset';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { resolveEntity } from '#lib/docs/resolveEntity';
 import { canonicalUrl } from '#lib/site';
 
@@ -10,7 +11,10 @@ export const dynamic = 'force-static';
 const MARKDOWN = { 'content-type': 'text/markdown; charset=utf-8' } as const;
 
 function notFound(): Response {
-    return new Response('# Not found\n\nThis documentation page does not exist.\n', { status: 404, headers: MARKDOWN });
+    return new Response('# Not found\n\nThis documentation page does not exist.\n', {
+        status: HttpStatus.NotFound,
+        headers: MARKDOWN
+    });
 }
 
 export async function generateStaticParams(): Promise<{ path: string[] }[]> {

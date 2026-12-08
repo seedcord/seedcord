@@ -3,6 +3,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { PullPresenter } from '#commands/emojis/pull/PullPresenter';
@@ -25,13 +26,13 @@ interface Pulled {
     done: Promise<void>;
 }
 
-const NOT_FOUND = 404;
-
 // returns the emoji's id as its image, or a 404 if the id is in `missing`
 function fakeCdn(missing: readonly string[] = []): (url: string) => Promise<Response> {
     return (url) => {
         const id = /emojis\/(?<id>[^.]+)\.webp\?animated=true&quality=lossless$/u.exec(url)?.groups?.id ?? '';
-        return Promise.resolve(missing.includes(id) ? new Response(null, { status: NOT_FOUND }) : new Response(id));
+        return Promise.resolve(
+            missing.includes(id) ? new Response(null, { status: HttpStatus.NotFound }) : new Response(id)
+        );
     };
 }
 

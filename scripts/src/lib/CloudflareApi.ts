@@ -1,5 +1,6 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
+
 const CF_API = 'https://api.cloudflare.com/client/v4';
-const HTTP_NOT_FOUND = 404;
 
 interface HttpResponse {
     ok: boolean;
@@ -45,7 +46,7 @@ export class CloudflareApi {
             method: 'DELETE',
             headers: { authorization: `Bearer ${this.token}` }
         });
-        if (response.status === HTTP_NOT_FOUND) return;
+        if (response.status === HttpStatus.NotFound) return;
 
         const payload = (await response.json()) as Envelope;
         if (!response.ok || payload.success !== true) this.fail(label, response, payload);

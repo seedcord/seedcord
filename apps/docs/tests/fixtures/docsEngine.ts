@@ -2,6 +2,7 @@ import { IndexLoader, VersionedDocsEngine } from '@seedcord/docs-engine';
 import { slugifySegment } from '@seedcord/docs-engine/client';
 import { RuntimeBuild } from '@seedcord/docs-generator/runtime-build';
 import { DocKind } from '@seedcord/docs-search';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import type { DocNode, DocPackageModel, DocProjectFile, IndexJson } from '@seedcord/docs-engine';
 
@@ -98,7 +99,9 @@ export function fixtureEngine(
         if (url === INDEX_URL) return Promise.resolve(Response.json(index));
         const fixture = versions.find(({ version }) => url.endsWith(`/${folder}/${version}/project.json`));
         return Promise.resolve(
-            fixture ? Response.json(projectFile(fullName, fixture)) : new Response('not found', { status: 404 })
+            fixture
+                ? Response.json(projectFile(fullName, fixture))
+                : new Response('not found', { status: HttpStatus.NotFound })
         );
     };
 

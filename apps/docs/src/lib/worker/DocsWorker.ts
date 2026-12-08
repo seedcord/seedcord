@@ -3,6 +3,7 @@ import { DEFAULT_VERSION, replacementVersion, validateIndex } from '@seedcord/do
 import { agentLinkHeader } from '@seedcord/ui/agents';
 import { PageAsset, TWIN } from '@seedcord/ui/PageAsset';
 import { wantsMarkdown } from '@seedcord/ui/wantsMarkdown';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import type { IndexJson } from '@seedcord/docs-engine/client';
 
@@ -15,8 +16,6 @@ export interface DocsBucket {
     get(key: string): Promise<DocsObject | null>;
 }
 
-const PERMANENT_REDIRECT = 308;
-const NOT_FOUND = 404;
 const PRODUCTION_HOST = new URL(PRODUCTION_SITES.docs.url).hostname;
 
 const HTML = 'text/html; charset=utf-8';
@@ -153,7 +152,7 @@ export class DocsWorker {
         const page = await this.bucket.get('404.html');
         const headers = new Headers({ 'content-type': HTML });
         DocsWorker.noindexOffProduction(headers, url);
-        return new Response(page?.body ?? 'Not found', { status: NOT_FOUND, headers });
+        return new Response(page?.body ?? 'Not found', { status: HttpStatus.NotFound, headers });
     }
 
     private static noindexOffProduction(headers: Headers, url: URL): void {
@@ -161,6 +160,6 @@ export class DocsWorker {
     }
 
     private static redirect(location: string): Response {
-        return new Response(null, { status: PERMANENT_REDIRECT, headers: { location } });
+        return new Response(null, { status: HttpStatus.PermanentRedirect, headers: { location } });
     }
 }

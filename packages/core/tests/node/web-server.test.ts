@@ -8,6 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { captureLogs } from '@seedcord/logger/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { beforeAll, describe, expect, it, onTestFinished } from 'vite-plus/test';
 
 import { WebServer } from '#node/WebServer';
@@ -104,7 +105,7 @@ describe('WebServer requests', () => {
         startup.isReady = true;
         const ready = await server.fetch(get('/health'));
 
-        expect([starting.status, ready.status]).toEqual([503, 200]);
+        expect([starting.status, ready.status]).toEqual([HttpStatus.ServiceUnavailable, HttpStatus.Ok]);
     });
 
     it('answers health on the configured path only', async () => {
@@ -114,7 +115,7 @@ describe('WebServer requests', () => {
         const moved = await server.fetch(get('/healthz'));
         const old = await server.fetch(get('/health'));
 
-        expect([moved.status, old.status]).toEqual([200, 404]);
+        expect([moved.status, old.status]).toEqual([HttpStatus.Ok, HttpStatus.NotFound]);
     });
 
     it('holds other requests until it serves, then runs the plugins before the interactions', async () => {
@@ -127,7 +128,7 @@ describe('WebServer requests', () => {
             },
             interactions: (request) => {
                 seen.push(`interactions ${new URL(request.url).pathname}`);
-                return Promise.resolve(new Response(null, { status: 202 }));
+                return Promise.resolve(new Response(null, { status: HttpStatus.Accepted }));
             }
         });
 
@@ -138,7 +139,7 @@ describe('WebServer requests', () => {
         const response = await pending;
 
         expect(heldBeforeServe).toEqual([]);
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         expect(seen).toEqual(['plugins /other', 'interactions /other']);
     });
 
@@ -161,7 +162,7 @@ describe('WebServer requests', () => {
             },
             interactions: () => {
                 seen.push('interactions');
-                return Promise.resolve(new Response(null, { status: 202 }));
+                return Promise.resolve(new Response(null, { status: HttpStatus.Accepted }));
             }
         });
         await server.serve(undefined);
@@ -179,7 +180,10 @@ describe('WebServer requests', () => {
         const health = await server.fetch(get('/health'));
         const answered = await server.fetch(get('/page'));
 
-        expect([health.status, answered.status]).toEqual([503, 503]);
+        expect([health.status, answered.status]).toEqual([
+            HttpStatus.ServiceUnavailable,
+            HttpStatus.ServiceUnavailable
+        ]);
     });
 });
 
@@ -191,7 +195,7 @@ describe('WebServer on a port', () => {
         const answered = await fetch(`${url}/page`);
         const passed = await fetch(`${url}/other`);
 
-        expect([await answered.text(), passed.status]).toEqual(['page', 404]);
+        expect([await answered.text(), passed.status]).toEqual(['page', HttpStatus.NotFound]);
         await expect(Promise.all([server.close(), server.close()])).resolves.toEqual([undefined, undefined]);
         await expect(server.close()).resolves.toBeUndefined();
     });
@@ -252,7 +256,7 @@ describe('WebServer on a port', () => {
 
         const response = await fetch(bot.url, { method: 'POST', body: new Uint8Array(32) });
 
-        expect(response.status).toBe(413);
+        expect(response.status).toBe(HttpStatus.ContentTooLarge);
         expect(seen).toEqual([]);
     });
 
@@ -262,7 +266,7 @@ describe('WebServer on a port', () => {
         await using bot = await listening({
             answer: async (request) => {
                 received = new Uint8Array(await request.arrayBuffer());
-                return new Response(null, { status: 202 });
+                return new Response(null, { status: HttpStatus.Accepted });
             }
         });
 
@@ -280,7 +284,7 @@ describe('WebServer on a port', () => {
             () => 'connection dropped'
         );
 
-        expect(response).toBe(500);
+        expect(response).toBe(HttpStatus.InternalServerError);
     });
 
     it('closes the connection when a response stream fails after its status went out', async () => {
@@ -304,7 +308,7 @@ describe('WebServer on a port', () => {
             () => 'connection closed'
         );
 
-        expect([response.status, rest]).toEqual([200, 'connection closed']);
+        expect([response.status, rest]).toEqual([HttpStatus.Ok, 'connection closed']);
     });
 
     it('sends a streamed response chunk by chunk, and cancels the stream when the client leaves', async () => {
@@ -376,7 +380,7 @@ describe('WebServer on a port', () => {
                 const headers = new Headers();
                 headers.append('set-cookie', 'a=1; Path=/; Expires=Wed, 09 Jun 2027 10:18:14 GMT');
                 headers.append('set-cookie', 'b=2; Path=/');
-                return Promise.resolve(new Response(null, { status: 204, headers }));
+                return Promise.resolve(new Response(null, { status: HttpStatus.NoContent, headers }));
             }
         });
 
@@ -406,7 +410,7 @@ describe('WebServer under seedcord dev', () => {
             servesPages: true,
             serve: (request, response) => {
                 if (request.url !== '/@vite/client') return Promise.resolve(false);
-                response.writeHead(200).end('vite client');
+                response.writeHead(HttpStatus.Ok).end('vite client');
                 return Promise.resolve(true);
             },
             upgrade: (request, socket) => {
@@ -530,8 +534,8 @@ describe('WebServer with a built client folder', () => {
         ]);
 
         expect([page.headers.get('content-type'), await page.text()]).toEqual(['text/html', '<p>uptime</p>']);
-        expect([moved.status, moved.headers.get('location')]).toEqual([307, '/uptime/?tab=1']);
-        expect([index.status, index.headers.get('location')]).toEqual([307, '/uptime/?tab=1']);
+        expect([moved.status, moved.headers.get('location')]).toEqual([HttpStatus.TemporaryRedirect, '/uptime/?tab=1']);
+        expect([index.status, index.headers.get('location')]).toEqual([HttpStatus.TemporaryRedirect, '/uptime/?tab=1']);
     });
 
     it.runIf(ALLOWS_QUESTION_MARK_NAMES)('keeps a ? and a # in a folder name inside the redirect path', async () => {
@@ -543,7 +547,7 @@ describe('WebServer with a built client folder', () => {
     it('redirects a folder path that starts with // to the folder on this host', async () => {
         const response = await server.fetch(get('//evil.test/..%2Fuptime'));
 
-        expect([response.status, response.headers.get('location')]).toEqual([307, '/uptime/']);
+        expect([response.status, response.headers.get('location')]).toEqual([HttpStatus.TemporaryRedirect, '/uptime/']);
     });
 
     it.each([

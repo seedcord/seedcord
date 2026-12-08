@@ -1,3 +1,4 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it } from 'vite-plus/test';
 
 // eslint-disable-next-line no-restricted-imports -- the app root has no alias
@@ -48,7 +49,9 @@ function exportFolder(...keys: string[]): Env {
             fetch: (request: Request) => {
                 const key = decodeURIComponent(new URL(request.url).pathname.slice(1));
                 const found = keys.some((stored) => `builds/${BUILD_ID}/${stored}` === key);
-                return Promise.resolve(new Response(found ? key : null, { status: found ? 200 : 404 }));
+                return Promise.resolve(
+                    new Response(found ? key : null, { status: found ? HttpStatus.Ok : HttpStatus.NotFound })
+                );
             }
         }
     };
@@ -91,7 +94,7 @@ describe('the docs worker', () => {
             bucket('packages/core/latest/classes/base-handler.html')
         );
 
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(HttpStatus.Ok);
         expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
         await expect(response.text()).resolves.toBe('packages/core/latest/classes/base-handler.html');
     });
@@ -100,16 +103,16 @@ describe('the docs worker', () => {
         const env = bucket('packages/core/0.9.2.html');
         const { status } = await get('/packages/core/0.9.2', env);
 
-        expect(status).toBe(200);
+        expect(status).toBe(HttpStatus.Ok);
     });
 
     it('serves the docs root and its navigation payload', async () => {
         const env = bucket('index.html', 'index.txt');
 
         const root = await get('', env);
-        expect(root.status).toBe(200);
+        expect(root.status).toBe(HttpStatus.Ok);
         const payload = await get('.txt', env);
-        expect(payload.status).toBe(200);
+        expect(payload.status).toBe(HttpStatus.Ok);
         expect(payload.headers.get('content-type')).toBe('text/plain; charset=utf-8');
     });
 
@@ -117,7 +120,7 @@ describe('the docs worker', () => {
         const env = bucket();
 
         const page = await get('/packages/core/latest/', env);
-        expect(page.status).toBe(308);
+        expect(page.status).toBe(HttpStatus.PermanentRedirect);
         expect(page.headers.get('location')).toBe('/docs/packages/core/latest');
 
         const root = await get('/', env);
@@ -176,7 +179,7 @@ describe('the docs worker', () => {
     it('redirects a patch the index replaced to the head of its line', async () => {
         const response = await get('/packages/core/0.9.1/classes/base-handler?tab=members', bucket());
 
-        expect(response.status).toBe(308);
+        expect(response.status).toBe(HttpStatus.PermanentRedirect);
         expect(response.headers.get('location')).toBe('/docs/packages/core/0.9.2/classes/base-handler?tab=members');
     });
 
@@ -187,27 +190,32 @@ describe('the docs worker', () => {
 
     it('answers a path that only starts with /docs with the 404 page', async () => {
         const response = await get('foo', bucket('index.html', 'foo.html', '404.html'));
-        expect(response.status).toBe(404);
+        expect(response.status).toBe(HttpStatus.NotFound);
         await expect(response.text()).resolves.toBe('404.html');
     });
 
     it('answers a path outside /docs with the 404 page', async () => {
         const response = await get('', bucket('index.html', '404.html'), 'http://localhost:8787');
-        expect(response.status).toBe(404);
+        expect(response.status).toBe(HttpStatus.NotFound);
         await expect(response.text()).resolves.toBe('404.html');
     });
 
     it('answers with an error when the assets binding fails', async () => {
         const env: Env = {
             BUILD_ID,
-            ASSETS: { fetch: () => Promise.resolve(new Response('upstream broke', { status: 500 })) }
+            ASSETS: {
+                fetch: () => Promise.resolve(new Response('upstream broke', { status: HttpStatus.InternalServerError }))
+            }
         };
 
         await expect(get('/packages/core/latest', env)).rejects.toThrow(/500/);
     });
 
     it('serves an empty body when the assets binding answers 200 with none', async () => {
-        const env: Env = { BUILD_ID, ASSETS: { fetch: () => Promise.resolve(new Response(null, { status: 200 })) } };
+        const env: Env = {
+            BUILD_ID,
+            ASSETS: { fetch: () => Promise.resolve(new Response(null, { status: HttpStatus.Ok })) }
+        };
         const response = await get('/packages/core/latest', env);
 
         await expect(
@@ -216,7 +224,10 @@ describe('the docs worker', () => {
     });
 
     it('answers with an error when the assets binding fails without a body', async () => {
-        const env: Env = { BUILD_ID, ASSETS: { fetch: () => Promise.resolve(new Response(null, { status: 500 })) } };
+        const env: Env = {
+            BUILD_ID,
+            ASSETS: { fetch: () => Promise.resolve(new Response(null, { status: HttpStatus.InternalServerError })) }
+        };
 
         await expect(get('/packages/core/latest', env)).rejects.toThrow(/500/);
     });
@@ -232,15 +243,15 @@ describe('the docs worker', () => {
         const payload = await get('/packages/core/latest/__next.$d$packageId.txt', env);
         const ghost = await get('/packages/core/latest/classes/ghost', env);
 
-        expect(page.status).toBe(200);
-        expect(payload.status).toBe(200);
-        expect(ghost.status).toBe(404);
+        expect(page.status).toBe(HttpStatus.Ok);
+        expect(payload.status).toBe(HttpStatus.Ok);
+        expect(ghost.status).toBe(HttpStatus.NotFound);
     });
 
     it('answers a missing page with the 404 page', async () => {
         const response = await get('/packages/core/latest/classes/ghost', bucket('404.html'));
 
-        expect(response.status).toBe(404);
+        expect(response.status).toBe(HttpStatus.NotFound);
         await expect(response.text()).resolves.toBe('404.html');
     });
 });

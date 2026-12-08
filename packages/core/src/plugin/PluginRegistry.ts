@@ -1,12 +1,12 @@
 import { SeedcordErrorCode, paint } from '@seedcord/errors';
 import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { asError } from '@seedcord/utils/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { MemberValues } from '#src/dispatch/DispatchContext';
 import { pluginLoggerOf, readsCommandFile } from '#src/plugin/pluginSlots';
 import { runAroundDispatch } from '#src/plugin/runAroundDispatch';
 import { requestPath } from '#src/requestPath';
-import { INTERNAL_SERVER_ERROR } from '#src/webConstants';
 
 import type { DispatchContext } from '#src/dispatch/DispatchContext';
 import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
@@ -134,7 +134,7 @@ async function answerFrom(plugin: PluginLike, request: Request): Promise<Respons
         return await plugin.fetch?.(request);
     } catch (caught) {
         pluginLoggerOf(plugin).error(`fetch threw on ${request.method} ${requestPath(request.url)}`, caught);
-        return new Response(null, { status: INTERNAL_SERVER_ERROR });
+        return new Response(null, { status: HttpStatus.InternalServerError });
     }
 }
 

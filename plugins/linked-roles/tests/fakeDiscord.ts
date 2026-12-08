@@ -1,6 +1,7 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { onTestFinished } from 'vite-plus/test';
 
 import type { IncomingHttpHeaders } from 'node:http';
@@ -26,7 +27,6 @@ interface FakeDiscord {
     requests: SeenRequest[];
 }
 
-const OK = 200;
 // listen() without a host also takes connections from other machines on the network
 const LOOPBACK = '127.0.0.1';
 
@@ -45,7 +45,7 @@ export async function fakeDiscord(reply: (request: SeenRequest) => Promisable<Re
                 body: Buffer.concat(chunks).toString()
             };
             requests.push(seen);
-            void Promise.resolve(reply(seen)).then(({ status = OK, json = {} }) => {
+            void Promise.resolve(reply(seen)).then(({ status = HttpStatus.Ok, json = {} }) => {
                 response.writeHead(status, { 'content-type': 'application/json' });
                 response.end(JSON.stringify(json));
             });

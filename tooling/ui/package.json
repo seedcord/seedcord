@@ -51,6 +51,7 @@
         "@radix-ui/react-switch": "^1.4.1",
         "@radix-ui/react-tooltip": "^1.4.1",
         "@seedcord/brand": "workspace:^",
+        "@seedcord/utils": "workspace:^",
         "@shikijs/langs": "^4.6.0",
         "cn": "^0.5.2",
         "discord-component-embed": "workspace:^",

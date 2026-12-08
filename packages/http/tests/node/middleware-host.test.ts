@@ -1,6 +1,7 @@
 import path from 'node:path';
 
 import { shutdownOf } from '@seedcord/core/node/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { Seedcord } from '#src/node/Seedcord';
@@ -25,7 +26,7 @@ describe('the http host and its middleware directory', () => {
         await host.start();
 
         const response = await postSigned(host, signer, JSON.stringify(slashPayload('ping')));
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
 
         // shutdown drains the dispatch the 202 left running
         await shutdownOf(host).run(0, false);

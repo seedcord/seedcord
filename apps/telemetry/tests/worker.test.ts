@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import handler from '#src/worker';
@@ -81,7 +82,9 @@ function postEvent(body: unknown): Request {
 beforeEach(() => {
     vi.stubGlobal('fetch', (url: string) => {
         const [, name, version] = /registry\.npmjs\.org\/([^/]+)\/(.+)$/.exec(url) ?? [];
-        return Promise.resolve(new Response(null, { status: PUBLISHED.has(`${name}@${version}`) ? 200 : 404 }));
+        return Promise.resolve(
+            new Response(null, { status: PUBLISHED.has(`${name}@${version}`) ? HttpStatus.Ok : HttpStatus.NotFound })
+        );
     });
 });
 
@@ -95,7 +98,7 @@ describe('the telemetry worker', () => {
 
         const response = await handler.fetch(postEvent({ ...EVENT, errorCodes: [3307, 1011] }), env);
 
-        expect(response.status).toBe(204);
+        expect(response.status).toBe(HttpStatus.NoContent);
         expect(env.rows()).toEqual([
             {
                 at: expect.any(String) as unknown,
@@ -122,7 +125,7 @@ describe('the telemetry worker', () => {
         const create = await handler.fetch(postEvent({ ...EVENT, command: 'create', version: '0.8.0' }), env);
         const build = await handler.fetch(postEvent({ ...EVENT, command: 'build', version: '0.8.0' }), env);
 
-        expect([create.status, build.status]).toEqual([204, 400]);
+        expect([create.status, build.status]).toEqual([HttpStatus.NoContent, HttpStatus.BadRequest]);
     });
 
     it('has every column of the table listed in the README', () => {
@@ -142,20 +145,20 @@ describe('the telemetry worker', () => {
 
         const response = await handler.fetch(postEvent(body), env);
 
-        expect(response.status).toBe(400);
+        expect(response.status).toBe(HttpStatus.BadRequest);
         expect(env.rows()).toEqual([]);
     });
 
     it('refuses a body past its size cap before it parses it', async () => {
         const response = await handler.fetch(post('x'.repeat(64 * 1024)), fakeEnv());
 
-        expect(response.status).toBe(413);
+        expect(response.status).toBe(HttpStatus.ContentTooLarge);
     });
 
     it('refuses a body that is not json', async () => {
         const response = await handler.fetch(post('{'), fakeEnv());
 
-        expect(response.status).toBe(400);
+        expect(response.status).toBe(HttpStatus.BadRequest);
     });
 
     it('asks the registry again after a lookup fails', async () => {
@@ -168,7 +171,7 @@ describe('the telemetry worker', () => {
         const failed = await handler.fetch(postEvent(event), fakeEnv());
         const retried = await handler.fetch(postEvent(event), fakeEnv());
 
-        expect([failed.status, retried.status]).toEqual([400, 204]);
+        expect([failed.status, retried.status]).toEqual([HttpStatus.BadRequest, HttpStatus.NoContent]);
     });
 
     it('refuses an address past its rate limit', async () => {
@@ -176,13 +179,13 @@ describe('the telemetry worker', () => {
 
         const response = await handler.fetch(postEvent(EVENT), env);
 
-        expect(response.status).toBe(429);
+        expect(response.status).toBe(HttpStatus.TooManyRequests);
         expect(env.rows()).toEqual([]);
     });
 
     it('answers only POST', async () => {
         const response = await handler.fetch(new Request('https://seedcord.org/telemetry'), fakeEnv());
 
-        expect(response.status).toBe(405);
+        expect(response.status).toBe(HttpStatus.MethodNotAllowed);
     });
 });

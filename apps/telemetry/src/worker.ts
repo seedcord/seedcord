@@ -1,4 +1,5 @@
 import { usageEvent } from '@seedcord/cli-prompts/usage';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import type { D1Database, RateLimit } from '@cloudflare/workers-types';
 import type { UsageEvent } from '@seedcord/cli-prompts/usage';
@@ -7,12 +8,6 @@ interface TelemetryEnv {
     USAGE: Pick<D1Database, 'prepare'>;
     USAGE_LIMIT: Pick<RateLimit, 'limit'>;
 }
-
-const NO_CONTENT = 204;
-const BAD_REQUEST = 400;
-const METHOD_NOT_ALLOWED = 405;
-const CONTENT_TOO_LARGE = 413;
-const TOO_MANY_REQUESTS = 429;
 
 // a real event comes in under 1 KiB
 const MAX_BODY_BYTES = 2 * 1024;
@@ -64,21 +59,21 @@ function insertRun(env: TelemetryEnv, event: UsageEvent): Promise<unknown> {
 
 const handler = {
     async fetch(request: Request, env: TelemetryEnv): Promise<Response> {
-        if (request.method !== 'POST') return new Response(null, { status: METHOD_NOT_ALLOWED });
+        if (request.method !== 'POST') return new Response(null, { status: HttpStatus.MethodNotAllowed });
 
         const { success } = await env.USAGE_LIMIT.limit({ key: request.headers.get('cf-connecting-ip') ?? 'unknown' });
-        if (!success) return new Response(null, { status: TOO_MANY_REQUESTS });
+        if (!success) return new Response(null, { status: HttpStatus.TooManyRequests });
 
         // cloudflare buffers every body and sets content-length before the Worker runs
         if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) {
-            return new Response(null, { status: CONTENT_TOO_LARGE });
+            return new Response(null, { status: HttpStatus.ContentTooLarge });
         }
 
         const event = await parsedEvent(request);
-        if (event === undefined) return new Response(null, { status: BAD_REQUEST });
+        if (event === undefined) return new Response(null, { status: HttpStatus.BadRequest });
 
         await insertRun(env, event);
-        return new Response(null, { status: NO_CONTENT });
+        return new Response(null, { status: HttpStatus.NoContent });
     }
 };
 

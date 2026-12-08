@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { MemoryDriver } from '@seedcord/core';
 import { shutdownOf } from '@seedcord/core/node/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Seedcord } from '#src/node/Seedcord';
@@ -24,7 +25,7 @@ describe('http Seedcord class', () => {
 
         const response = await postSigned(host, signer, '{"type":1}');
 
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(HttpStatus.Ok);
         await expect(response.json()).resolves.toEqual({ type: 1 });
     });
 
@@ -35,7 +36,7 @@ describe('http Seedcord class', () => {
 
         const response = await postSigned(host, signer, JSON.stringify(slashPayload('ping')));
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
     });
 
     it('backs core.kv with config.kv', async () => {

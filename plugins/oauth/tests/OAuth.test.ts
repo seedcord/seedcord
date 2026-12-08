@@ -2,6 +2,7 @@ import { MemoryDriver } from '@seedcord/core';
 import { bindEnv } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { captureLogs } from '@seedcord/logger/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Envapter, PortableSource } from 'envapt';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
@@ -33,7 +34,7 @@ async function botWith(
     const discord = await fakeDiscord(({ route, body }) => {
         if (route === '/oauth2/token') {
             if (new URLSearchParams(body).get('code') === WRONG_SECRET_CODE) {
-                return { status: 401, json: { error: 'invalid_client' } };
+                return { status: HttpStatus.Unauthorized, json: { error: 'invalid_client' } };
             }
             return {
                 json: {
@@ -145,7 +146,7 @@ describe('OAuth routes', () => {
 
         const page = await logIn(oauth);
 
-        expect(page.status).toBe(200);
+        expect(page.status).toBe(HttpStatus.Ok);
         expect(await page.text()).toContain('logged in');
         expect(await oauth.as(USER.id).user()).toEqual(USER);
         expect(requests.at(-1)?.headers.authorization).toBe('Bearer a');
@@ -163,7 +164,7 @@ describe('OAuth routes', () => {
 
         const response = await logIn(oauth, oauth.loginUrl({ returnTo: '/servers' }));
 
-        expect(response.status).toBe(302);
+        expect(response.status).toBe(HttpStatus.Found);
         expect(response.headers.get('location')).toBe('https://dash.test/home');
         expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
         expect(seen.login).toMatchObject({ user: USER, scopes: ['identify'], returnTo: '/servers' });
@@ -175,7 +176,7 @@ describe('OAuth routes', () => {
 
         const response = await oauth.fetch(new Request(`${CALLBACK}?code=c&state=s&iss=https://discord.com`));
 
-        expect(response?.status).toBe(400);
+        expect(response?.status).toBe(HttpStatus.BadRequest);
         expect(await response?.text()).toContain('start again');
     });
 
@@ -184,7 +185,7 @@ describe('OAuth routes', () => {
 
         const response = await oauth.fetch(new Request(`${oauth.loginUrl()}?scopes=guilds.join`));
 
-        expect(response?.status).toBe(400);
+        expect(response?.status).toBe(HttpStatus.BadRequest);
         expect(await response?.text()).toContain("doesn't allow");
     });
 
@@ -194,7 +195,7 @@ describe('OAuth routes', () => {
 
         const response = await logIn(oauth, oauth.loginUrl(), WRONG_SECRET_CODE);
 
-        expect(response.status).toBe(500);
+        expect(response.status).toBe(HttpStatus.InternalServerError);
         expect(await response.text()).toContain('Try again');
         expect(logs.argsAt('error')).toEqual([
             expect.objectContaining({ code: SeedcordErrorCode.PluginOAuthSecretRefused })
@@ -207,14 +208,14 @@ describe('OAuth routes', () => {
         const { oauth } = await botWith({
             onFailure: (failure) => {
                 failures.push(failure);
-                return new Response('down', { status: 503 });
+                return new Response('down', { status: HttpStatus.ServiceUnavailable });
             }
         });
 
         const response = await logIn(oauth, oauth.loginUrl(), WRONG_SECRET_CODE);
 
         expect(failures).toMatchObject([{ kind: 'failed' }]);
-        expect(response.status).toBe(503);
+        expect(response.status).toBe(HttpStatus.ServiceUnavailable);
     });
 
     it('hands a login that did not finish to onFailure', async () => {
@@ -296,7 +297,10 @@ describe('OAuth redirect check', () => {
 
     it('logs and lets startup go on when Discord refuses the check', async () => {
         using logs = captureLogs();
-        const discord = await fakeDiscord(() => ({ status: 403, json: { message: 'Missing Access', code: 50_001 } }));
+        const discord = await fakeDiscord(() => ({
+            status: HttpStatus.Forbidden,
+            json: { message: 'Missing Access', code: 50_001 }
+        }));
         const { oauth } = new TestHost({ api: discord.api }).attach('oauth', OAuth.with());
         bindSecretForThisTest();
         oauth.init();

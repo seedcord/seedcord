@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 
 import { DiscordAPIError } from '@discordjs/rest';
 import { toPosixPath } from '@seedcord/utils/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Routes } from 'discord-api-types/v10';
 
 import { APP_ID, fakeProject } from '#tests/commands/commands/fakeBot';
@@ -36,10 +37,15 @@ interface FakeEmojiDiscord {
     requests: string[];
 }
 
-const BAD_REQUEST = 400;
-
 export function discordError(code: RESTJSONErrorCodes, message: string): DiscordAPIError {
-    return new DiscordAPIError({ code, message }, code, BAD_REQUEST, 'POST', Routes.applicationEmojis(APP_ID), {});
+    return new DiscordAPIError(
+        { code, message },
+        code,
+        HttpStatus.BadRequest,
+        'POST',
+        Routes.applicationEmojis(APP_ID),
+        {}
+    );
 }
 
 // the commands print paths with forward slashes, Windows included

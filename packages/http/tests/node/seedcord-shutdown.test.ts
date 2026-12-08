@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { DRAIN_WINDOW_MS, shutdownOf } from '@seedcord/core/node/internal';
 import { Logger } from '@seedcord/logger';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { Seedcord } from '#src/node/Seedcord';
@@ -121,7 +122,7 @@ describe('http Seedcord shutdown', () => {
             () => shutdownOf(host).run(0, false)
         );
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         // the gate held the ack past the shutdown start. A fast 202 would prove nothing
         expect(Date.now() - started).toBeGreaterThan(250);
     });
@@ -134,7 +135,7 @@ describe('http Seedcord shutdown', () => {
         await host.start();
 
         const response = await postSigned(host, signer, JSON.stringify(slashPayload('drainhang')));
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
 
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
         await runPastDrainWindow(shutdownOf(host).run(0, false));

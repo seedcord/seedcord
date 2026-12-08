@@ -1,11 +1,10 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { onTestFinished } from 'vite-plus/test';
 
 import type { AddressInfo } from 'node:net';
-
-const OK = 200;
 
 interface FakeDiscord {
     // pass as the bot's REST `api` option
@@ -25,7 +24,7 @@ export async function fakeDiscordApi(answers: Record<string, unknown> = {}): Pro
         request.on('end', () => {
             const route = request.url?.replace(/^\/api\/v\d+/u, '').split('?')[0] ?? '';
             routes.push(route);
-            response.writeHead(OK, { 'content-type': 'application/json' });
+            response.writeHead(HttpStatus.Ok, { 'content-type': 'application/json' });
             if (route in answers) {
                 response.end(JSON.stringify(answers[route]));
                 return;

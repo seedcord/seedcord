@@ -1,4 +1,5 @@
 import { DocKind } from '@seedcord/docs-search';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -45,7 +46,9 @@ beforeEach(async () => {
     fetchMock = vi.fn((url: string) => {
         const body = files[url];
         return Promise.resolve(
-            body === undefined ? new Response(null, { status: 404 }) : new Response(JSON.stringify(body))
+            body === undefined
+                ? new Response(null, { status: HttpStatus.NotFound })
+                : new Response(JSON.stringify(body))
         );
     });
     vi.stubGlobal('fetch', fetchMock);

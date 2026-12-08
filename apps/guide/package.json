@@ -25,6 +25,7 @@
         "@seedcord/errors": "workspace:^",
         "@seedcord/plugin-oauth": "workspace:^",
         "@seedcord/ui": "workspace:^",
+        "@seedcord/utils": "workspace:^",
         "@shikijs/twoslash": "^4.6.0",
         "discord-component-embed": "workspace:^",
         "fumadocs-core": "catalog:deps",

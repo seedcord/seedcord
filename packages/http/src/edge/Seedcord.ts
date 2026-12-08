@@ -15,7 +15,6 @@ import {
     publicUrl,
     requestScope,
     sealAttachments,
-    SERVICE_UNAVAILABLE,
     settleWithin,
     toWireError,
     WORKER_PROBE
@@ -25,6 +24,7 @@ import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, setColorLevel } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
 import { HostReader, HostAugmentTarget, HostPlugins, HostVersion, SeedcordBrand } from '@seedcord/types/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { httpReader } from '#handlers/httpReader';
 import { installEmojis } from '#src/emojis/EmojiInjector';
@@ -205,7 +205,10 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
                 answerPluginsOrInteractions(request, this[HostPlugins], engine.handle.bind(engine));
             if (!this.#devRequests) return answer();
             const underDev = async (): Promise<Response> => transformPage(await answer(), addViteClient);
-            return (await this.#devRequests.admit(underDev)) ?? new Response(null, { status: SERVICE_UNAVAILABLE });
+            return (
+                (await this.#devRequests.admit(underDev)) ??
+                new Response(null, { status: HttpStatus.ServiceUnavailable })
+            );
         });
     }
 

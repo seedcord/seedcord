@@ -1,4 +1,5 @@
 import { REST } from '@discordjs/rest';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { OAuthClient } from '#src/OAuthClient';
 
@@ -46,14 +47,14 @@ export async function discordGranting(expiresIn: number, scope = 'identify guild
 
     const server = await fakeDiscord(async ({ route, body, headers }) => {
         if (discord.deadAccessTokens.has(headers.authorization?.replace('Bearer ', '') ?? '')) {
-            return { status: 401, json: { message: '401: Unauthorized', code: 0 } };
+            return { status: HttpStatus.Unauthorized, json: { message: '401: Unauthorized', code: 0 } };
         }
         const form = new URLSearchParams(body);
         if (route === '/oauth2/token' && form.get('grant_type') === 'authorization_code') return { json: grant() };
         if (route === '/oauth2/token') {
             await discord.answersRefreshesAfter;
             if (form.get('refresh_token') !== live.refreshToken)
-                return { status: 400, json: { error: discord.usedRefreshTokenAnswer } };
+                return { status: HttpStatus.BadRequest, json: { error: discord.usedRefreshTokenAnswer } };
             discord.acceptedRefreshes++;
             return { json: grant() };
         }

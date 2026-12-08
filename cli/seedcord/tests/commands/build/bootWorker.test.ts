@@ -1,4 +1,5 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { bootWorker } from '#commands/build/builder/bootWorker';
@@ -10,7 +11,7 @@ const answersOk: Plugin = {
     name: 'test:answers-ok',
     configurePreviewServer(server) {
         server.middlewares.use((_request, response) => {
-            response.statusCode = 200;
+            response.statusCode = HttpStatus.Ok;
             response.end();
         });
     }

@@ -16,6 +16,7 @@ import { Plugin } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { Logger, LoggerChannelRegistry } from '@seedcord/logger';
 import { captureLogs } from '@seedcord/logger/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Envapter, PortableSource } from 'envapt';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -93,7 +94,7 @@ describe('the edge Seedcord', () => {
         );
         await ctx.settled();
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         expect(ran).toEqual(['ping']);
     });
 
@@ -130,7 +131,7 @@ describe('the edge Seedcord', () => {
 
         const response = await seedcord.fetch(new Request('https://bot.example.com/'), undefined, capturingCtx());
 
-        expect(response.status).toBe(404);
+        expect(response.status).toBe(HttpStatus.NotFound);
         expect(calls).toEqual([]);
     });
 
@@ -158,7 +159,7 @@ describe('the edge Seedcord', () => {
 
         const response = await seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx());
 
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(HttpStatus.Ok);
         await expect(response.json()).resolves.toEqual({ type: 1 });
     });
 
@@ -234,7 +235,7 @@ describe('the edge Seedcord', () => {
         await expect(seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx())).rejects.toThrow();
         const retried = await seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx());
 
-        expect(retried.status).toBe(200);
+        expect(retried.status).toBe(HttpStatus.Ok);
         expect(calls).toEqual(['database init', 'cache init', 'database dispose', 'database init', 'cache init']);
     });
 
@@ -474,7 +475,7 @@ describe('the edge Seedcord', () => {
             await failed.settled();
             const retried = await seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx());
 
-            expect(retried.status).toBe(200);
+            expect(retried.status).toBe(HttpStatus.Ok);
             expect(calls).toEqual(['init', 'dispose', 'init']);
         });
 
@@ -493,7 +494,7 @@ describe('the edge Seedcord', () => {
             vi.useRealTimers();
             const retried = await seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx());
 
-            expect(retried.status).toBe(200);
+            expect(retried.status).toBe(HttpStatus.Ok);
             expect(calls).toEqual(['init', 'init']);
         });
     });

@@ -20,6 +20,7 @@
         "@seedcord/eslint-config": "workspace:^",
         "@seedcord/prose": "workspace:^",
         "@seedcord/tsconfig": "workspace:^",
+        "@seedcord/utils": "workspace:^",
         "@seedcord/vite-config": "workspace:^",
         "wrangler": "catalog:peer"
     },

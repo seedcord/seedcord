@@ -1,5 +1,6 @@
 import { DEV_URL_HEADER, WORKER_PROBE } from '@seedcord/core/internal';
 import { Plugin } from '@seedcord/core/plugin';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Envapter, PortableSource } from 'envapt';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
@@ -34,7 +35,7 @@ describe('a plugin fetch method on edge', () => {
         const rewritten = await seedcord.fetch(rewrite, undefined, capturingCtx());
 
         expect(await answered.text()).toBe('page');
-        expect([passed.status, rewritten.status]).toEqual([404, 404]);
+        expect([passed.status, rewritten.status]).toEqual([HttpStatus.NotFound, HttpStatus.NotFound]);
         expect(calls).toEqual(['init']);
     });
 
@@ -55,7 +56,7 @@ describe('a plugin fetch method on edge', () => {
 
         const response = await seedcord.fetch(forged, undefined, capturingCtx());
 
-        expect(response.status).toBe(401);
+        expect(response.status).toBe(HttpStatus.Unauthorized);
         expect(calls).toEqual([]);
     });
 

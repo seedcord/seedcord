@@ -3,6 +3,7 @@ import { Plugin } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordTypeError } from '@seedcord/errors/internal';
 import { discordClientSecret, warnUnlessRedirectListed } from '@seedcord/plugin-utils/oauth';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { OAuthClient } from './OAuthClient';
 
@@ -35,15 +36,15 @@ export interface OAuthOptions<TScopes extends OAuthScope = never, TExtra extends
     onFailure?: ((failure: Simplify<FailedLogin>, request: Request) => Promisable<Response>) | undefined;
 }
 
-const BAD_REQUEST = 400;
-const SERVER_ERROR = 500;
-
 const FAILURE_PAGES = {
-    denied: { status: BAD_REQUEST, text: 'The login was cancelled. You can close this tab.' },
-    invalid: { status: BAD_REQUEST, text: "This login didn't finish. Go back and start again." },
-    unlisted: { status: BAD_REQUEST, text: "This login link requests a scope that this bot doesn't allow." },
+    denied: { status: HttpStatus.BadRequest, text: 'The login was cancelled. You can close this tab.' },
+    invalid: { status: HttpStatus.BadRequest, text: "This login didn't finish. Go back and start again." },
+    unlisted: {
+        status: HttpStatus.BadRequest,
+        text: "This login link requests a scope that this bot doesn't allow."
+    },
     failed: {
-        status: SERVER_ERROR,
+        status: HttpStatus.InternalServerError,
         text: "The login couldn't finish because of a problem on our side. Try again in a bit."
     }
 } satisfies Record<FailedLogin['kind'], { status: number; text: string }>;

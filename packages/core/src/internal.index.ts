@@ -20,16 +20,7 @@ export { FixedScope, PluginBase } from '#src/plugin/Plugin';
 export type { PluginArgs } from '#src/plugin/attachTypes';
 export type { PluginCtor } from '#src/plugin/Plugin';
 export type { Runtime, Transport } from '#src/plugin/options';
-export {
-    BAD_REQUEST,
-    DEFAULT_SERVER_PORT,
-    DEV_URL_HEADER,
-    FOLDER_REDIRECT,
-    HASHED_ASSETS,
-    SERVICE_UNAVAILABLE,
-    UNAUTHORIZED,
-    WORKER_PROBE
-} from '#src/webConstants';
+export { DEFAULT_SERVER_PORT, DEV_URL_HEADER, FOLDER_REDIRECT, HASHED_ASSETS, WORKER_PROBE } from '#src/webConstants';
 export { publicUrl } from '#src/publicUrl';
 export { answerPluginsOrInteractions, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerPluginsOrInteractions';
 export { EventDispatcher, type EventFault, type EventTransport } from '#src/dispatch/EventDispatcher';

@@ -1,4 +1,5 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Routes } from 'discord-api-types/v10';
 import { Envapter, PortableSource } from 'envapt';
 import { describe, expect, it, vi } from 'vite-plus/test';
@@ -25,7 +26,7 @@ describe('public key at startup', () => {
         await host.start();
         const response = await postSigned(host, signer, JSON.stringify({ type: 1 }));
 
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(HttpStatus.Ok);
         expect(get).toHaveBeenCalledWith(Routes.currentApplication());
     });
 
@@ -49,7 +50,7 @@ describe('public key at startup', () => {
         await host.start();
         const response = await postSigned(host, signer, JSON.stringify({ type: 1 }));
 
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(HttpStatus.Ok);
         expect(get).not.toHaveBeenCalledWith(Routes.currentApplication());
     });
 

@@ -534,6 +534,9 @@ importers:
       '@seedcord/ui':
         specifier: workspace:^
         version: link:../../tooling/ui
+      '@seedcord/utils':
+        specifier: workspace:^
+        version: link:../../packages/utils
       '@tailwindcss/postcss':
         specifier: catalog:deps
         version: 4.3.5
@@ -664,6 +667,9 @@ importers:
       '@seedcord/ui':
         specifier: workspace:^
         version: link:../../tooling/ui
+      '@seedcord/utils':
+        specifier: workspace:^
+        version: link:../../packages/utils
       '@shikijs/twoslash':
         specifier: ^4.6.0
         version: 4.6.0(supports-color@10.2.2)(typescript@6.0.3)
@@ -899,6 +905,9 @@ importers:
       '@seedcord/ui':
         specifier: workspace:^
         version: link:../../tooling/ui
+      '@seedcord/utils':
+        specifier: workspace:^
+        version: link:../../packages/utils
       discord-component-embed:
         specifier: workspace:^
         version: link:../../packages/discord-component-embed
@@ -1036,6 +1045,9 @@ importers:
       '@seedcord/tsconfig':
         specifier: workspace:^
         version: link:../../tooling/tsconfig
+      '@seedcord/utils':
+        specifier: workspace:^
+        version: link:../../packages/utils
       '@seedcord/vite-config':
         specifier: workspace:^
         version: link:../../tooling/vite-config
@@ -2265,6 +2277,9 @@ importers:
       '@seedcord/docs-search':
         specifier: workspace:^
         version: link:../tooling/docs-search
+      '@seedcord/utils':
+        specifier: workspace:^
+        version: link:../packages/utils
       envapt:
         specifier: catalog:peer
         version: 9.2.0
@@ -2470,6 +2485,9 @@ importers:
       '@seedcord/docs-search':
         specifier: workspace:^
         version: link:../docs-search
+      '@seedcord/utils':
+        specifier: workspace:^
+        version: link:../../packages/utils
       prettier:
         specifier: catalog:deps
         version: 3.10.1
@@ -2548,6 +2566,9 @@ importers:
       '@seedcord/tsdown-config':
         specifier: workspace:^
         version: link:../tsdown-config
+      '@seedcord/utils':
+        specifier: workspace:^
+        version: link:../../packages/utils
       '@seedcord/vite-config':
         specifier: workspace:^
         version: link:../vite-config
@@ -2906,6 +2927,9 @@ importers:
       '@seedcord/brand':
         specifier: workspace:^
         version: link:../brand
+      '@seedcord/utils':
+        specifier: workspace:^
+        version: link:../../packages/utils
       '@shikijs/langs':
         specifier: ^4.6.0
         version: 4.6.0

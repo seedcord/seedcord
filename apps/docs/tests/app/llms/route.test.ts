@@ -1,3 +1,4 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 const { resolveEntityMock } = vi.hoisted(() => ({ resolveEntityMock: vi.fn() }));
@@ -15,13 +16,13 @@ function call(path: string[]): Promise<Response> {
 describe('GET /llms/[[...path]]', () => {
     it('returns a 404 markdown response for a path that is not a package entity', async () => {
         const res = await call(['nope.md']);
-        expect(res.status).toBe(404);
+        expect(res.status).toBe(HttpStatus.NotFound);
         expect(res.headers.get('content-type')).toContain('text/markdown');
     });
 
     it('returns a 404 for a path without the .md extension', async () => {
         const res = await call(['packages', 'kit', '1.0.0', 'classes', 'thing']);
-        expect(res.status).toBe(404);
+        expect(res.status).toBe(HttpStatus.NotFound);
     });
 
     it('renders the entity markdown for a resolved entity path', async () => {
@@ -44,7 +45,7 @@ describe('GET /llms/[[...path]]', () => {
         });
 
         const res = await call(['packages', 'kit', '1.0.0', 'classes', 'thing.md']);
-        expect(res.status).toBe(200);
+        expect(res.status).toBe(HttpStatus.Ok);
         expect(res.headers.get('content-type')).toContain('text/markdown');
         const body = await res.text();
         expect(body).toContain('# Thing');

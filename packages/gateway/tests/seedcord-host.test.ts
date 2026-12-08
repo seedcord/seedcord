@@ -4,6 +4,7 @@ import { ShutdownPhase, shutdownOf, StartupPhase } from '@seedcord/core/node/int
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { Logger, LoggerChannelRegistry } from '@seedcord/logger';
 import { HostShutdown, HostStartup } from '@seedcord/types/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Events } from 'discord.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vite-plus/test';
 
@@ -70,7 +71,7 @@ describe('Seedcord host', () => {
         const page = await get(seedcord, '/page');
         const other = await get(seedcord, '/other');
 
-        expect([await page.text(), other.status]).toEqual(['page', 404]);
+        expect([await page.text(), other.status]).toEqual(['page', HttpStatus.NotFound]);
     });
 
     it('holds a shutdown open for a log sink that a plugin route started', async () => {

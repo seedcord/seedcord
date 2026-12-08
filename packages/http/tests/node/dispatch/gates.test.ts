@@ -10,6 +10,7 @@ import {
     Silence
 } from '@seedcord/core';
 import { GatedMetadataKey } from '@seedcord/core/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { MessageFlags, PermissionFlagsBits } from 'discord-api-types/v10';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -62,7 +63,7 @@ describe('handler gates', () => {
 
         const response = await handle(await signedRequest(signer, slashPayload('guarded')), ctx);
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         expect(executed()).toBe(false);
         release(undefined);
         await ctx.settled();

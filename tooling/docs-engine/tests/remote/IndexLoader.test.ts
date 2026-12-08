@@ -1,3 +1,4 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { IndexFetchError } from '#remote/errors';
@@ -29,8 +30,8 @@ const fixture: IndexJson = {
     }
 };
 
-function jsonResponse(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), { status });
+function jsonResponse(body: unknown): Response {
+    return new Response(JSON.stringify(body));
 }
 
 function okFetcher(body: unknown): Fetcher {
@@ -51,7 +52,9 @@ describe('IndexLoader', () => {
     });
 
     it('throws IndexFetchError on a non-ok response', async () => {
-        const loader = new IndexLoader(INDEX_URL, () => Promise.resolve(new Response('nope', { status: 503 })));
+        const loader = new IndexLoader(INDEX_URL, () =>
+            Promise.resolve(new Response('nope', { status: HttpStatus.ServiceUnavailable }))
+        );
         await expect(loader.load()).rejects.toBeInstanceOf(IndexFetchError);
     });
 

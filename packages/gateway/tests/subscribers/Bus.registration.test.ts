@@ -1,5 +1,6 @@
 import { DiscordAPIError } from '@discordjs/rest';
 import { busLoggerOf, RegisteredCount, VerifyWebhooks, SubscriberLoader } from '@seedcord/core/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, afterAll, afterEach, vi, type MockInstance } from 'vite-plus/test';
 
 import { Seedcord } from '#src/Seedcord';
@@ -34,7 +35,7 @@ function discordRejectsWebhookGet(seedcord: Seedcord, error: Error): MockInstanc
 }
 
 const unknownWebhook = (): DiscordAPIError =>
-    new DiscordAPIError({ message: 'Unknown Webhook', code: 10_015 }, 10_015, 404, 'GET', 'url', {});
+    new DiscordAPIError({ message: 'Unknown Webhook', code: 10_015 }, 10_015, HttpStatus.NotFound, 'GET', 'url', {});
 
 describe('Bus webhook reporter registration', () => {
     afterEach(() => {

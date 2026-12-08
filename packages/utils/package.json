@@ -38,6 +38,12 @@
                 "types": "./dist/internal.index.d.mts",
                 "default": "./dist/internal.index.mjs"
             }
+        },
+        "./internal/http": {
+            "import": {
+                "types": "./dist/http-internal.index.d.mts",
+                "default": "./dist/http-internal.index.mjs"
+            }
         }
     },
     "publishConfig": {

@@ -3,6 +3,7 @@ import { DEV_URL_HEADER, fromDevLogLine, setDevChannel } from '@seedcord/core/in
 import { Plugin } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { Logger, LoggerChannelRegistry } from '@seedcord/logger';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { ApplicationCommandType, Routes } from 'discord-api-types/v10';
 import { Envapter, PortableSource } from 'envapt';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
@@ -106,7 +107,7 @@ describe('the edge Seedcord under seedcord dev', () => {
 
         await vi.waitFor(() => expect(cli.sent).toContainEqual(['seedcord:started', { username: 'wave-bot' }]));
         const response = await seedcord.fetch(await signedRequest(signer, ping), undefined, capturingCtx());
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(HttpStatus.Ok);
         expect(seedcord.url.href).toBe('http://localhost:3000/');
     });
 

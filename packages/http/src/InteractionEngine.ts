@@ -1,8 +1,9 @@
 import { waitUntil } from '@seedcord/core';
-import { BAD_REQUEST, PublishDefault, SignedRequests, UNAUTHORIZED } from '@seedcord/core/internal';
+import { PublishDefault, SignedRequests } from '@seedcord/core/internal';
 import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
 import { asError } from '@seedcord/utils/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { InteractionResponseType, InteractionType } from 'discord-api-types/v10';
 
 import { dispatchInteraction } from './dispatch/dispatchInteraction';
@@ -15,9 +16,6 @@ import type { MiddlewareRegistry, SignedRead } from '@seedcord/core/internal';
 import type { APIInteraction } from 'discord-api-types/v10';
 import type { ExtractStrict } from 'type-fest';
 
-const ACCEPTED = 202;
-const NOT_FOUND = 404;
-
 // widened so the raw payload's number field compares without an unsafe enum comparison
 const PING: number = InteractionType.Ping;
 
@@ -28,7 +26,7 @@ type Answer = readonly [Response, Outcome];
 // discord only POSTs interactions and the plugins have already passed on anything else
 export function rejectNonPost(request: Request): Response | undefined {
     if (request.method === 'POST') return undefined;
-    return new Response(null, { status: NOT_FOUND });
+    return new Response(null, { status: HttpStatus.NotFound });
 }
 
 function hasInteractionType(payload: unknown): payload is { type: number } {
@@ -62,7 +60,7 @@ export class InteractionEngine {
         if (read.kind === 'rejected') return [read.response, read.outcome];
 
         const { payload } = read;
-        if (!hasInteractionType(payload)) return [new Response(null, { status: BAD_REQUEST }), 'bad-body'];
+        if (!hasInteractionType(payload)) return [new Response(null, { status: HttpStatus.BadRequest }), 'bad-body'];
 
         // discord resends the same signed ping while verifying an endpoint, and a 401 there reads as a broken endpoint
         if (payload.type === PING) {
@@ -70,13 +68,13 @@ export class InteractionEngine {
         }
 
         if (!read.claim()) {
-            return [new Response(null, { status: UNAUTHORIZED }), 'replay'];
+            return [new Response(null, { status: HttpStatus.Unauthorized }), 'replay'];
         }
 
         // justified: the payload is signed by Discord, and the type field anchors the discriminated union
         this.dispatch(payload as APIInteraction);
 
-        return [new Response(null, { status: ACCEPTED }), 'dispatched'];
+        return [new Response(null, { status: HttpStatus.Accepted }), 'dispatched'];
     }
 
     private dispatch(interaction: APIInteraction): void {

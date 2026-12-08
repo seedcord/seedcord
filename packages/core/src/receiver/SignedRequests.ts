@@ -1,5 +1,6 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
+
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerPluginsOrInteractions';
-import { BAD_REQUEST, UNAUTHORIZED } from '#src/webConstants';
 
 import { Ed25519Verifier } from './Ed25519Verifier';
 import { ReplayGuard } from './ReplayGuard';
@@ -33,19 +34,20 @@ export class SignedRequests {
     public async read(request: Request): Promise<SignedRead> {
         const signature = request.headers.get(SIGNATURE_HEADER);
         const timestamp = request.headers.get(TIMESTAMP_HEADER);
-        if (signature === null || timestamp === null) return rejected('unsigned', UNAUTHORIZED);
+        if (signature === null || timestamp === null) return rejected('unsigned', HttpStatus.Unauthorized);
 
         const timestampMs = this.replays.fresh(timestamp);
-        if (timestampMs === null) return rejected('stale', UNAUTHORIZED);
+        if (timestampMs === null) return rejected('stale', HttpStatus.Unauthorized);
 
         const body = new Uint8Array(await request.arrayBuffer());
-        if (!(await this.verifier.verify(signature, timestamp, body))) return rejected('bad-signature', UNAUTHORIZED);
+        const verified = await this.verifier.verify(signature, timestamp, body);
+        if (!verified) return rejected('bad-signature', HttpStatus.Unauthorized);
 
         let payload: unknown;
         try {
             payload = JSON.parse(decoder.decode(body));
         } catch {
-            return rejected('bad-body', BAD_REQUEST);
+            return rejected('bad-body', HttpStatus.BadRequest);
         }
         return { kind: 'verified', payload, claim: () => this.replays.unseen(signature, timestampMs) };
     }
