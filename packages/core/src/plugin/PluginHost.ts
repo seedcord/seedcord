@@ -82,6 +82,16 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
         this.rateLimiter = new KvRateLimiter(new Kv(kvDriver, 'seedcord'));
     }
 
+    /** @see {@link CoreBase.transport} */
+    public get transport(): BotT {
+        return this.#scope.transport;
+    }
+
+    /** @see {@link CoreBase.runtime} */
+    public get runtime(): BotRt {
+        return this.#scope.runtime;
+    }
+
     /** @internal lets the next host construct after this one shuts down */
     protected static release(): void {
         PluginHost.#isInstantiated = false;

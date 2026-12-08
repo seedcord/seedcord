@@ -1,10 +1,12 @@
 import type { AnyInteractionReader } from '#src/handlers/InteractionReader';
 import type { Kv } from '#src/kv/Kv';
+import type { PluginOptions } from '#src/plugin/options';
 import type { PluginRegistry } from '#src/plugin/PluginRegistry';
 import type { Bus } from '#subscribers/Bus';
 import type { REST } from '@discordjs/rest';
 import type { Config, IRateLimiter } from '@seedcord/types';
 import type { HostPlugins, HostReader } from '@seedcord/types/internal';
+import type { ExcludeStrict } from 'type-fest';
 
 /**
  * The transport-agnostic slice of the running framework, what core code (gates, notices, plugins'
@@ -18,6 +20,10 @@ export interface CoreBase {
     readonly [HostReader]: AnyInteractionReader;
     /** Transports narrow this to their own config type. */
     readonly config: Config;
+    /** Which transport the bot uses, `gateway` or `http`. */
+    readonly transport: ExcludeStrict<NonNullable<PluginOptions['transport']>, 'any'>;
+    /** Where the bot runs, `server` for a long-lived process and `edge` for a Workers isolate. */
+    readonly runtime: ExcludeStrict<NonNullable<PluginOptions['runtime']>, 'any'>;
     /**
      * Discord REST client. On gateway this is the discord.js client's own, and it doesn't carry a token
      * until the Login phase. On http the token is set by `start()`.
