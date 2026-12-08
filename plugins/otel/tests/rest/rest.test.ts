@@ -36,6 +36,7 @@ describe('REST spans', () => {
                         await bot.host.rest.get(`/guilds/${CHANNEL}/members/search`, {
                             query: new URLSearchParams({ query: SEARCHED, limit: '5' })
                         });
+                        await bot.host.rest.get('/users/%40me');
                     }
                 }
             ]
@@ -48,7 +49,8 @@ describe('REST spans', () => {
             'GET /api/v10/channels/{id}/messages',
             'POST /api/v10/interactions/{id}/{token}/callback',
             'PUT /api/v10/channels/{id}/messages/{id}/reactions/{emoji}/@me',
-            'GET /api/v10/guilds/{id}/members/search'
+            'GET /api/v10/guilds/{id}/members/search',
+            'GET /api/v10/users/@me'
         ]);
         const text = JSON.stringify(rest.map((span) => span.attributes));
         expect(text).not.toContain(CHANNEL);

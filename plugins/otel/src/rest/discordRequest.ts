@@ -12,8 +12,15 @@ const TOKEN = /[\w-]{60,}/g;
 // an emoji in a reaction route would give each emoji its own span name
 const REACTION = /\/reactions\/[^/]+/g;
 
+// some callers send @me and @original URL-encoded. one route would get two span names otherwise
+const ENCODED_AT = '%40';
+
 function template(text: string): string {
-    return text.replaceAll(REACTION, '/reactions/{emoji}').replaceAll(TOKEN, '{token}').replaceAll(SNOWFLAKE, '{id}');
+    return text
+        .replaceAll(ENCODED_AT, '@')
+        .replaceAll(REACTION, '/reactions/{emoji}')
+        .replaceAll(TOKEN, '{token}')
+        .replaceAll(SNOWFLAKE, '{id}');
 }
 
 // a number or a boolean, like limit=100, can't hold user input. keeping it shows what a slow call asked for
