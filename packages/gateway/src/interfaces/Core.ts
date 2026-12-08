@@ -21,6 +21,8 @@ import type { ShutdownTasks, StartupTasks } from '@seedcord/core/node';
  * ```
  * */
 export interface Core extends CoreBase {
+    readonly transport: 'gateway';
+    readonly runtime: 'server';
     readonly shutdown: ShutdownTasks;
     readonly startup: StartupTasks;
 
