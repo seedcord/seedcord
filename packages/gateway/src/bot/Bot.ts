@@ -2,6 +2,7 @@ import {
     COMMAND_DEPLOY_TIMEOUT_MS,
     CommandRegistry,
     EventDispatcher,
+    getDevChannel,
     publicKeyOf,
     readBotToken,
     seedcordKv,
@@ -71,12 +72,17 @@ export class Bot implements HmrAware {
     readonly #webhooks = new WebhookEventSource();
     readonly #kv: Core['kv'];
     #receiver?: WebhookReceiver | undefined;
+    #loggedIn = false;
 
     /** @internal */
     public async onHmr(event: HmrUpdateEvent): Promise<void> {
         await this.#interactions.onHmr(event);
         await this.#events.onHmr(event);
         await this.#commandRegistry.onHmr(event);
+        // the new handler needs a receiver and a bound port. Login and Ready set those up and run only at startup
+        if (this.#loggedIn && this.#webhooks.hasListeners && !this.#receiver) {
+            getDevChannel()?.send('seedcord:restart-required', { file: event.file });
+        }
     }
 
     /** @internal */
@@ -175,6 +181,7 @@ export class Bot implements HmrAware {
                 const publicKey = await publicKeyOf(this.#client.rest);
                 this.#receiver = new WebhookReceiver(publicKey, seedcordKv(this.#kv.driver), this.#webhooks);
             }
+            this.#loggedIn = true;
         } catch (error) {
             this.#readyToDeploy.resolve(false);
             throw error;

@@ -4,10 +4,14 @@ import { createTunnelCoordinator, missingCloudflaredHint } from '#commands/dev/t
 import { TunnelCoordinator } from '#commands/dev/tunnel/TunnelCoordinator';
 import { silentLogger } from '#tests/silentLogger';
 
+import type { DevBot } from '#commands/dev/tunnel/AppEndpoints';
 import type { SeedcordInstance } from '@seedcord/types/internal';
 
 // justified: the coordinator hands the instance to the endpoint untouched
-const INSTANCE = {} as SeedcordInstance;
+const UNBOUND: DevBot = {
+    instance: {} as SeedcordInstance,
+    endpoints: { port: false, interactions: true, webhookTypes: [] }
+};
 
 describe('createTunnelCoordinator', () => {
     it('returns undefined when the tunnel is off', () => {
@@ -45,7 +49,7 @@ describe('createTunnelCoordinator', () => {
             () => '/opt/homebrew/bin/cloudflared'
         );
 
-        await coordinator?.onPort(false, INSTANCE);
+        await coordinator?.onEndpoints(UNBOUND);
 
         expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('port: false'));
     });

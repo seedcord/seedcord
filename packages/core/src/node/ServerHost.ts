@@ -14,7 +14,7 @@ import { builtClientDir, runsUnderSeedcordDev } from '@seedcord/utils/internal';
 
 import { RELOAD_PAUSE_MS } from '#hmr/HmrManager';
 import { assertDeclaredRuntime } from '#node/assertDeclaredRuntime';
-import { getDevChannel } from '#src/hmr/devChannel';
+import { discordPostsTo, reportDiscordEndpoints, subscriptionOf } from '#src/hmr/reportDiscordEndpoints';
 import { ShutdownPhase, StartupPhase } from '#src/lifecycle/phases';
 import { PluginLifecycle } from '#src/lifecycle/PluginLifecycle';
 import { HostHmr, PluginHost, sealAttachments } from '#src/plugin/PluginHost';
@@ -96,9 +96,8 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
             clientDir: builtClientDir()
         });
         startup.addTask(StartupPhase.Ready, 'web-server', async () => {
-            const tunnel = this.#devTunnel;
-            await this.#web.serve(tunnel?.listenHost);
-            if (tunnel) getDevChannel()?.send('seedcord:server-port', { port: this.port ?? false });
+            await this.#web.serve(this.#devTunnel?.listenHost);
+            reportDiscordEndpoints(this.discordAnswers, this.port ?? false);
         });
     }
 
@@ -113,9 +112,8 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
         this.#web.dev = server;
     }
 
-    // seedcord dev opens its tunnel only to a server that takes interactions
     get #devTunnel(): { listenHost: string | undefined; url: string | undefined } | undefined {
-        if (!this.discordAnswers.interactions) return undefined;
+        if (!discordPostsTo(subscriptionOf(this.discordAnswers))) return undefined;
         return { listenHost: this[HostListenHost], url: this[HostDevUrl] };
     }
 

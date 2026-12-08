@@ -13,6 +13,7 @@ import { beforeAll, describe, expect, it, onTestFinished } from 'vite-plus/test'
 
 import { WebServer } from '#node/WebServer';
 import { addViteClient, transformPage } from '#src/hmr/transformPage';
+import { WebhookEventSource } from '#src/receiver/WebhookEventSource';
 
 import type { DiscordAnswers } from '#src/answerDiscordOrPlugins';
 import type { ServerConfig } from '@seedcord/types';
@@ -166,9 +167,12 @@ describe('WebServer requests', () => {
                 seen.push('interactions');
                 return Promise.resolve(new Response(null, { status: HttpStatus.Accepted }));
             },
-            webhookEvents: () => {
-                seen.push('webhookEvents');
-                return Promise.resolve(new Response(null, { status: HttpStatus.NoContent }));
+            webhookEvents: {
+                source: new WebhookEventSource(),
+                answer: () => {
+                    seen.push('webhookEvents');
+                    return Promise.resolve(new Response(null, { status: HttpStatus.NoContent }));
+                }
             }
         });
         await server.serve(undefined);

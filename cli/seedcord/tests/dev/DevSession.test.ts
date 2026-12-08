@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { StateFolder } from '@seedcord/cli-prompts';
 import { SeedcordErrorCode, isSeedcordError } from '@seedcord/errors';
 import { toPosixPath } from '@seedcord/utils/internal';
+import { ApplicationWebhookEventType } from 'discord-api-types/v10';
 import { assert, beforeEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
 import { DevSession } from '#commands/dev/DevSession';
@@ -45,11 +46,11 @@ const UNCHANGED = { outputPath: 'seedcord-gen.ts', changed: false };
 
 function sessionDeps(
     store = new DevStore(),
-    onServerPort: DevSessionDeps['onServerPort'] = () => undefined
+    onDiscordEndpoints: DevSessionDeps['onDiscordEndpoints'] = () => undefined
 ): DevSessionDeps {
     return {
         store,
-        onServerPort,
+        onDiscordEndpoints,
         codegen: { writeFrom: () => Promise.resolve(UNCHANGED) },
         codegenLogger: silentLogger,
         state: StateFolder.inProject(process.cwd(), silentLogger),
@@ -131,18 +132,25 @@ describe('DevSession', () => {
         expect(start).not.toHaveBeenCalled();
     });
 
-    it('hands the port the bot listens on to the store and to onServerPort with the bot it loaded', async () => {
+    it('passes the loaded bot to the tunnel with the endpoints it reports', async () => {
         const store = new DevStore();
         const bot = fakeBot();
-        const onServerPort = vi.fn();
+        const onDiscordEndpoints = vi.fn();
+        const endpoints = {
+            port: 4321,
+            interactions: false,
+            webhookTypes: [ApplicationWebhookEventType.ApplicationAuthorized]
+        };
         const session = new DevSession(
             ...withFiles(config()),
-            fakeRuntime({ default: bot }, { type: 'server-port', port: 4321 }),
-            sessionDeps(store, onServerPort)
+            fakeRuntime({ default: bot }, { type: 'discord-endpoints', endpoints }),
+            sessionDeps(store, onDiscordEndpoints)
         );
 
         const running = session.start();
-        await vi.waitFor(() => expect(onServerPort).toHaveBeenCalledExactlyOnceWith(4321, bot));
+        await vi.waitFor(() =>
+            expect(onDiscordEndpoints).toHaveBeenCalledExactlyOnceWith({ instance: bot, endpoints })
+        );
         expect(store.getState().port).toBe(4321);
 
         await session.stop();

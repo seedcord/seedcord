@@ -33,14 +33,14 @@ const RUNNING = runningState();
 
 const NO_FILTERS: LogFilters = { channels: new Set(), levels: new Set() };
 
-// an http run adds the port and tunnel rows, which makes it the tallest the rail gets
+// the rail is at its tallest in an http run because that run adds the port and tunnel rows
 function httpState(): DevState {
     const store = new DevStore();
     store.setPhase('running');
     store.setBusy(false);
     store.setStatus('Connected as TestBot');
     store.setTransport({ name: '@seedcord/http', version: '0.2.3', target: 'server' });
-    store.apply({ type: 'server-port', port: 4321 });
+    store.apply({ type: 'discord-endpoints', endpoints: { port: 4321, interactions: true, webhookTypes: [] } });
     store.setTunnel('live');
     return store.getState();
 }

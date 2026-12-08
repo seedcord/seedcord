@@ -65,8 +65,7 @@ export class Seedcord extends ServerHost<'gateway'> implements SeedcordInstance 
 
     /** @internal */
     protected override get discordAnswers(): DiscordAnswers {
-        const receiver = webhookReceiverOf(this.bot);
-        return { webhookEvents: receiver && ((request) => receiver.answer(request)) };
+        return { webhookEvents: webhookReceiverOf(this.bot) };
     }
 
     /** The bot's discord username, populated after login. */

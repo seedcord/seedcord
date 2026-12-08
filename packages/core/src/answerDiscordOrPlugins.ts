@@ -2,16 +2,16 @@ import { isPlainObject } from '@seedcord/utils/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import type { PluginRegistry } from '#src/plugin/PluginRegistry';
+import type { WebhookReceiver } from '#src/receiver/WebhookReceiver';
 
 // discord signs every interaction and webhook event with these two headers
 export const SIGNATURE_HEADER = 'x-signature-ed25519';
 export const TIMESTAMP_HEADER = 'x-signature-timestamp';
 
-type Answer = (request: Request) => Promise<Response>;
-
 export interface DiscordAnswers {
-    readonly interactions?: Answer | undefined;
-    readonly webhookEvents?: Answer | undefined;
+    readonly interactions?: ((request: Request) => Promise<Response>) | undefined;
+    // seedcord dev reads the receiver's types to subscribe the app to them
+    readonly webhookEvents?: Pick<WebhookReceiver, 'answer' | 'source'> | undefined;
 }
 
 // an interaction has a token and a webhook event doesn't
@@ -28,6 +28,14 @@ async function signedKind(request: Request): Promise<keyof DiscordAnswers | unde
     return undefined;
 }
 
+function answerSigned(
+    kind: keyof DiscordAnswers,
+    request: Request,
+    discord: DiscordAnswers
+): Promise<Response> | undefined {
+    return kind === 'interactions' ? discord.interactions?.(request) : discord.webhookEvents?.answer(request);
+}
+
 // discord's requests skip every plugin because their fetch() would use up part of discord's 3s deadline
 export async function answerDiscordOrPlugins(
     request: Request,
@@ -35,8 +43,8 @@ export async function answerDiscordOrPlugins(
     discord: DiscordAnswers
 ): Promise<Response> {
     const kind = await signedKind(request);
-    const answer = kind && discord[kind];
-    if (answer) return answer(request);
+    const answered = kind && (await answerSigned(kind, request, discord));
+    if (answered) return answered;
     const fromPlugin = await plugins.answer(request);
     if (fromPlugin) return fromPlugin;
     return discord.interactions ? discord.interactions(request) : new Response(null, { status: HttpStatus.NotFound });

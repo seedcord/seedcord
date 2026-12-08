@@ -1,10 +1,12 @@
+import { discordPostsTo } from '@seedcord/core/internal';
+
 import { missingCloudflaredHint } from './createTunnelCoordinator';
 import { TUNNEL_FAILED } from './TunnelCoordinator';
 
 import type { ResolvedTunnel } from '#core/config/schema';
+import type { DevBot } from './AppEndpoints';
 import type { TunnelCoordinator } from './TunnelCoordinator';
 import type { ILogger } from '@seedcord/types';
-import type { SeedcordInstance } from '@seedcord/types/internal';
 
 function same(a: ResolvedTunnel | undefined, b: ResolvedTunnel): boolean {
     if (a?.mode !== b.mode) return false;
@@ -21,13 +23,16 @@ export class TunnelRouter {
     ) {}
 
     // the dev session calls this from a sync callback where a rejection would end up unhandled
-    public route(tunnel: ResolvedTunnel, port: number | false, instance: SeedcordInstance): Promise<void> {
-        return this.routeTo(tunnel, port, instance).catch((error: unknown) => {
+    public route(tunnel: ResolvedTunnel, bot: DevBot): Promise<void> {
+        return this.routeTo(tunnel, bot).catch((error: unknown) => {
             this.logger.error(TUNNEL_FAILED, error);
         });
     }
 
-    private async routeTo(tunnel: ResolvedTunnel, port: number | false, instance: SeedcordInstance): Promise<void> {
+    private async routeTo(tunnel: ResolvedTunnel, bot: DevBot): Promise<void> {
+        // otherwise Discord keeps posting to a tunnel that a restarted bot no longer answers
+        if (!discordPostsTo(bot.endpoints)) return this.stop();
+
         // each restart reloads the config
         if (!same(this.built, tunnel)) {
             // clearing the old endpoint must finish before the replacement sets its own
@@ -39,13 +44,14 @@ export class TunnelRouter {
             }
         }
 
-        await this.coordinator?.onPort(port, instance);
+        await this.coordinator?.onEndpoints(bot);
     }
 
     // a rejection here would go unreported on the quit path
     public stop(): Promise<void> {
         const running = this.coordinator;
         this.coordinator = undefined;
+        this.built = undefined;
         return (
             running?.stop().catch((error: unknown) => {
                 this.logger.warn('Could not stop the tunnel', error);

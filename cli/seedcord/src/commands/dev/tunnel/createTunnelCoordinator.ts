@@ -2,9 +2,9 @@ import { PRODUCTION_SITES } from '@seedcord/brand';
 import { SeedcordErrorCode, paint } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 
+import { AppEndpoints } from './AppEndpoints';
 import { findCloudflared, installHint, systemLookup } from './cloudflared';
 import { CloudflaredTunnel, systemTunnelDeps } from './CloudflaredTunnel';
-import { InteractionsEndpoint } from './InteractionsEndpoint';
 import { awaitReachable, PROBE_SECONDS } from './probe';
 import { TunnelCoordinator } from './TunnelCoordinator';
 
@@ -36,7 +36,7 @@ export function createTunnelCoordinator(
 
     const deps = systemTunnelDeps();
     const kind = tunnel.mode === 'url' ? configuredKind(tunnel.url, deps) : quickKind(deps, findBinary());
-    return kind && new TunnelCoordinator({ kind, endpoint: InteractionsEndpoint.create(), onStatus, logger });
+    return kind && new TunnelCoordinator({ kind, endpoint: AppEndpoints.create(), onStatus, logger });
 }
 
 function configuredKind(url: string, deps: TunnelDeps): TunnelKind {

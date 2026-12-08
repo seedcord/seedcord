@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { readBotToken } from '@seedcord/core/internal';
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
-import { HostAugmentTarget, HostVersion, type SeedcordInstance } from '@seedcord/types/internal';
+import { HostAugmentTarget, HostVersion } from '@seedcord/types/internal';
 import { asError, unlessAborted } from '@seedcord/utils/internal';
 
 import { toSeedcordInstance } from '#core/modules/importInstance';
@@ -18,8 +18,10 @@ import type { ProjectFiles } from '#core/project/ProjectFiles';
 import type { DevLock } from '#core/state/DevLock';
 import type { DevStore } from '#ui/stores/DevStore';
 import type { DevRuntime } from './runtime/DevRuntime';
+import type { DevBot } from './tunnel/AppEndpoints';
 import type { StateFolder } from '@seedcord/cli-prompts';
 import type { ILogger } from '@seedcord/types';
+import type { DiscordEndpoints, SeedcordInstance } from '@seedcord/types/internal';
 
 // gonna wait up to 5s otherwise a command import could block quitting forever
 const TYPE_WRITE_STOP_MS = 5000;
@@ -31,7 +33,7 @@ export interface DevSessionDeps {
     readonly state: StateFolder;
     readonly lock: DevLock;
     readonly watchedSince: number;
-    readonly onServerPort: (port: number | false, instance: SeedcordInstance) => void;
+    readonly onDiscordEndpoints: (bot: DevBot) => void;
 }
 
 export class DevSession {
@@ -60,16 +62,16 @@ export class DevSession {
             watchedSince: this.deps.watchedSince,
             onEvent: (event) => {
                 this.deps.store.apply(event);
-                if (event.type === 'server-port') this.deps.onServerPort(event.port, this.startedInstance());
+                if (event.type === 'discord-endpoints') this.deps.onDiscordEndpoints(this.startedBot(event.endpoints));
             }
         });
         profileMark('vite');
     }
 
-    // only a bot that run() loaded and started can report a port
-    private startedInstance(): SeedcordInstance {
-        if (!this.instance) throw new SeedcordError(SeedcordErrorCode.CliDevRuntimeNotRunning, ['onServerPort']);
-        return this.instance;
+    // the bot sends its endpoints only after run() sets the instance
+    private startedBot(endpoints: DiscordEndpoints): DevBot {
+        if (!this.instance) throw new SeedcordError(SeedcordErrorCode.CliDevRuntimeNotRunning, ['onDiscordEndpoints']);
+        return { instance: this.instance, endpoints };
     }
 
     private startTypecheck(): void {

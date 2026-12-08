@@ -1,4 +1,5 @@
 import { WebhookEvents } from '@seedcord/core';
+import { setDevChannel } from '@seedcord/core/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import {
     ApplicationIntegrationType,
@@ -7,7 +8,7 @@ import {
     OAuth2Scopes
 } from 'discord.js';
 import { Envapter, PortableSource } from 'envapt';
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect } from 'vite-plus/test';
 
 import { RegisterEvent } from '#bDecorators/Events';
 import { EventHandler } from '#handlers/event';
@@ -15,7 +16,9 @@ import { Plugin } from '#src/Plugin';
 import { Seedcord } from '#src/Seedcord';
 import { createSigner } from '#tests/utils/ed25519';
 import { readyOnLogin } from '#tests/utils/readyOnLogin';
+import { seedcordPath } from '#tests/utils/source-path';
 import { testConfig } from '#tests/utils/test-config';
+import { it } from '#tests/utils/test-env';
 
 import type { WebhookEventPayloads } from '@seedcord/core';
 
@@ -74,5 +77,56 @@ describe('webhook events on a gateway bot', () => {
         const response = await seedcord.fetch(await signer.signedRequest(AUTHORIZED));
 
         expect(await response.text()).toBe('plugin');
+    });
+});
+
+function recordingCli(): Disposable & { readonly sent: [event: string, data: unknown][] } {
+    const sent: [string, unknown][] = [];
+    setDevChannel({ send: (event, data) => void sent.push([event, data]), on: () => undefined, off: () => undefined });
+    return { sent, [Symbol.dispose]: () => setDevChannel(undefined) };
+}
+
+function handlerFor(event: string): string {
+    return `
+        import { EventHandler, RegisterEvent } from '${seedcordPath}';
+
+        @RegisterEvent(['${event}'])
+        export class Handler extends EventHandler<'${event}'> {
+            public execute(): void {}
+        }
+    `;
+}
+
+describe('webhook events on a gateway bot under seedcord dev', () => {
+    it('reports its webhook event types and its port for the tunnel', async ({ testEnv }) => {
+        await testEnv.createFile('events/Installs.ts', handlerFor(WebhookEvents.ApplicationAuthorized));
+        const { publicKeyHex } = await createSigner();
+        Envapter.useSource(new PortableSource({ DISCORD_PUBLIC_KEY: publicKeyHex }));
+        using cli = recordingCli();
+        await using seedcord = new Seedcord(testConfig({ events: testEnv.resolvePath('events') }));
+        readyOnLogin(seedcord);
+        await seedcord.start();
+
+        expect(cli.sent).toContainEqual([
+            'seedcord:discord-endpoints',
+            { port: false, interactions: false, webhookTypes: [ApplicationWebhookEventType.ApplicationAuthorized] }
+        ]);
+    });
+
+    it('asks for a restart when you save its first webhook event handler', async ({ testEnv }) => {
+        await testEnv.createFile('events/Messages.ts', handlerFor('messageCreate'));
+        using cli = recordingCli();
+        await using seedcord = new Seedcord(testConfig({ events: testEnv.resolvePath('events') }));
+        readyOnLogin(seedcord);
+        await seedcord.start();
+        expect(cli.sent).toContainEqual([
+            'seedcord:discord-endpoints',
+            { port: false, interactions: false, webhookTypes: [] }
+        ]);
+
+        const file = await testEnv.createFile('events/Installs.ts', handlerFor(WebhookEvents.ApplicationAuthorized));
+        await seedcord.bot.onHmr({ file, type: 'create' });
+
+        expect(cli.sent).toContainEqual(['seedcord:restart-required', { file }]);
     });
 });

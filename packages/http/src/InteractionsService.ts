@@ -66,8 +66,9 @@ export class InteractionsService {
         return this.prepared.engine;
     }
 
-    public get receiver(): WebhookReceiver {
-        return this.prepared.receiver;
+    // Login builds it. The web server routes a webhook event only after Ready
+    public get receiver(): WebhookReceiver | undefined {
+        return this.built?.receiver;
     }
 
     private get prepared(): NonNullable<typeof this.built> {

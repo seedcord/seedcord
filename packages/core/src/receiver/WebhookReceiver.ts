@@ -1,15 +1,15 @@
 import { isPlainObject } from '@seedcord/utils/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
-import { ApplicationWebhookEventType, ApplicationWebhookType } from 'discord-api-types/v10';
+import { ApplicationWebhookType } from 'discord-api-types/v10';
 
 import { waitUntil } from '#src/requestScope';
 
 import { SignedRequests } from './SignedRequests';
-import { WebhookEvents } from './WebhookEvents';
+import { NAME_BY_TYPE } from './webhookEventTypes';
 
 import type { Kv } from '#src/kv/Kv';
 import type { KvCollection } from '#src/kv/KvCollection';
-import type { WebhookEventName, WebhookEventPayloads } from './WebhookEvents';
+import type { WebhookEventPayloads } from './WebhookEvents';
 import type { WebhookEventSource } from './WebhookEventSource';
 
 // discord gave up on one event after 15 attempts over about 9 minutes
@@ -25,14 +25,6 @@ interface WebhookBody {
     readonly type: number;
     readonly event?: { readonly type: string; readonly timestamp: string; readonly data?: unknown };
 }
-
-const NAME_BY_TYPE: ReadonlyMap<string, WebhookEventName> = new Map(
-    Object.entries(WebhookEvents).map(([key, name]) => [
-        // safe because WebhookEvents.ts checks that its keys are keys of this enum
-        ApplicationWebhookEventType[key as keyof typeof WebhookEvents],
-        name
-    ])
-);
 
 // discord-api-types marks event and data as required. A ping has neither
 function isWebhookBody(payload: unknown): payload is WebhookBody {
@@ -66,7 +58,7 @@ export class WebhookReceiver {
     constructor(
         publicKey: string,
         kv: Kv,
-        private readonly source: WebhookEventSource
+        public readonly source: WebhookEventSource
     ) {
         this.signed = new SignedRequests(publicKey);
         this.claims = kv.collection<Claim>('webhook-events');
