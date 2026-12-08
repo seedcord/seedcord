@@ -1,7 +1,7 @@
 import { errorTypeOf, writeExceptionRecord } from './exceptionRecord';
 import { ATTR, METRIC } from './names';
 
-import type { OtelUserData } from './types/Otel';
+import type { OtelUserData } from './types';
 import type { Attributes, Counter, Histogram, Meter, UpDownCounter } from '@opentelemetry/api';
 import type { SubscriptionData, SubscriptionKey } from '@seedcord/core';
 

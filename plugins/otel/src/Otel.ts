@@ -13,7 +13,7 @@ import { countRestRequests } from './restMetrics';
 import { registerRestInstrumentation } from './restSpans';
 import { type TraceHelper, traceMember } from './trace';
 
-import type { OtelOptions } from './types/Otel';
+import type { OtelOptions } from './types';
 import type { LoggerProvider } from '@opentelemetry/sdk-logs';
 import type { MeterProvider } from '@opentelemetry/sdk-metrics';
 import type { TracerProvider } from '@opentelemetry/sdk-trace';

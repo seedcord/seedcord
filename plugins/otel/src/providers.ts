@@ -8,7 +8,7 @@ import { BatchLogRecordProcessor, ConsoleLogRecordExporter, LoggerProvider } fro
 import { ConsoleMetricExporter, MeterProvider, PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
 import { BatchSpanProcessor, ConsoleSpanExporter, TracerProvider } from '@opentelemetry/sdk-trace';
 
-import type { OtelSdkConfig } from './types/Otel';
+import type { OtelSdkConfig } from './types';
 import type { Resource } from '@opentelemetry/resources';
 import type { LogRecordExporter } from '@opentelemetry/sdk-logs';
 import type { PushMetricExporter } from '@opentelemetry/sdk-metrics';

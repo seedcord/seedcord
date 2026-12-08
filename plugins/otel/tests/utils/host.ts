@@ -7,7 +7,7 @@ import { HostReader } from '@seedcord/types/internal';
 
 import { Otel } from '#src/Otel';
 
-import type { OtelOptions } from '#src/types/Otel';
+import type { OtelOptions } from '#src/types';
 import type { CoreBase } from '@seedcord/core';
 import type { AnyInteractionReader } from '@seedcord/core/internal';
 import type { LogLevel } from '@seedcord/types';

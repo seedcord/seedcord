@@ -12,7 +12,7 @@ import {
 import { errorTypeOf, writeExceptionRecord } from './exceptionRecord';
 import { ATTR } from './names';
 
-import type { OtelOptions } from './types/Otel';
+import type { OtelOptions } from './types';
 import type { DispatchEvent, DispatchResult, EventDispatchResult } from '@seedcord/core';
 
 type Next = () => Promise<DispatchResult | EventDispatchResult>;

@@ -12,7 +12,7 @@ import { SCOPE } from '#src/names';
 import { FakeBus } from '#tests/utils/fakeBus';
 import { boot, resetOtel } from '#tests/utils/host';
 
-import type { OtelUserData } from '#src/types/Otel';
+import type { OtelUserData } from '#src/types';
 import type { ResourceMetrics } from '@opentelemetry/sdk-metrics';
 
 beforeEach(resetOtel);
