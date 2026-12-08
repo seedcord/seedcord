@@ -15,6 +15,5 @@ export const APP_ID = '1195232619718254663';
 export const VALID_TOKEN = `${btoa(APP_ID).replaceAll('=', '')}.${'b'.repeat(6)}.${'c'.repeat(27)}`;
 
 export const nullPathConfig: HttpConfig = {
-    bot: { interactions: { path: null }, commands: { path: null } },
-    subscribers: { path: null }
+    bot: { interactions: { path: null }, commands: { path: null } }
 };

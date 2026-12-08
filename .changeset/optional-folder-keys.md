@@ -4,4 +4,4 @@
 '@seedcord/http': minor
 ---
 
-`subscribers` is now optional on both transports, and so is `bot.events` on a gateway bot. A config without them works the same as `{ path: null }`.
+**BREAKING:** `subscribers` and a gateway bot's `bot.events` are now optional, and neither one takes `path: null` anymore. Delete the key from a config that sets `path: null`.

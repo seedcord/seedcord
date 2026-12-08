@@ -12,6 +12,5 @@ class EdgeCounter extends Plugin<{ runtime: 'edge' }> {
 }
 
 export default new Seedcord({
-    bot: { interactions: { path: './handlers' }, commands: { path: null } },
-    subscribers: { path: null }
+    bot: { interactions: { path: './handlers' }, commands: { path: null } }
 }).attach('counter', EdgeCounter);

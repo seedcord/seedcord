@@ -99,7 +99,7 @@ my-bot/
 
 <Callout type="transport" only="http">
 
-Discord posts only interactions to an http bot, so the command doesn't create a `src/events` folder or the `Event` template. A bot for [Cloudflare Workers](/build/workers) doesn't get a `src/index.ts` either as Cloudflare starts the worker here. It gets a `cloudflare.config.ts` instead. That file declares the keys that the worker receives. The worker doesn't get any other value.
+Discord posts only interactions to an http bot, so the command doesn't create a `src/events` folder or the `Event` template. A bot for [Cloudflare Workers](/build/workers) doesn't get a `src/index.ts` either, because Cloudflare starts the worker. It gets a `cloudflare.config.ts` instead. That file declares the keys that the worker receives. The worker doesn't get any other value.
 
 </Callout>
 

@@ -1,17 +1,20 @@
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerPluginsOrInteractions';
+import { BAD_REQUEST, UNAUTHORIZED } from '#src/webConstants';
 
 import { Ed25519Verifier } from './Ed25519Verifier';
 import { ReplayGuard } from './ReplayGuard';
-
-const BAD_REQUEST = 400;
-const UNAUTHORIZED = 401;
 
 const decoder = new TextDecoder();
 
 type Rejection = 'unsigned' | 'stale' | 'bad-signature' | 'bad-body';
 
 export type SignedRead =
-    | { readonly kind: 'verified'; readonly payload: unknown; readonly signature: string; readonly timestampMs: number }
+    | {
+          readonly kind: 'verified';
+          readonly payload: unknown;
+          // returns false for a signature that came through before. That request is a replay
+          claim(): boolean;
+      }
     | { readonly kind: 'rejected'; readonly outcome: Rejection; readonly response: Response };
 
 function rejected(outcome: Rejection, status: number): SignedRead {
@@ -38,14 +41,12 @@ export class SignedRequests {
         const body = new Uint8Array(await request.arrayBuffer());
         if (!(await this.verifier.verify(signature, timestamp, body))) return rejected('bad-signature', UNAUTHORIZED);
 
+        let payload: unknown;
         try {
-            return { kind: 'verified', payload: JSON.parse(decoder.decode(body)), signature, timestampMs };
+            payload = JSON.parse(decoder.decode(body));
         } catch {
             return rejected('bad-body', BAD_REQUEST);
         }
-    }
-
-    public unseen(signature: string, timestampMs: number): boolean {
-        return this.replays.unseen(signature, timestampMs);
+        return { kind: 'verified', payload, claim: () => this.replays.unseen(signature, timestampMs) };
     }
 }

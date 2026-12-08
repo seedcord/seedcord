@@ -7,6 +7,5 @@ export default new Seedcord({
         interactions: { path: resolve(import.meta.dirname, './handlers') },
         commands: { path: null }
     },
-    subscribers: { path: null },
     server: { port: 0 }
 });

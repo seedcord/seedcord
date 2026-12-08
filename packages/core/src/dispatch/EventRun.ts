@@ -7,7 +7,6 @@ import { DispatchContext } from './DispatchContext';
 import { DispatchRun } from './DispatchRun';
 import { resultFor } from './runAfter';
 
-import type { EventHandler } from '#src/handlers/event/EventHandler';
 import type { EventMiddleware } from '#src/handlers/event/EventMiddleware';
 import type { EventName, HandlerLens } from '#src/handlers/HandlerLens';
 import type { DispatchEvent } from './DispatchEvent';
@@ -16,7 +15,7 @@ import type { FailedStep } from './DispatchRun';
 import type { EventTransport, EventHandlerCtor, EventMiddlewareCtor } from './EventDispatcher';
 import type { OnceTracker } from './OnceTracker';
 import type { Logger } from '@seedcord/logger';
-import type { EventFrequency, TypedConstructor } from '@seedcord/types';
+import type { EventFrequency } from '@seedcord/types';
 import type { ExtractStrict, Promisable } from 'type-fest';
 
 type HandlerPhase = ExtractStrict<DispatchEvent['phase'], 'gates' | 'handler'>;
@@ -38,7 +37,7 @@ interface EventRunConfig<Lens extends HandlerLens, Name extends EventName<Lens>>
 
 type RunnableMiddleware = Pick<EventMiddleware<string, HandlerLens>, 'execute' | 'after'>;
 
-// answer() only reports a throw. Discord isn't waiting for a reply to an event
+// answer() only reports the throw because Discord doesn't wait for a reply to an event
 export class EventRun<Lens extends HandlerLens, Name extends EventName<Lens>> extends DispatchRun<
     EventDispatchResult,
     RunnableMiddleware
@@ -107,10 +106,8 @@ export class EventRun<Lens extends HandlerLens, Name extends EventName<Lens>> ex
         const { transport, logger, name, args } = this.config;
         const { dispatch } = this.scope;
         logger.trace(`Processing ${paint.sky.bold(name)} with ${paint.mute(Ctor.name)}`);
-        // the cast is safe because the handler registry lists this class only under this event
-        const Handler = Ctor as TypedConstructor<typeof EventHandler<Name, Lens>>;
         const handler = transport.core[HostPlugins].assertMembersKept(
-            new Handler(args, transport.core, dispatch),
+            new Ctor(args, transport.core, dispatch),
             dispatch
         );
         const step = (phase: HandlerPhase, run: () => Promisable<void>): Promise<FailedStep | null> =>

@@ -14,21 +14,6 @@ export interface Signer {
     sign: (timestamp: string, body: Uint8Array) => Promise<string>;
 }
 
-export const nowSeconds = (): number => Math.floor(Date.now() / 1000);
-
-export async function signedRequest(
-    signer: Signer,
-    payload: string,
-    timestamp = String(nowSeconds())
-): Promise<Request> {
-    const body = encoder.encode(payload);
-    return new Request('https://bot.example/', {
-        method: 'POST',
-        headers: { 'x-signature-ed25519': await signer.sign(timestamp, body), 'x-signature-timestamp': timestamp },
-        body
-    });
-}
-
 export async function createSigner(): Promise<Signer> {
     // justified: @types/node doesn't declare a CryptoKeyPair global, and generateKey('Ed25519') returns a pair
     const pair = (await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])) as {

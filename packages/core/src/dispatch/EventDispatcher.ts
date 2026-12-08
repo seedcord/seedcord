@@ -2,18 +2,17 @@ import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
 import { asError } from '@seedcord/utils/internal';
 
+import { eventMetaOf } from '#decorators/registerEvent';
 import { eventMiddlewareMetaOf } from '#decorators/registerEventMiddleware';
 import { isHandlerFor } from '#src/handlers/isHandlerFor';
-import { EventMetadataKey } from '#src/metadataKeys';
 
 import { EventRun } from './EventRun';
 import { HandlerLoader } from './HandlerLoader';
 import { MiddlewareRegistry } from './MiddlewareRegistry';
 import { OnceTracker } from './OnceTracker';
 
-import type { RegisterEventMetadataEntry } from '#decorators/registerEvent';
 import type { GateContextBase } from '#gates/Gate';
-import type { BaseHandler } from '#src/handlers/BaseHandler';
+import type { EventHandler } from '#src/handlers/event/EventHandler';
 import type { EventMiddleware } from '#src/handlers/event/EventMiddleware';
 import type { EventName, HandlerLens } from '#src/handlers/HandlerLens';
 import type { InFlight } from '#src/lifecycle/InFlight';
@@ -24,35 +23,25 @@ import type { DispatchOrigin } from './DispatchOrigin';
 import type { EventDispatchResult } from './dispatchResult';
 import type { RegisteredEventHandlerEntry } from './EventRun';
 import type { MiddlewareRegistrationOf } from './MiddlewareRegistry';
-import type { EventFrequency, HmrAware, HmrUpdateEvent, TypedConstructor } from '@seedcord/types';
-import type { Constructor } from 'type-fest';
+import type { EventFrequency, EventsConfig, HmrAware, HmrUpdateEvent, TypedConstructor } from '@seedcord/types';
 
-/** @internal */
-export type EventHandlerCtor<Lens extends HandlerLens> = Constructor<
-    BaseHandler<Lens['events'][EventName<Lens>], Lens['core']>,
-    never[]
->;
+export type EventHandlerCtor<Lens extends HandlerLens> = TypedConstructor<typeof EventHandler<EventName<Lens>, Lens>>;
 
-/** @internal */
 export type EventMiddlewareCtor<Lens extends HandlerLens> = TypedConstructor<
     typeof EventMiddleware<EventName<Lens>, Lens>
 >;
 
-interface EventFault {
+export interface EventFault {
     readonly handlerName: string;
     readonly args: unknown;
     readonly dispatch: DispatchContext;
 }
 
-/**
- * Each transport fills this in because each one gets a different payload for the same event. Core doesn't depend on discord.js.
- *
- * @internal
- */
+// each transport fills this in because each one gets a different payload for the same event
 export interface EventTransport<Lens extends HandlerLens> {
     readonly core: Lens['core'];
     readonly kind: Transport;
-    readonly folder: { readonly path: string | null; readonly middlewares?: string | undefined } | undefined;
+    readonly folder: EventsConfig | undefined;
     listen<Name extends EventName<Lens>>(name: Name, listener: (args: Lens['events'][Name]) => void): void;
     origin(args: Lens['events'][EventName<Lens>]): DispatchOrigin;
     gateContext<Name extends EventName<Lens>>(
@@ -66,12 +55,7 @@ export interface EventTransport<Lens extends HandlerLens> {
     unhandled(error: Error, name: EventName<Lens>): void;
 }
 
-/**
- * Loads the event handlers and their middleware, then runs them on each event the transport sends.
- * Interactions route through each transport's InteractionDispatcher.
- *
- * @internal
- */
+// interactions route through each transport's InteractionDispatcher
 export class EventDispatcher<Lens extends HandlerLens> implements Initializeable, HmrAware {
     private readonly logger = new Logger('Events', { channel: 'events' });
     private isInitialized = false;
@@ -138,7 +122,6 @@ export class EventDispatcher<Lens extends HandlerLens> implements Initializeable
         utils.block('Loaded event handlers', [...utils.entries(loadedHandlers), ...utils.counts(perEvent)], 'debug');
     }
 
-    /** @internal */
     public async onHmr(event: HmrUpdateEvent): Promise<void> {
         await this.loader.onHmr(event);
     }
@@ -156,11 +139,6 @@ export class EventDispatcher<Lens extends HandlerLens> implements Initializeable
     }
 
     private storeHandler(handlerClass: EventHandlerCtor<Lens>): true {
-        // justified: @RegisterEvent is the only writer of this key
-        const entries = Reflect.getMetadata(EventMetadataKey, handlerClass) as RegisterEventMetadataEntry<
-            EventName<Lens>
-        >[];
-
         const register = (key: EventName<Lens>, frequency: EventFrequency): void => {
             let handlers = this.eventMap.get(key);
             if (!handlers) {
@@ -179,7 +157,7 @@ export class EventDispatcher<Lens extends HandlerLens> implements Initializeable
             }
         };
 
-        for (const entry of entries) register(entry.event, entry.frequency);
+        for (const entry of eventMetaOf<EventName<Lens>>(handlerClass)) register(entry.event, entry.frequency);
         return true;
     }
 

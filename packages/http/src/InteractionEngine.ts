@@ -1,5 +1,5 @@
 import { waitUntil } from '@seedcord/core';
-import { PublishDefault, SignedRequests } from '@seedcord/core/internal';
+import { BAD_REQUEST, PublishDefault, SignedRequests, UNAUTHORIZED } from '@seedcord/core/internal';
 import { paint } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
 import { asError } from '@seedcord/utils/internal';
@@ -16,15 +16,13 @@ import type { APIInteraction } from 'discord-api-types/v10';
 import type { ExtractStrict } from 'type-fest';
 
 const ACCEPTED = 202;
-const BAD_REQUEST = 400;
-const UNAUTHORIZED = 401;
 const NOT_FOUND = 404;
 
 // widened so the raw payload's number field compares without an unsafe enum comparison
 const PING: number = InteractionType.Ping;
 
 type Rejection = ExtractStrict<SignedRead, { kind: 'rejected' }>['outcome'];
-type Outcome = Rejection | 'not-post' | 'bad-body' | 'ping' | 'replay' | 'dispatched';
+type Outcome = Rejection | 'not-post' | 'ping' | 'replay' | 'dispatched';
 type Answer = readonly [Response, Outcome];
 
 // discord only POSTs interactions and the plugins have already passed on anything else
@@ -63,7 +61,7 @@ export class InteractionEngine {
         const read = await this.signed.read(request);
         if (read.kind === 'rejected') return [read.response, read.outcome];
 
-        const { payload, signature, timestampMs } = read;
+        const { payload } = read;
         if (!hasInteractionType(payload)) return [new Response(null, { status: BAD_REQUEST }), 'bad-body'];
 
         // discord resends the same signed ping while verifying an endpoint, and a 401 there reads as a broken endpoint
@@ -71,7 +69,7 @@ export class InteractionEngine {
             return [Response.json({ type: InteractionResponseType.Pong }), 'ping'];
         }
 
-        if (!this.signed.unseen(signature, timestampMs)) {
+        if (!read.claim()) {
             return [new Response(null, { status: UNAUTHORIZED }), 'replay'];
         }
 

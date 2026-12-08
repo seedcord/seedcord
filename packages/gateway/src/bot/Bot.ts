@@ -11,7 +11,7 @@ import { SeedcordError } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
 import { Client, Events } from 'discord.js';
 
-import { gatewayEvents } from '#bControllers/gatewayEvents';
+import { GatewayEvents } from '#bControllers/GatewayEvents';
 import { InteractionDispatcher } from '#bControllers/InteractionDispatcher';
 import { assertGuildsIntent } from '#miscellaneous/assertGuildsIntent';
 
@@ -76,7 +76,7 @@ export class Bot implements HmrAware {
         this.#client = new Client(core.config.bot.clientOptions);
 
         this.#interactions = new InteractionDispatcher(core, this.#inFlight);
-        this.#events = new EventDispatcher(gatewayEvents(core, this.#client), this.#inFlight);
+        this.#events = new EventDispatcher(new GatewayEvents(core, this.#client), this.#inFlight);
         this.#commandRegistry = new CommandRegistry(core);
 
         this.#emojiInjector = new EmojiInjector(core);

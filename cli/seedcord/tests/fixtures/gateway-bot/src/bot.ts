@@ -10,6 +10,5 @@ export default new Seedcord({
         commands: { path: null },
         events: { path: './events' }
     },
-    subscribers: { path: null },
     server: { port: false }
 });

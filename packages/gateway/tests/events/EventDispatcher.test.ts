@@ -73,34 +73,6 @@ describe('EventDispatcher Integration', () => {
         await vi.waitFor(() => expect(seen).toEqual(['hi']));
     });
 
-    it("runs a plugin's event handler on a config without events or subscribers", async () => {
-        const seen: string[] = [];
-        @RegisterEvent(['messageCreate'])
-        class Logs extends EventHandler<Events.MessageCreate> {
-            public execute(): Promise<void> {
-                seen.push(this.event[0].content);
-                return Promise.resolve();
-            }
-        }
-        class Logging extends Plugin {
-            public override readonly contributes = [Logs];
-        }
-        const { subscribers: _subscribers, ...config } = testConfig();
-        const { events: _events, ...bot } = config.bot;
-        await using seedcord = new Seedcord({ ...config, bot });
-        seedcord.attach('logging', Logging);
-        const events = dispatcherOf(seedcord);
-        const onSpy = vi.spyOn(seedcord.bot.client, 'on');
-        await events.init();
-        events.inFlight.open();
-
-        const fire = onSpy.mock.calls.find(([event]) => event === 'messageCreate')?.[1];
-        if (!fire) throw new Error('init() put no messageCreate listener on the client');
-        fire({ content: 'hi' });
-
-        await vi.waitFor(() => expect(seen).toEqual(['hi']));
-    });
-
     it('a throwing eventDispatching observer does not abort the dispatch', async ({ testEnv }) => {
         const eventsDir = 'events';
         await testEnv.createFile(
