@@ -29,9 +29,9 @@
 export function keepDefined<TObject extends object, TKey extends keyof TObject>(
     source: TObject,
     ...keys: readonly TKey[]
-): Partial<Pick<TObject, TKey extends never ? keyof TObject : TKey>> {
+): { [Key in TKey]?: NonNullable<TObject[Key]> } {
     const selectedKeys = keys.length > 0 ? keys : (Object.keys(source) as TKey[]);
-    const result: Partial<TObject> = {};
+    const result: { [Key in keyof TObject]?: NonNullable<TObject[Key]> } = {};
 
     for (const key of selectedKeys) {
         const value = source[key];
