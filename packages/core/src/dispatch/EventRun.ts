@@ -81,8 +81,8 @@ export class EventRun<Lens extends HandlerLens, Name extends EventName<Lens>> ex
     }
 
     protected report(caught: unknown, step: string): void {
-        const { transport, args } = this.config;
-        transport.reportFault(caught, { handlerName: step, args, dispatch: this.scope.dispatch });
+        const { transport, name, args } = this.config;
+        transport.reportFault(caught, { name, handlerName: step, args, dispatch: this.scope.dispatch });
     }
 
     protected publish(result: EventDispatchResult, durationMs: number): void {

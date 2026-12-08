@@ -36,6 +36,9 @@ export {
 export { InteractionKind } from '#src/metadataKeys';
 export type { MiddlewareKind } from '#src/metadataKeys';
 
+export { WebhookEvents } from '#src/receiver/WebhookEvents';
+export type { WebhookEventName, WebhookEventPayloads } from '#src/receiver/WebhookEvents';
+
 export { RegisterInteractionMiddleware } from '#decorators/middleware';
 export type { InteractionMiddlewareOptions } from '#decorators/middleware';
 

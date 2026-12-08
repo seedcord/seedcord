@@ -30,9 +30,10 @@ export type EventMiddlewareCtor<Lens extends HandlerLens> = TypedConstructor<
     typeof EventMiddleware<EventName<Lens>, Lens>
 >;
 
-export interface EventFault {
+export interface EventFault<Lens extends HandlerLens> {
+    readonly name: EventName<Lens>;
     readonly handlerName: string;
-    readonly args: unknown;
+    readonly args: Lens['events'][EventName<Lens>];
     readonly dispatch: DispatchContext;
 }
 
@@ -41,14 +42,15 @@ export interface EventTransport<Lens extends HandlerLens> {
     readonly core: Lens['core'];
     readonly kind: Transport;
     readonly folder: EventsConfig | undefined;
-    listen<Name extends EventName<Lens>>(name: Name, listener: (args: Lens['events'][Name]) => void): void;
+    // the listener resolves when the event's handlers finish, for a transport that passes the work to waitUntil
+    listen<Name extends EventName<Lens>>(name: Name, listener: (args: Lens['events'][Name]) => Promise<void>): void;
     origin(args: Lens['events'][EventName<Lens>]): DispatchOrigin;
     gateContext<Name extends EventName<Lens>>(
         name: Name,
         args: Lens['events'][Name],
         dispatch: DispatchContext
     ): Lens['eventGate'];
-    reportFault(caught: unknown, fault: EventFault): void;
+    reportFault(caught: unknown, fault: EventFault<Lens>): void;
     dispatching<Name extends EventName<Lens>>(dispatchId: string, name: Name, args: Lens['events'][Name]): void;
     dispatched(dispatchId: string, name: EventName<Lens>, result: EventDispatchResult, durationMs: number): void;
     unhandled(error: Error, name: EventName<Lens>): void;
@@ -175,8 +177,8 @@ export class EventDispatcher<Lens extends HandlerLens> implements Initializeable
             `Attaching ${paint.sky.bold(eventName)} with ${paint.mute(handlerEntries?.length ?? 0)} handler(s)`
         );
 
-        this.transport.listen(eventName, (args) => {
-            void this.inFlight.admit(() =>
+        this.transport.listen(eventName, async (args) => {
+            await this.inFlight.admit(() =>
                 this.processEvent(eventName, args).catch((caught: unknown) => this.reportUnhandled(caught, eventName))
             );
         });

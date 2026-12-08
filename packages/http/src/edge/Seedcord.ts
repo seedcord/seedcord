@@ -7,7 +7,7 @@ import {
     addViteClient,
     transformPage,
     getDevChannel,
-    answerPluginsOrInteractions,
+    answerDiscordOrPlugins,
     HostHmr,
     InFlight,
     installLinks,
@@ -200,9 +200,12 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
 
         return requestScope.run(ctx, async () => {
             await this.#start();
-            const { engine } = this.#service;
+            const { engine, receiver } = this.#service;
             const answer = (): Promise<Response> =>
-                answerPluginsOrInteractions(request, this[HostPlugins], engine.handle.bind(engine));
+                answerDiscordOrPlugins(request, this[HostPlugins], {
+                    interactions: engine.handle.bind(engine),
+                    webhookEvents: receiver.answer.bind(receiver)
+                });
             if (!this.#devRequests) return answer();
             const underDev = async (): Promise<Response> => transformPage(await answer(), addViteClient);
             return (
@@ -239,6 +242,7 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
         this.#service.authenticate();
         await this.#service.subscribers.init();
         await this.#service.interactions.init();
+        await this.#service.events.init();
         await this.#service.commands.init();
         if (!ids) return;
         installLinks(ids);

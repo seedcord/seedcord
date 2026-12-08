@@ -21,6 +21,7 @@ export class HttpStartupTasks {
     public registerHmr(hmr: HmrManager): void {
         this.host.startup.addTask(StartupPhase.Configuration, 'hmr-registration', () => {
             hmr.register(this.service.interactions);
+            hmr.register(this.service.events);
             hmr.register(this.service.commands);
             hmr.register(this.service.subscribers);
             return Promise.resolve();

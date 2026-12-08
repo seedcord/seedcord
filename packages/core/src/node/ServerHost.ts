@@ -92,6 +92,7 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
             startup,
             plugins: this[HostPlugins],
             interactions: this.answerInteractions?.bind(this),
+            webhookEvents: this.answerWebhookEvents?.bind(this),
             clientDir: builtClientDir()
         });
         startup.addTask(StartupPhase.Ready, 'web-server', async () => {
@@ -103,6 +104,9 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
 
     /** @internal */
     protected answerInteractions?(request: Request): Promise<Response>;
+
+    /** @internal */
+    protected answerWebhookEvents?(request: Request): Promise<Response>;
 
     // seedcord dev sets this before start() because serve() reads servesPages to decide on a port
     /** @internal */

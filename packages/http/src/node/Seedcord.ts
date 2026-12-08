@@ -77,6 +77,11 @@ export class Seedcord extends ServerHost<'http'> implements SeedcordInstance {
         return this.#service.engine.handle(request);
     }
 
+    /** @internal */
+    protected override answerWebhookEvents(request: Request): Promise<Response> {
+        return this.#service.receiver.answer(request);
+    }
+
     #registerStartupTasks(): void {
         const tasks = new HttpStartupTasks(this, this.#service);
         const hmr = this[HostHmr];
@@ -88,12 +93,13 @@ export class Seedcord extends ServerHost<'http'> implements SeedcordInstance {
             busLoggerOf(this.bus).utils.initialization('Subscribers', 'end');
         });
 
-        const { interactions } = this.#service;
+        const { interactions, events } = this.#service;
         this.startup.addTask(StartupPhase.Configuration, 'interactions-initialization', async () => {
             interactions.logger.utils.initialization('Interactions', 'start');
             await interactions.init();
             interactions.logger.utils.initialization('Interactions', 'end');
         });
+        this.startup.addTask(StartupPhase.Configuration, 'events-initialization', () => events.init());
 
         this.startup.addTask(StartupPhase.Configuration, 'authenticate', () => {
             this.#service.authenticate();
