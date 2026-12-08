@@ -1381,6 +1381,9 @@ importers:
       '@seedcord/plugin-oauth':
         specifier: workspace:^
         version: link:../../plugins/oauth
+      '@seedcord/plugin-otel':
+        specifier: workspace:^
+        version: link:../../plugins/otel
       better-sqlite3:
         specifier: catalog:deps
         version: 13.2.0

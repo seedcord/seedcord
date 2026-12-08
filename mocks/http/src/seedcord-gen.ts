@@ -13,6 +13,7 @@ declare module '@seedcord/http' {
         i18n: AttachedPlugin<(typeof Bot)['i18n']>;
         linkedRoles: AttachedPlugin<(typeof Bot)['linkedRoles']>;
         oauth: AttachedPlugin<(typeof Bot)['oauth']>;
+        otel: AttachedPlugin<(typeof Bot)['otel']>;
         stats: AttachedPlugin<(typeof Bot)['stats']>;
     }
     interface SlashRegistry {
@@ -38,6 +39,7 @@ declare module '@seedcord/http' {
     interface DispatchMemberValues {
         askedIn: Awaited<ReturnType<(typeof Bot)['stats']['pings']['dispatchMembers']['askedIn']>>;
         t: Awaited<ReturnType<(typeof Bot)['i18n']['dispatchMembers']['t']>>;
+        trace: Awaited<ReturnType<(typeof Bot)['otel']['dispatchMembers']['trace']>>;
     }
 }
 

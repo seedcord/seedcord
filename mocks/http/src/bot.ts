@@ -3,6 +3,7 @@ import { I18n } from '@seedcord/plugin-i18n';
 import { Kysely } from '@seedcord/plugin-kysely';
 import { LinkedRoles, RecordType } from '@seedcord/plugin-linked-roles';
 import { OAuth } from '@seedcord/plugin-oauth';
+import { Otel } from '@seedcord/plugin-otel';
 import Database from 'better-sqlite3';
 import { Converters, Envapter } from 'envapt';
 import { SqliteDialect } from 'kysely';
@@ -41,7 +42,8 @@ const withDatabase = new Seedcord({
         migrations: { path: './migrations' }
     })
     .attach('i18n', I18n, { path: './locales' })
-    .attach('oauth', Login);
+    .attach('oauth', Login)
+    .attach('otel', Otel);
 
 const RollCount = LinkedRoles.with({
     records: {
