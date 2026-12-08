@@ -206,7 +206,7 @@ describe('aroundDispatch on a gateway event', () => {
             expect(published?.faults).toMatchObject([
                 {
                     origin: 'event:messageCreate:aroundDispatch',
-                    error: { code: SeedcordErrorCode.CorePluginAroundDispatchThrew }
+                    error: { code: SeedcordErrorCode.CorePluginAroundThrew }
                 }
             ]);
             expect(published?.dispatched).toMatchObject([{ outcome: 'failed' }]);

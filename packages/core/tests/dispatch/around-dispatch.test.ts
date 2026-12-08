@@ -249,7 +249,7 @@ describe('a hook that breaks', () => {
         const { outcomes, faults, sends } = await dispatchWith([BreaksFirst]);
 
         expect(outcomes).toEqual(['failed']);
-        expect(faults).toEqual([expect.objectContaining({ code: SeedcordErrorCode.CorePluginAroundDispatchThrew })]);
+        expect(faults).toEqual([expect.objectContaining({ code: SeedcordErrorCode.CorePluginAroundThrew })]);
         expect(sends).toBe(1);
     });
 
@@ -285,7 +285,7 @@ describe('a hook that breaks', () => {
         const { outcomes, faults, sends } = await dispatchWith([ThrowsAfter]);
 
         expect(outcomes).toEqual(['handled']);
-        expect(faults).toEqual([expect.objectContaining({ code: SeedcordErrorCode.CorePluginAroundDispatchThrew })]);
+        expect(faults).toEqual([expect.objectContaining({ code: SeedcordErrorCode.CorePluginAroundThrew })]);
         expect(sends).toBe(0);
     });
 
@@ -326,9 +326,7 @@ describe('a hook that breaks', () => {
 
         const { faults } = await dispatchWith([Broken], Slow);
 
-        const broke = faults.find((fault) =>
-            isSeedcordError(fault, undefined, SeedcordErrorCode.CorePluginAroundDispatchNext)
-        );
+        const broke = faults.find((fault) => isSeedcordError(fault, undefined, SeedcordErrorCode.CorePluginAroundNext));
         expect(broke?.message).toContain(says);
     });
 

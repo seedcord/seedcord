@@ -134,10 +134,10 @@ export enum SeedcordErrorCode {
     CorePluginOfOtherPlugin = 1245,
     /** A contributed class points at an attach key, but the bot doesn't have a plugin there. This is a bug in seedcord. */
     CorePluginKeyUnattached = 1246,
-    /** A plugin's `aroundDispatch` threw. A handler's own throw never raises this. */
-    CorePluginAroundDispatchThrew = 1247,
-    /** A plugin's `aroundDispatch` didn't call `next()`, called it twice, or returned before `next()` settled. */
-    CorePluginAroundDispatchNext = 1248,
+    /** A plugin's around hook, like `aroundDispatch`, threw. An error that `next()` rejected with never raises this. */
+    CorePluginAroundThrew = 1247,
+    /** A plugin's around hook didn't call `next()`, called it twice, or returned before `next()` settled. */
+    CorePluginAroundNext = 1248,
     /** A kv collection read a record that isn't valid JSON, like a file that another process was still writing. */
     CoreKvUnparsable = 1249,
     /** A kv collection read JSON that isn't one of its records, like a value something else wrote under its key. */

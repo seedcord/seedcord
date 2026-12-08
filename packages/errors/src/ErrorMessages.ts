@@ -140,13 +140,14 @@ const messages = {
         `${paint.bold(`${plugin}.of()`)} got a ${paint.sky(className)}, but ${paint.sky(contributor)} lists ${paint.sky(className)} in its ${paint.bold('contributes')}. Call ${paint.bold(`${contributor}.of()`)}, or move ${paint.sky(className)} to the ${paint.bold('contributes')} list of ${paint.sky(plugin)}.`,
     [SeedcordErrorCode.CorePluginKeyUnattached]: (key: string) =>
         `A contributed class points at ${paint.sky(key)}, but the bot doesn't have a plugin attached there. This is a bug in seedcord.`,
-    [SeedcordErrorCode.CorePluginAroundDispatchThrew]: (plugin: string, reason: string) =>
-        `${plugin} threw from its ${paint.bold('aroundDispatch')} hook. ${sentence(reason)} Catch the error inside the hook. A handler's error never throws there because ${paint.bold('next()')} resolves with it.`,
-    [SeedcordErrorCode.CorePluginAroundDispatchNext]: (
+    [SeedcordErrorCode.CorePluginAroundThrew]: (plugin: string, hook: string, reason: string) =>
+        `${plugin} threw from its ${paint.bold(hook)} hook. ${sentence(reason)} Catch the error inside the hook. seedcord passes on an error that ${paint.bold('next()')} rejects with unchanged, so this one came from the hook's own code.`,
+    [SeedcordErrorCode.CorePluginAroundNext]: (
         plugin: string,
+        hook: string,
         mistake: 'never called next()' | 'called next() twice' | "didn't wait for next()"
     ) =>
-        `The ${paint.bold('aroundDispatch')} hook of ${plugin} ${mistake}. Call ${paint.bold('next()')} exactly once, and await it before the hook returns.`,
+        `The ${paint.bold(hook)} hook of ${plugin} ${mistake}. Call ${paint.bold('next()')} exactly once, and await it before the hook returns.`,
     [SeedcordErrorCode.CorePluginGroupTaken]: (head: string, key: string) =>
         `${paint.bold(head)} is already taken on this bot, so ${paint.sky(key)} cannot nest under it. Pick another group name.`,
     [SeedcordErrorCode.CorePluginKeyMalformed]: (key: string, reason: string) =>
