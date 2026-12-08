@@ -46,6 +46,7 @@ allowBuilds:
 
 catalogs:
   deps:
+    '@cloudflare/workers-types': ^5.20261202.1
     '@discordjs/rest': ^2.6.3
     '@leeoniya/ufuzzy': ^1.0.19
     '@mdx-js/mdx': ^3.1.1
@@ -72,9 +73,11 @@ catalogs:
     mdast-util-to-markdown: ^2.2.5
     motion: ^14.14.0
     next: ^16.5.0
+    package-manager-detector: ^1.10.0
     prettier: ^3.10.1
     prettier-plugin-tailwindcss: ^0.8.1
     reflect-metadata: ^0.2.2
+    std-env: ^4.3.0
     takumi-js: 2.22.1
     tailwindcss: ^4.3.5
     type-fest: ^6.0.3

@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/home",
-    "version": "0.0.5-next.1",
+    "version": "0.0.5",
     "private": true,
     "type": "module",
     "scripts": {
@@ -22,6 +22,7 @@
         "@seedcord/errors": "workspace:^",
         "@seedcord/eslint-plugin": "workspace:^",
         "@seedcord/ui": "workspace:^",
+        "@seedcord/utils": "workspace:^",
         "discord-component-embed": "workspace:^",
         "es-toolkit": "catalog:deps",
         "eslint-plugin-discordjs": "workspace:^",

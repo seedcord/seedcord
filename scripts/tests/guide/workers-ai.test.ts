@@ -1,4 +1,5 @@
 import { embedding } from '@seedcord/docs-search';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { expect, it } from 'vite-plus/test';
 
 import { WorkersAi } from '#src/guide/WorkersAi';
@@ -11,7 +12,11 @@ function fakeWorkersAi(resultFor: (texts: string[]) => unknown): { ai: WorkersAi
         const { input } = JSON.parse(init?.body ?? '{}') as { input: string[] };
         calls.push([url, input.length]);
         const result = resultFor(input);
-        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ success: true, result }) });
+        return Promise.resolve({
+            ok: true,
+            status: HttpStatus.Ok,
+            json: () => Promise.resolve({ success: true, result })
+        });
     };
     return { ai: new WorkersAi('account-1', new CloudflareApi('secret', http)), calls };
 }

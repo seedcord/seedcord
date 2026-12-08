@@ -71,6 +71,16 @@ describe('StepPrinter', () => {
         );
     });
 
+    it('ends the usage data answer in the same column as the step times when the step labels are shorter', async () => {
+        const steps = new StepPrinter({ command: 'ask', labels: ['search'], verbose: false, stdout, stderr });
+
+        steps.answer('usage data', 'yes');
+        await steps.step('search', () => Promise.resolve());
+
+        const [answer, step] = stdout.text().split('\n');
+        expect(answer?.length).toBe(step?.length);
+    });
+
     it('marks a failed step with a cross and rethrows', async () => {
         const failure = new Error('tsc crashed');
 

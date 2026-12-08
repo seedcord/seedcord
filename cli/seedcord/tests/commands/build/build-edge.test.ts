@@ -5,6 +5,7 @@ import { basename, join } from 'node:path';
 
 import { cloudflare } from '@cloudflare/vite-plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { bindings, exports } from 'cf/config';
 import { preview } from 'vite';
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
@@ -140,7 +141,7 @@ if (navigator.userAgent === 'Cloudflare-Workers' && !pinned) throw new Error('im
             const scriptPath = /src="(\/assets\/[^"]+\.js)"/.exec(page)?.[1] ?? '';
             const script = await fetch(new URL(scriptPath, url));
 
-            expect(response.status).toBe(200);
+            expect(response.status).toBe(HttpStatus.Ok);
             await expect(response.json()).resolves.toEqual({ type: 1 });
             await expect(script.text()).resolves.toContain('ticking');
             expect(script.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');

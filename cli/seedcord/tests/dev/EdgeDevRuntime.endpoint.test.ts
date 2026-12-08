@@ -5,6 +5,7 @@ import { createServer as createNetServer } from 'node:net';
 import { join } from 'node:path';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { bindings, exports } from 'cf/config';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -111,7 +112,7 @@ describe('EdgeDevRuntime endpoint', () => {
             expect(port).toBeGreaterThan(0);
             expect(eventsBeforeBot).not.toContainEqual({ type: 'server-port', port });
             // the bot answers an unsigned interaction with 401
-            expect(unsigned.status).toBe(401);
+            expect(unsigned.status).toBe(HttpStatus.Unauthorized);
         });
 
         it('answers a POST that arrives through a tunnel hostname', async () => {
@@ -125,13 +126,13 @@ describe('EdgeDevRuntime endpoint', () => {
             const [response] = (await once(request, 'response')) as [IncomingMessage];
             response.resume();
 
-            expect(response.statusCode).toBe(401);
+            expect(response.statusCode).toBe(HttpStatus.Unauthorized);
         });
 
         it.each(['/interactions', '/?probe=1', '/src/bot.ts'])('passes a POST to %s on to the bot', async (path) => {
             const unsigned = await fetch(`http://localhost:${port}${path}`, { method: 'POST', body: '{}' });
 
-            expect(unsigned.status).toBe(401);
+            expect(unsigned.status).toBe(HttpStatus.Unauthorized);
         });
     });
 
@@ -234,7 +235,7 @@ describe('EdgeDevRuntime endpoint', () => {
             expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
         });
         const unsigned = await fetch(`http://localhost:${started.port()}/`, { method: 'POST', body: '{}' });
-        expect(unsigned.status).toBe(401);
+        expect(unsigned.status).toBe(HttpStatus.Unauthorized);
     });
 
     it("answers with a plugin's new code after its file is saved", async () => {
@@ -308,7 +309,7 @@ describe('EdgeDevRuntime endpoint', () => {
             expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
         });
         const unsigned = await fetch(`http://localhost:${started.port()}/`, { method: 'POST', body: '{}' });
-        expect(unsigned.status).toBe(401);
+        expect(unsigned.status).toBe(HttpStatus.Unauthorized);
     });
 
     it('keeps a durable object from bot.ts answering after a file that bot.ts imports is saved', async () => {
@@ -374,7 +375,7 @@ describe('EdgeDevRuntime endpoint', () => {
                     expect(events).toContainEqual({ type: 'change-needs', needs: 'restart' });
                 });
                 const unsigned = await fetch(`http://localhost:${port}/`, { method: 'POST', body: '{}' });
-                expect(unsigned.status).toBe(401);
+                expect(unsigned.status).toBe(HttpStatus.Unauthorized);
             }
         );
     });

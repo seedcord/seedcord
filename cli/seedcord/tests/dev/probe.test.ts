@@ -1,3 +1,4 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { awaitReachable } from '#commands/dev/tunnel/probe';
@@ -13,14 +14,18 @@ function deps(fetch: ProbeDeps['fetch']): ProbeDeps {
 
 describe('awaitReachable', () => {
     it('returns once an unsigned post is refused', async () => {
-        const fetch = vi.fn<ProbeDeps['fetch']>().mockResolvedValue(new Response(null, { status: 401 }));
+        const fetch = vi
+            .fn<ProbeDeps['fetch']>()
+            .mockResolvedValue(new Response(null, { status: HttpStatus.Unauthorized }));
 
         await expect(awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING)).resolves.toBe(true);
         expect(fetch).toHaveBeenCalledOnce();
     });
 
     it('posts to the url without signature headers', async () => {
-        const fetch = vi.fn<ProbeDeps['fetch']>().mockResolvedValue(new Response(null, { status: 401 }));
+        const fetch = vi
+            .fn<ProbeDeps['fetch']>()
+            .mockResolvedValue(new Response(null, { status: HttpStatus.Unauthorized }));
 
         await awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING);
 
@@ -32,7 +37,7 @@ describe('awaitReachable', () => {
         const fetch = vi
             .fn<ProbeDeps['fetch']>()
             .mockRejectedValueOnce(new Error('ENOTFOUND'))
-            .mockResolvedValueOnce(new Response(null, { status: 401 }));
+            .mockResolvedValueOnce(new Response(null, { status: HttpStatus.Unauthorized }));
 
         await awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING);
 
@@ -42,8 +47,8 @@ describe('awaitReachable', () => {
     it('keeps polling while the edge answers without reaching the bot', async () => {
         const fetch = vi
             .fn<ProbeDeps['fetch']>()
-            .mockResolvedValueOnce(new Response(null, { status: 502 }))
-            .mockResolvedValueOnce(new Response(null, { status: 401 }));
+            .mockResolvedValueOnce(new Response(null, { status: HttpStatus.BadGateway }))
+            .mockResolvedValueOnce(new Response(null, { status: HttpStatus.Unauthorized }));
 
         await awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING);
 
@@ -51,7 +56,9 @@ describe('awaitReachable', () => {
     });
 
     it('reports false when nothing answers as this bot', async () => {
-        const fetch = vi.fn<ProbeDeps['fetch']>().mockResolvedValue(new Response(null, { status: 502 }));
+        const fetch = vi
+            .fn<ProbeDeps['fetch']>()
+            .mockResolvedValue(new Response(null, { status: HttpStatus.BadGateway }));
 
         await expect(awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING)).resolves.toBe(false);
     });
@@ -69,7 +76,9 @@ describe('awaitReachable', () => {
 
     // the raw attempt signal would let a hung request outlive the whole budget
     it('gives each request the timed budget signal', async () => {
-        const fetch = vi.fn<ProbeDeps['fetch']>().mockResolvedValue(new Response(null, { status: 401 }));
+        const fetch = vi
+            .fn<ProbeDeps['fetch']>()
+            .mockResolvedValue(new Response(null, { status: HttpStatus.Unauthorized }));
 
         await awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING);
 

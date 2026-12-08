@@ -6,9 +6,9 @@ import { devPrefsFile } from '#ui/devPrefs';
 import { profileFrame } from '#ui/profile';
 import { LogStore } from '#ui/stores/LogStore';
 
-import type { StateFolder } from '#core/state/StateFolder';
 import type { DevStore } from '#ui/stores/DevStore';
 import type { DevRunner } from './DevRunner';
+import type { StateFolder } from '@seedcord/cli-prompts';
 
 export async function runDevApp(store: DevStore, runner: DevRunner, stateFolder: StateFolder): Promise<void> {
     let failure: { error: unknown } | undefined;

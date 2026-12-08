@@ -34,10 +34,8 @@ export const seedcord = new Seedcord({
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
         interactions: { path: './handlers' },
-        commands: { path: './commands' },
-        events: { path: null }
-    },
-    subscribers: { path: null }
+        commands: { path: './commands' }
+    }
 });
 
 export default seedcord;
@@ -75,10 +73,8 @@ export const seedcord = new Seedcord({
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
         interactions: { path: './handlers' },
-        commands: { path: './commands' },
-        events: { path: null }
-    },
-    subscribers: { path: null }
+        commands: { path: './commands' }
+    }
 });
 
 export default seedcord;
@@ -95,9 +91,9 @@ With `atomic: true` on Windows, the rename fails if any process still has the fi
 
 ## On Cloudflare Workers
 
-A worker can't keep files on disk between requests, and each isolate (one running copy of your worker) has its own memory. [D1](https://developers.cloudflare.com/d1/) is Cloudflare's SQL database. Every isolate uses the same database, so the next isolate can read what the last one saved. [`D1Driver`](ref:core/D1Driver) stores your records in it.
+A worker can't keep files on disk between requests, and each _isolate_ (one running copy of your worker) has its own memory. [D1](https://developers.cloudflare.com/d1/) is Cloudflare's SQL database. Every isolate uses the same database, so the next isolate can read what the last one saved. [`D1Driver`](ref:core/D1Driver) stores your records in it.
 
-Declare the database as a binding in `cloudflare.config.ts`, the same way the [Workers page](/build/workers) declares `DISCORD_BOT_TOKEN`. A binding is the name that your worker reads a Cloudflare resource under:
+Declare the database as a binding in `cloudflare.config.ts`, the same way the [Workers page](/build/workers) declares `DISCORD_BOT_TOKEN`. A _binding_ gives a Cloudflare resource a name, and your worker reads the resource by that name:
 
 ```ts plain title="cloudflare.config.ts"
 env: {
@@ -117,8 +113,7 @@ export default new Seedcord({
     bot: {
         interactions: { path: './handlers' },
         commands: { path: './commands' }
-    },
-    subscribers: { path: null }
+    }
 });
 ```
 

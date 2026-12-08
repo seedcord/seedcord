@@ -1,5 +1,6 @@
 import { agentLinkHeader } from '@seedcord/ui/agents';
 import { fetchAsset, type Assets } from '@seedcord/ui/fetchAsset';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 interface Env {
     ASSETS: Assets;
@@ -8,8 +9,6 @@ interface Env {
 // every other host gets an X-Robots-Tag noindex to keep duplicates out of Google because it serves the same content
 const PRODUCTION_HOST = 'seedcord.org';
 const WWW_HOST = `www.${PRODUCTION_HOST}`;
-
-const MOVED_PERMANENTLY = 301;
 
 const LINK_HEADER = agentLinkHeader('home');
 
@@ -21,7 +20,7 @@ const handler = {
         const url = new URL(request.url);
         if (url.hostname === WWW_HOST) {
             url.hostname = PRODUCTION_HOST;
-            return Response.redirect(url.toString(), MOVED_PERMANENTLY);
+            return Response.redirect(url.toString(), HttpStatus.MovedPermanently);
         }
 
         const asset = await fetchAsset(env.ASSETS, request);

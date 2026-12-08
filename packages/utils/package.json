@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/utils",
-    "version": "0.10.1-next.2",
+    "version": "0.10.1",
     "description": "Type helpers and small functions used across seedcord",
     "keywords": [
         "discord-bot",
@@ -38,6 +38,12 @@
                 "types": "./dist/internal.index.d.mts",
                 "default": "./dist/internal.index.mjs"
             }
+        },
+        "./internal/http": {
+            "import": {
+                "types": "./dist/http-internal.index.d.mts",
+                "default": "./dist/http-internal.index.mjs"
+            }
         }
     },
     "publishConfig": {
@@ -60,6 +66,7 @@
         "discord-api-types": "catalog:deps",
         "es-toolkit": "catalog:deps",
         "picomatch": "^4.0.7",
+        "std-env": "catalog:deps",
         "type-fest": "catalog:deps"
     },
     "devDependencies": {

@@ -48,8 +48,7 @@ export default new Seedcord({
     bot: {
         interactions: { path: './handlers' },
         commands: { path: './commands' }
-    },
-    subscribers: { path: null }
+    }
 }).attach('i18n', I18n, { path: './locales', base: 'en-US' });
 ```
 

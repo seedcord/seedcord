@@ -5,12 +5,10 @@ import { fetchAsset } from '@seedcord/ui/fetchAsset';
 import { PageAsset, TWIN } from '@seedcord/ui/PageAsset';
 import { GUIDE } from '@seedcord/ui/sites';
 import { MARKDOWN, wantsMarkdown } from '@seedcord/ui/wantsMarkdown';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { ask, type GuideEnv, type WorkerContext } from './src/lib/ask';
 import { redirectFor } from './src/lib/redirects';
-
-const PERMANENT_REDIRECT = 308;
-const NOT_FOUND = 404;
 
 const PRODUCTION_HOST = new URL(PRODUCTION_ORIGIN).hostname;
 
@@ -31,11 +29,11 @@ async function fromAssets(env: GuideEnv, request: Request, page: string): Promis
     // only a page has a twin. every other url falls through to the file itself
     if (wantsMarkdown(request)) {
         const twin = await env.ASSETS.fetch(at(request, GUIDE.path + TWIN.exportPath(page)));
-        if (twin.status !== NOT_FOUND) return twin;
+        if (twin.status !== HttpStatus.NotFound) return twin;
     }
 
     const direct = await fetchAsset(env.ASSETS, request);
-    if (direct.status !== NOT_FOUND) return direct;
+    if (direct.status !== HttpStatus.NotFound) return direct;
 
     const generated = PageAsset.forPath(page)?.exportPath(page);
     return generated === undefined ? direct : env.ASSETS.fetch(at(request, GUIDE.path + generated));
@@ -50,7 +48,10 @@ const handler = {
 
         const moved = redirectFor(page);
         if (moved !== undefined)
-            return new Response(null, { status: PERMANENT_REDIRECT, headers: { location: GUIDE.path + moved } });
+            return new Response(null, {
+                status: HttpStatus.PermanentRedirect,
+                headers: { location: GUIDE.path + moved }
+            });
 
         const asset = await fromAssets(env, request, page);
         const response = new Response(asset.body, asset);

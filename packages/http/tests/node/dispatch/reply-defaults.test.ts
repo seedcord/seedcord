@@ -16,8 +16,7 @@ import type { HttpServerConfig } from '#interfaces/Config';
 import type { InteractionKind } from '@seedcord/core';
 
 const base: HttpServerConfig = {
-    bot: { interactions: { path: 'handlers' }, commands: { path: null } },
-    subscribers: { path: null }
+    bot: { interactions: { path: 'handlers' }, commands: { path: null } }
 };
 
 function configWith(bot: Partial<HttpServerConfig['bot']>): HttpServerConfig {

@@ -16,7 +16,7 @@ import {
 import type { ContributionHost } from '#hmr/FolderExports';
 import type { Initializeable } from '#src/plugin/Plugin';
 import type { StoredSubscriberCtor, Bus } from '#subscribers/index';
-import type { HmrAware, HmrUpdateEvent } from '@seedcord/types';
+import type { HmrAware, HmrUpdateEvent, SubscribersConfig } from '@seedcord/types';
 
 export class SubscriberLoader implements Initializeable, HmrAware {
     private isInitialized = false;
@@ -24,11 +24,11 @@ export class SubscriberLoader implements Initializeable, HmrAware {
 
     constructor(
         private readonly bus: Bus,
-        directory: string | null,
+        folder: SubscribersConfig | undefined,
         host: ContributionHost
     ) {
         this.subscriberFiles = new FolderExports({
-            dir: directory,
+            dir: folder?.path ?? null,
             is: this.isSubscriber.bind(this),
             register: (ctor) => this.bus[RegisterSubscriber](ctor),
             unregister: (ctor) => this.bus[UnregisterSubscriber](ctor),

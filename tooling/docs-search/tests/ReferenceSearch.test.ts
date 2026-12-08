@@ -1,3 +1,4 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { DocKind } from '#src/DocKind';
@@ -31,7 +32,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('ReferenceSearch', () => {
     it('shares downloads across selections and searches available indexes when another is missing', async () => {
         const fetchMock = vi.fn((url: string) => {
-            if (url.includes('/missing/')) return Promise.resolve(new Response(null, { status: 404 }));
+            if (url.includes('/missing/')) return Promise.resolve(new Response(null, { status: HttpStatus.NotFound }));
             return Promise.resolve(Response.json(url.endsWith('/packages.json') ? packages : [bus]));
         });
         vi.stubGlobal('fetch', fetchMock);
@@ -53,7 +54,7 @@ describe('ReferenceSearch', () => {
         const fetchMock = vi
             .fn()
             .mockResolvedValueOnce(Response.json(packages.slice(0, 1)))
-            .mockResolvedValueOnce(new Response(null, { status: 503 }))
+            .mockResolvedValueOnce(new Response(null, { status: HttpStatus.ServiceUnavailable }))
             .mockResolvedValueOnce(Response.json([bus]));
         vi.stubGlobal('fetch', fetchMock);
         const reference = new ReferenceSearch('/docs/api/search');

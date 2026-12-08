@@ -72,15 +72,23 @@ function inDevelopment(): Disposable {
 }
 
 function atTerminal(isTTY: boolean): Disposable {
-    const { stdin, stdout } = { stdin: process.stdin.isTTY, stdout: process.stdout.isTTY };
+    const { stdin, stdout, columns } = {
+        stdin: process.stdin.isTTY,
+        stdout: process.stdout.isTTY,
+        columns: process.stdout.columns
+    };
     process.stdin.isTTY = isTTY;
     process.stdout.isTTY = isTTY;
+    process.stdout.columns = 80;
+    // the suite itself can run on a CI runner
     vi.stubEnv('CI', '');
+    vi.stubEnv('GITHUB_ACTIONS', '');
     return {
         [Symbol.dispose]: () => {
             vi.unstubAllEnvs();
             process.stdin.isTTY = stdin;
             process.stdout.isTTY = stdout;
+            process.stdout.columns = columns;
         }
     };
 }

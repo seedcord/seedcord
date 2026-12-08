@@ -27,7 +27,7 @@ export class InteractionsService {
         rest: REST
     ) {
         this.rest = waitForRestCalls(rest);
-        this.subscribers = new SubscriberLoader(host.bus, config.subscribers.path, host);
+        this.subscribers = new SubscriberLoader(host.bus, config.subscribers, host);
 
         const { interactions } = config.bot;
         this.interactions = new InteractionDispatcher(host, interactions.path, interactions.middlewares);

@@ -1,4 +1,5 @@
 import { SiteAddress } from '@seedcord/brand';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { GUIDE_ASK_SECTIONS_PARAM } from '#src/files';
@@ -80,7 +81,7 @@ describe('GuideSearch', () => {
     });
 
     it("throws with the status and doesn't include the question when the endpoint fails another way", async () => {
-        answering(new Response(null, { status: 500 }));
+        answering(new Response(null, { status: HttpStatus.InternalServerError }));
 
         await expect(new GuideSearch(SITE).search(askedQuestion('button'), SIGNAL)).rejects.toThrow(
             new Error(`${ENDPOINT} failed to load with status 500`)

@@ -6,6 +6,5 @@ export default new Seedcord({
     bot: {
         interactions: { path: resolve(import.meta.dirname, './handlers') },
         commands: { path: null }
-    },
-    subscribers: { path: null }
+    }
 });

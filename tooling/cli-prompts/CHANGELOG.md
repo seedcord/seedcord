@@ -1,12 +1,13 @@
 # @seedcord/cli-prompts
 
-## 0.0.5-next.0
+## 0.0.5
 
 ### 🩹 Patch
 
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.16.1 → 0.17.0-next.0
+- `@seedcord/errors` 0.16.1 → 0.17.0
+- `@seedcord/utils` 0.10.1-next.3 → 0.10.1
 
 ## 0.0.4
 

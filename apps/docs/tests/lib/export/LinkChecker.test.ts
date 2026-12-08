@@ -2,6 +2,7 @@ import { mkdir, mkdtempDisposable, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { LinkChecker } from '#lib/export/LinkChecker';
@@ -40,7 +41,7 @@ describe('the export link check', () => {
         await page('index.html', '/docs/packages/core/0.9.2/classes/bus', '/docs/packages/core/0.9.2/classes/ghost');
 
         expect(await new LinkChecker(root).broken()).toEqual([
-            { href: '/docs/packages/core/0.9.2/classes/ghost', page: 'index.html', status: 404 }
+            { href: '/docs/packages/core/0.9.2/classes/ghost', page: 'index.html', status: HttpStatus.NotFound }
         ]);
     });
 
@@ -60,7 +61,7 @@ describe('the export link check', () => {
         await page('index.html', '/packages/core/0.9.2/classes/bus');
 
         expect(await new LinkChecker(root).broken()).toEqual([
-            { href: '/packages/core/0.9.2/classes/bus', page: 'index.html', status: 404 }
+            { href: '/packages/core/0.9.2/classes/bus', page: 'index.html', status: HttpStatus.NotFound }
         ]);
     });
 
@@ -68,7 +69,11 @@ describe('the export link check', () => {
         await page('index.html', 'https://seedcord.org/docs/packages/core/0.9.2/classes/ghost');
 
         expect(await new LinkChecker(root).broken()).toEqual([
-            { href: 'https://seedcord.org/docs/packages/core/0.9.2/classes/ghost', page: 'index.html', status: 404 }
+            {
+                href: 'https://seedcord.org/docs/packages/core/0.9.2/classes/ghost',
+                page: 'index.html',
+                status: HttpStatus.NotFound
+            }
         ]);
     });
 
@@ -76,7 +81,7 @@ describe('the export link check', () => {
         await page('index.html', '/docs-old/x');
 
         expect(await new LinkChecker(root).broken()).toEqual([
-            { href: '/docs-old/x', page: 'index.html', status: 404 }
+            { href: '/docs-old/x', page: 'index.html', status: HttpStatus.NotFound }
         ]);
     });
 });

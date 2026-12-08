@@ -2,6 +2,7 @@ import { makeURLSearchParams, RequestMethod } from '@discordjs/rest';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { discordErrorOf } from '@seedcord/utils/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { RESTJSONErrorCodes, Routes } from 'discord-api-types/v10';
 import { difference, union } from 'es-toolkit';
 
@@ -18,9 +19,6 @@ import type { GuildJoin, GuildJoinOptions, OAuthScope, UserCalls, UserRest } fro
 import type { REST, RequestData } from '@discordjs/rest';
 import type { APIGuildMember, RESTGetCurrentApplicationResult } from 'discord-api-types/v10';
 import type { Promisable } from 'type-fest';
-
-const UNAUTHORIZED = 401;
-const NO_CONTENT = 204;
 
 interface UserRequest {
     method: keyof UserRest;
@@ -266,7 +264,7 @@ export class OAuthClient<TScopes extends OAuthScope = never, TExtra extends OAut
             send: async (accessToken) =>
                 // justified: see above
                 (await this.#rest[method](route, { ...options, ...bearer(accessToken, options?.headers) })) as TResult,
-            refused: (error) => discordErrorOf(error)?.status === UNAUTHORIZED
+            refused: (error) => discordErrorOf(error)?.status === HttpStatus.Unauthorized
         };
     }
 
@@ -281,7 +279,7 @@ export class OAuthClient<TScopes extends OAuthScope = never, TExtra extends OAut
                     body: { ...options, access_token: accessToken }
                 });
                 // discord answers 204 without a body for a user who is already in the server
-                if (response.status === NO_CONTENT) return { added: false };
+                if (response.status === HttpStatus.NoContent) return { added: false };
                 // justified: discord documents this body for a 201
                 return { added: true, member: (await response.json()) as APIGuildMember };
             },

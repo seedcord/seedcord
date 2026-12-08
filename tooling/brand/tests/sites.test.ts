@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { SiteAddress } from '#src/sites';
+import { releaseSites, SiteAddress } from '#src/sites';
+
+describe('releaseSites', () => {
+    it('sends a prerelease to next.seedcord.org and a release to seedcord.org', () => {
+        const next = releaseSites('0.25.0-next.2');
+        const stable = releaseSites('0.25.0');
+
+        expect([next.guide.url, next.telemetry]).toEqual([
+            'https://next.seedcord.org/guide',
+            'https://next.seedcord.org/telemetry'
+        ]);
+        expect([stable.guide.url, stable.telemetry]).toEqual([
+            'https://seedcord.org/guide',
+            'https://seedcord.org/telemetry'
+        ]);
+    });
+});
 
 describe('SiteAddress', () => {
     const guide = new SiteAddress('https://seedcord.org/guide');

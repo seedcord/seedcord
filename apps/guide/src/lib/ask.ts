@@ -5,6 +5,7 @@ import {
     QUESTION_RULE,
     waitMessage
 } from '@seedcord/docs-search';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { GuideAnswers } from '#lib/GuideAnswers';
 
@@ -21,7 +22,6 @@ export interface WorkerContext {
 
 // 5 minutes caps how long a browser shows paths from the last deploy. the edge key includes the index version
 const CACHE_CONTROL = 'public, max-age=300, s-maxage=86400';
-const BAD_REQUEST = 400;
 // the ASK_LIMIT period in wrangler.jsonc
 const LIMIT_PERIOD_SECONDS = 60;
 
@@ -42,7 +42,8 @@ const cacheableRanking = (hits: readonly GuideHit[]): Response =>
 export async function ask(request: Request, env: GuideEnv, context: WorkerContext): Promise<Response> {
     const url = new URL(request.url);
     const question = parseQuestion(url.searchParams.get('q') ?? '');
-    if (question === undefined) return refuse(BAD_REQUEST, `Pass a question as ?q=. It has to be ${QUESTION_RULE}.`);
+    if (question === undefined)
+        return refuse(HttpStatus.BadRequest, `Pass a question as ?q=. It has to be ${QUESTION_RULE}.`);
 
     const answers = new GuideAnswers(env);
     const ranked = await rankedHits(question, url, { request, env, answers, context });

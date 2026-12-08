@@ -18,7 +18,7 @@ interface Folders {
 export function edgeConfig(folders: Folders = {}): HttpEdgeConfig {
     return {
         bot: { interactions: { path: folders.handlers ?? null }, commands: { path: null } },
-        subscribers: { path: folders.subscribers ?? null }
+        ...(folders.subscribers && { subscribers: { path: folders.subscribers } })
     };
 }
 

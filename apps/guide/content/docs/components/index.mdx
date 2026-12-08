@@ -155,14 +155,12 @@ const bot = {
     interactions: {
         path: resolve(import.meta.dirname, './handlers')
     },
-    commands: { path: resolve(import.meta.dirname, './commands') },
-    events: { path: null }
+    commands: { path: resolve(import.meta.dirname, './commands') }
 };
 // ---cut-end---
 
 export const seedcord = new Seedcord({
     bot,
-    subscribers: { path: null },
     botColor: '#fe565a'
 });
 ```
@@ -229,15 +227,13 @@ const shared = {
 export const seedcord = new Seedcord({
     bot: {
         ...shared,
-        events: { path: null },
         emojis: {
             // an emoji in a guild your bot is in
             Streak: ['streak_flame', '1872389747982323426'],
             // a second key for the emoji that confirm.png uploads
             Yes: 'confirm'
         }
-    },
-    subscribers: { path: null }
+    }
 });
 ```
 

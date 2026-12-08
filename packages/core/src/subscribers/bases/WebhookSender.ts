@@ -1,14 +1,12 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordTypeError } from '@seedcord/errors/internal';
 import { discordErrorOf } from '@seedcord/utils/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Routes } from 'discord-api-types/v10';
 
 import type { REST } from '@discordjs/rest';
 import type { ReplyFile } from '@seedcord/types';
 import type { APIMessageTopLevelComponent } from 'discord-api-types/v10';
-
-const HTTP_NOT_FOUND = 404;
-const HTTP_UNAUTHORIZED = 401;
 
 /** A file attached to a webhook report. */
 export interface WebhookFile extends ReplyFile {
@@ -44,7 +42,7 @@ export class WebhookSender {
             return 'ok';
         } catch (error) {
             const status = discordErrorOf(error)?.status;
-            const gone = status === HTTP_NOT_FOUND || status === HTTP_UNAUTHORIZED;
+            const gone = status === HttpStatus.NotFound || status === HttpStatus.Unauthorized;
             return gone ? 'missing' : 'unreachable';
         }
     }

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { REST } from '@discordjs/rest';
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { OAuthClient } from '#src/OAuthClient';
@@ -45,8 +46,8 @@ async function flowAt(
     const discord = await fakeDiscord(({ route, body }) => {
         if (route !== '/oauth2/token') return { json: { user: USER, scopes: ['identify'] } };
         const code = new URLSearchParams(body).get('code');
-        if (code === 'refused') return { status: 400, json: { error: 'invalid_grant' } };
-        if (code === 'wrong-secret') return { status: 401, json: { error: 'invalid_client' } };
+        if (code === 'refused') return { status: HttpStatus.BadRequest, json: { error: 'invalid_grant' } };
+        if (code === 'wrong-secret') return { status: HttpStatus.Unauthorized, json: { error: 'invalid_client' } };
         return {
             json: {
                 token_type: 'Bearer',
@@ -115,7 +116,7 @@ describe('AuthorizationFlow login route', () => {
 
         const { response, authorize, cookie, cookieAttributes } = await start(flow, `${BASE}oauth/login`);
 
-        expect(response.status).toBe(302);
+        expect(response.status).toBe(HttpStatus.Found);
         expect(response.headers.get('cache-control')).toBe('no-store');
         expect(authorize.get('redirect_uri')).toBe('https://bot.test/oauth/callback');
         expect(authorize.get('code_challenge_method')).toBe('S256');

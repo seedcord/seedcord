@@ -1,25 +1,9 @@
 import type { InteractionHandler } from '#handlers/interaction/InteractionHandler';
 import type { Repliables } from '#handlers/interactionTypes';
-import type { BotConfig, InteractionsConfig, ServerHostConfig, TypedConstructor } from '@seedcord/types';
+import type { BotConfig, EventsConfig, InteractionsConfig, ServerHostConfig, TypedConstructor } from '@seedcord/types';
 import type { ClientOptions } from 'discord.js';
 
 type UnhandledHandler = TypedConstructor<typeof InteractionHandler<Repliables>>;
-
-/**
- * Djs Events handlers
- */
-export interface EventsConfig {
-    /**
-     * Path to dir containing event handlers. Pass `null` if the bot only runs the event handlers that
-     * its plugins contribute.
-     */
-    path: string | null;
-    /**
-     * Path to your event middleware folder. It can be a folder inside `path`. seedcord loads its files
-     * as middleware only.
-     */
-    middlewares?: string;
-}
 
 /**
  * The gateway transport's bot configuration, the shared {@link BotConfig} plus the pieces only a
@@ -33,7 +17,11 @@ export interface GatewayBotConfig extends BotConfig {
      */
     clientOptions: ClientOptions;
 
-    events: EventsConfig;
+    /**
+     * The folder that seedcord loads your event handlers from. Skip it
+     * if you don't have any.
+     */
+    events?: EventsConfig;
 }
 
 /**

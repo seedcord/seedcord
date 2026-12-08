@@ -69,17 +69,27 @@ export interface CommandsConfig {
 /**
  * Application subscribers configuration
  */
-export type SubscribersConfig =
-    | {
-          /**
-           * Path to dir of user defined subscribers (loaded onto core.bus).
-           */
-          path: string;
-      }
-    | {
-          /** No bus subscribers configured (except the default ones) */
-          path: null;
-      };
+export interface SubscribersConfig {
+    /**
+     * The folder that holds your own subscribers. seedcord loads them onto `core.bus`.
+     */
+    path: string;
+}
+
+/**
+ * What `bot.events` takes.
+ */
+export interface EventsConfig {
+    /**
+     * Path to dir containing event handlers. Skip it if your only event code is middleware.
+     */
+    path?: string;
+    /**
+     * Path to your event middleware folder. It can be a folder inside `path`. seedcord loads its files
+     * as middleware only.
+     */
+    middlewares?: string;
+}
 
 /**
  * Discord bot configuration
@@ -207,7 +217,12 @@ type ConfigKv = KvTypes extends { driver: infer TDriver extends DisposableKvDriv
 /** Main configuration object for Seedcord bot */
 export interface Config extends ConfigKv {
     bot: BotConfig;
-    subscribers: SubscribersConfig;
+
+    /**
+     * The folder that seedcord loads your bus subscribers from. Leave it
+     * out if you don't have any.
+     */
+    subscribers?: SubscribersConfig;
 
     /**
      * Settings for how the framework renders errors and reports faults.

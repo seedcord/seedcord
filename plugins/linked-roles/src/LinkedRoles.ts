@@ -4,6 +4,7 @@ import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordTypeError } from '@seedcord/errors/internal';
 import { OAuthClient } from '@seedcord/plugin-oauth';
 import { discordClientSecret, warnUnlessRedirectListed } from '@seedcord/plugin-utils/oauth';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Routes } from 'discord-api-types/v10';
 
 import { RecordSet } from './RecordSet';
@@ -107,15 +108,15 @@ type SavedTokenUserId<TKeep extends boolean, TMethod extends SavedTokenMethod> =
 // long sets them again
 const RESYNC_MS = 24 * 60 * 60 * 1000;
 
-const BAD_REQUEST = 400;
-const SERVER_ERROR = 500;
-
 const PLAIN_PAGES = {
-    connected: { status: 200, text: "You're connected. You can close this tab." },
-    denied: { status: BAD_REQUEST, text: "You cancelled on Discord and aren't connected. You can close this tab." },
-    invalid: { status: BAD_REQUEST, text: "This link didn't finish. Open it again from Discord." },
+    connected: { status: HttpStatus.Ok, text: "You're connected. You can close this tab." },
+    denied: {
+        status: HttpStatus.BadRequest,
+        text: "You cancelled on Discord and aren't connected. You can close this tab."
+    },
+    invalid: { status: HttpStatus.BadRequest, text: "This link didn't finish. Open it again from Discord." },
     failed: {
-        status: SERVER_ERROR,
+        status: HttpStatus.InternalServerError,
         text: "We couldn't connect you because of a problem on our side. Try again in a bit."
     }
 } satisfies Record<

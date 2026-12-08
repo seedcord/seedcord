@@ -5,6 +5,7 @@ import { DEV_URL_HEADER } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { LoggerChannelRegistry } from '@seedcord/logger';
 import { isGetOrHead } from '@seedcord/utils/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, onTestFinished } from 'vite-plus/test';
 
 import { listenForInteractions } from '#commands/dev/runtime/listenForInteractions';
@@ -87,7 +88,7 @@ describe('listenForInteractions', () => {
         });
         // a 404 here comes from the endpoint because the holder answers 200 to everything
         const response = await fetch(`http://127.0.0.1:${String(port)}/`);
-        expect(response.status).toBe(404);
+        expect(response.status).toBe(HttpStatus.NotFound);
     });
 
     it('answers 500 and logs the error a middleware passes on', async () => {
@@ -98,7 +99,7 @@ describe('listenForInteractions', () => {
 
         const response = await fetch(url, { method: 'POST', body: '{}' });
 
-        expect(response.status).toBe(500);
+        expect(response.status).toBe(HttpStatus.InternalServerError);
         const failure = records.find((record) => record.level === 'error');
         expect(failure?.args?.[0]).toBeInstanceOf(Error);
     });

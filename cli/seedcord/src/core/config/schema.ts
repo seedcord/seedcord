@@ -207,6 +207,13 @@ export interface SeedcordConfig {
      * Options for the web pages that your bot serves.
      */
     client?: SeedcordClientConfig;
+    /**
+     * Set it to `false` to stop the CLI sending anonymous usage data from this project. `SEEDCORD_TELEMETRY=1` in
+     * someone's shell still turns it on for them.
+     *
+     * @defaultValue each person's own answer from `seedcord telemetry`
+     */
+    telemetry?: boolean;
 }
 
 /**
@@ -275,6 +282,7 @@ export interface ResolvedSeedcordConfig {
     build: ResolvedSeedcordBuildConfig;
     typecheck: ResolvedTypecheck;
     viteMode: string;
+    telemetry: boolean;
     // restart globs pass through unresolved
     hmr?: SeedcordHmrConfig | undefined;
 }

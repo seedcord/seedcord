@@ -1,5 +1,6 @@
 import { DiscordAPIError } from '@discordjs/rest';
 import { InteractionKind, Silence } from '@seedcord/core';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { MessageFlags } from 'discord-api-types/v10';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 
@@ -12,7 +13,7 @@ import { capturingCtx, readyEngine, routedHandler, signedRequest, slashPayload, 
 import type { HandlerConstructor } from '#handlers/constructors';
 
 function apiError(code: number): DiscordAPIError {
-    return new DiscordAPIError({ code, message: 'boom' }, code, 404, 'POST', 'url', {});
+    return new DiscordAPIError({ code, message: 'boom' }, code, HttpStatus.NotFound, 'POST', 'url', {});
 }
 
 function slashRoute(name: string, handler: HandlerConstructor): BotClasses {
@@ -49,7 +50,7 @@ describe('fault boundary', () => {
         const response = await handle(await signedRequest(signer, slashPayload('broken')), ctx);
         await ctx.settled();
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         const posts = postedBodies();
         expect(posts).toHaveLength(1);
         expect(posts[0]?.body.type).toBe(4);
@@ -135,7 +136,7 @@ describe('fault boundary', () => {
         const response = await handle(await signedRequest(signer, slashPayload('unstable')), ctx);
         await ctx.settled();
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         const posts = postedBodies();
         expect(posts).toHaveLength(1);
         expect(posts[0]?.body.type).toBe(4);

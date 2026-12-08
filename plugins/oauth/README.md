@@ -57,8 +57,7 @@ export default new Seedcord({
     bot: {
         interactions: { path: './handlers' },
         commands: { path: './commands' }
-    },
-    subscribers: { path: null }
+    }
 }).attach('oauth', Login);
 ```
 

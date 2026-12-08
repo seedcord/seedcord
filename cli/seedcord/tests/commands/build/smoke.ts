@@ -2,6 +2,8 @@ import { spawn } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { tmpdir } from 'node:os';
 
+import { HttpStatus } from '@seedcord/utils/internal/http';
+
 type Kind = 'http' | 'gateway';
 
 // a discord token is base64 of the app id, a 6 char timestamp, and a 27 char hmac
@@ -11,9 +13,8 @@ const HMAC_CHARS = 27;
 export const FAKE_TOKEN = `${btoa(APP_ID).replaceAll('=', '')}.${'b'.repeat(TIMESTAMP_CHARS)}.${'c'.repeat(HMAC_CHARS)}`;
 
 export const ED25519_KEY_BYTES = 32;
-const UNAUTHORIZED = 401;
-const SMOKE_TIMEOUT_MS = 30_000;
-const KILL_AFTER_MS = 10_000;
+const SMOKE_TIMEOUT_MS = 30 * 1000;
+const KILL_AFTER_MS = 10 * 1000;
 const OUTSIDE_EVERY_FIXTURE = tmpdir();
 
 // an spki-encoded ed25519 key ends with its raw bytes
@@ -58,7 +59,7 @@ export async function smoke(kind: Kind, command: string, args: string[] = []): P
 
         if (kind === 'http') {
             const response = await fetch(`http://127.0.0.1:${port}/`, { method: 'POST', body: '{}' });
-            if (response.status !== UNAUTHORIZED) {
+            if (response.status !== HttpStatus.Unauthorized) {
                 throw new Error(`unsigned POST got ${String(response.status)}:\n${output}`);
             }
         }

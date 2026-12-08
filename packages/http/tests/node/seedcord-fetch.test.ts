@@ -3,6 +3,7 @@ import { setTimeout } from 'node:timers/promises';
 
 import { shutdownOf, StartupPhase } from '@seedcord/core/node/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Seedcord } from '#src/node/Seedcord';
@@ -53,7 +54,7 @@ describe('http Seedcord.fetch on node', () => {
         held.resolve(undefined);
 
         const [response] = await Promise.all([answering, starting]);
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(HttpStatus.Ok);
         expect(order).toEqual(['released', 'answered']);
     });
 
@@ -84,7 +85,7 @@ describe('http Seedcord.fetch on node', () => {
 
         const response = await host.fetch(await signedRequest(signer, PING));
 
-        expect(response.status).toBe(503);
+        expect(response.status).toBe(HttpStatus.ServiceUnavailable);
     });
 
     it('waits at shutdown for a handler a fetch request started on server.port: false', async () => {
@@ -94,7 +95,7 @@ describe('http Seedcord.fetch on node', () => {
         const drainSlow = nextDrainSlowRun();
 
         const response = await host.fetch(await signedRequest(signer, JSON.stringify(slashPayload('drainslow'))));
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         expect(drainSlow.finished).toBe(false);
 
         await shutdownOf(host).run(0, false);
@@ -130,6 +131,6 @@ describe('http Seedcord.fetch on node', () => {
         await shutdownOf(host).run(0, false);
         const response = await host.fetch(await signedRequest(signer, PING));
 
-        expect(response.status).toBe(503);
+        expect(response.status).toBe(HttpStatus.ServiceUnavailable);
     });
 });

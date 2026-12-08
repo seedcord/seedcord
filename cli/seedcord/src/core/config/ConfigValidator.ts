@@ -161,6 +161,9 @@ export class ConfigValidator {
         yield* makeProblems(raw.make);
         yield* folderOptionProblems('emojis', './assets/emojis', raw.emojis);
         yield* folderOptionProblems('client', './web', raw.client);
+        if (raw.telemetry !== undefined && typeof raw.telemetry !== 'boolean') {
+            yield invalidField('telemetry', 'a boolean');
+        }
         if (raw.vitePlugins !== undefined && typeof raw.vitePlugins !== 'function') {
             yield invalidField(
                 'vitePlugins',

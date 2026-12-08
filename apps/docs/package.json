@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/docs",
-    "version": "0.1.23-next.0",
+    "version": "0.1.23",
     "private": true,
     "type": "module",
     "scripts": {
@@ -21,6 +21,7 @@
         "@seedcord/docs-search": "workspace:^",
         "@seedcord/eslint-config": "workspace:^",
         "@seedcord/ui": "workspace:^",
+        "@seedcord/utils": "workspace:^",
         "@tailwindcss/postcss": "catalog:deps",
         "discord-component-embed": "workspace:^",
         "envapt": "catalog:peer",

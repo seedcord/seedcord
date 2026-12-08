@@ -1,25 +1,17 @@
 # @seedcord/types
 
-## 0.18.0-next.1
-
-### ✨ Minor
-
-- Added `ContributedClass`, the type of the classes in a plugin's new `contributes` field. ([#484](https://github.com/seedcord/seedcord/pull/484))
-
-### 🩹 Patch
-
-- Bump the license copyright year to 2027. Also add creds to READMEs ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
-
-## 0.18.0-next.0
+## 0.18.0
 
 ### ✨ Minor
 
 - A log sink's `dispose()` can now return a promise, and a node bot waits for it before it exits. `WinstonFileSink` uses this to finish writing its file. ([`a1566f9`](https://github.com/seedcord/seedcord/commit/a1566f96deb0b954caac2e0ce5e0ae03d673e238))
+- Added `ContributedClass`, the type of the classes in a plugin's new `contributes` field. ([#484](https://github.com/seedcord/seedcord/pull/484))
+- Added `KvVersionedDriver`, a `KvDriver` whose `setIf()` and `deleteIf()` change a key only while it still has the version that `getVersioned()` read. ([#493](https://github.com/seedcord/seedcord/pull/493))
+- Added the `console` and `file` keys to `LoggerConfig` and to each channel's override. `ILogSink` now takes its `kind` as a type parameter, like `ILogSink<'console'>`, and `sinks` only takes sinks whose `kind` isn't `'console'`. ([#491](https://github.com/seedcord/seedcord/pull/491))
 
 ### 🩹 Patch
 
-- `seedcord` and `@seedcord/core` now read `BotImport` and `HmrSave` from here. ([#480](https://github.com/seedcord/seedcord/pull/480))
-- `@seedcord/core` and `seedcord` import more internals from here. ([#481](https://github.com/seedcord/seedcord/pull/481))
+- Updated the license year to 2027 and added credits to the README. ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
 
 ## 0.17.0
 

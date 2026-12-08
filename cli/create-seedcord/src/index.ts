@@ -2,8 +2,9 @@ import { resolve } from 'node:path';
 import process from 'node:process';
 
 import { DISCORD_URL, PRODUCTION_SITES } from '@seedcord/brand';
-import { Prompter, unlessCancelled } from '@seedcord/cli-prompts';
+import { Prompter, StateFolder, unlessCancelled, UsageConsent, UsageRun } from '@seedcord/cli-prompts';
 import { paint } from '@seedcord/errors';
+import { isInteractive } from '@seedcord/utils/internal';
 
 import ownPackage from '#package' with { type: 'json' };
 
@@ -21,7 +22,7 @@ import { STEPS } from '#interview/steps';
 import { missingNotice, probeCloudflared } from '#scaffold/cloudflared';
 import { createExecRunner } from '#scaffold/exec';
 import { scaffold } from '#scaffold/scaffold';
-import { capabilitiesOf, requireScaffoldAnswers } from '#template/context';
+import { capabilitiesOf, requireScaffoldAnswers, runtimeOf } from '#template/context';
 
 import type { FlowMode } from '#interview/runFlow';
 import type { ScaffoldAnswers } from '#template/context';
@@ -31,44 +32,24 @@ import type { ResolvedCommand } from 'package-manager-detector';
 const TEMPLATES = resolve(import.meta.dirname, '../templates');
 const STARTERS = resolve(import.meta.dirname, '../starters');
 
-// a pty can report zero columns
-function hasUsableWidth(): boolean {
-    return process.stdout.columns > 0;
-}
-
-function isInteractive(): boolean {
-    return (
-        process.stdin.isTTY &&
-        process.stdout.isTTY &&
-        hasUsableWidth() &&
-        // some CI fakes a TTY
-        !process.env.CI
-    );
-}
-
 function flowMode(interactive: boolean, output: CreateOutput): FlowMode {
     if (!interactive) return { interactive: false };
 
     return { interactive: true, prompter: new Prompter(), onAnswer: (label, shown) => output.answer(label, shown) };
 }
 
-async function main(output: CreateOutput): Promise<void> {
-    const argv = process.argv.slice(2);
+async function askAboutUsage(usage: UsageRun, answers: ScaffoldAnswers, output: CreateOutput): Promise<void> {
+    usage.describeProject({ transport: answers.transport, runtime: runtimeOf(answers), plugins: [] });
+    // create-seedcord asks the full question because most people start with it
+    await usage.ask('prompt', output);
+}
 
-    if (wantsHelp(argv)) {
-        process.stdout.write(`${helpText()}\n`);
-        return;
-    }
-
-    if (wantsVersion(argv)) {
-        process.stdout.write(`${version}\n`);
-        return;
-    }
-
+async function main(output: CreateOutput, usage: UsageRun, argv: string[]): Promise<void> {
     const interactive = isInteractive();
     if (interactive) output.header();
 
     const answers = requireScaffoldAnswers(await runFlow(STEPS, parseInput(argv), flowMode(interactive, output)));
+    await askAboutUsage(usage, answers, output);
     const target = resolve(process.cwd(), answers.directory);
     const manager = PackageManager.running();
 
@@ -85,6 +66,7 @@ async function main(output: CreateOutput): Promise<void> {
         },
         createExecRunner({ verbose: wantsVerbose(argv), color: Boolean(process.stdout.isTTY) })
     );
+    for (const failure of result.failures) usage.recordError(failure);
 
     if (!result.created) {
         output.nothingCreated();
@@ -141,13 +123,28 @@ async function reportOutcome(
     output.line();
 }
 
-const output = new CreateOutput([...STEPS.map((step) => step.label), ...STEP_LABELS]);
+async function create(argv: string[]): Promise<void> {
+    const output = new CreateOutput([...STEPS.map((step) => step.label), ...STEP_LABELS]);
+    const usage = new UsageRun(new UsageConsent(StateFolder.forUser({ warn: (message) => output.warn(message) })), {
+        command: 'create',
+        version
+    });
 
-try {
-    await unlessCancelled(output, () => main(output));
-} catch (error) {
-    output.fail(messageOf(error));
+    try {
+        await unlessCancelled(output, () => main(output, usage, argv));
+    } catch (error) {
+        usage.recordError(error);
+        output.fail(messageOf(error));
 
-    // process.exit would cut the lines above short when stdout is a pipe
-    process.exitCode = 1;
+        // with exitCode, node exits after a piped stdout writes the lines above. process.exit would end the process first
+        process.exitCode = 1;
+    }
+
+    await usage.finish();
 }
+
+const argv = process.argv.slice(2);
+
+if (wantsHelp(argv)) process.stdout.write(`${helpText()}\n`);
+else if (wantsVersion(argv)) process.stdout.write(`${version}\n`);
+else await create(argv);

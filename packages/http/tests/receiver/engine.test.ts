@@ -1,5 +1,6 @@
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
 import { Logger } from '@seedcord/logger';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Envapter, PortableSource } from 'envapt';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -63,7 +64,7 @@ describe('the interactions engine', () => {
 
         const response = await bot.handle(await signedRequest(bot.signer, ping));
 
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(HttpStatus.Ok);
         await expect(response.json()).resolves.toEqual({ type: 1 });
     });
 
@@ -75,7 +76,7 @@ describe('the interactions engine', () => {
         await bot.handle(signed.clone());
         const resent = await bot.handle(signed);
 
-        expect(resent.status).toBe(200);
+        expect(resent.status).toBe(HttpStatus.Ok);
         await expect(resent.json()).resolves.toEqual({ type: 1 });
     });
 
@@ -84,7 +85,7 @@ describe('the interactions engine', () => {
 
         const response = await bot.handle(await signedRequest(bot.signer, unrecognized));
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         await expect(response.text()).resolves.toBe('');
     });
 
@@ -93,7 +94,7 @@ describe('the interactions engine', () => {
 
         const response = await bot.handle(await signedRequest(bot.signer, ping, { path: '/some/other/route' }));
 
-        expect(response.status).toBe(200);
+        expect(response.status).toBe(HttpStatus.Ok);
     });
 
     it('rejects a signature from another key with 401', async () => {
@@ -102,7 +103,7 @@ describe('the interactions engine', () => {
 
         const response = await bot.handle(await signedRequest(impostor, ping));
 
-        expect(response.status).toBe(401);
+        expect(response.status).toBe(HttpStatus.Unauthorized);
     });
 
     it('rejects missing signature headers with 401', async () => {
@@ -112,7 +113,7 @@ describe('the interactions engine', () => {
             new Request('https://bot.example/interactions', { method: 'POST', body: ping })
         );
 
-        expect(response.status).toBe(401);
+        expect(response.status).toBe(HttpStatus.Unauthorized);
     });
 
     it.each([
@@ -125,7 +126,7 @@ describe('the interactions engine', () => {
             new Request('https://bot.example/interactions', { method: 'POST', headers, body: ping })
         );
 
-        expect(response.status).toBe(401);
+        expect(response.status).toBe(HttpStatus.Unauthorized);
     });
 
     it('rejects a stale timestamp with 401', async () => {
@@ -134,7 +135,7 @@ describe('the interactions engine', () => {
 
         const response = await bot.handle(await signedRequest(bot.signer, ping, { timestamp: stale }));
 
-        expect(response.status).toBe(401);
+        expect(response.status).toBe(HttpStatus.Unauthorized);
     });
 
     it('rejects an exact replay with 401', async () => {
@@ -144,8 +145,8 @@ describe('the interactions engine', () => {
         const first = await bot.handle(await signedRequest(bot.signer, unrecognized, { timestamp }));
         const second = await bot.handle(await signedRequest(bot.signer, unrecognized, { timestamp }));
 
-        expect(first.status).toBe(202);
-        expect(second.status).toBe(401);
+        expect(first.status).toBe(HttpStatus.Accepted);
+        expect(second.status).toBe(HttpStatus.Unauthorized);
     });
 
     it('rejects a signed but malformed JSON body with 400', async () => {
@@ -153,7 +154,7 @@ describe('the interactions engine', () => {
 
         const response = await bot.handle(await signedRequest(bot.signer, 'not json'));
 
-        expect(response.status).toBe(400);
+        expect(response.status).toBe(HttpStatus.BadRequest);
     });
 
     it('rejects a signed payload without an interaction type with 400', async () => {
@@ -161,7 +162,7 @@ describe('the interactions engine', () => {
 
         const response = await bot.handle(await signedRequest(bot.signer, '{"hello":"world"}'));
 
-        expect(response.status).toBe(400);
+        expect(response.status).toBe(HttpStatus.BadRequest);
     });
 
     it('answers a non-POST method with 404', async () => {
@@ -169,7 +170,7 @@ describe('the interactions engine', () => {
 
         const response = await bot.handle(new Request('https://bot.example/interactions'));
 
-        expect(response.status).toBe(404);
+        expect(response.status).toBe(HttpStatus.NotFound);
     });
 
     it('throws CoreEdgeUnbuilt when the worker is missing ids from seedcord build', async () => {

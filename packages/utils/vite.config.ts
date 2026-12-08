@@ -6,6 +6,6 @@ export default createViteConfig(import.meta.url, {
         setupFiles: ['./tests/setup.ts']
     },
     pack: createTsdownConfig({
-        entry: ['src/index.ts', 'src/internal.index.ts']
+        entry: ['src/index.ts', 'src/internal.index.ts', 'src/http-internal.index.ts']
     })
 });

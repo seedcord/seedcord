@@ -8,6 +8,7 @@ import { CLIENT_FOLDER, isInside, setCliFiles } from '@seedcord/utils/internal';
 import { Project } from '#core/project/Project';
 import { ProjectFiles } from '#core/project/ProjectFiles';
 import { realPath } from '#core/project/realPath';
+import { CliUsage, projectFacts } from '#core/usage/CliUsage';
 import { resolveDefaultExport } from '#utils/resolveDefaultExport';
 
 import { assertNoHashPaths } from './assertNoHashPaths';
@@ -93,6 +94,8 @@ export class ProjectLoader {
         await using stack = new AsyncDisposableStack();
         const configModules = stack.use(await this.openModules(configDir, target, mode, 'config'));
         const config = await this.resolveConfig(configModules, configPath, target, mode);
+        // keep this above the checks. Otherwise a project with telemetry: false sends when one of them throws
+        CliUsage.describeProject(projectFacts(configDir, target), config.telemetry);
         const project = new Project(config, new ProjectFiles(config), configModules);
         assertPathsBundled(project);
         await check?.(project);
@@ -145,6 +148,7 @@ export class ProjectLoader {
             typecheck,
             idleAnimation,
             viteMode: mode,
+            telemetry: config.telemetry ?? true,
             tunnel: resolveTunnel(tunnel),
             hmr,
             vitePlugins: new VitePlugins(config.vitePlugins, configPath),

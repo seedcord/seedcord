@@ -51,6 +51,7 @@
         "@microsoft/tsdoc": "^0.17.1",
         "@seedcord/docs-generator": "workspace:^",
         "@seedcord/docs-search": "workspace:^",
+        "@seedcord/utils": "workspace:^",
         "prettier": "catalog:deps",
         "verkit": "catalog:deps"
     },

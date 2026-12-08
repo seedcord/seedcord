@@ -19,6 +19,8 @@ const base = defineConfig({
         // node_modules packages that keep state between test files
         server: { deps: { inline: ['envapt', '@testing-library/react', '@cloudflare/vite-plugin'] } },
         testTimeout: 10_000,
+        // tests spawn the seedcord CLI. If the developer opted in, each run would send usage data
+        env: { DO_NOT_TRACK: '1' },
         passWithNoTests: true,
         exclude: [...configDefaults.exclude, '**/.claude/**'],
         coverage: {

@@ -1,9 +1,11 @@
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { StateFolder } from '@seedcord/cli-prompts';
 import { readBotToken } from '@seedcord/core/internal';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
 import { posixRelative } from '@seedcord/utils/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { bindings, exports } from 'cf/config';
 import { Envapter } from 'envapt';
 import { assert, beforeAll, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
@@ -14,7 +16,6 @@ import { devRuntimeFor } from '#commands/dev/runtime/devRuntimeFor';
 import { quietSteps } from '#core/output/quietSteps';
 import { deployedCommandsFile } from '#core/state/deployedCommands';
 import { DevLock } from '#core/state/DevLock';
-import { StateFolder } from '#core/state/StateFolder';
 import { ShellMode } from '#src/core/ShellMode';
 import { READ_IN_WORKERD, writeCloudflareConfig } from '#tests/commands/build/edgeBot';
 import { ED25519_KEY_BYTES, FAKE_TOKEN } from '#tests/commands/build/smoke';
@@ -159,7 +160,7 @@ ${text}`
         it('starts a bot.ts that exports a function and a durable object class', async () => {
             const unsigned = await fetch(`http://localhost:${port}/`, { method: 'POST', body: '{}' });
 
-            expect(unsigned.status).toBe(401);
+            expect(unsigned.status).toBe(HttpStatus.Unauthorized);
         });
 
         it("runs vitePlugins on the worker's code and on codegen's node copy", async () => {
@@ -197,7 +198,7 @@ ${text}`
             idleAnimation: false
         };
         const store = new DevStore();
-        const state = new StateFolder(projectDir, silentLogger);
+        const state = StateFolder.inProject(projectDir, silentLogger);
         using locks = lockDir();
         const runner = new DevRunner({
             projectLoader: { readConfig: () => Promise.resolve(loadedConfig(config)) },
@@ -316,7 +317,7 @@ ${text}`
         await second.runtime.startBot(second.instance);
 
         const unsigned = await fetch(`http://localhost:${second.port()}/`, { method: 'POST', body: '{}' });
-        expect(unsigned.status).toBe(401);
+        expect(unsigned.status).toBe(HttpStatus.Unauthorized);
     });
 
     it('throws CoreVitePluginThrew for a plugin that throws while edge dev starts', async () => {
@@ -403,6 +404,6 @@ ${text}`
         await second.runtime.startBot(second.instance);
 
         const unsigned = await fetch(`http://localhost:${second.port()}/`, { method: 'POST', body: '{}' });
-        expect(unsigned.status).toBe(401);
+        expect(unsigned.status).toBe(HttpStatus.Unauthorized);
     });
 });

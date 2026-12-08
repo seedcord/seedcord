@@ -1,3 +1,4 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { CloudflareApi } from '#src/lib/CloudflareApi';
@@ -24,16 +25,16 @@ function cleanupFor(workerStatus: number): { calls: string[]; cleanup: PreviewCl
         const statuses = /\/deployments\/(\d+)\/statuses$/.exec(pathname);
         if (request.method === 'GET' && statuses) return Promise.resolve(Response.json(STATUSES[statuses[1] ?? '']));
         if (request.method === 'GET') return Promise.resolve(Response.json([{ id: 1 }, { id: 2 }, { id: 3 }]));
-        if (request.method === 'DELETE') return Promise.resolve(new Response(null, { status: 204 }));
-        return Promise.resolve(Response.json({}, { status: 201 }));
+        if (request.method === 'DELETE') return Promise.resolve(new Response(null, { status: HttpStatus.NoContent }));
+        return Promise.resolve(Response.json({}, { status: HttpStatus.Created }));
     };
 
     const cloudflare: HttpFetch = (url, init) => {
         calls.push(`${init?.method ?? 'GET'} ${new URL(url).pathname}`);
         return Promise.resolve({
-            ok: workerStatus === 200,
+            ok: workerStatus === HttpStatus.Ok,
             status: workerStatus,
-            json: () => Promise.resolve({ success: workerStatus === 200, errors: [{ code: workerStatus }] })
+            json: () => Promise.resolve({ success: workerStatus === HttpStatus.Ok, errors: [{ code: workerStatus }] })
         });
     };
 
@@ -48,7 +49,7 @@ function cleanupFor(workerStatus: number): { calls: string[]; cleanup: PreviewCl
 
 describe('PreviewCleanup', () => {
     it("deletes every app's worker and only this pull request's deployments", async () => {
-        const { calls, cleanup } = cleanupFor(200);
+        const { calls, cleanup } = cleanupFor(HttpStatus.Ok);
 
         await cleanup.run();
 
@@ -61,13 +62,13 @@ describe('PreviewCleanup', () => {
     });
 
     it('passes when an earlier run already deleted the workers', async () => {
-        const { cleanup } = cleanupFor(404);
+        const { cleanup } = cleanupFor(HttpStatus.NotFound);
 
         await expect(cleanup.run()).resolves.toBeUndefined();
     });
 
     it('stops on any other cloudflare failure', async () => {
-        const { cleanup } = cleanupFor(403);
+        const { cleanup } = cleanupFor(HttpStatus.Forbidden);
 
         await expect(cleanup.run()).rejects.toThrow('Cloudflare deleting seedcord-home-pr7 failed (HTTP 403)');
     });

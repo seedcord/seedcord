@@ -1,6 +1,6 @@
 {
     "name": "create-seedcord",
-    "version": "0.7.3-next.1",
+    "version": "0.8.0",
     "description": "Scaffold a new seedcord bot",
     "keywords": [
         "create",
@@ -63,7 +63,7 @@
         "@seedcord/vite-config": "workspace:^",
         "discord.js": "catalog:peer",
         "handlebars": "catalog:deps",
-        "package-manager-detector": "^1.10.0",
+        "package-manager-detector": "catalog:deps",
         "type-fest": "catalog:deps",
         "typescript": "catalog:peer"
     },

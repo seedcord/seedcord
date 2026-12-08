@@ -75,7 +75,7 @@ src/handlers/tickets/Appeal.ts
 
 In both, `{{ pascal name }}` becomes `Appeal`, and `{{ transport }}` becomes `@seedcord/gateway` on a gateway bot. In the handler, `{{ importOf "components" }}` becomes `../../components/tickets/Appeal`, which is the path from the new handler to the new component.
 
-Keep a component and the handler that answers it in one template. If you split them into two templates, you have to type that import path by hand because `importOf` only reaches files the same run writes.
+Keep a component and the handler that answers it in one template. If you split them into two templates, you have to type that import path by hand because `importOf` _only_ reaches files the same run writes.
 
 After `make` writes the files, it reminds you to run [`seedcord codegen`](/tooling/codegen), or to keep `seedcord dev` running. A new command's route only type checks once codegen records it.
 
@@ -91,9 +91,9 @@ Prettier treats a `.hbs` file as a Handlebars HTML template and fails on TypeScr
 
 The name starts with a letter and contains letters, digits, spaces, `-`, and `_`. To write into a subfolder, type the folder names first, separated by `/`. `tickets/Appeal`, for example, puts both files in a `tickets` folder. If a file the template would write already exists, the name prompt says the file "already exists" and asks again. `make` doesn't overwrite a file.
 
-The template doesn't see the folders you typed. If it builds a custom id from `name`, as the component above does, then `tickets/Appeal` and `moderation/Appeal` both get the id `appeal`, and your bot throws `CoreDuplicateName` when it starts. Give those two different names, or build the id from a value the template asks for, like `{{ kebab id }}`.
+seedcord doesn't pass the folders you typed to the template. If it builds a custom id from `name`, as the component above does, then `tickets/Appeal` and `moderation/Appeal` both get the id `appeal`, and your bot throws `CoreDuplicateName` when it starts. Give those two different names, or build the id from a value the template asks for, like `{{ kebab id }}`.
 
-seedcord renders only the file name in a template's path, so a folder called `{{pascal name}}` keeps that name. It works out every path as soon as you type the name before it asks anything else. That's how the name prompt already knows a file exists, and why a file name can only use `name` and the helpers.
+seedcord renders only the file name in a template's path, so a folder called `{{pascal name}}` keeps that name. It works out every path as soon as you type the name before it asks anything else. That's how the name prompt can already report an existing file, and why a file name can only use `name` and the helpers.
 
 ## The values you're asked for
 

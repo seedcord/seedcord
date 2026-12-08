@@ -1,5 +1,6 @@
 import { DiscordAPIError } from '@discordjs/rest';
 import { captureLogs } from '@seedcord/logger/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { RESTJSONErrorCodes } from 'discord-api-types/v10';
 import { afterEach, describe, expect, it, vi, type Mock } from 'vite-plus/test';
 
@@ -19,7 +20,7 @@ import type { FaultSource } from '#subscribers/types/Subscriptions';
 import type { Config, RenderContext, ReplyResponse } from '@seedcord/types';
 
 function apiError(code: number, ApiError: typeof DiscordAPIError = DiscordAPIError): DiscordAPIError {
-    return new ApiError({ code, message: `api ${code}` }, code, 404, 'POST', 'url', {});
+    return new ApiError({ code, message: `api ${code}` }, code, HttpStatus.NotFound, 'POST', 'url', {});
 }
 
 const source: FaultSource = {

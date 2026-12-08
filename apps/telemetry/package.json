@@ -1,0 +1,30 @@
+{
+    "name": "@seedcord/telemetry",
+    "version": "0.0.0",
+    "private": true,
+    "description": "The Worker that receives the seedcord CLI's anonymous usage data",
+    "type": "module",
+    "scripts": {
+        "dev": "wrangler dev",
+        "deploy": "wrangler deploy",
+        "query": "query() { sql=$(cat \"$1\"); shift; wrangler d1 execute USAGE --remote --command=\"$sql\" \"$@\"; }; query",
+        "lint": "eslint '**/*.{ts,tsx}' --max-warnings=0 --cache --no-error-on-unmatched-pattern",
+        "lint:fix": "eslint '**/*.{ts,tsx}' --fix --max-warnings=0 --cache --no-error-on-unmatched-pattern",
+        "tc": "tsgo --noEmit",
+        "test": "vp test run",
+        "test:watch": "vp test dev"
+    },
+    "devDependencies": {
+        "@cloudflare/workers-types": "catalog:deps",
+        "@seedcord/cli-prompts": "workspace:^",
+        "@seedcord/eslint-config": "workspace:^",
+        "@seedcord/prose": "workspace:^",
+        "@seedcord/tsconfig": "workspace:^",
+        "@seedcord/utils": "workspace:^",
+        "@seedcord/vite-config": "workspace:^",
+        "wrangler": "catalog:peer"
+    },
+    "peerDependencies": {
+        "typescript": "catalog:peer"
+    }
+}

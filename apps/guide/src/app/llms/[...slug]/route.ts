@@ -1,4 +1,5 @@
 import { TWIN } from '@seedcord/ui/PageAsset';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { PageAssetRoute } from '#lib/PageAssetRoute';
 import { pageTwin } from '#lib/pageTwin';
@@ -6,7 +7,6 @@ import { pageTwin } from '#lib/pageTwin';
 export const dynamic = 'force-static';
 
 const MARKDOWN = 'text/markdown; charset=utf-8';
-const NOT_FOUND = 404;
 const ROUTE = new PageAssetRoute(TWIN);
 
 export function generateStaticParams(): { slug: string[] }[] {
@@ -15,7 +15,8 @@ export function generateStaticParams(): { slug: string[] }[] {
 
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string[] }> }): Promise<Response> {
     const page = await ROUTE.pageAt(params);
-    if (!page) return new Response('Not found\n', { status: NOT_FOUND, headers: { 'content-type': MARKDOWN } });
+    if (!page)
+        return new Response('Not found\n', { status: HttpStatus.NotFound, headers: { 'content-type': MARKDOWN } });
 
     return new Response(await pageTwin(page), { headers: { 'content-type': MARKDOWN } });
 }

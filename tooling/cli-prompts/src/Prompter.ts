@@ -26,7 +26,12 @@ type EndPrompt<Answer> = (outcome: Outcome<Answer>) => void;
 type ViewOf<Answer> = (views: typeof promptViews, onEnd: EndPrompt<Answer>) => ReactElement;
 
 export class Prompter {
+    private static waitedMs = 0;
     private readonly streams: PromptStreams;
+
+    public static get totalWaitMs(): number {
+        return Prompter.waitedMs;
+    }
 
     constructor({ stdin = process.stdin, stdout = process.stdout }: Partial<PromptStreams> = {}) {
         this.streams = { stdin, stdout };
@@ -64,13 +69,15 @@ export class Prompter {
         const { stdin } = this.streams;
         stdin.setRawMode(true);
 
+        const shownAt = performance.now();
         let outcome: Outcome<Answer>;
         try {
             outcome = await this.show(view);
         } finally {
+            Prompter.waitedMs += performance.now() - shownAt;
             // windows keeps a process alive until enter while a cooked-mode console read is pending
             stdin.pause();
-            // node stops the read one tick after the pause
+            // node stops reading stdin one tick after the pause
             await setImmediate();
             stdin.setRawMode(false);
         }

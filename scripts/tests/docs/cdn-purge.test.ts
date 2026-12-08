@@ -1,3 +1,4 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { CdnPurge } from '#src/docs/CdnPurge';
@@ -34,7 +35,7 @@ function recorder(reply: Reply): { calls: Call[]; fetcher: Fetcher } {
 
 const ok = (payload: unknown): Reply => ({
     ok: true,
-    status: 200,
+    status: HttpStatus.Ok,
     json: (): Promise<unknown> => Promise.resolve(payload)
 });
 
@@ -80,7 +81,7 @@ describe('CdnPurge.purge', () => {
     it('throws when cloudflare reports a failure', async () => {
         const { fetcher } = recorder({
             ok: false,
-            status: 403,
+            status: HttpStatus.Forbidden,
             json: (): Promise<unknown> => Promise.resolve({ success: false, errors: [{ code: 1012 }] })
         });
 

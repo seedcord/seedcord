@@ -1,8 +1,8 @@
 import type { ResolvedSeedcordConfig, ResolvedTarget } from '#core/config/schema';
 import type { ModuleLoader } from '#core/modules/ModuleLoader';
 import type { ProjectFiles } from '#core/project/ProjectFiles';
-import type { StateFolder } from '#core/state/StateFolder';
 import type { DevEventHandler } from './events';
+import type { StateFolder } from '@seedcord/cli-prompts';
 import type { SeedcordInstance } from '@seedcord/types/internal';
 
 export type DevRuntimeConfig<TTarget extends ResolvedTarget> = ResolvedSeedcordConfig & {

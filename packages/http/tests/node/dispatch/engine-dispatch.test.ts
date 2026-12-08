@@ -1,5 +1,6 @@
 import { CustomId, InteractionKind, Subscribe, Subscriber } from '@seedcord/core';
 import { PublishDefault } from '@seedcord/core/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
@@ -80,7 +81,7 @@ describe('engine dispatch', () => {
         const response = await handle(await signedRequest(signer, slashPayload('ban')), ctx);
         await ctx.settled();
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         await expect(response.text()).resolves.toBe('');
         const first = restClients()[0];
         expect(first?.post).toHaveBeenCalledTimes(1);
@@ -173,7 +174,7 @@ describe('engine dispatch', () => {
 
         const response = await handle(await signedRequest(signer, slashPayload('slow')), ctx);
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         expect(ctx.waitUntil).toHaveBeenCalled();
         expect(executeFinished).toBe(false);
 
@@ -224,7 +225,7 @@ describe('engine dispatch', () => {
         const response = await handle(await signedRequest(signer, payload), ctx);
         await ctx.settled();
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         const [route, options] = restClients()[0]?.post.mock.calls[0] as [string, { body: { type: number } }];
         expect(route).toBe('/interactions/int-1/tok/callback');
         expect(options.body.type).toBe(7);
@@ -238,7 +239,7 @@ describe('engine dispatch', () => {
         const response = await handle(await signedRequest(signer, slashPayload('ghost')), ctx);
         await ctx.settled();
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         const [route, options] = restClients()[0]?.post.mock.calls[0] as [
             string,
             { body: { type: number; data: { components: { content?: string }[] } } }

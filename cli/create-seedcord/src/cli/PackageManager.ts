@@ -1,7 +1,7 @@
+import { userAgentName } from '@seedcord/cli-prompts';
 import { resolveCommand } from 'package-manager-detector/commands';
-import { getUserAgent } from 'package-manager-detector/detect';
 
-import type { Agent, AgentName, ResolvedCommand } from 'package-manager-detector';
+import type { AgentName, ResolvedCommand } from 'package-manager-detector';
 
 // pnpm below 6.30 and bun before mid-2024 don't set a user agent
 const FALLBACK: AgentName = 'npm';
@@ -9,19 +9,6 @@ const FALLBACK: AgentName = 'npm';
 // the templates use the part of a resolved command in front of this placeholder
 const PROBE = 'dev';
 const FLAG_PROBE = '--flag';
-
-// getUserAgent returns yarn@berry for yarn 2+. without this the fallbacks would run a `yarn@berry` binary
-const VARIANT_BINARY = { 'yarn@berry': 'yarn', 'pnpm@6': 'pnpm', 'pnpm-rush': 'pnpm' } as const satisfies Partial<
-    Record<Agent, AgentName>
->;
-
-function isVariant(agent: Agent): agent is keyof typeof VARIANT_BINARY {
-    return Object.hasOwn(VARIANT_BINARY, agent);
-}
-
-function binaryOf(agent: Agent): AgentName {
-    return isVariant(agent) ? VARIANT_BINARY[agent] : agent;
-}
 
 const LOCKFILE_ONLY_FLAG: Partial<Record<AgentName, string>> = {
     npm: '--package-lock-only',
@@ -32,8 +19,7 @@ export class PackageManager {
     public constructor(public readonly name: AgentName) {}
 
     public static running(): PackageManager {
-        const agent = getUserAgent();
-        return new PackageManager(agent === null ? FALLBACK : binaryOf(agent));
+        return new PackageManager(userAgentName() ?? FALLBACK);
     }
 
     public runPrefix(): string {

@@ -1,9 +1,11 @@
+import { StateFolder } from '@seedcord/cli-prompts';
 import { WORDMARK } from '@seedcord/errors/internal';
 import { isInteractive } from '@seedcord/utils/internal';
 
 import { BaseCommand } from '#core/BaseCommand';
 import { cliLogger } from '#core/cliLogger';
-import { StateFolder } from '#core/state/StateFolder';
+import { StepPrinter } from '#core/output/StepPrinter';
+import { CliUsage } from '#core/usage/CliUsage';
 import { profileReport, profileStdout } from '#ui/profile';
 import { DevStore } from '#ui/stores/DevStore';
 
@@ -25,7 +27,7 @@ export class DevCommand extends BaseCommand {
         return this.define(program).action(async () => {
             profileStdout();
             const store = new DevStore();
-            const stateFolder = new StateFolder(process.cwd(), this.logger);
+            const stateFolder = StateFolder.inProject(process.cwd(), this.logger);
             const runner = DevRunner.create(store, stateFolder);
 
             try {
@@ -47,9 +49,11 @@ export class DevCommand extends BaseCommand {
 
             // the in-ui logs went with the unmount
             await this.printLogLocation();
+            // the TUI would draw over a note printed before it starts
+            await CliUsage.ask(new StepPrinter({ command: this.name, labels: [], verbose: false }));
 
             // ink's raw stdin and vite's dev server keep the event loop alive after teardown
-            process.exit();
+            await CliUsage.exit();
         });
     }
 

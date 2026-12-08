@@ -1,6 +1,7 @@
 import { Silence, Fault } from '@seedcord/core';
 import { DispatchContext, PublishDefault } from '@seedcord/core/internal';
 import { Logger } from '@seedcord/logger';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { DiscordAPIError, RESTJSONErrorCodes } from 'discord.js';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -19,7 +20,7 @@ function deadResourceError(): DiscordAPIError {
     return new DiscordAPIError(
         { code: RESTJSONErrorCodes.UnknownMessage, message: 'Unknown Message' },
         RESTJSONErrorCodes.UnknownMessage,
-        404,
+        HttpStatus.NotFound,
         'GET',
         'https://discord.com/api/channels/x/messages/y',
         { body: undefined, files: [] }
@@ -31,7 +32,7 @@ function stringCodedError(): DiscordAPIError {
     return new DiscordAPIError(
         { code: 0, message: 'Unknown command' },
         'SLASH_COMMAND_UNKNOWN',
-        400,
+        HttpStatus.BadRequest,
         'POST',
         'https://discord.com/api/x',
         { body: undefined, files: [] }

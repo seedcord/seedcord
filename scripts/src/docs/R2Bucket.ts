@@ -10,6 +10,7 @@ import {
     S3Client
 } from '@aws-sdk/client-s3';
 import { validateIndex } from '@seedcord/docs-engine';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Converters, Envapter } from 'envapt';
 import { chunk, limitAsync } from 'es-toolkit';
 
@@ -17,8 +18,7 @@ import type { SiteBucket } from '#src/docs/DocsSiteUpload';
 import type { ListObjectsV2CommandOutput } from '@aws-sdk/client-s3';
 import type { IndexJson } from '@seedcord/docs-engine';
 
-const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
-const HTTP_NOT_FOUND = 404;
+const IMMUTABLE_CACHE_CONTROL = `public, max-age=${String(365 * 24 * 60 * 60)}, immutable`;
 // the S3 DeleteObjects call takes at most 1000 keys
 const DELETE_BATCH = 1000;
 const DELETES_AT_ONCE = 4;
@@ -169,7 +169,7 @@ function isMissing(error: unknown): boolean {
 
     const candidate = error as { name?: unknown; $metadata?: { httpStatusCode?: unknown } };
     return (
-        candidate.$metadata?.httpStatusCode === HTTP_NOT_FOUND ||
+        candidate.$metadata?.httpStatusCode === HttpStatus.NotFound ||
         candidate.name === 'NoSuchKey' ||
         candidate.name === 'NotFound'
     );

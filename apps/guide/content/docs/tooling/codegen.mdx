@@ -100,7 +100,7 @@ It prints a line per step, like plain codegen. If the file matches, the last lin
   [3119] src/seedcord-gen.ts is out of date. Run seedcord codegen and commit it.
 ```
 
-`--check` only reports. To fix the drift, run plain `seedcord codegen`. The scaffold doesn't wire a script for it, so put it wherever your pipeline runs its checks.
+`--check` _only_ reports. To fix the drift, run plain `seedcord codegen`. The scaffold doesn't wire a script for it, so put it wherever your pipeline runs its checks.
 
 If codegen can't read your commands folder, it throws `CorePathUnreadable` because a run that didn't find any commands would pass `--check` against a file that's already stale.
 

@@ -8,8 +8,7 @@ import type { HttpConfig, HttpEdgeConfig } from '#src/interfaces/Config';
 
 function config(restOptions?: { timeout: number }): Pick<HttpConfig, 'bot' | 'subscribers'> {
     return {
-        bot: { interactions: { path: null }, commands: { path: null }, ...(restOptions && { restOptions }) },
-        subscribers: { path: null }
+        bot: { interactions: { path: null }, commands: { path: null }, ...(restOptions && { restOptions }) }
     };
 }
 

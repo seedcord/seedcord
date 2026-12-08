@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { StateFolder } from '@seedcord/cli-prompts';
 import { Logger } from '@seedcord/logger';
 import {
     type Mock,
@@ -21,7 +22,6 @@ import { HmrPlugin } from '#commands/dev/runtime/HmrPlugin';
 import { RestartFiles } from '#commands/dev/runtime/RestartFiles';
 import { ProjectFiles } from '#core/project/ProjectFiles';
 import { realPath } from '#core/project/realPath';
-import { StateFolder } from '#core/state/StateFolder';
 import { resolvedConfigOf } from '#tests/resolvedConfigOf';
 import { silentLogger } from '#tests/silentLogger';
 
@@ -109,7 +109,7 @@ interface ConfiguredPlugin {
 }
 
 // the last-deploy tests below write to their own folder
-const STATE = new StateFolder(process.cwd(), silentLogger);
+const STATE = StateFolder.inProject(process.cwd(), silentLogger);
 
 function layoutOf(config: ResolvedSeedcordConfig): BotLayout {
     return new ProjectFiles(config).layout;
@@ -212,7 +212,7 @@ describe('HmrPlugin', () => {
         function withState(): ConfiguredPlugin {
             const dir = mkdtempSync(join(tmpdir(), 'seedcord-hmr-state-'));
             onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-            return configuredPlugin(mockConfig, new StateFolder(dir, silentLogger));
+            return configuredPlugin(mockConfig, StateFolder.inProject(dir, silentLogger));
         }
 
         it('answers a read with the deploy the framework reported for that application', () => {

@@ -1,6 +1,6 @@
 import { isPlainObject } from '@seedcord/utils/internal';
 
-import type { StateFile, StateFolder } from '#core/state/StateFolder';
+import type { StateFile, StateFolder } from '@seedcord/cli-prompts';
 import type { DeployedHashes } from '@seedcord/types/internal';
 
 function isStringRecord(value: unknown): value is Record<string, string> {

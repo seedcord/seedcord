@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { createServer as createHttpServer, get } from 'node:http';
 
 import { DEV_URL_HEADER } from '@seedcord/core/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { createServer } from 'vite';
 import { beforeAll, describe, expect, it, onTestFinished } from 'vite-plus/test';
 
@@ -104,8 +105,8 @@ describe('DevPageServer with pages in client/', () => {
             fetch(`http://${url}/`).then((response) => response.text())
         ]);
 
-        expect([moved.status, moved.headers.get('location')]).toEqual([307, '/uptime/?tab=1']);
-        expect([index.status, index.headers.get('location')]).toEqual([307, '/uptime/?tab=1']);
+        expect([moved.status, moved.headers.get('location')]).toEqual([HttpStatus.TemporaryRedirect, '/uptime/?tab=1']);
+        expect([index.status, index.headers.get('location')]).toEqual([HttpStatus.TemporaryRedirect, '/uptime/?tab=1']);
         expect(page).toContain('/@vite/client');
         expect(home).toContain('home');
     });
@@ -234,7 +235,7 @@ describe('DevPageServer with pages in client/', () => {
 
         const statuses = await Promise.all(['some-words.trycloudflare.com', 'rebind.evil.test'].map(statusFor));
 
-        expect(statuses).toEqual([200, 403]);
+        expect(statuses).toEqual([HttpStatus.Ok, HttpStatus.Forbidden]);
     });
 
     it("runs a plugin's html through vite's html hooks", async () => {

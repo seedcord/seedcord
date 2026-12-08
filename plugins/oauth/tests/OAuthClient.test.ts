@@ -1,6 +1,7 @@
 import { REST } from '@discordjs/rest';
 import { MemoryDriver } from '@seedcord/core';
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { delay } from 'es-toolkit';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
@@ -391,7 +392,9 @@ describe('OAuthClient scopes', () => {
         await oauth.exchange('the-code');
         discord.deadAccessTokens.add('access-0');
 
-        await expect(oauth.as(USER.id).get('/users/@me/entitlements')).rejects.toMatchObject({ status: 401 });
+        await expect(oauth.as(USER.id).get('/users/@me/entitlements')).rejects.toMatchObject({
+            status: HttpStatus.Unauthorized
+        });
         expect(discord.store.size).toBe(1);
     });
 });
@@ -419,14 +422,14 @@ describe('OAuthClient calls that write', () => {
                 };
             }
             if (route === '/oauth2/@me') return { json: { user: USER, scopes: scope.split(' ') } };
-            if (route === `/guilds/member/members/${USER.id}`) return { status: 204 };
+            if (route === `/guilds/member/members/${USER.id}`) return { status: HttpStatus.NoContent };
             if (route === `/guilds/forbidden/members/${USER.id}`) {
-                return { status: 403, json: { message: 'Missing Permissions', code: 50_013 } };
+                return { status: HttpStatus.Forbidden, json: { message: 'Missing Permissions', code: 50_013 } };
             }
             if (route === `/guilds/after-removal/members/${USER.id}`) {
-                return { status: 403, json: { message: 'Invalid OAuth2 access token', code: 50_025 } };
+                return { status: HttpStatus.Forbidden, json: { message: 'Invalid OAuth2 access token', code: 50_025 } };
             }
-            if (route.startsWith('/guilds/')) return { status: 201, json: MEMBER };
+            if (route.startsWith('/guilds/')) return { status: HttpStatus.Created, json: MEMBER };
             return { json: JSON.parse(body) as unknown };
         });
         const store = new Map<string, string>();
@@ -462,7 +465,10 @@ describe('OAuthClient calls that write', () => {
     it("passes on Discord's refusal of a join and keeps the user's tokens", async () => {
         const { calls, store } = await loggedIn();
 
-        await expect(calls.joinGuild('forbidden')).rejects.toMatchObject({ status: 403, code: 50_013 });
+        await expect(calls.joinGuild('forbidden')).rejects.toMatchObject({
+            status: HttpStatus.Forbidden,
+            code: 50_013
+        });
         expect(store.size).toBe(1);
     });
 

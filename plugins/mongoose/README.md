@@ -50,10 +50,8 @@ export default new Seedcord({
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
         interactions: { path: './handlers' },
-        commands: { path: './commands' },
-        events: { path: null }
-    },
-    subscribers: { path: null }
+        commands: { path: './commands' }
+    }
 }).attach('db', Mongoose, {
     path: './services',
     uri: Envapter.getRequired('MONGO_URI', Converters.String),

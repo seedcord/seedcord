@@ -16,8 +16,7 @@ describe('shutdown tasks on an edge Seedcord', () => {
 
     it('shutdown.addTask throws', () => {
         const seedcord = new Seedcord({
-            bot: { interactions: { path: null }, commands: { path: null } },
-            subscribers: { path: null }
+            bot: { interactions: { path: null }, commands: { path: null } }
         });
 
         // eslint-disable-next-line @typescript-eslint/no-deprecated -- this test checks that it throws

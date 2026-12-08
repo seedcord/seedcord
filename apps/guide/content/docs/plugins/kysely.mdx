@@ -20,10 +20,8 @@ export const seedcord = new Seedcord({
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
         interactions: { path: './handlers' },
-        commands: { path: './commands' },
-        events: { path: null }
-    },
-    subscribers: { path: null }
+        commands: { path: './commands' }
+    }
 }).attach('db', Kysely, {
     path: './services',
     dialect: () =>
@@ -42,7 +40,7 @@ A relative `path` or `migrations.path` resolves against `root`, and both folders
 
 `seedcord codegen` and `seedcord build` both import `bot.ts` to read your config, and neither one starts the bot. If you passed a dialect object, `new Database('bot.db')` would run on every import. Codegen would then create `bot.db` in whatever folder you ran it from, and an error in your database setup would fail codegen too.
 
-So the plugin calls `dialect()` only in `init()`, when the bot starts.
+So the plugin calls `dialect()` _only_ in `init()`, when the bot starts.
 
 ## The options
 
@@ -139,6 +137,6 @@ Both `path` and the migrations folder have to exist before the first start. If o
 
 ## The Kysely instance
 
-You keep the queries for one table in a [service](/plugins/kysely-services). For a transaction that writes to two tables, use the Kysely instance directly. That instance is [`connection`](ref:plugin-kysely/Kysely.connection), and in a handler you read it as `this.core.db.connection` once [codegen](/plugins/typing) has typed `db`. If you read it before `init()` connects or after `dispose()`, the read throws `PluginNotReady`.
+You keep the queries for one table in a [service](/plugins/kysely-services). For a transaction that writes to two tables, use the Kysely instance directly. That instance is [`connection`](ref:plugin-kysely/Kysely.connection), and in a handler you read it as `this.core.db.connection` once [codegen](/plugins/typing) has typed `db`. If you read it before `init()` connects or after `dispose()`, `connection` throws `PluginNotReady`.
 
 TypeScript checks the table and column names in those queries against a [schema](/plugins/kysely-schema) you declare yourself.

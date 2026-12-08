@@ -1,4 +1,5 @@
 import { DocKind } from '@seedcord/docs-search';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { docNode, fixtureEngine } from '#tests/fixtures/docsEngine';
@@ -33,12 +34,12 @@ describe('GET /api/search/[packageId]/[file]', () => {
     it('returns a 404 for a package the index does not list', async () => {
         const { status } = await search('nope', '0.9.2.json');
 
-        expect(status).toBe(404);
+        expect(status).toBe(HttpStatus.NotFound);
     });
 
     it('returns a 404 for a file without the .json extension', async () => {
         const { status } = await search('core', '0.9.2');
 
-        expect(status).toBe(404);
+        expect(status).toBe(HttpStatus.NotFound);
     });
 });

@@ -6,6 +6,7 @@ import { Plugin } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { LoggerChannelRegistry } from '@seedcord/logger';
 import { captureLogs } from '@seedcord/logger/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Seedcord } from '#src/node/Seedcord';
@@ -97,7 +98,7 @@ describe('a plugin fetch method on node', () => {
 
         const response = await host.fetch(new Request('http://bot.test/other'));
 
-        expect(response.status).toBe(404);
+        expect(response.status).toBe(HttpStatus.NotFound);
     });
 
     it.each([
@@ -154,7 +155,7 @@ describe('a plugin fetch method on node', () => {
             );
             const interaction = await host.fetch(await signedRequest(signer, PING));
 
-            expect([page.status, interaction.status]).toEqual([500, 200]);
+            expect([page.status, interaction.status]).toEqual([HttpStatus.InternalServerError, HttpStatus.Ok]);
             const logged = logs.at('error').join('\n');
             expect(logged).toContain('POST /page');
             expect(logged).not.toContain('secret');

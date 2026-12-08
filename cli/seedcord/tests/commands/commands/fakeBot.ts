@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { REST } from '@discordjs/rest';
+import { StateFolder } from '@seedcord/cli-prompts';
 import { BuilderComponent, RegisterCommand } from '@seedcord/core';
 import { HOST_CONTRACT, HostContract, HostPlugins, SeedcordBrand } from '@seedcord/types/internal';
 import { ApplicationCommandType, Routes } from 'discord-api-types/v10';
@@ -11,7 +12,6 @@ import { onTestFinished, vi } from 'vite-plus/test';
 
 import { Project } from '#core/project/Project';
 import { realPath } from '#core/project/realPath';
-import { StateFolder } from '#core/state/StateFolder';
 import { emptyModuleGraph } from '#tests/emptyModuleGraph';
 import { loadedConfig } from '#tests/loadedConfig';
 import { resolvedConfigOf } from '#tests/resolvedConfigOf';
@@ -136,7 +136,7 @@ export async function fakeProject({
     return {
         readConfig: () => Promise.resolve(loadedConfig(config)),
         openProject: (loaded) => Promise.resolve(new Project(loaded.config, loaded.files, moduleLoader(byPath))),
-        state: new StateFolder(root, silentLogger),
+        state: StateFolder.inProject(root, silentLogger),
         dir: root
     };
 }

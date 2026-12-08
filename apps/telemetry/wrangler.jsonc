@@ -1,0 +1,26 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "seedcord-telemetry",
+    "compatibility_date": "2026-08-04",
+    "main": "./src/worker.ts",
+    "routes": [{ "pattern": "seedcord.org/telemetry", "zone_name": "seedcord.org" }],
+    "workers_dev": false,
+    "d1_databases": [
+        { "binding": "USAGE", "database_name": "seedcord-usage", "database_id": "40eb9937-5e7c-42c7-a229-7f1e5c220e65" }
+    ],
+    "ratelimits": [{ "name": "USAGE_LIMIT", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }],
+    "env": {
+        "next": {
+            "routes": [{ "pattern": "next.seedcord.org/telemetry", "zone_name": "seedcord.org" }],
+            // wrangler doesn't copy top-level bindings into an env
+            "d1_databases": [
+                {
+                    "binding": "USAGE",
+                    "database_name": "seedcord-usage-next",
+                    "database_id": "add02657-e858-4da7-8d73-cab06f56863b"
+                }
+            ],
+            "ratelimits": [{ "name": "USAGE_LIMIT", "namespace_id": "1004", "simple": { "limit": 60, "period": 60 } }]
+        }
+    }
+}

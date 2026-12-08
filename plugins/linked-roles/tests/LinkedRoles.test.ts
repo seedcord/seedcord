@@ -2,6 +2,7 @@ import { MemoryDriver } from '@seedcord/core';
 import { bindEnv } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { captureLogs } from '@seedcord/logger/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Envapter, PortableSource } from 'envapt';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
@@ -245,7 +246,7 @@ describe('LinkedRoles portal sync', () => {
     it('logs and lets startup go on when Discord refuses', async () => {
         using logs = captureLogs();
         const { linkedRoles } = await botWith({
-            answer: () => ({ status: 403, json: { message: 'Missing Access', code: 50_001 } })
+            answer: () => ({ status: HttpStatus.Forbidden, json: { message: 'Missing Access', code: 50_001 } })
         });
 
         await expect(linkedRoles.ready()).resolves.toBeUndefined();
@@ -282,7 +283,7 @@ describe('LinkedRoles routes', () => {
         const [write] = sent(bot.requests, 'PUT', CONNECTION_ROUTE);
         expect(JSON.parse(write?.body ?? '')).toEqual({ platform_username: 'dhruv', metadata: { level: '12' } });
         expect(write?.headers.authorization).toBe('Bearer user-token');
-        expect(page.status).toBe(200);
+        expect(page.status).toBe(HttpStatus.Ok);
         expect(await page.text()).toContain('connected');
     });
 
@@ -327,7 +328,7 @@ describe('LinkedRoles routes', () => {
 
         const page = await visit(bot);
 
-        expect(page.status).toBe(500);
+        expect(page.status).toBe(HttpStatus.InternalServerError);
         expect(logs.at('error')).toHaveLength(1);
         expect(sent(bot.requests, 'PUT', CONNECTION_ROUTE)).toEqual([]);
     });
@@ -337,7 +338,7 @@ describe('LinkedRoles routes', () => {
 
         const page = await visit(bot, { error: 'access_denied' });
 
-        expect(page.status).toBe(400);
+        expect(page.status).toBe(HttpStatus.BadRequest);
         expect(sent(bot.requests, 'POST', '/oauth2/token')).toEqual([]);
     });
 
@@ -346,7 +347,7 @@ describe('LinkedRoles routes', () => {
 
         const page = await linkedRoles.fetch(new Request(`${linkedRoles.verifyUrl()}?scopes=guilds`));
 
-        expect(page?.status).toBe(400);
+        expect(page?.status).toBe(HttpStatus.BadRequest);
     });
 
     it('hands every result to `onResult` and answers with what it returns', async () => {
@@ -395,8 +396,8 @@ describe('LinkedRoles routes', () => {
         firstMayReturn.resolve(undefined);
         const firstPage = await first;
 
-        expect(secondPage.status).toBe(200);
-        expect(firstPage.status).toBe(200);
+        expect(secondPage.status).toBe(HttpStatus.Ok);
+        expect(firstPage.status).toBe(HttpStatus.Ok);
     });
 
     it("doesn't save the user's tokens in `kv` without `keepTokens`", async () => {

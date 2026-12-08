@@ -1,7 +1,7 @@
 import { loader } from 'fumadocs-core/source';
 import { metaSchema } from 'fumadocs-core/source/schema';
 import { defineDocs } from 'fumadocs-mdx/macro';
-import { z } from 'zod/v4';
+import { z } from 'zod';
 
 import { TWIN_OPTIONS } from './twin';
 

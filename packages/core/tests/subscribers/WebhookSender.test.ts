@@ -1,4 +1,5 @@
 import { DiscordAPIError, REST } from '@discordjs/rest';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { ComponentType } from 'discord-api-types/v10';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vite-plus/test';
 
@@ -67,21 +68,42 @@ describe('WebhookSender.verify', () => {
 
     it('resolves missing on a 404 from discord', async () => {
         getMock.mockRejectedValueOnce(
-            new DiscordAPIError({ message: 'Unknown Webhook', code: 10_015 }, 10_015, 404, 'GET', 'url', {})
+            new DiscordAPIError(
+                { message: 'Unknown Webhook', code: 10_015 },
+                10_015,
+                HttpStatus.NotFound,
+                'GET',
+                'url',
+                {}
+            )
         );
         await expect(sender().verify()).resolves.toBe('missing');
     });
 
     it("resolves missing on a 404 from a gateway bot's rest", async () => {
         getMock.mockRejectedValueOnce(
-            new CommonJsDiscordAPIError({ message: 'Unknown Webhook', code: 10_015 }, 10_015, 404, 'GET', 'url', {})
+            new CommonJsDiscordAPIError(
+                { message: 'Unknown Webhook', code: 10_015 },
+                10_015,
+                HttpStatus.NotFound,
+                'GET',
+                'url',
+                {}
+            )
         );
         await expect(sender().verify()).resolves.toBe('missing');
     });
 
     it('resolves missing on a 401 from discord', async () => {
         getMock.mockRejectedValueOnce(
-            new DiscordAPIError({ message: 'Invalid Webhook Token', code: 50_027 }, 50_027, 401, 'GET', 'url', {})
+            new DiscordAPIError(
+                { message: 'Invalid Webhook Token', code: 50_027 },
+                50_027,
+                HttpStatus.Unauthorized,
+                'GET',
+                'url',
+                {}
+            )
         );
         await expect(sender().verify()).resolves.toBe('missing');
     });

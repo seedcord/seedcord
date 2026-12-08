@@ -1,51 +1,39 @@
 # @seedcord/http
 
-## 0.15.0-next.1
-
-### ✨ Minor
-
-- Plugins have a new `contributes` field for the commands, handlers, and other classes the plugin ships, and every bot that attaches the plugin loads the ones its transport supports. Inside one of those classes, call `Plugin.of(this)` to get the plugin instance, whatever key the bot attached it under. `Subscriber` now has a public `core` so a subscriber can call `Plugin.of(this)` too. ([#484](https://github.com/seedcord/seedcord/pull/484))
-- A plugin for both transports can now ship one `SlashHandler` for its command. Gateway and http bots both load a handler that extends a base from the new `@seedcord/core/handlers` entry. `@Gated` now comes from `@seedcord/core` and works on those handlers too. ([#485](https://github.com/seedcord/seedcord/pull/485))
-
-### 🩹 Patch
-
-- Bump the license copyright year to 2027. Also add creds to READMEs ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
-- Fixed `@Gated` on interaction middleware, which compiled even though dispatch never ran those gates. It's a compile error now, the same as on gateway. ([#485](https://github.com/seedcord/seedcord/pull/485))
-
-#### 📦 Seedcord packages
-
-- `@seedcord/errors` 0.17.0-next.0 → 0.17.0-next.1
-- `@seedcord/core` 0.15.0-next.1 → 0.15.0-next.2
-- `@seedcord/custom-id` 0.3.3-next.0 → 0.3.3-next.1
-- `@seedcord/event-emitter` 0.2.2 → 0.2.3-next.0
-- `@seedcord/logger` 0.8.0-next.0 → 0.8.0-next.1
-- `@seedcord/types` 0.18.0-next.0 → 0.18.0-next.1
-- `@seedcord/utils` 0.10.1-next.1 → 0.10.1-next.2
-
-## 0.15.0-next.0
+## 0.15.0
 
 ### 💥 Breaking
 
-- Discord's interactions now go straight to the interactions engine on any path, and a plugin's `fetch()` never gets them. A slow `fetch()` used to use up part of their three seconds. ([#481](https://github.com/seedcord/seedcord/pull/481))
+- Discord's interactions now go straight to the interactions engine on any path, and a plugin's `fetch()` never gets them. A slow `fetch()` used to use up part of the three seconds that Discord allows for an answer. ([#481](https://github.com/seedcord/seedcord/pull/481))
 
 ### ✨ Minor
 
+- Added `D1Driver`, which stores `config.kv` in a Cloudflare D1 database. A collection's `update()` now keeps both changes when two copies of your bot update one record at once through `D1Driver` or another driver that implements `KvVersionedDriver`. It runs your function again on the newer record, so keep that function free of side effects. ([#493](https://github.com/seedcord/seedcord/pull/493))
 - A node bot now exits as soon as its log files are written. It used to wait 3 seconds after every shutdown. ([`a1566f9`](https://github.com/seedcord/seedcord/commit/a1566f96deb0b954caac2e0ce5e0ae03d673e238))
-- `seedcord dev` now _hot_ reloads a plugin that your bot file attaches when you save the plugin's file or one of its imports. It disposes the running plugin and starts the saved class with the arguments you passed to `attach()`. ([#480](https://github.com/seedcord/seedcord/pull/480))
-- Your bot can now serve web pages built with Vite, under `seedcord dev` and after `seedcord build`. The pages go in a `client/` folder beside `seedcord.config.ts` where each `index.html` is a page. ([#481](https://github.com/seedcord/seedcord/pull/481))
+- An http bot can now set `bot.allowedMentions` in its config, and seedcord sends it with every reply, follow-up, edit, error card, and notice that doesn't set its own. If a reply sets its own `allowedMentions`, seedcord sends only that one, the same as `clientOptions.allowedMentions` on gateway. ([#486](https://github.com/seedcord/seedcord/pull/486), thanks [@camdzic](https://github.com/camdzic))
+- `seedcord dev` now hot reloads a plugin that your bot file attaches when you save the plugin's file or one of its imports. It disposes the running plugin and starts the saved class with the arguments you passed to `attach()`. ([#480](https://github.com/seedcord/seedcord/pull/480))
+- Plugins now have a `contributes` field for the commands, handlers, and other classes that the plugin ships. When a bot attaches the plugin, it loads those classes, except any built for the other transport. Inside one of those classes, call `Plugin.of(this)` to get the plugin instance, whatever key the bot attached it under. `Subscriber` now has a public `core` so a subscriber can call `Plugin.of(this)` too. ([#484](https://github.com/seedcord/seedcord/pull/484))
+- A plugin for both transports can now ship one `SlashHandler` for its command. Gateway and http bots both load a handler that extends a base from the new `@seedcord/core/handlers` entry. `@Gated` now comes from `@seedcord/core` and works on those handlers too. ([#485](https://github.com/seedcord/seedcord/pull/485))
+- Added `waitUntil()`, which keeps the request open until a promise settles. If the promise rejects while the bot runs, seedcord publishes the error as `unknownException`. seedcord now also keeps the request open for a Discord call that you don't await. ([#491](https://github.com/seedcord/seedcord/pull/491))
+- Your bot can now serve web pages built with Vite, under `seedcord dev` and after `seedcord build`. The pages go in a `client/` folder beside `seedcord.config.ts`, and each `index.html` in it is a page. ([#481](https://github.com/seedcord/seedcord/pull/481))
 
 ### 🩹 Patch
 
-- Fixed a node bot that waited 5 extra seconds to shut down after a page's server-sent events stream closed. ([#481](https://github.com/seedcord/seedcord/pull/481))
+- Fixed a node bot that waited 5 extra seconds to shut down when a plugin's `fetch()` had returned a server-sent events stream. ([`823abcc`](https://github.com/seedcord/seedcord/commit/823abccb7b3b731b3cbc7636dcb8c8081ae36d1f))
+- Updated the license year to 2027 and added credits to the README. ([`4a1637a`](https://github.com/seedcord/seedcord/commit/4a1637a132fa7559cb0582437af284e60dfabf7b))
+- Fixed `@Gated` on interaction middleware, which compiled even though dispatch never ran those gates. It's a compile error now, the same as on gateway. ([#485](https://github.com/seedcord/seedcord/pull/485))
+- An http bot now sends its 202 to Discord before it runs plugin members, middleware, and gates, so Discord doesn't have to wait extra on them. ([#488](https://github.com/seedcord/seedcord/pull/488))
+- Fixed an http bot answering clicks that `ignoreCustomIds` lists with the unhandled reply. The router now skips them after it publishes them to `anyInteraction`. ([`5945602`](https://github.com/seedcord/seedcord/commit/594560200facf8dae8624c3fab5083be5598c066))
 
 #### 📦 Seedcord packages
 
-- `@seedcord/types` 0.17.0 → 0.18.0-next.0
-- `@seedcord/logger` 0.7.0 → 0.8.0-next.0
-- `@seedcord/errors` 0.16.1 → 0.17.0-next.0
-- `@seedcord/utils` 0.10.0 → 0.10.1-next.0
-- `@seedcord/core` 0.14.1 → 0.15.0-next.0
-- `@seedcord/custom-id` 0.3.2 → 0.3.3-next.0
+- `@seedcord/types` 0.17.0 → 0.18.0
+- `@seedcord/logger` 0.7.0 → 0.8.0
+- `@seedcord/errors` 0.16.1 → 0.17.0
+- `@seedcord/core` 0.14.1 → 0.15.0
+- `@seedcord/custom-id` 0.3.2 → 0.3.3
+- `@seedcord/event-emitter` 0.2.2 → 0.2.3
+- `@seedcord/utils` 0.10.0 → 0.10.1
 
 ## 0.14.1
 

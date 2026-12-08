@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { DiscordAPIError } from '@discordjs/rest';
 import { AckTrace } from '@seedcord/core/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { ComponentType } from 'discord-api-types/v10';
 import { describe, expect, it } from 'vite-plus/test';
 
@@ -53,7 +54,14 @@ describe('UnknownException.report', () => {
         [', thrown by a discord.js call', CommonJsDiscordAPIError]
     ])("adds the interaction's timestamps to a Discord error on its callback%s", (_source, ApiError) => {
         const url = 'https://discord.com/api/v10/interactions/1450000000000000000/token/callback';
-        const error = new ApiError({ message: 'Unknown interaction', code: 10_062 }, 10_062, 404, 'POST', url, {});
+        const error = new ApiError(
+            { message: 'Unknown interaction', code: 10_062 },
+            10_062,
+            HttpStatus.NotFound,
+            'POST',
+            url,
+            {}
+        );
 
         expect(reportText(error)).toContain('### Timestamps');
     });

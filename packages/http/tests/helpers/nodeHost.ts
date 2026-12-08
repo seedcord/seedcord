@@ -21,7 +21,6 @@ export async function bindSignedEnv(): Promise<Signer> {
 export function serverConfig(bot: Partial<HttpServerConfig['bot']> = {}): HttpServerConfig {
     return {
         bot: { interactions: { path: null }, commands: { path: null }, ...bot },
-        subscribers: { path: null },
         server: { port: 0 }
     };
 }

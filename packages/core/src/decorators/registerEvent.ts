@@ -46,3 +46,9 @@ export function registerEvent<Lens extends HandlerLens, const Defs extends reado
         Reflect.defineMetadata(EventMetadataKey, entries, constructor);
     };
 }
+
+export function eventMetaOf<Name extends string>(constructor: object): readonly RegisterEventMetadataEntry<Name>[] {
+    const saved: unknown = Reflect.getMetadata(EventMetadataKey, constructor);
+    // justified: the transport's @RegisterEvent checked these names against Name when it stored them
+    return saved as readonly RegisterEventMetadataEntry<Name>[];
+}

@@ -29,6 +29,7 @@ export function helpText(): string {
         'Usage: create-seedcord [directory] [flags]',
         '',
         'Every question the interview asks has a flag. Pass them all to skip the interview.',
+        "The usage data question after it doesn't have a flag. Set DO_NOT_TRACK=1 to skip it.",
         '',
         ...lines,
         '',

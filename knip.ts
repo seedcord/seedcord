@@ -106,7 +106,8 @@ export default {
         'plugins/tasks': typeTestsAndFixtures,
         'cli/seedcord': {
             entry: [TYPE_TESTS, 'playground/**/*.{ts,tsx}', 'tests/fixtures/*/**/*.{ts,tsx,mts,js,jsx,mjs}'],
-            ignoreDependencies: ['@leeoniya/ufuzzy', 'handlebars']
+            // the bundled cli-prompts and cli-templates import these at runtime
+            ignoreDependencies: ['@leeoniya/ufuzzy', 'handlebars', 'package-manager-detector', 'std-env']
         },
         'cli/create-seedcord': typeTestsOnly,
         'tooling/cli-prompts': { entry: ['playground/preview.ts'] },

@@ -48,9 +48,6 @@ export const seedcord = new Seedcord({
     logger: {
         sinks: [new OtelLogSink()]
     },
-    subscribers: {
-        path: null
-    },
     botColor: '#fe565a'
 })
     .attach('db', Mongoose, {

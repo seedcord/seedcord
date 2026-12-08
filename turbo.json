@@ -72,6 +72,9 @@
         "//#check:catalog": {
             "inputs": ["scripts/src/**/*.ts", "pnpm-workspace.yaml", "**/package.json"]
         },
+        "//#check:published-deps": {
+            "cache": false
+        },
         "//#lint:changesets": {
             "inputs": [".changeset/*.md", "scripts/src/**/*.ts", "**/package.json"]
         },

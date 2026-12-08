@@ -2,6 +2,7 @@ import 'reflect-metadata';
 
 import { defineGate, InteractionKind, Notice } from '@seedcord/core';
 import { GatedMetadataKey } from '@seedcord/core/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 
 import { AutocompleteHandler } from '#handlers/interaction/AutocompleteHandler';
@@ -65,7 +66,7 @@ describe('autocomplete dispatch', () => {
         const response = await handle(await signedRequest(signer, autocompletePayload('search')), ctx);
         await ctx.settled();
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         const { route, body } = firstPost();
         expect(route).toBe('/interactions/int-1/tok/callback');
         expect(body.type).toBe(8);
@@ -92,7 +93,7 @@ describe('autocomplete dispatch', () => {
         const response = await handle(await signedRequest(signer, autocompletePayload('search')), ctx);
         await ctx.settled();
 
-        expect(response.status).toBe(202);
+        expect(response.status).toBe(HttpStatus.Accepted);
         expect(didExecute).toBe(true);
         const { body } = firstPost();
         expect(body.type).toBe(8);

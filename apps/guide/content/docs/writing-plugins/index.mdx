@@ -184,7 +184,7 @@ Each key has to be free on every handler, so these fail:
 | --- | --- | --- |
 | a key is a name that seedcord uses, like `reply`, `user` or `logger`, or a built-in object name like `constructor` | `attach()` | `CorePluginMemberReserved` |
 | another plugin already uses the key | `attach()` | `CoreDuplicateName` |
-| you attach a plugin that has `dispatchMembers` twice, since both copies add the same keys | `attach()` | `CorePluginAttachedTwice` |
+| you attach a plugin that has `dispatchMembers` twice because both copies add the same keys | `attach()` | `CorePluginAttachedTwice` |
 | a handler or middleware defines a method or getter with the key | startup | `CoreDuplicateName` |
 | a handler or middleware sets a field with the key, which would replace your value | every dispatch to it | `CoreDuplicateName` |
 
@@ -228,7 +228,7 @@ The lifecycle page lists what seedcord cleans up [when `init()` fails](/plugins/
 
 ## Which base to import
 
-Each transport exports its own `Plugin` class. A transport is how the bot talks to Discord, either the gateway websocket or http interactions. The base you extend sets the type of `this.core`.
+Each transport exports its own `Plugin` class. A _transport_ is how the bot talks to Discord, either the gateway websocket or http interactions. The base you extend sets the type of `this.core`.
 
 {/* prettier-ignore-start */}
 
@@ -313,7 +313,7 @@ Uptime rejected its options. Label is empty.
 
 ## Logging
 
-Log through [`this.logger`](ref:core/Plugin.logger). It exists from the constructor onward and labels each line with your class name. The logger writes each line to a channel, a named stream that a bot can filter or silence. `attach` sets the channel to the key before your constructor runs, so a plugin attached as `metrics` writes every line to the `metrics` channel. [The log channel section](/plugins#the-key-is-also-a-log-channel) shows how a bot filters it.
+Log through [`this.logger`](ref:core/Plugin.logger). It exists from the constructor onward and labels each line with your class name. The logger writes each line to a _channel_, a named stream that a bot can filter or silence. `attach` sets the channel to the key before your constructor runs, so a plugin attached as `metrics` writes every line to the `metrics` channel. [The log channel section](/plugins#the-key-is-also-a-log-channel) shows how a bot filters it.
 
 To label one job's lines, call [`this.logger.withLabel('sync')`](ref:logger/Logger.withLabel), which returns a logger with that label on the same channel. [`withChannel()`](ref:logger/Logger.withChannel) returns one that writes to another channel.
 

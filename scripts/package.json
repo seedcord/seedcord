@@ -29,6 +29,7 @@
         "@seedcord/docs-engine": "workspace:^",
         "@seedcord/docs-generator": "workspace:^",
         "@seedcord/docs-search": "workspace:^",
+        "@seedcord/utils": "workspace:^",
         "envapt": "catalog:peer",
         "es-toolkit": "catalog:deps",
         "yaml": "catalog:deps"

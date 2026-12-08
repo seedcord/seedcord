@@ -1,3 +1,4 @@
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
 
 import { IndexFetchError, PackageVersionNotFoundError, ProjectFetchError } from '#remote/errors';
@@ -18,8 +19,8 @@ const MOCK_FOLDER = 'mock-docs';
 let projectFile: DocProjectFile;
 let index: IndexJson;
 
-function jsonResponse(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), { status });
+function jsonResponse(body: unknown): Response {
+    return new Response(JSON.stringify(body));
 }
 
 // default to a fresh per-engine cache so each test gets its own cache, while the model-cache test shares one.
@@ -31,7 +32,7 @@ function fixtureFetcher(): Fetcher {
     return (url) => {
         if (url === INDEX_URL) return Promise.resolve(jsonResponse(index));
         if (url.includes(`/${MOCK_FOLDER}/`)) return Promise.resolve(jsonResponse(projectFile));
-        return Promise.resolve(new Response('not found', { status: 404 }));
+        return Promise.resolve(new Response('not found', { status: HttpStatus.NotFound }));
     };
 }
 
@@ -203,11 +204,15 @@ describe('VersionedDocsEngine', () => {
     });
 
     it('throws IndexFetchError / ProjectFetchError on transport failures', async () => {
-        const badIndex = makeEngine(() => Promise.resolve(new Response('down', { status: 500 })));
+        const badIndex = makeEngine(() =>
+            Promise.resolve(new Response('down', { status: HttpStatus.InternalServerError }))
+        );
         await expect(badIndex.setVersion(MOCK_FOLDER, 'latest')).rejects.toBeInstanceOf(IndexFetchError);
 
         const badProject = makeEngine((url) =>
-            Promise.resolve(url === INDEX_URL ? jsonResponse(index) : new Response('missing', { status: 404 }))
+            Promise.resolve(
+                url === INDEX_URL ? jsonResponse(index) : new Response('missing', { status: HttpStatus.NotFound })
+            )
         );
         await expect(badProject.setVersion(MOCK_FOLDER, 'latest')).rejects.toBeInstanceOf(ProjectFetchError);
     });

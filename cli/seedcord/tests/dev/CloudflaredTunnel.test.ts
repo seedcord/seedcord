@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { CloudflaredTunnel } from '#commands/dev/tunnel/CloudflaredTunnel';
@@ -28,7 +29,11 @@ function fakeChild(): ChildProcess & { killed: string[] } {
 // the metrics server hands over a hostname, and the public url answers the probe as a seedcord bot
 function answering(hostname = 'abc.trycloudflare.com'): TunnelDeps['fetch'] {
     return (url) =>
-        Promise.resolve(url.startsWith('https://') ? new Response(null, { status: 401 }) : Response.json({ hostname }));
+        Promise.resolve(
+            url.startsWith('https://')
+                ? new Response(null, { status: HttpStatus.Unauthorized })
+                : Response.json({ hostname })
+        );
 }
 
 function deps(overrides: Partial<TunnelDeps> = {}): TunnelDeps {
@@ -105,7 +110,9 @@ describe('CloudflaredTunnel', () => {
         const tunnel = new CloudflaredTunnel(
             deps({
                 fetch: (url) =>
-                    Promise.resolve(url.startsWith('https://') ? new Response(null, { status: 401 }) : quick())
+                    Promise.resolve(
+                        url.startsWith('https://') ? new Response(null, { status: HttpStatus.Unauthorized }) : quick()
+                    )
             }),
             BINARY,
             LOST

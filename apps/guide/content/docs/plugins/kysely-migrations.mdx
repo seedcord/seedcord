@@ -5,7 +5,7 @@ description: Create and change your database tables with Kysely migrations, so e
 
 Your bot's tables have to exist on every database it uses, like your laptop, a teammate's machine, and production. If you create them by running `CREATE TABLE` yourself, each database needs the same statements in the same order. If you miss one, your bot fails at the first query that touches a table or column that database doesn't have.
 
-A migration is a file that exports `up`, which makes one change to your database, like creating a table. It can also export `down`, which undoes that change when you roll the migration back. Kysely records each migration it runs in a table in your database. By default, the plugin runs every migration that table doesn't list yet while your bot starts, before any service can query the tables.
+A _migration_ is a file that exports `up`, which makes one change to your database, like creating a table. It can also export `down`, which undoes that change when you roll the migration back. Kysely records each migration it runs in a table in your database. By default, the plugin runs every migration that table doesn't list yet while your bot starts, before any service can query the tables.
 
 ```ts twoslash title="src/migrations/001-create-users.ts"
 import type { Kysely } from 'kysely';
@@ -44,7 +44,7 @@ The plugin skips a `.cjs` or `.cts` file without an error, so that migration nev
 
 Kysely compares the names of your migrations against the names recorded in its table to find the ones that haven't run. A migration's name is its file name without the folder or the extension, so `001-create-users.ts` is recorded as `001-create-users`. Moving that file into a subfolder keeps its name. If two files in different folders share a name, like `users/001-init.ts` and `guilds/001-init.ts`, the plugin throws `CoreDuplicateName` with both paths.
 
-Kysely sorts the pending migrations by name, by character code, before it runs them. Start each file name with a number like `001-` or a timestamp to set the order. Pad the number with zeros since `10-add-streaks` sorts before `9-create-users`.
+Kysely sorts the pending migrations by the character codes in their names before it runs them. Start each file name with a number like `001-` or a timestamp to set the order. Pad the number with zeros because `10-add-streaks` sorts before `9-create-users`.
 
 The first sample exports `up` and `down` by name. A migration file can also default-export one object holding both functions:
 
@@ -117,7 +117,7 @@ seedcord.attach('db', Kysely, {
 
 With `onStartup: false`, this bot starts on whatever tables the database already has.
 
-Under `seedcord dev`, saving a file in the migrations folder prompts a restart. The plugin ran the migrations when the bot started, so a hot reload would leave the database as it was.
+Under `seedcord dev`, saving a file in the migrations folder prompts a restart. The plugin ran the migrations when the bot started, so if `seedcord dev` reloaded the file in place, the plugin wouldn't run the new migration.
 
 ## Running them yourself
 
@@ -162,7 +162,7 @@ declare const db: Kysely;
 await db.migrate({ target: NO_MIGRATIONS });
 ```
 
-That call runs the `down` of every migration that has one, newest first. Each one only undoes what you wrote in it, so once every `down` deletes what its `up` created, none of your tables are left.
+That call runs the `down` of every migration that has one, newest first. Each one _only_ undoes what you wrote in it, so once every `down` deletes what its `up` created, none of your tables are left.
 
 <Callout type="warning">
 

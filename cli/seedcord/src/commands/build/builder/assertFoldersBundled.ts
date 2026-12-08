@@ -2,17 +2,24 @@ import { SeedcordErrorCode } from '@seedcord/errors';
 import { throwSingleOrAggregate } from '@seedcord/errors/internal';
 
 import type { Project } from '#core/project/Project';
-import type { EventsConfig } from '@seedcord/gateway';
-import type { BotConfig, CommandsConfig, Config, InteractionsConfig, SubscribersConfig } from '@seedcord/types';
+import type {
+    BotConfig,
+    CommandsConfig,
+    Config,
+    EventsConfig,
+    InteractionsConfig,
+    SubscribersConfig
+} from '@seedcord/types';
 
 type FolderSection = InteractionsConfig | CommandsConfig | SubscribersConfig | EventsConfig;
 
 function hasEvents(bot: BotConfig): bot is BotConfig & { events: EventsConfig } {
-    return 'events' in bot;
+    return 'events' in bot && bot.events !== undefined;
 }
 
 function configuredFolders({ bot, subscribers }: Config): string[] {
-    const sections: FolderSection[] = [bot.interactions, bot.commands, subscribers];
+    const sections: FolderSection[] = [bot.interactions, bot.commands];
+    if (subscribers) sections.push(subscribers);
     if (hasEvents(bot)) sections.push(bot.events);
 
     return sections.flatMap((section) => {

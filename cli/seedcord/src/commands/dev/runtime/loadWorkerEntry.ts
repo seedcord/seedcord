@@ -3,19 +3,18 @@ import { createServer } from 'node:http';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { probeWorker } from '#commands/build/builder/probeWorker';
 
 import type { AddressInfo } from 'node:net';
 import type { Connect } from 'vite';
 
-const NOT_FOUND = 404;
-
 // @cloudflare/vite-plugin imports the worker entry on a request. when the instance file exports something the
 // config doesn't declare, the plugin restarts miniflare and nothing imports the entry again
 export async function loadWorkerEntry(middlewares: Connect.Server, instance: string): Promise<void> {
     const server = createServer((request, response) => {
-        middlewares(request, response, () => response.writeHead(NOT_FOUND).end());
+        middlewares(request, response, () => response.writeHead(HttpStatus.NotFound).end());
     });
     server.listen(0, '127.0.0.1');
     try {

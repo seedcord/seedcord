@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 
 import { WORKER_PROBE } from '@seedcord/core/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { probeWorker } from '#commands/build/builder/probeWorker';
@@ -29,14 +30,16 @@ describe('probeWorker', () => {
     it("passes a worker that answers seedcord's probe header", async () => {
         await using worker = await serve((request, response) => {
             const probed = request.headers[WORKER_PROBE.header] !== undefined;
-            response.writeHead(probed ? WORKER_PROBE.status : 404).end();
+            response.writeHead(probed ? WORKER_PROBE.status : HttpStatus.NotFound).end();
         });
 
         await expect(probeWorker(worker.url)).resolves.toBeUndefined();
     });
 
     it('gives the status and the body for any other answer', async () => {
-        await using worker = await serve((_request, response) => response.writeHead(500).end('bot.ts threw'));
+        await using worker = await serve((_request, response) =>
+            response.writeHead(HttpStatus.InternalServerError).end('bot.ts threw')
+        );
 
         const failure = await probeWorker(worker.url);
 
@@ -45,8 +48,8 @@ describe('probeWorker', () => {
     });
 
     it.each([
-        [200, true],
-        [500, false]
+        [HttpStatus.Ok, true],
+        [HttpStatus.InternalServerError, false]
     ])('points at the instance export only when the worker answers %i', async (status, hinted) => {
         await using worker = await serve((_request, response) => response.writeHead(status).end());
 

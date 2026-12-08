@@ -18,11 +18,11 @@ import { createTunnelCoordinator } from './tunnel/createTunnelCoordinator';
 import { TunnelRouter } from './tunnel/TunnelRouter';
 
 import type { ResolvedSeedcordConfig, ResolvedTunnel } from '#core/config/schema';
-import type { StateFolder } from '#core/state/StateFolder';
 import type { DevStore } from '#ui/stores/DevStore';
 import type { DevSessionDeps } from './DevSession';
 import type { DevRuntime } from './runtime/DevRuntime';
 import type { TunnelCoordinator } from './tunnel/TunnelCoordinator';
+import type { StateFolder } from '@seedcord/cli-prompts';
 import type { Except } from 'type-fest';
 
 const TUNNEL_TEARDOWN_MS = 3000;

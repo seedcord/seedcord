@@ -15,10 +15,8 @@ describe('config.botColor', () => {
             bot: {
                 clientOptions: { intents: [] },
                 interactions: { path: null },
-                commands: { path: null },
-                events: { path: null }
-            },
-            subscribers: { path: null }
+                commands: { path: null }
+            }
         });
         bot.config.botColor = 0xfe_56_5a;
         expect(new Card().component.data.accent_color).toBe(0xfe_56_5a);

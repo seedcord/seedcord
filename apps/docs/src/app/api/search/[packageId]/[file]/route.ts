@@ -1,4 +1,5 @@
 import { searchFileName, versionFromFile } from '@seedcord/docs-search';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { loadDocsCatalog } from '#lib/docs/catalog';
 import { searchIndexFor } from '#lib/search/buildIndex';
@@ -21,5 +22,5 @@ export async function GET(_req: Request, { params }: { params: Promise<SearchFil
     const { packageId, file } = await params;
     const version = versionFromFile(file);
     const entries = version === undefined ? null : await searchIndexFor(packageId, version);
-    return entries === null ? Response.json([], { status: 404 }) : Response.json(entries);
+    return entries === null ? Response.json([], { status: HttpStatus.NotFound }) : Response.json(entries);
 }
