@@ -18,6 +18,7 @@ import type { ShutdownTasks, StartupTasks } from '@seedcord/core/node';
  * ```
  */
 export interface Core extends CoreBase {
+    readonly transport: 'http';
     readonly startup: StartupTasks;
     readonly shutdown: ShutdownTasks; // throws on an edge bot
 

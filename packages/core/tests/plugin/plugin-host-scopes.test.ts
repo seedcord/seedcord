@@ -161,6 +161,19 @@ describe('attaching a plugin that declares options', () => {
     });
 });
 
+class Locator extends Plugin {
+    public where(): readonly [CoreBase['transport'], CoreBase['runtime']] {
+        return [this.core.transport, this.core.runtime];
+    }
+}
+
+describe('a plugin on the shared base', () => {
+    it("reads the bot's transport and runtime", () => {
+        expect(new TestPluginHost('http', 'edge').attach('at', Locator).at.where()).toEqual(['http', 'edge']);
+        expect(new TestPluginHost().attach('at', Locator).at.where()).toEqual(['gateway', 'server']);
+    });
+});
+
 // every PluginLike member except the symbol slots
 class Impostor {
     public init(): Promise<void> {
