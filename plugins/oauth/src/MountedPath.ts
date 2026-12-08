@@ -1,3 +1,4 @@
+import { toBaseUrl } from '@seedcord/utils/internal/http';
 import { trimStart } from 'es-toolkit';
 
 // a bot can be hosted under a path, like https://example.com/bot. some proxies pass the request on as
@@ -8,10 +9,8 @@ export class MountedPath {
     private readonly unprefixed: string;
 
     constructor(baseUrl: string | URL, path: string) {
-        const base = new URL(baseUrl);
-        // new URL() replaces the last part of a base that doesn't end in a slash, and a path that starts
-        // with one replaces the whole base path
-        if (!base.pathname.endsWith('/')) base.pathname += '/';
+        const base = toBaseUrl(baseUrl);
+        // a path that starts with a slash would replace the whole base path
         const route = trimStart(path, '/');
 
         this.url = new URL(route, base);

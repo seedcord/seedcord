@@ -45,6 +45,12 @@
                 "default": "./dist/internal.js"
             }
         },
+        "./internal/http": {
+            "import": {
+                "types": "./dist/internal-http.d.ts",
+                "default": "./dist/internal-http.js"
+            }
+        },
         "./node/internal": {
             "import": {
                 "types": "./dist/node-internal.d.ts",
