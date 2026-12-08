@@ -14,10 +14,11 @@ The `where` column lists which transport publishes each key.
 | `unknownException` | both | a raw throw reaches the fault boundary, or the Node process catches an unhandled error |
 | `handledException` | both | a [`Notice`](ref:core/Notice) with `report` true is caught |
 | `unhandledInteractionError` | both | an interaction dispatch throws past the boundary |
-| `interactionDispatching` | both | an interaction dispatch starts, before its plugin members, middleware, gates, and handler run |
+| `interactionDispatching` | both | an interaction dispatch starts. Its plugin members, middleware, gates, and handler run after it |
 | `interactionDispatched` | both | one dispatch finishes |
 | `responseAttempted` | both | any write through the reply surface |
 | `commandsDeployed` | both | a command deploy finishes |
+| `rateLimited` | both | the REST client holds a request until a Discord rate limit resets |
 | `anyInteraction` | both | an interaction arrives before routing |
 | `unhandledEventError` | gateway | an event dispatch throws past the boundary |
 | `eventDispatching` | gateway | before the handlers for an event run |
@@ -35,7 +36,7 @@ On http, seedcord publishes it only after the request passes Ed25519 verificatio
 
 ## After a deploy
 
-seedcord logs every deploy and fills [`Commands`](/commands/mentions) with each command's mention, so your handlers don't need this key. `commandsDeployed` is for sending your commands somewhere outside the bot, like a bot listing site such as Top.gg that shows your command list. seedcord publishes it after every deploy, including the redeploy that follows a hot reload.
+seedcord logs every deploy and fills [`Commands`](/commands/mentions) with each command's mention, so your handlers don't need this key. `commandsDeployed` is for sending your commands somewhere outside the bot, like a bot listing site such as Top.gg that shows your command list. seedcord publishes it after every deploy, including the redeploy after `seedcord dev` reloads a file.
 
 ```ts twoslash title="src/subscribers/ListCommands.ts"
 import { Subscribe, Subscriber } from '@seedcord/gateway';
@@ -59,6 +60,21 @@ export class ListCommands extends Subscriber<'commandsDeployed'> {
 ```
 
 `global` and the values in `guilds` are `APIApplicationCommand[]` straight from Discord, so you can pass them on as they are. A guild command only exists in its own guild, which is why `ListCommands` sends `global` alone.
+
+## When Discord rate-limits your bot
+
+When Discord [rate-limits](https://discord.com/developers/docs/topics/rate-limits) a route, `@discordjs/rest` holds the next request until the limit resets. A command deploy or a message send then waits, and the client doesn't throw. seedcord publishes `rateLimited` each time the client holds a request like that, and it logs the wait on the `bot` channel at debug level. An interaction callback, like a reply, a defer, or an update, doesn't trigger it because `@discordjs/rest` doesn't report that wait. A follow-up or an edit can trigger it.
+
+{/* prettier-ignore-start */}
+
+| field | type | what it holds |
+| --- | --- | --- |
+| `method` | `string` | the request's HTTP method |
+| `route` | `string` | the route with its ids replaced, like `/channels/:id/messages` |
+| `retryAfter` | `number` | how long the client waits, in ms |
+| `global` | `boolean` | true when the limit holds every request that your bot sends |
+
+{/* prettier-ignore-end */}
 
 ## Watching everything come in
 

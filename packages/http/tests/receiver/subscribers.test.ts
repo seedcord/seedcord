@@ -1,3 +1,4 @@
+import { REST } from '@discordjs/rest';
 import { Bus, Subscriber, WebhookLog, WebhookUrl, Subscribe } from '@seedcord/core';
 import { PublishDefault, RegisteredCount, SubscriberLoader } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
@@ -36,9 +37,9 @@ class MalformedReporter extends WebhookLog<'unknownException', CoreBase> {
     }
 }
 
-// justified: the Bus only stores core and doesn't read a member during publish
+// justified: the Bus reads only core.rest, to listen for rate limits when the loader registers the defaults
 function stubBus(): Bus {
-    return new Bus({} as unknown as CoreBase);
+    return new Bus({ rest: new REST() } as unknown as CoreBase);
 }
 
 async function loadInto(bus: Bus, subscriber: abstract new (...args: never[]) => object): Promise<void> {

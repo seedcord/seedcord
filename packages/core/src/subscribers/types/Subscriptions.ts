@@ -1,14 +1,15 @@
 import type { WriteBody, WriteMethod } from '#reply/responseReport';
 import type { InteractionKind } from '#src/metadataKeys';
 import type { Notice } from '#stops/Notice';
+import type { RateLimitData } from '@discordjs/rest';
 import type { UUID } from '@seedcord/types/internal';
 import type { APIApplicationCommand } from 'discord-api-types/v10';
 import type { ExcludeStrict, Simplify } from 'type-fest';
 
 /**
- * How a dispatch finished. The thrown value's type sets this, wherever it was thrown. A `Silence` and a
- * `Notice` with `report` false are `refused`. A `Notice` with `report` true, which includes a default
- * `Fault`, is `failed`, as is any other throw.
+ * How a dispatch finished. It's `handled` if every step returns. A `Silence` and a `Notice` with `report`
+ * false are `refused`. Any other throw is `failed`, including a `Notice` with `report` true, like a default
+ * `Fault`.
  */
 export type DispatchOutcome = 'handled' | 'refused' | 'failed';
 
@@ -184,7 +185,15 @@ export interface DefaultSubscriptions {
      * unexpected shape skips the publish since the callback succeeded but the response doesn't include a message to name.
      */
     readonly responseAttempted: ResponseAttempt;
-    /** Triggered after each command deploy, including the redeploy after a hot reload. */
+    /**
+     * Triggered each time the REST client holds a request until a Discord rate limit resets. An interaction
+     * callback, like a reply, a defer, or an update, doesn't trigger it because `@discordjs/rest` doesn't report
+     * that wait. A follow-up or an edit can trigger it. `route` is the
+     * route with its ids replaced, like `/channels/:id/messages`. `retryAfter` is the wait in ms. The payload
+     * doesn't include the request url because a webhook or interaction url has its token in the path.
+     */
+    readonly rateLimited: Readonly<Pick<RateLimitData, 'method' | 'route' | 'global' | 'retryAfter'>>;
+    /** Triggered after each command deploy, including the redeploy after `seedcord dev` reloads a file. */
     readonly commandsDeployed: {
         readonly global: readonly APIApplicationCommand[];
         /** Keyed by guild id. */

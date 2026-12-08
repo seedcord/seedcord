@@ -6,6 +6,7 @@ import { Logger } from '@seedcord/logger';
 import { OnceTracker } from '#src/dispatch/OnceTracker';
 import { SubscribeMetadataKey } from '#src/metadataKeys';
 import { waitUntil } from '#src/requestScope';
+import { forwardRateLimits } from '#src/rest/forwardRateLimits';
 
 import { WebhookLog } from './bases/WebhookLog';
 import { WebhookSender } from './bases/WebhookSender';
@@ -64,6 +65,7 @@ export class Bus extends TypedEventEmitter<SubscriptionTuples> {
     /** @internal keep this inside start(). a bad webhook url thrown outside it never resets the singleton guard */
     public [RegisterDefaults](): void {
         for (const ctor of [UnknownException, HandledException]) this[RegisterSubscriber](ctor);
+        forwardRateLimits(this.core.rest, this);
     }
 
     /** @internal */
