@@ -28,6 +28,7 @@
         "kysely-services",
         "kysely-migrations",
         "---OpenTelemetry---",
-        "otel"
+        "otel",
+        "otel-signals"
     ]
 }

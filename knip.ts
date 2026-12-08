@@ -62,6 +62,7 @@ export default {
                 '@seedcord/plugin-linked-roles',
                 '@seedcord/plugin-mongoose',
                 '@seedcord/plugin-oauth',
+                '@seedcord/plugin-otel',
                 '@seedcord/plugin-tasks',
                 '@types/better-sqlite3',
                 '@types/pg',

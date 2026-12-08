@@ -376,6 +376,9 @@ catalogs:
     '@discordjs/builders':
       specifier: ^1.14.1
       version: 1.15.0
+    '@opentelemetry/api':
+      specifier: ^1.10.0
+      version: 1.10.0
     discord.js:
       specifier: ^14.27.0
       version: 14.28.1
@@ -664,6 +667,9 @@ importers:
       '@seedcord/plugin-oauth':
         specifier: workspace:^
         version: link:../../plugins/oauth
+      '@seedcord/plugin-otel':
+        specifier: workspace:^
+        version: link:../../plugins/otel
       '@seedcord/ui':
         specifier: workspace:^
         version: link:../../tooling/ui
@@ -731,6 +737,9 @@ importers:
       '@mdx-js/mdx':
         specifier: catalog:deps
         version: 3.1.1(supports-color@10.2.2)
+      '@opentelemetry/api':
+        specifier: catalog:peer
+        version: 1.10.0
       '@seedcord/cli-prompts':
         specifier: workspace:^
         version: link:../../tooling/cli-prompts
@@ -1280,6 +1289,9 @@ importers:
       '@seedcord/plugin-i18n':
         specifier: workspace:^
         version: link:../../plugins/i18n
+      '@seedcord/plugin-otel':
+        specifier: workspace:^
+        version: link:../../plugins/otel
       discord-api-types:
         specifier: ^0.38.62
         version: 0.38.62
@@ -2179,7 +2191,13 @@ importers:
 
   plugins/otel:
     dependencies:
+      '@discordjs/rest':
+        specifier: catalog:deps
+        version: 2.6.3
       '@opentelemetry/context-async-hooks':
+        specifier: ^3.1.2
+        version: 3.1.2(@opentelemetry/api@1.10.0)
+      '@opentelemetry/core':
         specifier: ^3.1.2
         version: 3.1.2(@opentelemetry/api@1.10.0)
       '@opentelemetry/exporter-logs-otlp-http':
@@ -2218,12 +2236,24 @@ importers:
       '@seedcord/errors':
         specifier: workspace:^
         version: link:../../packages/errors
+      '@seedcord/types':
+        specifier: workspace:^
+        version: link:../../packages/types
+      '@seedcord/utils':
+        specifier: workspace:^
+        version: link:../../packages/utils
+      es-toolkit:
+        specifier: catalog:deps
+        version: 1.53.2
+      type-fest:
+        specifier: catalog:deps
+        version: 6.0.3
       typescript:
         specifier: catalog:consumerTypes
         version: 6.0.3
     devDependencies:
       '@opentelemetry/api':
-        specifier: ^1.10.0
+        specifier: catalog:peer
         version: 1.10.0
       '@seedcord/core':
         specifier: workspace:^
@@ -2246,12 +2276,12 @@ importers:
       '@seedcord/tsdown-config':
         specifier: workspace:^
         version: link:../../tooling/tsdown-config
-      '@seedcord/types':
-        specifier: workspace:^
-        version: link:../../packages/types
       '@seedcord/vite-config':
         specifier: workspace:^
         version: link:../../tooling/vite-config
+      envapt:
+        specifier: catalog:peer
+        version: 9.2.0
 
   plugins/tasks:
     dependencies:

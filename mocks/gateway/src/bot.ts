@@ -57,6 +57,6 @@ export const seedcord = new Seedcord({
     })
     .attach('i18n', I18n, { path: './locales' })
     .attach('tags', Tags)
-    .attach('otel', Otel, { endpoint: 'https://teley.dev/r/MR88J_dodjJ2' });
+    .attach('otel', Otel);
 
 export default seedcord;

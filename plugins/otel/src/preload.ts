@@ -1,9 +1,13 @@
-import { startSignals } from './providers';
-import { registerRestInstrumentation } from './restSpans';
+import { DefaultRestOptions } from '@discordjs/rest';
 
-// the entry `preload: ['@seedcord/plugin-otel/preload']` imports before the bot loads. the
-// plugin's init() finds these providers through otel's globals and reuses them, and a bot never
-// imports this entry itself. no options reach a preload: endpoints come from otel's env vars and
-// each signal writes to the console otherwise
-startSignals();
-registerRestInstrumentation();
+import { storePreloaded } from '#src/plugin/Preloaded';
+import { Signals } from '#src/plugin/Signals';
+import { RestSpans } from '#src/rest/RestSpans';
+import { serverPlatform } from '#src/server/serverPlatform';
+
+// the endpoints come from otel's env vars because seedcord imports this before bot.ts attaches the plugin
+storePreloaded({
+    signals: Signals.start({}, serverPlatform.providers),
+    // traces are always on here because attach() rejects traces: false while the preload runs
+    rest: new RestSpans(DefaultRestOptions.api, true)
+});
