@@ -1,7 +1,6 @@
-import { FaultBoundary } from '@seedcord/core/internal';
+import { reportEventFault } from '@seedcord/core/internal';
 
 import { deriveEventActor } from '#miscellaneous/deriveEventActor';
-import { eventFaultReport } from '#miscellaneous/faultReports';
 
 import type { ValidNonInteractionKeys } from '#handlers/interactionTypes';
 import type { Core } from '#interfaces/Core';
@@ -14,10 +13,8 @@ export function handleEventFault(
     fault: EventFault<Pick<ClientEvents, ValidNonInteractionKeys>>,
     core: Core
 ): void {
-    const { handlerName, args, dispatch } = fault;
-    const boundary = new FaultBoundary(core, core.config.errors?.ignoreEventApiCodes, dispatch, () => {
-        const { channelId, guild, user } = deriveEventActor(args);
-        return eventFaultReport({ name: dispatch.route, handler: handlerName, args, channelId, guild, user });
+    reportEventFault(caught, core, fault, () => {
+        const { channelId, guild, user } = deriveEventActor(fault.args);
+        return { channelId, guild, user, userId: user?.id ?? null, guildId: guild?.id ?? null };
     });
-    boundary.report(caught);
 }

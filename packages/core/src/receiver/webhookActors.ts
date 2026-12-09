@@ -1,9 +1,8 @@
-import { FaultBoundary } from '#src/notices/FaultBoundary';
+import { reportEventFault } from '#src/notices/reportEventFault';
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
 import type { EventFault } from '#src/dispatch/EventDispatcher';
-import type { FaultDetails } from '#src/notices/FaultBoundary';
 import type { WebhookEventName, WebhookEventPayloads } from './WebhookEvents';
 import type { APIGuild, APIUser } from 'discord-api-types/v10';
 
@@ -42,20 +41,10 @@ export function webhookOrigin(args: WebhookEventPayloads[WebhookEventName]): Dis
     return origin;
 }
 
-type WebhookFault = EventFault<Pick<WebhookEventPayloads, WebhookEventName>>;
-
-function webhookFaultReport({ name, handlerName: handler, args }: WebhookFault): FaultDetails {
-    const { user, guild, userId, guildId, channelId } = webhookActors(args);
-    return {
-        origin: `event:${name}:${handler}`,
-        source: { kind: 'event', eventName: name, handler, userId, guildId, channelId, raw: args },
-        guild: guild ? { id: guild.id, name: guild.name } : undefined,
-        user: user ? { id: user.id, username: user.username } : undefined,
-        metadata: { eventName: name, handler, args }
-    };
-}
-
-export function reportWebhookFault(caught: unknown, core: CoreBase, fault: WebhookFault): void {
-    const ignoredCodes = core.config.errors?.ignoreEventApiCodes;
-    new FaultBoundary(core, ignoredCodes, fault.dispatch, () => webhookFaultReport(fault)).report(caught);
+export function reportWebhookFault(
+    caught: unknown,
+    core: CoreBase,
+    fault: EventFault<Pick<WebhookEventPayloads, WebhookEventName>>
+): void {
+    reportEventFault(caught, core, fault, () => webhookActors(fault.args));
 }

@@ -42,6 +42,7 @@ export { SignedRequests, type SignedRead } from '#src/receiver/SignedRequests';
 export { WebhookEventSource } from '#src/receiver/WebhookEventSource';
 export { WebhookReceiver } from '#src/receiver/WebhookReceiver';
 export { reportWebhookFault, webhookOrigin } from '#src/receiver/webhookActors';
+export { faultActors, reportEventFault } from '#src/notices/reportEventFault';
 export { webhookEventGate } from '#gates/WebhookEventGateContextBase';
 export { requestScope } from '#src/requestScope';
 export { waitForRestCalls } from '#src/rest/waitForRestCalls';
