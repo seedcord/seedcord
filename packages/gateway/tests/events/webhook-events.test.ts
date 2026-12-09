@@ -127,7 +127,10 @@ describe('webhook events on a gateway bot under seedcord dev', () => {
 
         const file = await testEnv.createFile('events/Installs.ts', handlerFor(WebhookEvents.ApplicationAuthorized));
         await seedcord.bot.onHmr({ file, type: 'create' });
+        const other = await testEnv.createFile('events/Removals.ts', handlerFor(WebhookEvents.ApplicationDeauthorized));
+        await seedcord.bot.onHmr({ file: other, type: 'create' });
 
-        expect(cli.sent).toContainEqual(['seedcord:restart-required', { file }]);
+        const restarts = cli.sent.filter(([event]) => event === 'seedcord:restart-required');
+        expect(restarts).toEqual([['seedcord:restart-required', { file }]]);
     });
 });

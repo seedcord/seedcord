@@ -77,11 +77,12 @@ export class Bot implements HmrAware {
 
     /** @internal */
     public async onHmr(event: HmrUpdateEvent): Promise<void> {
+        const typesBefore = this.#webhooks.types.length;
         await this.#interactions.onHmr(event);
         await this.#events.onHmr(event);
         await this.#commandRegistry.onHmr(event);
-        // the new handler needs a receiver and a bound port. Login and Ready set those up and run only at startup
-        if (this.#loggedIn && this.#webhooks.hasListeners && !this.#receiver) {
+        // the receiver is built at Login, and the tunnel at startup. Neither happens again until a restart
+        if (this.#loggedIn && typesBefore === 0 && this.#webhooks.hasListeners) {
             getDevChannel()?.send('seedcord:restart-required', { file: event.file });
         }
     }
