@@ -48,7 +48,7 @@ export class GatewayEvents implements EventTransport<GatewayLens> {
         // safe because each listener gets the args of the event it was attached for
         const forAnyEvent = listener as (args: Events[GatewayEventName]) => Promise<void>;
         const event: GatewayEventName = name;
-        if (isWebhookEvent(event)) this.webhooks.listen(event, forAnyEvent);
+        if (isWebhookEvent(event)) this.webhooks.on(event, (...args) => forAnyEvent(args));
         else this.onClient(event, forAnyEvent);
     }
 

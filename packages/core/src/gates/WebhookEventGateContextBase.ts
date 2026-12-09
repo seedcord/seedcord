@@ -38,7 +38,14 @@ export function webhookEventGate<TCore extends CoreBase, Name extends WebhookEve
     payload: WebhookEventPayloads[Name],
     dispatch: DispatchContext
 ): WebhookEventGateContextBase<TCore, Name> {
-    // Discord doesn't send roles or permissions with a webhook event
-    const actors = webhookActors(payload);
-    return { kind: 'event', core, dispatch, eventName, payload, ...actors, memberRoleIds: [], memberPermissions: null };
+    return {
+        kind: 'event',
+        core,
+        dispatch,
+        eventName,
+        payload,
+        ...webhookActors(payload),
+        memberRoleIds: [],
+        memberPermissions: null
+    };
 }

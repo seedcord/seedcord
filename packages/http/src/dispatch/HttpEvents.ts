@@ -28,7 +28,7 @@ export class HttpEvents implements EventTransport<HttpLens> {
     }
 
     public listen<Name extends WebhookEventName>(name: Name, listener: (args: Events[Name]) => Promise<void>): void {
-        this.source.listen(name, listener);
+        this.source.on(name, (...args) => listener(args));
     }
 
     public origin(_name: WebhookEventName, args: Events[WebhookEventName]): DispatchOrigin {

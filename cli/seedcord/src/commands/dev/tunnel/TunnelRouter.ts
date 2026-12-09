@@ -30,7 +30,7 @@ export class TunnelRouter {
     }
 
     private async routeTo(tunnel: ResolvedTunnel, bot: DevBot): Promise<void> {
-        // otherwise Discord keeps posting to a tunnel that a restarted bot no longer answers
+        // this closes the tunnel once a restarted bot doesn't take interactions or webhook events because Discord keeps posting to an open one
         if (!discordPostsTo(bot.endpoints)) return this.stop();
 
         // each restart reloads the config

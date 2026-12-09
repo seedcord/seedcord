@@ -16,17 +16,16 @@ export function takesWebhookEvents({ webhookTypes }: DiscordSubscription): boole
     return webhookTypes.length > 0;
 }
 
-// seedcord dev opens a tunnel only for a bot that Discord posts to
 export function discordPostsTo(subscription: DiscordSubscription): boolean {
     return subscription.interactions || takesWebhookEvents(subscription);
 }
 
-// seedcord dev writes these on the dev app. They go out again after seedcord dev reloads a new webhook event handler
+// the bot sends these again each time a webhook event type gets its first handler because seedcord dev writes them on the dev app
 export function reportDiscordEndpoints(answers: DiscordAnswers, port: number | false): void {
     const channel = getDevChannel();
     if (!channel) return;
 
     const send = (): void => channel.send('seedcord:discord-endpoints', { port, ...subscriptionOf(answers) });
     send();
-    answers.webhookEvents?.source.onGrow(send);
+    answers.webhookEvents?.source.onNewType(send);
 }

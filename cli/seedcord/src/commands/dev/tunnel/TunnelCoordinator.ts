@@ -56,7 +56,7 @@ export class TunnelCoordinator {
 
     constructor(private readonly deps: CoordinatorDeps) {}
 
-    // a report during an open replaces that attempt. The new attempt writes the whole report
+    // Discord ends up with the endpoints from the latest report. A report during an open replaces that attempt
     public async onEndpoints(bot: DevBot): Promise<void> {
         const { port } = bot.endpoints;
         if (this.live?.port === port) return this.registerAgain(this.live, bot);

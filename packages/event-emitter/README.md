@@ -56,6 +56,33 @@ const [startedAt] = await bus.waitFor('ready', { timeoutMs: 5_000 });
 
 `waitFor` resolves with the next payload for that event. It rejects with a `WaitForError` when `timeoutMs` passes or a `signal` aborts.
 
+### Async listeners
+
+`emit()` calls each listener and doesn't wait for a promise that a listener returns, so nothing handles a rejection from an async listener. To handle those, subclass the emitter and call the protected `emitSafe()`. It hands `onListenerRun` a promise for each listener it calls, and hands `onListenerError` each error that a listener throws. Override both:
+
+```ts
+import { TypedEventEmitter } from '@seedcord/event-emitter';
+
+class Jobs extends TypedEventEmitter<{ done: [id: string] }> {
+    public readonly running = new Set<Promise<void>>();
+
+    public finish(id: string): void {
+        this.emitSafe('done', id);
+    }
+
+    protected override onListenerRun(run: Promise<void>): void {
+        this.running.add(run);
+        void run.finally(() => this.running.delete(run));
+    }
+
+    protected override onListenerError(error: unknown): void {
+        console.error('a done listener failed', error);
+    }
+}
+```
+
+`onListenerAdded` runs each time `on()` or `once()` adds a listener, so an override can react when an event gets its first one.
+
 ---
 
 <p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>

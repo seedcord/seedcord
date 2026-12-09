@@ -22,7 +22,7 @@ import type { Core } from '#interfaces/Core';
 import type { REST } from '@discordjs/rest';
 import type { BotToken } from '@seedcord/errors/internal';
 
-// the web server already admitted the request. The dispatcher runs every event in it
+// the host already admitted the request that carried the event. The dispatcher runs every event in it
 const ADMIT_ALL = { admit: <Result>(work: () => Promise<Result>): Promise<Result> => work() };
 
 export class InteractionsService {
@@ -66,7 +66,7 @@ export class InteractionsService {
         return this.prepared.engine;
     }
 
-    // Login builds it. The web server routes a webhook event only after Ready
+    // undefined until prepareEngine() runs. The host routes a webhook event here only after that
     public get receiver(): WebhookReceiver | undefined {
         return this.built?.receiver;
     }

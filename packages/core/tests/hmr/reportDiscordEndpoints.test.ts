@@ -15,11 +15,11 @@ describe('reportDiscordEndpoints', () => {
         setDevChannel(channel);
         using _open = { [Symbol.dispose]: () => setDevChannel(undefined) };
         const source = new WebhookEventSource();
-        source.listen(WebhookEvents.ApplicationAuthorized, () => undefined);
+        source.on(WebhookEvents.ApplicationAuthorized, () => undefined);
 
         reportDiscordEndpoints({ interactions: answer, webhookEvents: { answer, source } }, 3000);
-        source.listen(WebhookEvents.ApplicationAuthorized, () => undefined);
-        source.listen(WebhookEvents.EntitlementCreate, () => undefined);
+        source.on(WebhookEvents.ApplicationAuthorized, () => undefined);
+        source.on(WebhookEvents.EntitlementCreate, () => undefined);
 
         const authorized = ApplicationWebhookEventType.ApplicationAuthorized;
         expect(sent).toEqual([

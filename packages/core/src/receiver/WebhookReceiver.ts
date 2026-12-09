@@ -1,8 +1,6 @@
 import { sha256Hex } from '@seedcord/utils/internal/crypto';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
-import { waitUntil } from '#src/requestScope';
-
 import { isWebhookBody } from './isWebhookBody';
 import { SignedRequests } from './SignedRequests';
 import { NAME_BY_TYPE } from './webhookEventTypes';
@@ -55,11 +53,11 @@ export class WebhookReceiver {
 
         // safe because Discord signed the payload. Its event type sets the data's shape
         const args = [event.data, sentAtOf(event.timestamp)] as WebhookEventPayloads[typeof name];
-        waitUntil(this.source.emit(name, args));
+        this.source.deliver(name, args);
         return noContent();
     }
 
-    // true for the first delivery of a body. a retry from discord repeats the body byte for byte
+    // a retry from discord repeats the body byte for byte
     private async firstDelivery(body: Uint8Array<ArrayBuffer>): Promise<boolean> {
         const token = crypto.randomUUID();
         const claim = await this.claims.update(

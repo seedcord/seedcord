@@ -81,7 +81,8 @@ export class Bot implements HmrAware {
         await this.#interactions.onHmr(event);
         await this.#events.onHmr(event);
         await this.#commandRegistry.onHmr(event);
-        // the receiver is built at Login, and the tunnel at startup. Neither happens again until a restart
+        // only startup sets up the receiver and the tunnel that webhook events need. Ask for a restart when you
+        // save the first webhook handler. If the bot asked each time you save, it would repeat a pending restart
         if (this.#loggedIn && typesBefore === 0 && this.#webhooks.hasListeners) {
             getDevChannel()?.send('seedcord:restart-required', { file: event.file });
         }

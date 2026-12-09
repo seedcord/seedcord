@@ -73,7 +73,7 @@ export class AppEndpoints {
         return new AppEndpoints(readBotToken, (instance) => restOf(instance, { rejectOnRateLimit: ['/applications'] }));
     }
 
-    // the next write builds a new client because the restarted bot may have a reset token
+    // keeps a client built from the restarted bot because its token may have been reset. clear() writes with it
     public reuse(url: string, bot: DevBot): boolean {
         const { written } = this;
         if (written?.url !== url || written.applicationId !== this.token().applicationId) return false;

@@ -75,18 +75,18 @@ describe('WebhookReceiver', () => {
     it('passes the data and the time Discord sent it, read as UTC', async () => {
         const { signer, source, receiver: events } = await receiver();
         const listener = vi.fn();
-        source.listen('applicationAuthorized', listener);
+        source.on('applicationAuthorized', listener);
 
         const response = await events.answer(await signed(signer, AUTHORIZED));
 
         expect(response.status).toBe(HttpStatus.NoContent);
-        expect(listener).toHaveBeenCalledExactlyOnceWith([AUTHORIZED.event.data, new Date('2026-12-04T00:33:15.680Z')]);
+        expect(listener).toHaveBeenCalledExactlyOnceWith(AUTHORIZED.event.data, new Date('2026-12-04T00:33:15.680Z'));
     });
 
     it('runs an event once when Discord retries it with a new signature', async () => {
         const { signer, source, receiver: events } = await receiver();
         const listener = vi.fn();
-        source.listen('applicationAuthorized', listener);
+        source.on('applicationAuthorized', listener);
 
         await events.answer(await signed(signer, AUTHORIZED));
         const retry = await events.answer(await signed(signer, AUTHORIZED, String(Number(nowSeconds()) + 1)));
@@ -98,7 +98,7 @@ describe('WebhookReceiver', () => {
     it('answers 204 to an event type seedcord does not handle', async () => {
         const { signer, source, receiver: events } = await receiver();
         const listener = vi.fn();
-        source.listen('applicationAuthorized', listener);
+        source.on('applicationAuthorized', listener);
         const quest = {
             ...AUTHORIZED,
             event: { type: ApplicationWebhookEventType.QuestUserEnrollment, timestamp: '2026-12-04T00:33:15' }

@@ -53,7 +53,7 @@ const WITHOUT_DEV: DevServer = {
     transformPage: (_path, response) => Promise.resolve(response)
 };
 
-// answers a node bot's web requests: health, built client files, then Discord's interactions, plugins, and a 404. serve() also puts it on a port
+// answers a node bot's web requests: health, built client files, Discord's interactions and webhook events, plugins, then a 404. serve() also puts it on a port
 export class WebServer {
     private readonly logger = new Logger('Server', { channel: 'server' });
     private readonly inFlight = new InFlight(this.logger, 'Requests');
