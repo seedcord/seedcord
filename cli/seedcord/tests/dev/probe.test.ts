@@ -1,3 +1,5 @@
+import { MemoryDriver } from '@seedcord/core';
+import { answerDiscordOrPlugins, seedcordKv, WebhookEventSource, WebhookReceiver } from '@seedcord/core/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
@@ -20,6 +22,16 @@ describe('awaitReachable', () => {
 
         await expect(awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING)).resolves.toBe(true);
         expect(fetch).toHaveBeenCalledExactlyOnceWith(URL_UNDER_TEST, expect.anything());
+    });
+
+    it('reaches a gateway bot that only has webhook event handlers', async () => {
+        const receiver = new WebhookReceiver('0'.repeat(64), seedcordKv(new MemoryDriver()), new WebhookEventSource());
+        const plugins = { answer: () => Promise.resolve(undefined) };
+        const fetch = vi.fn<ProbeDeps['fetch']>((url, init) =>
+            answerDiscordOrPlugins(new Request(url, init), plugins, { webhookEvents: receiver })
+        );
+
+        await expect(awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING)).resolves.toBe(true);
     });
 
     it('keeps polling while the name has not resolved', async () => {

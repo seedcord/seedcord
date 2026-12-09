@@ -7,7 +7,7 @@ import {
     RESTJSONErrorCodes,
     Routes
 } from 'discord-api-types/v10';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { assert, describe, expect, it, vi } from 'vite-plus/test';
 
 import { AppEndpoints } from '#commands/dev/tunnel/AppEndpoints';
 import { bindEnv } from '#tests/bindEnv';
@@ -137,18 +137,19 @@ describe('AppEndpoints', () => {
         expect(patch).toHaveBeenCalledOnce();
     });
 
-    it.each(['interactions_endpoint_url', 'event_webhooks_url'])(
-        'translates a verification refusal of %s into a seedcord error',
-        async (field) => {
-            const { rest: client, patch } = rest();
-            patch.mockRejectedValue(unverifiable(field));
+    it.each([
+        ['interactions_endpoint_url', `${TUNNEL}/__seedcord/interactions`],
+        ['event_webhooks_url', `${TUNNEL}/__seedcord/webhook-events`]
+    ])('translates a verification refusal of %s into a seedcord error for %s', async (field, refusedUrl) => {
+        const { rest: client, patch } = rest();
+        patch.mockRejectedValue(unverifiable(field));
 
-            const error = await rejectionOf(endpointsFor(client).set(TUNNEL, RUNNING, HTTP_BOT));
+        const error = await rejectionOf(endpointsFor(client).set(TUNNEL, RUNNING, botWith(true, AUTHORIZED)));
 
-            expect(isSeedcordError(error, undefined, SeedcordErrorCode.CliTunnelNotVerified)).toBe(true);
-            expect(patch).toHaveBeenCalledOnce();
-        }
-    );
+        assert(isSeedcordError(error, undefined, SeedcordErrorCode.CliTunnelNotVerified));
+        expect(error.message).toContain(refusedUrl);
+        expect(patch).toHaveBeenCalledOnce();
+    });
 
     it('rethrows a refusal whose errors field is null', async () => {
         const { rest: client, patch } = rest();
