@@ -134,7 +134,7 @@ Your handler's errors don't change the response either. If your handler throws, 
 
 ## Under `seedcord dev`
 
-While you develop, `seedcord dev` sets all of this up on your app. It points the webhook events URL at its [tunnel](/tooling/tunnel), turns webhook events on, and subscribes to the events that your handlers register. It keeps that list current too. When you save a handler for a new event, `seedcord dev` adds that event to the subscription.
+While you develop, `seedcord dev` sets all of this up on your app. It points the webhook events URL at its [tunnel](/tooling/tunnel), turns webhook events on, and subscribes your app to the events that you have handlers for. It keeps that list current too. When you save a handler for a new event, `seedcord dev` adds that event to the subscription.
 
 <Callout type="transport" only="gateway">
 
@@ -144,6 +144,6 @@ While you develop, `seedcord dev` sets all of this up on your app. It points the
 
 ## In production
 
-In production, you set the same things by hand. Open your app's **Webhooks** page in the [developer portal](https://discord.com/developers/applications), and under **Endpoint**, enter your bot's public URL. Then turn on **Events**, select the events that your handlers register, and save. Discord posts a signed ping to the URL before it saves it, so your bot has to be running at that address first.
+In production, you set the same things by hand. Open your app's **Webhooks** page in the [developer portal](https://discord.com/developers/applications), and under **Endpoint**, enter your bot's public URL. Then turn on **Events**, select the events that you have handlers for, and save. Discord posts a signed ping to the URL before it saves it, so your bot has to be running at that address first.
 
 The URL can use any path because your bot answers webhook events on every path of its address. A gateway bot answers them on `server.port`, the same web server that [plugin routes](/writing-plugins/web-requests) use.

@@ -149,11 +149,11 @@ Discord can return a `reply` or an `update` without the message it should carry.
 
 ## What one `eventDispatched` reports
 
-When discord.js emits an event, seedcord runs every handler you registered for it, each behind its own fault boundary. A failing handler doesn't stop the others, so without a report per handler you'd only find it in the error log. seedcord publishes `eventDispatched` once all of those handlers have finished.
+When an event arrives, seedcord runs every handler you registered for it, each behind its own fault boundary. A failing handler doesn't stop the others, so without a report per handler you'd only find it in the error log. seedcord publishes `eventDispatched` once all of those handlers have finished.
 
-<Callout type="transport" only="gateway">
+<Callout type="transport">
 
-`eventDispatched` is declared in `@seedcord/gateway` alone. An http bot doesn't receive client events, so it never publishes this key.
+An http bot publishes `eventDispatched` for the [webhook events](/events/webhook-events) that Discord posts to it, so its `name` is a webhook event like `applicationAuthorized`. A gateway bot publishes it for discord.js events and for its webhook events.
 
 </Callout>
 
@@ -162,7 +162,7 @@ When discord.js emits an event, seedcord runs every handler you registered for i
 | field | type | what it holds |
 | --- | --- | --- |
 | `dispatchId` | `string` | this dispatch of the event, the same id `eventDispatching` published |
-| `name` | `keyof ClientEvents` | the event, `messageCreate` shaped |
+| `name` | [`GatewayEventName`](ref:gateway/GatewayEventName) on gateway, [`WebhookEventName`](ref:core/WebhookEventName) on http | the event, like `messageCreate` or `applicationAuthorized` |
 | `outcome` | [`DispatchOutcome`](ref:core/DispatchOutcome) | how the middleware chain ended |
 | `handlers` | [`HandlerOutcome[]`](ref:core/HandlerOutcome) | one entry per handler that ran, in load order |
 | `durationMs` | `number` | dispatch entry until every handler finishes, monotonic |

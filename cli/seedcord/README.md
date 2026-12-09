@@ -95,7 +95,7 @@ seedcord emojis remove wave            # delete wave from Discord, and ask about
 
 In CI, or anywhere without a terminal, nothing changes on Discord unless you pass `--yes`.
 
-On the http transport, `dev` also opens a cloudflared tunnel and points Discord's interactions URL at it.
+For a bot that Discord posts to, `dev` also opens a cloudflared tunnel and points Discord's interactions URL and webhook events URL at it. That's every http bot, and a gateway bot with a webhook event handler.
 
 Pass `--verbose` to any command for the resolved config and full error stacks.
 

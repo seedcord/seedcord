@@ -19,9 +19,9 @@ The `where` column lists which transport publishes each key.
 | `responseAttempted` | both | any write through the reply surface |
 | `commandsDeployed` | both | a command deploy finishes |
 | `anyInteraction` | both | an interaction arrives before routing |
-| `unhandledEventError` | gateway | an event dispatch throws past the boundary |
-| `eventDispatching` | gateway | before the handlers for an event run |
-| `eventDispatched` | gateway | those handlers finish |
+| `unhandledEventError` | both | an event dispatch throws past the boundary |
+| `eventDispatching` | both | before the handlers for an event run |
+| `eventDispatched` | both | those handlers finish |
 
 {/* prettier-ignore-end */}
 
@@ -62,7 +62,7 @@ export class ListCommands extends Subscriber<'commandsDeployed'> {
 
 ## Watching everything come in
 
-A trace of everything your bot receives helps when a command doesn't seem to run at all. seedcord publishes `anyInteraction` before routing an interaction and `eventDispatching` before running handlers for a client event.
+A trace of everything your bot receives helps when a command doesn't seem to run at all. seedcord publishes `anyInteraction` before routing an interaction and `eventDispatching` before running handlers for an event.
 
 ```ts twoslash title="src/subscribers/Trace.ts"
 import { Subscribe, Subscriber } from '@seedcord/gateway';
@@ -123,7 +123,7 @@ seedcord publishes `handledException` on a [`Notice`](ref:core/Notice) with `rep
 | `dispatchId` | `string` | the dispatch that reported it |
 | `origin` | `string` | the same shape `unknownException` has |
 | `denial` | [`Notice`](ref:core/Notice) | the Notice itself |
-| `source` | [`FaultSource`](ref:core/FaultSource) | where the throw came from, with `kind` of `interaction` or `event` (http only produces `interaction`) |
+| `source` | [`FaultSource`](ref:core/FaultSource) | where the throw came from, with `kind` of `interaction` or `event` |
 
 {/* prettier-ignore-end */}
 
