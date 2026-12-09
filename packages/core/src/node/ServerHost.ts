@@ -96,7 +96,7 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
             clientDir: builtClientDir()
         });
         startup.addTask(StartupPhase.Ready, 'web-server', async () => {
-            await this.#web.serve(this.#devTunnel?.listenHost);
+            await this.#web.serve(this.#listenHost);
             reportDiscordEndpoints(this.discordAnswers, this.port ?? false);
         });
     }
@@ -112,9 +112,9 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
         this.#web.dev = server;
     }
 
-    get #devTunnel(): { listenHost: string | undefined; url: string | undefined } | undefined {
-        if (!discordPostsTo(subscriptionOf(this.discordAnswers))) return undefined;
-        return { listenHost: this[HostListenHost], url: this[HostDevUrl] };
+    // a tunnel needs 127.0.0.1 because cloudflared connects there. seedcord dev opens one only for a bot that Discord posts to
+    get #listenHost(): string | undefined {
+        return discordPostsTo(subscriptionOf(this.discordAnswers)) ? this[HostListenHost] : undefined;
     }
 
     /** The port the bot's web server listens on. `undefined` until `start()` opens it, and when the bot doesn't open one. */
@@ -130,7 +130,8 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
      * @throws A **SeedcordTypeError** when you read it and `server.url` isn't an http or https address.
      */
     public get url(): URL {
-        const devUrl = this.#devTunnel?.url ?? (runsUnderSeedcordDev() ? this.#web.localUrl : undefined);
+        // the URL you set in dev.tunnel reaches this bot whether or not Discord posts to it
+        const devUrl = this[HostDevUrl] ?? (runsUnderSeedcordDev() ? this.#web.localUrl : undefined);
         return publicUrl(this.config.server?.url, devUrl);
     }
 
