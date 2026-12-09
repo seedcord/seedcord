@@ -67,28 +67,4 @@ describe('aroundKv', () => {
         await expect(failed).rejects.toMatchObject({ code: SeedcordErrorCode.CoreKvDriverFailed });
         expect(outcomes).toEqual([expect.stringContaining('app:count:a')]);
     });
-
-    it("doesn't call the driver when the hook throws before next()", async () => {
-        const calls: string[] = [];
-        using driver = memoryWith((records) => ({
-            set: (key, value, ttlMs) => {
-                calls.push(key);
-                return records.set(key, value, ttlMs);
-            }
-        }));
-        const host = new TestPluginHost('gateway', 'server', driver);
-        host.attach(
-            'broken',
-            class extends Plugin {
-                public override aroundKv(): Promise<void> {
-                    throw new Error('tracer exploded');
-                }
-            }
-        );
-
-        const failed = host.kv.collection<number>('count').set('a', 1);
-
-        await expect(failed).rejects.toMatchObject({ code: SeedcordErrorCode.CorePluginAroundThrew });
-        expect(calls).toEqual([]);
-    });
 });

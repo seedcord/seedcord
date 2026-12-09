@@ -15,7 +15,7 @@ interface LabelledPlugin {
     readonly instance: PluginLike;
 }
 
-export type ReportBrokenHook = BrokenHook<never>['report'];
+export type ReportBrokenHook = BrokenHook<never>['afterWork'];
 
 type ChainFor<Hook> = Hook extends AroundHook<infer Event, infer Result> ? HookChain<Event, Result> : never;
 
@@ -41,18 +41,17 @@ function chain<Event, Result>(
 
 // built once per change to the attached plugins because kv and REST calls run these several times per dispatch
 export class AroundHooks {
-    // a request, a REST call, or a kv call rejects if its hook breaks before next()
-    private readonly closed: BrokenHook<never>;
+    private readonly rejecting: BrokenHook<never>;
 
     private constructor(
         private readonly chains: Chains,
-        report: ReportBrokenHook
+        afterWork: ReportBrokenHook
     ) {
-        this.closed = {
-            fail: (caught) => {
+        this.rejecting = {
+            beforeWork: (caught) => {
                 throw caught;
             },
-            report
+            afterWork
         };
     }
 
@@ -77,18 +76,18 @@ export class AroundHooks {
     }
 
     public request(event: () => RequestEvent, work: () => Promise<Response>): Promise<Response> {
-        return runAround(this.chains.aroundRequest, event, work, this.closed);
+        return runAround(this.chains.aroundRequest, event, work, this.rejecting);
     }
 
     public rest(event: () => RestEvent, work: () => Promise<ResponseLike>): Promise<ResponseLike> {
-        return runAround(this.chains.aroundRest, event, work, this.closed);
+        return runAround(this.chains.aroundRest, event, work, this.rejecting);
     }
 
     public kv<Result>(event: () => KvEvent, work: () => Promise<Result>): Promise<Result> {
-        return runAround(this.chains.aroundKv, event, work, this.closed);
+        return runAround(this.chains.aroundKv, event, work, this.rejecting);
     }
 
     public work<Result>(event: () => WorkEvent, work: () => Promise<Result>): Promise<Result> {
-        return runAround(this.chains.aroundWork, event, work, this.closed);
+        return runAround(this.chains.aroundWork, event, work, this.rejecting);
     }
 }

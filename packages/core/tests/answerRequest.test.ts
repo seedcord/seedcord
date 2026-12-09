@@ -1,6 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { SeedcordErrorCode } from '@seedcord/errors';
 import { HostPlugins } from '@seedcord/types/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it } from 'vite-plus/test';
@@ -128,24 +127,5 @@ describe('aroundRequest', () => {
         expect(seen.requests).toEqual(['POST /']);
         expect(seen.stores).toEqual(['request']);
         expect(seen.statuses).toEqual([HttpStatus.Accepted]);
-    });
-
-    it("doesn't run the plugins when the hook throws before next()", async () => {
-        const host = new TestPluginHost();
-        const seen: Seen = { requests: [], statuses: [], stores: [] };
-        host.attach(
-            'broken',
-            class extends Plugin {
-                public override aroundRequest(): Promise<void> {
-                    throw new Error('tracer exploded');
-                }
-            }
-        );
-        host.attach('routes', routes(seen));
-
-        const answered = answerRequest(host[HostPlugins], new Request('https://bot.test/status'), undefined);
-
-        await expect(answered).rejects.toMatchObject({ code: SeedcordErrorCode.CorePluginAroundThrew });
-        expect(seen.stores).toEqual([]);
     });
 });

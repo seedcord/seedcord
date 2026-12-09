@@ -217,8 +217,8 @@ describe('reloading a plugin under seedcord dev', () => {
             () => ({}) as DispatchEvent,
             () => Promise.resolve(handled),
             {
-                fail: () => handled,
-                report: () => undefined
+                beforeWork: () => handled,
+                afterWork: () => undefined
             }
         );
         expect(calls.at(-1)).toBe('around after');

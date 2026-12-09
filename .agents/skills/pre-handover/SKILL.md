@@ -27,4 +27,4 @@ The passes:
 - **Hot paths cost little.** When code runs on every event, request, item, or frame, it has to do each piece of work once, and only when something reads the result. Measure it before you hand it over.
 - **Every consumer still works.** If other packages or apps use what you changed, run each one and check that it behaves as before. A passing `tc` only proves the types.
 - **Every case it runs in.** Try your change on both transports, each runtime, each input shape, and each visual state that applies before you say how it behaves.
-- **The gates.** Run `vp run check` on each package you touched and on its consumers. Then run `vp run knip`, `vp run react-doctor`, and `vp exec vale --minAlertLevel=suggestion` on the changed files, and report what each one printed.
+- **The gates.** Run `vp run check` IFF not already done on each package you touched and on its consumers. Then run `vp run knip`, `vp run react-doctor`, and `vp exec vale --minAlertLevel=suggestion` on the changed files, and report what each one printed.

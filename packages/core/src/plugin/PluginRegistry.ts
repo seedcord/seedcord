@@ -155,7 +155,7 @@ export class PluginRegistry {
     private hooks: AroundHooks;
 
     constructor(private readonly reportBroken: ReportBrokenHook) {
-        this.hooks = AroundHooks.of([], reportBroken);
+        this.hooks = this.aroundHooks();
     }
 
     public get attachments(): readonly Attachment[] {
