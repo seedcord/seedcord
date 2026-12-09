@@ -55,20 +55,23 @@ interface Ungateable<Kind extends 'autocomplete' | 'middleware'> {
 
 type LensOf<Instance> = Instance extends { readonly [LensBrand]?: infer Lens extends HandlerLens } ? Lens : never;
 
-// a lens can have one event context per group of events, like gateway's discord.js and webhook events
-type EventGateFor<Lens extends HandlerLens, Names> = Lens['eventGate'] extends infer Ctx
+// a lens can have one event context per group of events, like gateway's discord.js and webhook events.
+// A gate on a handler with events from two groups has to accept both contexts because it runs with either one
+type EventGateFor<Lens extends HandlerLens, Names extends keyof Lens['events']> = Lens['eventGate'] extends infer Ctx
     ? Ctx extends { readonly eventName: infer Covered }
-        ? [Names] extends [Covered]
-            ? Ctx
-            : never
+        ? GroupContext<Lens, Ctx, Extract<Names, Covered>>
         : never
     : never;
+
+type GroupContext<Lens extends HandlerLens, Ctx, Names extends keyof Lens['events']> = [Names] extends [never]
+    ? never
+    : Merge<Ctx, { readonly eventName: Names; readonly payload: Lens['events'][Names] }>;
 
 type ProvidedFor<Instance, Lens extends HandlerLens> =
     Instance extends InteractionHandler<infer Interaction, Lens>
         ? Merge<Lens['interactionGate'], { readonly interaction: Interaction }>
         : Instance extends EventHandler<infer Names, Lens>
-          ? Merge<EventGateFor<Lens, Names>, { readonly eventName: Names; readonly payload: Lens['events'][Names] }>
+          ? EventGateFor<Lens, Names>
           : Ungateable<Instance extends AutocompleteHandler<infer _Route, Lens> ? 'autocomplete' : 'middleware'>;
 
 // capitalized InteractionKind values, which the gate mismatch labels print

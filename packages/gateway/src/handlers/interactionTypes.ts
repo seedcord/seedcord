@@ -17,6 +17,11 @@ const GATEWAY_WEBHOOK_EVENTS = [
 
 export type GatewayWebhookEventName = (typeof GATEWAY_WEBHOOK_EVENTS)[number];
 
+/**
+ * Every event name that a gateway event handler or event middleware can take. That's each discord.js event
+ * plus the webhook events `applicationAuthorized` and `applicationDeauthorized`. It doesn't
+ * include `interactionCreate` because interaction handlers already take every interaction.
+ */
 export type GatewayEventName = ValidNonInteractionKeys | GatewayWebhookEventName;
 
 const WEBHOOK_NAMES: ReadonlySet<GatewayEventName> = new Set(GATEWAY_WEBHOOK_EVENTS);

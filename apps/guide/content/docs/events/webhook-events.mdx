@@ -120,7 +120,7 @@ export const GuildInstallsOnly = defineGate(
 
 `ctx.guild` is an `APIGuild` on a server install. It's `null` when someone installs the app on their own account, so the gate stops that event with `Silence`.
 
-Pick the context type with care. On gateway, `EventGateContext` holds a discord.js `User` and `Guild`, so a webhook event handler doesn't compile with a gate typed with it. If you want one gate for both kinds of handler, type it with `GateContextBase`. That context holds only the fields both share, like `ctx.guildId`.
+Gateway's other context, `EventGateContext`, holds a discord.js `User` and `Guild`. A gate typed with it doesn't compile on a webhook event handler. It doesn't compile on `ServerJoins` either because that handler also gets webhook events. If you want one gate for both kinds of handler, type it with `GateContextBase`. That context holds only the fields both share, like `ctx.guildId`.
 
 Discord doesn't send roles or permissions with a webhook event, so those fields are empty on one. A role or permission gate on a webhook event handler still compiles, and it refuses every webhook event at runtime.
 

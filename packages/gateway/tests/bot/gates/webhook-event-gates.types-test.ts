@@ -56,6 +56,24 @@ class Mixed extends EventHandler<typeof WebhookEvents.ApplicationAuthorized | Ev
     }
 }
 
+// @ts-expect-error the gate would read the raw user on applicationAuthorized as a discord.js User
+@Gated(ReadsDjsUser)
+@RegisterEvent([WebhookEvents.ApplicationAuthorized], ['guildCreate'])
+class MixedDjsGate extends EventHandler<typeof WebhookEvents.ApplicationAuthorized | Events.GuildCreate> {
+    public execute(): void {
+        return undefined;
+    }
+}
+
+// @ts-expect-error the gate would read the discord.js User on guildCreate as a raw user
+@Gated(ReadsRawUser)
+@RegisterEvent([WebhookEvents.ApplicationAuthorized], ['guildCreate'])
+class MixedRawGate extends EventHandler<typeof WebhookEvents.ApplicationAuthorized | Events.GuildCreate> {
+    public execute(): void {
+        return undefined;
+    }
+}
+
 declare const djsCtx: EventGateContext;
 declare const webhookCtx: WebhookEventGateContext;
 
@@ -66,4 +84,4 @@ function typeChecks(): void {
 }
 
 // no-unused-vars does not count a name used only in a type position
-void [Installs, WrongGate, Messages, Mixed, typeChecks];
+void [Installs, WrongGate, Messages, Mixed, MixedDjsGate, MixedRawGate, typeChecks];
