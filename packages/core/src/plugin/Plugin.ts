@@ -14,6 +14,7 @@ import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
 import type { DispatchResult, EventDispatchResult } from '#src/dispatch/dispatchResult';
 import type { Kv } from '#src/kv/Kv';
 import type { KvEvent } from '#src/kv/KvEvent';
+import type { RequestEvent, RequestResponse } from '#src/RequestEvent';
 import type { RestEvent, RestResponse } from '#src/rest/RestEvent';
 import type { PluginLifecycleSpec, ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { DeclaredScope, PluginOptions, PluginSpecArgs, RuntimeOf, ScopeAxis, TransportOf } from './options';
@@ -288,6 +289,13 @@ export abstract class Plugin<
     aroundDispatch?(event: DispatchEvent, next: () => Promise<DispatchResult | EventDispatchResult>): Promise<void>;
 
     /**
+     * Wraps each request to a plugin's `fetch` or the interactions engine. It also wraps the 404 that a
+     * gateway bot sends when a request misses every plugin route. Health checks and static files from the
+     * `client` folder don't run it. `next()` resolves with the response.
+     */
+    aroundRequest?(event: RequestEvent, next: () => Promise<RequestResponse>): Promise<void>;
+
+    /**
      * Wraps each Discord REST call that the bot makes, discord.js's own calls included. `next()` resolves
      * with the response, or rejects with the call's own error, like a `DiscordAPIError` for a 403.
      */
@@ -354,6 +362,7 @@ type SeedcordOnlyMember =
     | 'contributes'
     | 'prepareCommands'
     | 'aroundDispatch'
+    | 'aroundRequest'
     | 'aroundRest'
     | 'aroundKv';
 

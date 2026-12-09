@@ -14,6 +14,7 @@ import { builtClientDir, runsUnderSeedcordDev } from '@seedcord/utils/internal';
 
 import { RELOAD_PAUSE_MS } from '#hmr/HmrManager';
 import { assertDeclaredRuntime } from '#node/assertDeclaredRuntime';
+import { answerRequest } from '#src/answerRequest';
 import { getDevChannel } from '#src/hmr/devChannel';
 import { ShutdownPhase, StartupPhase } from '#src/lifecycle/phases';
 import { PluginLifecycle } from '#src/lifecycle/PluginLifecycle';
@@ -85,13 +86,15 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
             await using _driver = this.kv.driver;
         });
 
+        // http answers Discord's interactions here. a gateway bot takes them over its websocket
+        const interactions = this.answerInteractions?.bind(this);
         this.#web = new WebServer({
             // the subclass assigns config after this constructor returns
             config: () => this.config.server,
             shutdown: this.shutdown,
             startup,
-            plugins: this[HostPlugins],
-            interactions: this.answerInteractions?.bind(this),
+            answer: (request) => answerRequest(this[HostPlugins], request, interactions),
+            answersRequests: () => interactions !== undefined || this[HostPlugins].answersRequests,
             clientDir: builtClientDir()
         });
         startup.addTask(StartupPhase.Ready, 'web-server', async () => {

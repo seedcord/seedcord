@@ -12,7 +12,6 @@ import { KvRateLimiter } from '#src/rateLimiter/KvRateLimiter';
 import { reportWaitUntilRejections, waitUntil } from '#src/requestScope';
 import { Bus } from '#subscribers/Bus';
 
-import { failClosed } from './failClosed';
 import { extendsThisCorePlugin } from './Plugin';
 import { PluginRegistry } from './PluginRegistry';
 import { constructAttached, declaredScopeOf, resolvedLifecycleSpecOf } from './pluginSlots';
@@ -60,7 +59,7 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
     public readonly [HostHmr]: HmrManager | undefined;
 
     /** @internal */
-    public readonly [HostPlugins] = new PluginRegistry();
+    public readonly [HostPlugins] = new PluginRegistry((caught, hook) => reportUnknownFault(this, caught, hook));
 
     /** @internal */
     public readonly [HostContract] = HOST_CONTRACT;
@@ -85,8 +84,7 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
     }
 
     // reads the hooks on each call because plugins attach after the constructor builds the kvs
-    readonly #runKv: RunKv = (event, work) => this[HostPlugins].around.kv(event, work, this.#kvBroken);
-    readonly #kvBroken = failClosed(this);
+    readonly #runKv: RunKv = (event, work) => this[HostPlugins].around.kv(event, work);
 
     /** @see {@link CoreBase.transport} */
     public get transport(): BotT {

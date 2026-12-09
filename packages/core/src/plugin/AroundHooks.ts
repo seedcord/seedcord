@@ -3,6 +3,7 @@ import { runAround } from './runAround';
 import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
 import type { DispatchResult } from '#src/dispatch/dispatchResult';
 import type { KvEvent } from '#src/kv/KvEvent';
+import type { RequestEvent } from '#src/RequestEvent';
 import type { RestEvent } from '#src/rest/RestEvent';
 import type { PluginLike } from './Plugin';
 import type { AroundHook, BrokenHook, HookChain } from './runAround';
@@ -13,10 +14,13 @@ interface LabelledPlugin {
     readonly instance: PluginLike;
 }
 
+export type ReportBrokenHook = BrokenHook<never>['report'];
+
 type ChainFor<Hook> = Hook extends AroundHook<infer Event, infer Result> ? HookChain<Event, Result> : never;
 
 interface Chains {
     readonly aroundDispatch: ChainFor<PluginLike['aroundDispatch']>;
+    readonly aroundRequest: ChainFor<PluginLike['aroundRequest']>;
     readonly aroundRest: ChainFor<PluginLike['aroundRest']>;
     readonly aroundKv: ChainFor<PluginLike['aroundKv']>;
 }
@@ -35,16 +39,32 @@ function chain<Event, Result>(
 
 // built once per change to the attached plugins because kv and REST calls run these several times per dispatch
 export class AroundHooks {
-    private constructor(private readonly chains: Chains) {}
+    // a request, a REST call, or a kv call rejects if its hook breaks before next()
+    private readonly closed: BrokenHook<never>;
 
-    public static of(plugins: readonly LabelledPlugin[]): AroundHooks {
-        return new AroundHooks({
-            aroundDispatch: chain('aroundDispatch', plugins, (plugin) => plugin.aroundDispatch?.bind(plugin)),
-            aroundRest: chain('aroundRest', plugins, (plugin) => plugin.aroundRest?.bind(plugin)),
-            aroundKv: chain('aroundKv', plugins, (plugin) => plugin.aroundKv?.bind(plugin))
-        });
+    private constructor(
+        private readonly chains: Chains,
+        report: ReportBrokenHook
+    ) {
+        this.closed = {
+            fail: (caught) => {
+                throw caught;
+            },
+            report
+        };
     }
 
+    public static of(plugins: readonly LabelledPlugin[], report: ReportBrokenHook): AroundHooks {
+        const chains: Chains = {
+            aroundDispatch: chain('aroundDispatch', plugins, (plugin) => plugin.aroundDispatch?.bind(plugin)),
+            aroundRequest: chain('aroundRequest', plugins, (plugin) => plugin.aroundRequest?.bind(plugin)),
+            aroundRest: chain('aroundRest', plugins, (plugin) => plugin.aroundRest?.bind(plugin)),
+            aroundKv: chain('aroundKv', plugins, (plugin) => plugin.aroundKv?.bind(plugin))
+        };
+        return new AroundHooks(chains, report);
+    }
+
+    // the dispatcher passes its own broken hook because it answers the user with an error card when aroundDispatch breaks
     public dispatch<Result extends DispatchResult>(
         event: () => DispatchEvent,
         work: () => Promise<Result>,
@@ -53,15 +73,15 @@ export class AroundHooks {
         return runAround(this.chains.aroundDispatch, event, work, broken);
     }
 
-    public rest(
-        event: () => RestEvent,
-        work: () => Promise<ResponseLike>,
-        broken: BrokenHook<ResponseLike>
-    ): Promise<ResponseLike> {
-        return runAround(this.chains.aroundRest, event, work, broken);
+    public request(event: () => RequestEvent, work: () => Promise<Response>): Promise<Response> {
+        return runAround(this.chains.aroundRequest, event, work, this.closed);
     }
 
-    public kv<Result>(event: () => KvEvent, work: () => Promise<Result>, broken: BrokenHook<Result>): Promise<Result> {
-        return runAround(this.chains.aroundKv, event, work, broken);
+    public rest(event: () => RestEvent, work: () => Promise<ResponseLike>): Promise<ResponseLike> {
+        return runAround(this.chains.aroundRest, event, work, this.closed);
+    }
+
+    public kv<Result>(event: () => KvEvent, work: () => Promise<Result>): Promise<Result> {
+        return runAround(this.chains.aroundKv, event, work, this.closed);
     }
 }

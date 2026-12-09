@@ -8,7 +8,6 @@ import { Logger } from '@seedcord/logger';
 import { asError, CLIENT_FOLDER, isPortInUse } from '@seedcord/utils/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
-import { answerPluginsOrInteractions } from '#src/answerPluginsOrInteractions';
 import { InFlight } from '#src/lifecycle/InFlight';
 import { ShutdownPhase } from '#src/lifecycle/phases';
 import { requestPath } from '#src/requestPath';
@@ -20,9 +19,7 @@ import { DRAIN_TASK_TIMEOUT_MS, DRAIN_WINDOW_MS } from './Lifecycle/drainWindow'
 import { toWebRequest, writeWebResponse } from './webBridge';
 
 import type { HmrManager } from '#hmr/HmrManager';
-import type { Interactions } from '#src/answerPluginsOrInteractions';
 import type { CoordinatedStartup } from '#src/lifecycle/CoordinatedStartup';
-import type { PluginRegistry } from '#src/plugin/PluginRegistry';
 import type { ShutdownTasks } from './Lifecycle/CoordinatedShutdown';
 import type { ServerConfig } from '@seedcord/types';
 import type { DevServer } from '@seedcord/types/internal';
@@ -38,9 +35,10 @@ export interface WebServerOptions {
     readonly config: () => ServerConfig | undefined;
     readonly shutdown: ShutdownTasks;
     readonly startup: Pick<CoordinatedStartup, 'isReady' | 'hasBegun'>;
-    readonly plugins: Pick<PluginRegistry, 'answer' | 'answersRequests'>;
-    // http answers Discord's interactions here. a gateway bot takes them over its websocket
-    readonly interactions: Interactions | undefined;
+    // the bot's answer to a request that isn't health or a built page
+    readonly answer: (request: Request) => Promise<Response>;
+    // read at serve() because plugins attach after the server is built
+    readonly answersRequests: () => boolean;
     readonly clientDir: string | undefined;
 }
 
@@ -105,11 +103,8 @@ export class WebServer {
     }
 
     private async answerFrom(request: Request): Promise<Response> {
-        const { plugins, interactions } = this.options;
         const file = await this.clientFiles?.answer(request);
-        if (file) return file;
-        if (interactions) return answerPluginsOrInteractions(request, plugins, interactions);
-        return (await plugins.answer(request)) ?? new Response(null, { status: HttpStatus.NotFound });
+        return file ?? this.options.answer(request);
     }
 
     // ServerHost calls this when Ready begins, and requests that arrive earlier wait until then.
@@ -132,11 +127,9 @@ export class WebServer {
     }
 
     private get hasRoutes(): boolean {
-        const { interactions, plugins } = this.options;
         return (
             this.healthPath !== undefined ||
-            interactions !== undefined ||
-            plugins.answersRequests ||
+            this.options.answersRequests() ||
             this.clientFiles !== undefined ||
             this.dev.servesPages
         );

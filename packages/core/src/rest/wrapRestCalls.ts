@@ -3,7 +3,6 @@ import { SeedcordError } from '@seedcord/errors/internal';
 import { HostPlugins } from '@seedcord/types/internal';
 import { isPlainObject } from '@seedcord/utils/internal';
 
-import { failClosed } from '#src/plugin/failClosed';
 import { waitUntil } from '#src/requestScope';
 
 import type { CoreBase } from '#interfaces/CoreBase';
@@ -25,12 +24,10 @@ function routeOf(rest: REST, { fullRoute, method }: InternalRequest): string {
 // this wraps the instance because discord.js builds the gateway's REST inside Client
 export function wrapRestCalls<Rest extends REST>(core: CoreBase, rest: Rest): Rest {
     const queue = rest.queueRequest.bind(rest);
-    const broken = failClosed(core);
     rest.queueRequest = (request) => {
         const response = core[HostPlugins].around.rest(
             (): RestEvent => ({ method: request.method, route: routeOf(rest, request), query: request.query }),
-            () => queue(request),
-            broken
+            () => queue(request)
         );
         // whoever called rest already gets the error. waitUntil would report it a second time
         waitUntil(response.catch(() => undefined));

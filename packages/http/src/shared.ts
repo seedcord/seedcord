@@ -27,6 +27,8 @@ export {
     type Generated,
     type KvEvent,
     type PluginTypes,
+    type RequestEvent,
+    type RequestResponse,
     type RestEvent,
     type RestResponse
 } from '@seedcord/core/plugin';

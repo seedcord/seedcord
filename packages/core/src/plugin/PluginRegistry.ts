@@ -10,6 +10,7 @@ import { requestPath } from '#src/requestPath';
 
 import type { DispatchContext } from '#src/dispatch/DispatchContext';
 import type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
+import type { ReportBrokenHook } from './AroundHooks';
 import type { ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { PluginLike } from './Plugin';
 import type { SeedcordErrorArguments } from '@seedcord/errors/internal';
@@ -151,7 +152,11 @@ export class PluginRegistry {
     private readonly contributors = new WeakMap<object, string>();
     // every FolderExports on the bot writes here. the warning at the end of Ready reads it
     private readonly loaded = new WeakSet<ContributedClass>();
-    private hooks = AroundHooks.of([]);
+    private hooks: AroundHooks;
+
+    constructor(private readonly reportBroken: ReportBrokenHook) {
+        this.hooks = AroundHooks.of([], reportBroken);
+    }
 
     public get attachments(): readonly Attachment[] {
         return this.list;
@@ -238,7 +243,8 @@ export class PluginRegistry {
 
     private aroundHooks(): AroundHooks {
         return AroundHooks.of(
-            this.list.map((attachment) => ({ label: labelOf(attachment), instance: attachment.instance }))
+            this.list.map((attachment) => ({ label: labelOf(attachment), instance: attachment.instance })),
+            this.reportBroken
         );
     }
 

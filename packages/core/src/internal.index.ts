@@ -22,7 +22,7 @@ export type { PluginCtor } from '#src/plugin/Plugin';
 export type { Runtime, Transport } from '#src/plugin/options';
 export { DEFAULT_SERVER_PORT, DEV_URL_HEADER, FOLDER_REDIRECT, HASHED_ASSETS, WORKER_PROBE } from '#src/webConstants';
 export { publicUrl } from '#src/publicUrl';
-export { answerPluginsOrInteractions, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerPluginsOrInteractions';
+export { answerRequest, SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerRequest';
 export { EventDispatcher, type EventFault, type EventTransport } from '#src/dispatch/EventDispatcher';
 export { publicKeyOf } from '#src/receiver/publicKeyOf';
 export { SignedRequests, type SignedRead } from '#src/receiver/SignedRequests';

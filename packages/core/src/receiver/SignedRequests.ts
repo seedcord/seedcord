@@ -1,6 +1,6 @@
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
-import { SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerPluginsOrInteractions';
+import { SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerRequest';
 
 import { Ed25519Verifier } from './Ed25519Verifier';
 import { ReplayGuard } from './ReplayGuard';
