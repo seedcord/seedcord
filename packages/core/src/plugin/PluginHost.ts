@@ -12,6 +12,7 @@ import { KvRateLimiter } from '#src/rateLimiter/KvRateLimiter';
 import { reportWaitUntilRejections, waitUntil } from '#src/requestScope';
 import { Bus } from '#subscribers/Bus';
 
+import { failClosed } from './failClosed';
 import { extendsThisCorePlugin } from './Plugin';
 import { PluginRegistry } from './PluginRegistry';
 import { constructAttached, declaredScopeOf, resolvedLifecycleSpecOf } from './pluginSlots';
@@ -19,6 +20,7 @@ import { splitPluginKey } from './splitPluginKey';
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { AnyInteractionReader } from '#src/handlers/InteractionReader';
+import type { RunKv } from '#src/kv/GuardedDriver';
 import type { AttachableCtor, Attached, AttachKeyAssert, PluginArgs } from './attachTypes';
 import type { DeclaredScope, Runtime, Transport } from './options';
 import type { PluginCtor, PluginLike } from './Plugin';
@@ -78,9 +80,13 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
         LoggerChannelRegistry.instance.trackSinkRuns(waitUntil);
         reportWaitUntilRejections((caught) => reportUnknownFault(this, caught, 'waitUntil'));
         const kvDriver = driver ?? new MemoryDriver();
-        this.kv = new Kv(kvDriver, 'app');
-        this.rateLimiter = new KvRateLimiter(new Kv(kvDriver, 'seedcord'));
+        this.kv = new Kv(kvDriver, this.#runKv, 'app');
+        this.rateLimiter = new KvRateLimiter(new Kv(kvDriver, this.#runKv, 'seedcord'));
     }
+
+    // reads the hooks on each call because plugins attach after the constructor builds the kvs
+    readonly #runKv: RunKv = (event, work) => this[HostPlugins].around.kv(event, work, this.#kvBroken);
+    readonly #kvBroken = failClosed(this);
 
     /** @see {@link CoreBase.transport} */
     public get transport(): BotT {
@@ -182,7 +188,7 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
         if (!extendsThisCorePlugin(Plugin))
             throw new SeedcordTypeError(SeedcordErrorCode.CorePluginFromOtherCore, [name]);
 
-        const kv = new Kv(this.kv.driver, 'plugins', key);
+        const kv = new Kv(this.kv.driver, this.#runKv, 'plugins', key);
         const instance = constructAttached(key, kv, () => new Plugin(this, ...args));
         this.#assertScope(name, declaredScopeOf(instance));
         return { key, instance, spec: resolvedLifecycleSpecOf(instance), args };

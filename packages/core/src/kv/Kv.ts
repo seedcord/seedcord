@@ -5,9 +5,16 @@ import { waitUntil } from '#src/requestScope';
 import { GuardedDriver } from './GuardedDriver';
 import { KvCollection } from './KvCollection';
 
+import type { RunKv } from './GuardedDriver';
+import type { KvEvent } from './KvEvent';
 import type { Config } from '@seedcord/types';
+import type { ArraySlice } from 'type-fest';
 
 type ConfiguredDriver = NonNullable<Config['kv']>;
+type CollectionPath = KvEvent['collection'];
+
+// the collection path without its name, like ['plugins', 'tasks']
+type KvOwner = ArraySlice<CollectionPath, 0, -1>;
 
 // TValue as JSON.stringify writes it, with never in place of a function, Map, Set, or bigint.
 // a Date passes since its toJSON() returns a string
@@ -66,14 +73,14 @@ function keyPrefix(path: readonly string[]): string {
 export class Kv {
     /** What you passed as `config.kv`. Register its type in `KvTypes` to call the library's own methods on it. */
     public readonly driver: ConfiguredDriver;
-    readonly #guarded: GuardedDriver;
-    readonly #path: readonly string[];
+    readonly #run: RunKv;
+    readonly #owner: KvOwner;
     readonly #updates = new KeyedQueue(waitUntil);
 
-    constructor(driver: ConfiguredDriver, ...path: string[]) {
+    constructor(driver: ConfiguredDriver, run: RunKv, ...owner: KvOwner) {
         this.driver = driver;
-        this.#guarded = new GuardedDriver(driver);
-        this.#path = path;
+        this.#run = run;
+        this.#owner = owner;
     }
 
     /**
@@ -81,6 +88,11 @@ export class Kv {
      * `Map`, `Set`, or `bigint` fails to compile here.
      */
     public collection<TRecord>(name: CollectionName<TRecord>): KvCollection<TRecord> {
-        return new KvCollection<TRecord>(this.#guarded, keyPrefix([...this.#path, name]), this.#updates);
+        const path: CollectionPath = [...this.#owner, name];
+        return new KvCollection<TRecord>(
+            new GuardedDriver(this.driver, this.#run, path),
+            keyPrefix(path),
+            this.#updates
+        );
     }
 }

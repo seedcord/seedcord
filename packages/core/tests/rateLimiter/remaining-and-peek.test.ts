@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vite-plus/test';
 
-import { Kv } from '#src/kv/Kv';
 import { KvRateLimiter } from '#src/rateLimiter/KvRateLimiter';
+import { kvOf } from '#tests/utils/kvOf';
 import { memoryRateLimiter } from '#tests/utils/memoryRateLimiter';
 import { memoryWith } from '#tests/utils/memoryWith';
 
@@ -43,7 +43,7 @@ describe('KvRateLimiter remaining semantics', () => {
     });
 
     it('stops counting a use that expires while peek reads it', async () => {
-        const limiter = new KvRateLimiter(new Kv(memoryWith(slowReads)));
+        const limiter = new KvRateLimiter(kvOf(memoryWith(slowReads)));
         const window = { windowMs: 1000, limit: 2 };
         await limiter.charge('user', window);
         vi.advanceTimersByTime(500);

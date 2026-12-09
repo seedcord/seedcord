@@ -1,6 +1,7 @@
 import { SeedcordErrorCode, isSeedcordError } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 
+import type { KvEvent } from './KvEvent';
 import type { SeedcordErrorArguments } from '@seedcord/errors/internal';
 import type { KvDriver, KvEntry, KvVersioned, KvVersionedDriver } from '@seedcord/types';
 import type { Promisable } from 'type-fest';
@@ -60,23 +61,29 @@ class LastWriteWinsDriver implements KvVersionedDriver {
     }
 }
 
+export type RunKv = <Result>(event: () => KvEvent, work: () => Promise<Result>) => Promise<Result>;
+
 export class GuardedDriver implements KvVersionedDriver {
     private readonly driver: KvVersionedDriver;
 
-    constructor(driver: KvDriver) {
+    constructor(
+        driver: KvDriver,
+        private readonly run: RunKv,
+        private readonly collection: KvEvent['collection']
+    ) {
         this.driver = isVersioned(driver) ? driver : new LastWriteWinsDriver(driver);
     }
 
     public async get(key: string): Promise<string | undefined> {
-        return guard('read', key, () => this.driver.get(key));
+        return this.guard('read', key, () => this.driver.get(key));
     }
 
     public async set(key: string, value: string, ttlMs?: number): Promise<void> {
-        await guard('write', key, () => this.driver.set(key, value, ttlMs));
+        await this.guard('write', key, () => this.driver.set(key, value, ttlMs));
     }
 
     public async delete(key: string): Promise<void> {
-        await guard('delete', key, () => this.driver.delete(key));
+        await this.guard('delete', key, () => this.driver.delete(key));
     }
 
     public async *entries(prefix: string): AsyncIterable<KvEntry> {
@@ -88,14 +95,26 @@ export class GuardedDriver implements KvVersionedDriver {
     }
 
     public async getVersioned(key: string): Promise<KvVersioned | undefined> {
-        return guard('read', key, () => this.driver.getVersioned(key));
+        return this.guard('read', key, () => this.driver.getVersioned(key));
     }
 
     public async setIf(key: string, value: string, version: string | undefined, ttlMs?: number): Promise<boolean> {
-        return guard('write', key, () => this.driver.setIf(key, value, version, ttlMs));
+        return this.guard('write', key, () => this.driver.setIf(key, value, version, ttlMs));
     }
 
     public async deleteIf(key: string, version: string): Promise<boolean> {
-        return guard('delete', key, () => this.driver.deleteIf(key, version));
+        return this.guard('delete', key, () => this.driver.deleteIf(key, version));
+    }
+
+    // a hook's next() rejects with the translated error because guard() runs inside the hook
+    private guard<TResult>(
+        operation: KvEvent['operation'],
+        key: string,
+        call: () => Promisable<TResult>
+    ): Promise<TResult> {
+        return this.run(
+            () => ({ operation, collection: this.collection, key }),
+            () => guard(operation, key, call)
+        );
     }
 }

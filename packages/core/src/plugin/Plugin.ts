@@ -13,6 +13,7 @@ import type { CoreBase } from '#interfaces/CoreBase';
 import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
 import type { DispatchResult, EventDispatchResult } from '#src/dispatch/dispatchResult';
 import type { Kv } from '#src/kv/Kv';
+import type { KvEvent } from '#src/kv/KvEvent';
 import type { RestEvent, RestResponse } from '#src/rest/RestEvent';
 import type { PluginLifecycleSpec, ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { DeclaredScope, PluginOptions, PluginSpecArgs, RuntimeOf, ScopeAxis, TransportOf } from './options';
@@ -287,15 +288,17 @@ export abstract class Plugin<
     aroundDispatch?(event: DispatchEvent, next: () => Promise<DispatchResult | EventDispatchResult>): Promise<void>;
 
     /**
-     * Wraps each Discord REST call that the bot makes, discord.js's own calls included. The call runs inside any
-     * `AsyncLocalStorage` value the hook sets. If the hook starts a span, the span also covers the time the
-     * call waits on a rate limit or a retry.
-     *
-     * Call `next()` exactly once and await it. It resolves with the response, or rejects with the call's own
-     * error, like a `DiscordAPIError` for a 403. If the hook throws before `next()`, the call doesn't run and
-     * rejects with the hook's error.
+     * Wraps each Discord REST call that the bot makes, discord.js's own calls included. `next()` resolves
+     * with the response, or rejects with the call's own error, like a `DiscordAPIError` for a 403.
      */
     aroundRest?(event: RestEvent, next: () => Promise<RestResponse>): Promise<void>;
+
+    /**
+     * Wraps each call that `core.kv`, a plugin's `this.kv`, and seedcord's rate limits make to the kv
+     * driver. `entries()` doesn't run it. `next()` resolves with the driver's result or rejects with a
+     * `CoreKvDriverFailed` error. A kv call inside the hook runs the hook again.
+     */
+    aroundKv?(event: KvEvent, next: () => Promise<unknown>): Promise<void>;
 
     /**
      * Rejects the options this plugin got.
@@ -351,7 +354,8 @@ type SeedcordOnlyMember =
     | 'contributes'
     | 'prepareCommands'
     | 'aroundDispatch'
-    | 'aroundRest';
+    | 'aroundRest'
+    | 'aroundKv';
 
 // a bound of Plugin<{}> rejects every plugin that declares an option since Plugin<A> and Plugin<B>
 // are mutually unassignable. no member here may depend on Opts.

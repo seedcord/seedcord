@@ -100,7 +100,7 @@ export interface BrokenHook<Result> {
     // nothing has run the work when a hook breaks before next()
     fail(caught: unknown): Promisable<Result>;
     // for a hook that broke after the work ran
-    report(caught: unknown): void;
+    report(caught: unknown, hook: string): void;
 }
 
 export async function runAround<Event, HookResult, Result extends HookResult>(
@@ -125,7 +125,7 @@ export async function runAround<Event, HookResult, Result extends HookResult>(
     } catch (caught) {
         if (!brokeAround(caught)) throw caught;
         if (running) {
-            broken.report(caught);
+            broken.report(caught, name);
             finished = running;
         } else {
             finished = Promise.resolve(broken.fail(caught));

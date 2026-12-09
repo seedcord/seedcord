@@ -7,8 +7,8 @@ Integration-style. Test through the real interface, with real collaborators.
 ```typescript
 import { describe, expect, it } from 'vite-plus/test';
 
-import { Kv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
+import { kvOf } from '#tests/utils/kvOf';
 
 interface Profile {
     bio: string;
@@ -18,7 +18,7 @@ interface Profile {
 describe('KvCollection', () => {
     // GOOD: checks what a caller gets back through the public methods
     it('reads back a stored record with its Date as an ISO string', async () => {
-        const profiles = new Kv(new MemoryDriver()).collection<Profile>('profile');
+        const profiles = kvOf(new MemoryDriver()).collection<Profile>('profile');
         const joinedAt = new Date('2026-01-01T00:00:00Z');
 
         await profiles.set('1', { bio: 'hi', joinedAt });
@@ -46,7 +46,7 @@ it('set calls the driver', async () => {
     const driver = new MemoryDriver();
     const spy = vi.spyOn(driver, 'set');
 
-    await new Kv(driver).collection<Profile>('profile').set('1', profile);
+    await kvOf(driver).collection<Profile>('profile').set('1', profile);
 
     expect(spy).toHaveBeenCalledOnce();
 });
@@ -65,7 +65,7 @@ Red flags:
 // BAD: reads the driver's raw storage to check the record
 it('delete removes the key from the driver', async () => {
     const driver = new MemoryDriver();
-    const profiles = new Kv(driver).collection<Profile>('profile');
+    const profiles = kvOf(driver).collection<Profile>('profile');
 
     await profiles.set('1', profile);
     await profiles.delete('1');
@@ -75,7 +75,7 @@ it('delete removes the key from the driver', async () => {
 
 // GOOD: checks through the public method
 it('reads nothing back after delete', async () => {
-    const profiles = new Kv(new MemoryDriver()).collection<Profile>('profile');
+    const profiles = kvOf(new MemoryDriver()).collection<Profile>('profile');
 
     await profiles.set('1', profile);
     await profiles.delete('1');
