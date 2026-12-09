@@ -11,11 +11,10 @@ import type { ApplicationWebhookEventType } from 'discord-api-types/v10';
 const logger = lazyLogger('Events', { channel: 'events' });
 
 export class WebhookEventSource extends TypedEventEmitter<WebhookEventPayloads> {
-    // newType can't share the WebhookEventPayloads map because it isn't a webhook event
-    private readonly newTypes = new TypedEventEmitter<{ newType: [] }>();
+    private readonly newTypeListeners = new Set<() => void>();
 
     public onNewType(listener: () => void): void {
-        this.newTypes.on('newType', listener);
+        this.newTypeListeners.add(listener);
     }
 
     public get hasListeners(): boolean {
@@ -31,7 +30,8 @@ export class WebhookEventSource extends TypedEventEmitter<WebhookEventPayloads> 
     }
 
     protected override onListenerAdded(name: WebhookEventName): void {
-        if (this.listenerCount(name) === 1) this.newTypes.emit('newType');
+        if (this.listenerCount(name) !== 1) return;
+        for (const listener of this.newTypeListeners) listener();
     }
 
     // waitUntil keeps each run alive after the receiver has already answered Discord with a 204

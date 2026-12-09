@@ -2,4 +2,4 @@
 '@seedcord/event-emitter': minor
 ---
 
-A subclass can now use `emitSafe()`, `onListenerRun`, and `onListenerError` to handle async listeners, and the new `onListenerAdded` to run code when an event gets a listener.
+Added `onListenerAdded`, which runs each time `on()` or `once()` adds a listener. `emitSafe()`, `onListenerRun`, and `onListenerError` now have docs, and the README shows how a subclass uses them with async listeners.
