@@ -84,18 +84,34 @@ describe('AppEndpoints', () => {
         [TUNNEL, TUNNEL],
         [`${TUNNEL}/`, TUNNEL],
         ['https://bot.example.com/app', 'https://bot.example.com/app']
-    ])('patches an http app with %s plus a /__seedcord/ path for each endpoint', async (tunnel, base) => {
+    ])('patches only the interactions url of an http app without webhook handlers, from %s', async (tunnel, base) => {
         const { rest: client, patch } = rest();
 
         await endpointsFor(client).set(tunnel, RUNNING, HTTP_BOT);
 
         expect(patch).toHaveBeenCalledExactlyOnceWith(Routes.currentApplication(), {
-            body: {
-                interactions_endpoint_url: `${base}/__seedcord/interactions`,
-                event_webhooks_url: `${base}/__seedcord/webhook-events`,
-                event_webhooks_status: ApplicationWebhookEventStatus.Disabled,
-                event_webhooks_types: []
-            }
+            body: { interactions_endpoint_url: `${base}/__seedcord/interactions` }
+        });
+    });
+
+    it('turns off only the webhook events it turned on', async () => {
+        const { rest: client, patch } = rest();
+        const endpoints = endpointsFor(client);
+        const webhooksOff = {
+            event_webhooks_url: null,
+            event_webhooks_status: ApplicationWebhookEventStatus.Disabled,
+            event_webhooks_types: []
+        };
+
+        await endpoints.set(TUNNEL, RUNNING, botWith(true, AUTHORIZED));
+        await endpoints.set(TUNNEL, RUNNING, HTTP_BOT);
+        expect(patch).toHaveBeenLastCalledWith(Routes.currentApplication(), {
+            body: { interactions_endpoint_url: `${TUNNEL}/__seedcord/interactions`, ...webhooksOff }
+        });
+
+        await endpoints.clear();
+        expect(patch).toHaveBeenLastCalledWith(Routes.currentApplication(), {
+            body: { interactions_endpoint_url: null }
         });
     });
 

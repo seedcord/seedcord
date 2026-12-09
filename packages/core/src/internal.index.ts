@@ -103,7 +103,12 @@ export { runCase, type CaseReturn, type MatchResult, type OnlyCases } from '#src
 export type { MiddlewareRoute } from '#src/handlers/MiddlewareRoute';
 
 export { getDevChannel, setDevChannel } from '#hmr/devChannel';
-export { discordPostsTo, reportDiscordEndpoints, type DiscordSubscription } from '#hmr/reportDiscordEndpoints';
+export {
+    discordPostsTo,
+    reportDiscordEndpoints,
+    takesWebhookEvents,
+    type DiscordSubscription
+} from '#hmr/reportDiscordEndpoints';
 export { HmrManager } from '#hmr/HmrManager';
 export { wrapHot } from '#hmr/wrapHot';
 export { fromDevLogLine, fromWireError, toWireError } from '#hmr/wire';

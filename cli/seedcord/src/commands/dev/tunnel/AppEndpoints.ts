@@ -1,5 +1,5 @@
 import { DiscordAPIError } from '@discordjs/rest';
-import { readBotToken } from '@seedcord/core/internal';
+import { readBotToken, takesWebhookEvents } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { ApplicationWebhookEventStatus, RESTJSONErrorCodes, Routes } from 'discord-api-types/v10';
@@ -89,7 +89,7 @@ export class AppEndpoints {
         const rest = this.rest(instance);
         const urls = urlsFor(url);
         try {
-            await write(rest, bodyFor(urls, endpoints));
+            await write(rest, bodyFor(urls, endpoints, this.wroteWebhooks));
         } catch (error: unknown) {
             const unverified = unverifiedUrl(error, urls);
             if (unverified === undefined) throw error;
@@ -102,8 +102,15 @@ export class AppEndpoints {
     public async clear(): Promise<void> {
         if (!this.written) return;
         const { rest, subscription } = this.written;
-        await write(rest, bodyFor(CLEARED, { interactions: subscription.interactions, webhookTypes: [] }));
+        await write(
+            rest,
+            bodyFor(CLEARED, { interactions: subscription.interactions, webhookTypes: [] }, this.wroteWebhooks)
+        );
         this.written = undefined;
+    }
+
+    private get wroteWebhooks(): boolean {
+        return this.written !== undefined && takesWebhookEvents(this.written.subscription);
     }
 }
 
@@ -112,15 +119,28 @@ function sameSubscription(a: DiscordSubscription, b: DiscordSubscription): boole
     return a.interactions === b.interactions && sameTypes;
 }
 
-function bodyFor(urls: Urls, { interactions, webhookTypes }: DiscordSubscription): RESTPatchCurrentApplicationJSONBody {
-    const enabled = webhookTypes.length > 0;
-    return {
-        ...(interactions && { interactions_endpoint_url: urls.interactions }),
+// for a bot without webhook handlers, the body skips the webhook fields unless this session turned them on
+function bodyFor(
+    urls: Urls,
+    subscription: DiscordSubscription,
+    wroteWebhooks: boolean
+): RESTPatchCurrentApplicationJSONBody {
+    const webhooksOn: RESTPatchCurrentApplicationJSONBody = {
         event_webhooks_url: urls.webhookEvents,
-        event_webhooks_status: enabled ? ApplicationWebhookEventStatus.Enabled : ApplicationWebhookEventStatus.Disabled,
-        event_webhooks_types: webhookTypes
+        event_webhooks_status: ApplicationWebhookEventStatus.Enabled,
+        event_webhooks_types: subscription.webhookTypes
+    };
+    return {
+        ...(subscription.interactions && { interactions_endpoint_url: urls.interactions }),
+        ...(takesWebhookEvents(subscription) ? webhooksOn : wroteWebhooks && WEBHOOKS_OFF)
     };
 }
+
+const WEBHOOKS_OFF: RESTPatchCurrentApplicationJSONBody = {
+    event_webhooks_url: null,
+    event_webhooks_status: ApplicationWebhookEventStatus.Disabled,
+    event_webhooks_types: []
+};
 
 async function write(rest: EndpointRest, body: RESTPatchCurrentApplicationJSONBody): Promise<void> {
     await rest.patch(Routes.currentApplication(), { body });

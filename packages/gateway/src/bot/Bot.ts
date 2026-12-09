@@ -29,6 +29,7 @@ import { EmojiInjector } from './injectors/EmojiInjector';
 
 import type { GatewayLens } from '#handlers/GatewayLens';
 import type { Core } from '#interfaces/Core';
+import type { Kv } from '@seedcord/core';
 import type { HmrManager } from '@seedcord/core/internal';
 import type { HmrAware, HmrUpdateEvent } from '@seedcord/types';
 import type { BitFieldResolvable, GatewayIntentsString } from 'discord.js';
@@ -70,7 +71,7 @@ export class Bot implements HmrAware {
     readonly #events: EventDispatcher<GatewayLens>;
     readonly #commandRegistry: CommandRegistry;
     readonly #webhooks = new WebhookEventSource();
-    readonly #kv: Core['kv'];
+    readonly #seedcordKv: Kv;
     #receiver?: WebhookReceiver | undefined;
     #loggedIn = false;
 
@@ -97,7 +98,7 @@ export class Bot implements HmrAware {
 
         this.#interactions = new InteractionDispatcher(core, this.#inFlight);
         this.#events = new EventDispatcher(new GatewayEvents(core, this.#client, this.#webhooks), this.#inFlight);
-        this.#kv = core.kv;
+        this.#seedcordKv = seedcordKv(core.kv.driver);
         this.#commandRegistry = new CommandRegistry(core);
 
         this.#emojiInjector = new EmojiInjector(core);
@@ -179,7 +180,7 @@ export class Bot implements HmrAware {
             await this.#emojiInjector.init();
             if (this.#webhooks.hasListeners) {
                 const publicKey = await publicKeyOf(this.#client.rest);
-                this.#receiver = new WebhookReceiver(publicKey, seedcordKv(this.#kv.driver), this.#webhooks);
+                this.#receiver = new WebhookReceiver(publicKey, this.#seedcordKv, this.#webhooks);
             }
             this.#loggedIn = true;
         } catch (error) {

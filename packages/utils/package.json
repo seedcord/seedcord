@@ -44,6 +44,12 @@
                 "types": "./dist/http-internal.index.d.mts",
                 "default": "./dist/http-internal.index.mjs"
             }
+        },
+        "./internal/crypto": {
+            "import": {
+                "types": "./dist/crypto-internal.index.d.mts",
+                "default": "./dist/crypto-internal.index.mjs"
+            }
         }
     },
     "publishConfig": {

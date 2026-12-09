@@ -1,6 +1,8 @@
 import { isPlainObject } from '@seedcord/utils/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
+import { isWebhookBody } from '#src/receiver/isWebhookBody';
+
 import type { PluginRegistry } from '#src/plugin/PluginRegistry';
 import type { WebhookReceiver } from '#src/receiver/WebhookReceiver';
 
@@ -33,7 +35,7 @@ async function signedKind(request: Request): Promise<keyof DiscordAnswers | unde
         .catch(() => undefined);
     if (!isPlainObject(body)) return undefined;
     if (typeof body.token === 'string') return 'interactions';
-    if ('version' in body && typeof body.application_id === 'string') return 'webhookEvents';
+    if (isWebhookBody(body)) return 'webhookEvents';
     return undefined;
 }
 

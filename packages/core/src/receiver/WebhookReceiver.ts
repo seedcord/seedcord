@@ -1,9 +1,9 @@
-import { isPlainObject } from '@seedcord/utils/internal';
+import { sha256Hex } from '@seedcord/utils/internal/crypto';
 import { HttpStatus } from '@seedcord/utils/internal/http';
-import { ApplicationWebhookType } from 'discord-api-types/v10';
 
 import { waitUntil } from '#src/requestScope';
 
+import { isWebhookBody } from './isWebhookBody';
 import { SignedRequests } from './SignedRequests';
 import { NAME_BY_TYPE } from './webhookEventTypes';
 
@@ -15,38 +15,14 @@ import type { WebhookEventSource } from './WebhookEventSource';
 // discord gave up on one event after 15 attempts over about 9 minutes
 const RETRY_WINDOW_MS = 10 * 60 * 1000;
 const ZONED = /(?:Z|[+-]\d{2}:?\d{2})$/i;
-const HEX_RADIX = 16;
 
 interface Claim {
     readonly token: string;
 }
 
-interface WebhookBody {
-    readonly type: number;
-    readonly event?: { readonly type: string; readonly timestamp: string; readonly data?: unknown };
-}
-
-// discord-api-types marks event and data as required. A ping has neither
-function isWebhookBody(payload: unknown): payload is WebhookBody {
-    if (!isPlainObject(payload) || payload.version !== 1 || typeof payload.application_id !== 'string') return false;
-    if (payload.type === ApplicationWebhookType.Ping) return true;
-    const { event } = payload;
-    return (
-        payload.type === ApplicationWebhookType.Event &&
-        isPlainObject(event) &&
-        typeof event.type === 'string' &&
-        typeof event.timestamp === 'string'
-    );
-}
-
 // discord sends the timestamp without a zone and means UTC. Date reads a time without a zone as local time
 function sentAtOf(timestamp: string): Date {
     return new Date(ZONED.test(timestamp) ? timestamp : `${timestamp}Z`);
-}
-
-async function sha256Hex(body: Uint8Array<ArrayBuffer>): Promise<string> {
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
-    return Array.from(digest, (byte) => byte.toString(HEX_RADIX).padStart(2, '0')).join('');
 }
 
 const noContent = (): Response => new Response(null, { status: HttpStatus.NoContent });

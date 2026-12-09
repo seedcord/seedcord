@@ -12,9 +12,13 @@ export function subscriptionOf(answers: DiscordAnswers): DiscordSubscription {
     };
 }
 
+export function takesWebhookEvents({ webhookTypes }: DiscordSubscription): boolean {
+    return webhookTypes.length > 0;
+}
+
 // seedcord dev opens a tunnel only for a bot that Discord posts to
-export function discordPostsTo({ interactions, webhookTypes }: DiscordSubscription): boolean {
-    return interactions || webhookTypes.length > 0;
+export function discordPostsTo(subscription: DiscordSubscription): boolean {
+    return subscription.interactions || takesWebhookEvents(subscription);
 }
 
 // seedcord dev writes these on the dev app. They go out again after seedcord dev reloads a new webhook event handler

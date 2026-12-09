@@ -1,3 +1,5 @@
+import { sha256Hex } from '@seedcord/utils/internal/crypto';
+
 import { embedding } from '#src/embedding';
 import { GUIDE_SECTIONS_PATH, GUIDE_VECTORS_PATH } from '#src/files';
 import { guideHit } from '#src/guideSections';
@@ -7,17 +9,14 @@ import type { GuideHit, GuideSection } from '#src/guideSections';
 import type { ReadAsset } from '#src/readAsset';
 
 const VERSION_CHARS = 16;
-const HEX = 16;
 
 // the weakest real question in a 231 query test scored 0.413. "tsx jsx components" scored 0.376
 // 0.40 hides "embed". 10 rarely covered error codes lose their rows at this value
 const MIN_SCORE = 0.38;
 
 async function versionOf(...files: (string | ArrayBuffer)[]): Promise<string> {
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await new Blob(files).arrayBuffer()));
-    return Array.from(digest, (byte) => byte.toString(HEX).padStart(2, '0'))
-        .join('')
-        .slice(0, VERSION_CHARS);
+    const hex = await sha256Hex(new Uint8Array(await new Blob(files).arrayBuffer()));
+    return hex.slice(0, VERSION_CHARS);
 }
 
 interface Row {
