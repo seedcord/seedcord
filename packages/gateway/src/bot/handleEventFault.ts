@@ -3,14 +3,15 @@ import { FaultBoundary } from '@seedcord/core/internal';
 import { deriveEventActor } from '#miscellaneous/deriveEventActor';
 import { eventFaultReport } from '#miscellaneous/faultReports';
 
-import type { GatewayLens } from '#handlers/GatewayLens';
+import type { ValidNonInteractionKeys } from '#handlers/interactionTypes';
 import type { Core } from '#interfaces/Core';
 import type { EventFault } from '@seedcord/core/internal';
+import type { ClientEvents } from 'discord.js';
 
 // a generic event doesn't have a reply target
 export function handleEventFault(
     caught: unknown,
-    fault: Pick<EventFault<GatewayLens>, 'handlerName' | 'dispatch'> & { readonly args: unknown },
+    fault: EventFault<Pick<ClientEvents, ValidNonInteractionKeys>>,
     core: Core
 ): void {
     const { handlerName, args, dispatch } = fault;

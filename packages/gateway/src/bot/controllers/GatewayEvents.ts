@@ -76,10 +76,10 @@ export class GatewayEvents implements EventTransport<GatewayLens> {
             : eventGateContext(call.name, call.args, this.core, dispatch);
     }
 
-    public reportFault(caught: unknown, fault: EventFault<GatewayLens>): void {
+    public reportFault(caught: unknown, fault: EventFault<Events>): void {
         const call = callOf(fault.name, fault.args);
         if (call.webhook) reportWebhookFault(caught, this.core, { ...fault, ...call });
-        else handleEventFault(caught, fault, this.core);
+        else handleEventFault(caught, { ...fault, ...call }, this.core);
     }
 
     public dispatching<Name extends GatewayEventName>(dispatchId: string, name: Name, args: Events[Name]): void {

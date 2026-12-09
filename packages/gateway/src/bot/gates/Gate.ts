@@ -1,7 +1,6 @@
 import type { Core } from '#interfaces/Core';
 import type { GatewayWebhookEventName, Repliables, ValidNonInteractionKeys } from '#src/handlers/interactionTypes';
-import type { AppPermissionsContext, GuildPermissionsContext } from '@seedcord/core';
-import type { WebhookEventGate } from '@seedcord/core/internal';
+import type { AppPermissionsContext, GuildPermissionsContext, WebhookEventGateContextBase } from '@seedcord/core';
 import type { ClientEvents, Guild, GuildMember, User } from 'discord.js';
 
 /**
@@ -93,10 +92,8 @@ export interface EventGateContext<
  * });
  * ```
  */
-export type WebhookEventGateContext<Names extends GatewayWebhookEventName = GatewayWebhookEventName> = WebhookEventGate<
-    Core,
-    Names
->;
+export type WebhookEventGateContext<Names extends GatewayWebhookEventName = GatewayWebhookEventName> =
+    WebhookEventGateContextBase<Core, Names>;
 
 /**
  * What a gateway gate's check receives, tagged by `ctx.kind`. Narrow on `kind` before reading

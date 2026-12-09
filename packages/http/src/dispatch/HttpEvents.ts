@@ -43,7 +43,7 @@ export class HttpEvents implements EventTransport<HttpLens> {
         return webhookEventGate(this.core, name, args, dispatch);
     }
 
-    public reportFault(caught: unknown, fault: EventFault<HttpLens>): void {
+    public reportFault(caught: unknown, fault: EventFault<Events>): void {
         reportWebhookFault(caught, this.core, fault);
     }
 

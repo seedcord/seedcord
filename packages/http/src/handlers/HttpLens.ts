@@ -2,7 +2,7 @@ import type { ModalFields } from '#inputs/ModalFields';
 import type { HttpOptionLens } from '#inputs/SlashOptions';
 import type { Core } from '#interfaces/Core';
 import type { ReplySender, SentMessage } from '#reply/ReplySender';
-import type { EventGateContext, InteractionGateContext } from '#src/gates/Gate';
+import type { WebhookEventGateContext, InteractionGateContext } from '#src/gates/Gate';
 import type { PageContext } from '#src/pagination/PageContext';
 import type { Payloads } from './interaction/Payloads';
 import type { Collection } from '@discordjs/collection';
@@ -31,7 +31,7 @@ export interface HttpLens extends HandlerLens {
     // an interface doesn't fit the index signature on HandlerLens['events']. A Pick of it does
     readonly events: Pick<WebhookEventPayloads, WebhookEventName>;
     readonly interactionGate: InteractionGateContext;
-    readonly eventGate: EventGateContext;
+    readonly eventGate: WebhookEventGateContext;
     readonly pageContext: PageContext;
     readonly fields: ModalFields;
     readonly selected: {

@@ -1,7 +1,6 @@
 import type { Core } from '#interfaces/Core';
 import type { Repliables } from '#src/handlers/interactionTypes';
-import type { AppPermissionsContext, WebhookEventName } from '@seedcord/core';
-import type { WebhookEventGate } from '@seedcord/core/internal';
+import type { AppPermissionsContext, WebhookEventGateContextBase, WebhookEventName } from '@seedcord/core';
 import type { APIInteractionGuildMember, APIUser } from 'discord-api-types/v10';
 
 /**
@@ -47,9 +46,12 @@ export interface InteractionGateContext<Repliable extends Repliables = Repliable
  * @example
  * ```ts
  * // runs the handler only for a guild install
- * const GuildInstallsOnly = defineGate('guild-install', (ctx: EventGateContext<'applicationAuthorized'>) => {
+ * const GuildInstallsOnly = defineGate('guild-install', (ctx: WebhookEventGateContext<'applicationAuthorized'>) => {
  *     if (!ctx.guild) throw new Silence();
  * });
  * ```
  */
-export type EventGateContext<Names extends WebhookEventName = WebhookEventName> = WebhookEventGate<Core, Names>;
+export type WebhookEventGateContext<Names extends WebhookEventName = WebhookEventName> = WebhookEventGateContextBase<
+    Core,
+    Names
+>;

@@ -8,12 +8,22 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { handleEventFault as boundary } from '#bot/handleEventFault';
 import { TestNotice } from '#tests/utils/TestNotice';
 
+import type { ValidNonInteractionKeys } from '#handlers/interactionTypes';
 import type { Core } from '#interfaces/Core';
 import type { SubscriptionData } from '@seedcord/core';
+import type { ClientEvents } from 'discord.js';
 
 // the dispatcher supplies the per-dispatch context
-function handleEventFault(caught: unknown, eventName: string, handlerName: string, args: unknown, core: Core): void {
-    boundary(caught, { handlerName, args, dispatch: new DispatchContext('event', eventName) }, core);
+function handleEventFault(
+    caught: unknown,
+    name: ValidNonInteractionKeys,
+    handlerName: string,
+    args: unknown[],
+    core: Core
+): void {
+    // safe because these fixtures are empty objects. deriveEventActor only reads fields that a fixture sets
+    const fixture = args as ClientEvents[ValidNonInteractionKeys];
+    boundary(caught, { name, handlerName, args: fixture, dispatch: new DispatchContext('event', name) }, core);
 }
 
 function deadResourceError(): DiscordAPIError {

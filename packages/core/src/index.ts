@@ -63,6 +63,7 @@ export type {
     GuildPermissionsContext,
     RequiredOf
 } from '#gates/Gate';
+export type { WebhookEventGateContextBase } from '#gates/WebhookEventGateContextBase';
 export { and, or } from '#gates/combinators';
 export { Gated } from '#gates/Gated';
 export { DmOnly, GuildOnly, OwnerOnly } from '#gates/catalog/access';

@@ -99,7 +99,7 @@ Each case of [`this.match`](ref:gateway/EventHandler.match) gets that event's ow
 
 ## Gates on a webhook event
 
-A [gate](/checks) on a webhook event handler gets the same raw objects that the handler reads from `this.event`. To read them on gateway, annotate the gate's context with [`WebhookEventGateContext`](ref:gateway/WebhookEventGateContext). This gate lets only server installs through.
+A [gate](/checks) on a webhook event handler gets the same raw objects that the handler reads from `this.event`. To read them, annotate the gate's context with [`WebhookEventGateContext`](ref:gateway/WebhookEventGateContext). This gate lets only server installs through.
 
 ```ts twoslash title="src/gates/GuildInstallsOnly.ts"
 import {
@@ -123,12 +123,6 @@ export const GuildInstallsOnly = defineGate(
 Pick the context type with care. On gateway, `EventGateContext` holds a discord.js `User` and `Guild`, so a webhook event handler doesn't compile with a gate typed with it. If you want one gate for both kinds of handler, type it with `GateContextBase`. That context holds only the fields both share, like `ctx.guildId`.
 
 seedcord leaves the role and permission fields empty on a webhook event because Discord doesn't send either with one. A role or permission gate never lets a webhook event through.
-
-<Callout type="transport">
-
-On http, the raw context is called [`EventGateContext`](ref:http/EventGateContext), so annotate the gate with that.
-
-</Callout>
 
 ## How seedcord answers Discord
 

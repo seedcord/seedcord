@@ -23,6 +23,7 @@ import type { EventDispatchResult } from './dispatchResult';
 import type { RegisteredEventHandlerEntry } from './EventRun';
 import type { MiddlewareRegistrationOf } from './MiddlewareRegistry';
 import type { EventFrequency, EventsConfig, HmrAware, HmrUpdateEvent, TypedConstructor } from '@seedcord/types';
+import type { KeyAsString } from 'type-fest';
 
 export type EventHandlerCtor<Lens extends HandlerLens> = TypedConstructor<typeof EventHandler<EventName<Lens>, Lens>>;
 
@@ -30,10 +31,11 @@ export type EventMiddlewareCtor<Lens extends HandlerLens> = TypedConstructor<
     typeof EventMiddleware<EventName<Lens>, Lens>
 >;
 
-export interface EventFault<Lens extends HandlerLens> {
-    readonly name: EventName<Lens>;
+// keyed by an event map because gateway splits one fault into a discord.js fault and a webhook fault
+export interface EventFault<Events extends HandlerLens['events']> {
+    readonly name: KeyAsString<Events>;
     readonly handlerName: string;
-    readonly args: Lens['events'][EventName<Lens>];
+    readonly args: Events[KeyAsString<Events>];
     readonly dispatch: DispatchContext;
 }
 
@@ -50,7 +52,7 @@ export interface EventTransport<Lens extends HandlerLens> {
         args: Lens['events'][Name],
         dispatch: DispatchContext
     ): Lens['eventGate'];
-    reportFault(caught: unknown, fault: EventFault<Lens>): void;
+    reportFault(caught: unknown, fault: EventFault<Lens['events']>): void;
     dispatching<Name extends EventName<Lens>>(dispatchId: string, name: Name, args: Lens['events'][Name]): void;
     dispatched(dispatchId: string, name: EventName<Lens>, result: EventDispatchResult, durationMs: number): void;
     unhandled(error: Error, name: EventName<Lens>): void;

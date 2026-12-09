@@ -37,7 +37,7 @@ export { Subscriber, WebhookLog } from '#subscribers/index';
 
 export * from '#src/pagination/index';
 
-export type { EventGateContext, InteractionGateContext } from '#src/gates/Gate';
+export type { WebhookEventGateContext, InteractionGateContext } from '#src/gates/Gate';
 export { RegisterEvent } from '#src/decorators/RegisterEvent';
 export { RegisterEventMiddleware } from '#src/decorators/RegisterEventMiddleware';
 

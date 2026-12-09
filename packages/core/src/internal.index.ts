@@ -42,7 +42,7 @@ export { SignedRequests, type SignedRead } from '#src/receiver/SignedRequests';
 export { WebhookEventSource } from '#src/receiver/WebhookEventSource';
 export { WebhookReceiver } from '#src/receiver/WebhookReceiver';
 export { reportWebhookFault, webhookOrigin } from '#src/receiver/webhookActors';
-export { webhookEventGate, type WebhookEventGate } from '#gates/WebhookEventGate';
+export { webhookEventGate } from '#gates/WebhookEventGateContextBase';
 export { requestScope } from '#src/requestScope';
 export { waitForRestCalls } from '#src/rest/waitForRestCalls';
 export { HostHmr, sealAttachments } from '#src/plugin/PluginHost';

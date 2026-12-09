@@ -1,8 +1,8 @@
 import { FaultBoundary } from '#src/notices/FaultBoundary';
 
 import type { CoreBase } from '#interfaces/CoreBase';
-import type { DispatchContext } from '#src/dispatch/DispatchContext';
 import type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
+import type { EventFault } from '#src/dispatch/EventDispatcher';
 import type { FaultDetails } from '#src/notices/FaultBoundary';
 import type { WebhookEventName, WebhookEventPayloads } from './WebhookEvents';
 import type { APIGuild, APIUser } from 'discord-api-types/v10';
@@ -42,12 +42,7 @@ export function webhookOrigin(args: WebhookEventPayloads[WebhookEventName]): Dis
     return origin;
 }
 
-interface WebhookFault {
-    readonly name: WebhookEventName;
-    readonly handlerName: string;
-    readonly args: WebhookEventPayloads[WebhookEventName];
-    readonly dispatch: DispatchContext;
-}
+type WebhookFault = EventFault<Pick<WebhookEventPayloads, WebhookEventName>>;
 
 function webhookFaultReport({ name, handlerName: handler, args }: WebhookFault): FaultDetails {
     const { user, guild, userId, guildId, channelId } = webhookActors(args);
