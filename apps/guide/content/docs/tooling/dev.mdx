@@ -34,7 +34,7 @@ Edge dev can't run on Bun. If the CLI runs on Bun, `seedcord dev` throws `CliEdg
 
 ## One session per Discord application
 
-Two bot folders can read the same token, like a second copy of your project where you try out a branch. If both ran `seedcord dev` at once, each would deploy its commands over the other's, and an http bot's tunnel would replace the other's interactions endpoint URL.
+Two bot folders can read the same token, like a second copy of your project where you try out a branch. If both ran `seedcord dev` at once, each would deploy its commands over the other's, and each tunnel would replace the endpoint URLs that the other wrote.
 
 `seedcord dev` holds a lock on your bot's Discord application while it runs, so only one session runs per application. It reads the application id from `DISCORD_BOT_TOKEN` once the bot loads, and releases the lock when you quit. A second session on the same application stops with `CliDevAlreadyRunning`. The error shows the folder the first session runs from, its process id, and when it started. Press `q` in that session, then start the new one.
 

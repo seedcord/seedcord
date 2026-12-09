@@ -75,7 +75,7 @@ export function noticesOf(state: DevState): readonly Notice[] {
     if (phase) {
         notices.push({
             key: 'tunnel',
-            summary: 'Setting up your interactions endpoint',
+            summary: 'Setting up your Discord endpoints',
             action: 'hold on',
             card: <TunnelOpeningCard phase={phase} />
         });

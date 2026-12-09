@@ -24,6 +24,7 @@ export { DEFAULT_SERVER_PORT, DEV_URL_HEADER, FOLDER_REDIRECT, HASHED_ASSETS, WO
 export { publicUrl } from '#src/publicUrl';
 export {
     answerDiscordOrPlugins,
+    TUNNEL_CHECK_REQUEST,
     SIGNATURE_HEADER,
     TIMESTAMP_HEADER,
     type DiscordAnswers

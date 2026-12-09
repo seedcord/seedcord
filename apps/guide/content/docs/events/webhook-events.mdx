@@ -1,0 +1,155 @@
+---
+title: Webhook events
+description: Run code when someone installs or removes your app, with an event handler for the webhook events that Discord posts to your bot.
+---
+
+Some events never reach the gateway websocket. When someone adds your app to their account, for example, Discord posts an `APPLICATION_AUTHORIZED` request to a URL you set in the developer portal ([Discord's webhook events docs](https://docs.discord.com/developers/events/webhook-events)). By hand, you'd run a web server for that URL and verify Discord's signature on each request. You'd also have to answer within three seconds and skip the copies that Discord sends when your answer comes late.
+
+seedcord does that work for you. It passes each webhook event to an [`EventHandler`](ref:gateway/EventHandler) class, the same kind of class you write for a discord.js event.
+
+```ts twoslash title="src/events/Installs.ts"
+import {
+    EventHandler,
+    RegisterEvent,
+    WebhookEvents
+} from '@seedcord/gateway';
+
+@RegisterEvent([WebhookEvents.ApplicationAuthorized])
+export class Installs extends EventHandler<
+    typeof WebhookEvents.ApplicationAuthorized
+> {
+    public execute(): void {
+        const [data, sentAt] = this.event;
+
+        this.logger.info(
+            `${data.user.username} installed the app at ${sentAt.toISOString()}`
+        );
+    }
+}
+```
+
+Pass a name from [`WebhookEvents`](ref:core/WebhookEvents) to [`@RegisterEvent`](ref:gateway/RegisterEvent), like `WebhookEvents.ApplicationAuthorized`, and write its type in the generic. seedcord then loads the class from the folder you set in `bot.events.path`, like your other event handlers.
+
+## Which events each transport receives
+
+seedcord handles these events from [Discord's list](https://docs.discord.com/developers/events/webhook-events#event-types). Which connection delivers each one depends on your transport.
+
+{/* prettier-ignore-start */}
+
+| event | when Discord sends it | gateway | http |
+| --- | --- | --- | --- |
+| `applicationAuthorized` | someone adds your app to their account or a server | webhook | webhook |
+| `applicationDeauthorized` | someone removes your app from their account | webhook | webhook |
+| `entitlementCreate` | someone buys a SKU, or you grant a test entitlement | websocket | webhook |
+| `entitlementUpdate` | a subscription renews or ends | websocket | webhook |
+| `entitlementDelete` | Discord refunds or removes an entitlement | websocket | webhook |
+
+{/* prettier-ignore-end */}
+
+A gateway bot already receives the entitlement events over its websocket, so only the two application events arrive there as webhooks. To handle a purchase on gateway, register discord.js's `Events.EntitlementCreate`, `Events.EntitlementUpdate`, and `Events.EntitlementDelete`. Each of those gives you discord.js `Entitlement` objects.
+
+<Callout type="transport">
+
+An http bot doesn't have a websocket, so on http `EventHandler` takes only the names in this table. You write the same class and change only the import: `EventHandler`, `RegisterEvent`, and `WebhookEvents` from `@seedcord/http`.
+
+</Callout>
+
+## Reading the payload
+
+`this.event` is a tuple of two things: the event's data, and the time Discord sent it as a `Date`. The data is [Discord's raw object](https://docs.discord.com/developers/events/webhook-events#application-authorized-application-authorized-structure) for that event, so on an install `data.user` is an `APIUser`. `data.guild` is an `APIGuild` too, but only if someone added your app to a server.
+
+The time matters because Discord doesn't deliver webhook events in order. A removal can arrive before the install it undoes. When the order matters to you, compare `sentAt`. For example, if you keep the latest install state in [kv](/built-ins), skip the write if its `sentAt` is older than the one you stored.
+
+## Mixing them with discord.js events
+
+A gateway bot also gets discord.js events, and it gets both kinds when someone adds it to a server. discord.js emits `guildCreate` from the websocket, and Discord posts `applicationAuthorized` with the server in `data.guild`. One handler can take both.
+
+```ts twoslash title="src/events/ServerJoins.ts"
+import {
+    EventHandler,
+    RegisterEvent,
+    WebhookEvents
+} from '@seedcord/gateway';
+// ---cut---
+import { Events } from 'discord.js';
+
+@RegisterEvent(
+    [WebhookEvents.ApplicationAuthorized],
+    [Events.GuildCreate]
+)
+export class ServerJoins extends EventHandler<
+    typeof WebhookEvents.ApplicationAuthorized | Events.GuildCreate
+> {
+    public async execute(): Promise<void> {
+        await this.match({
+            [WebhookEvents.ApplicationAuthorized]: ({ guild }) => {
+                this.logger.info(`authorized in ${guild?.name}`);
+            },
+            [Events.GuildCreate]: (guild) => {
+                this.logger.info(`joined ${guild.name}`);
+            }
+        });
+    }
+}
+```
+
+Each case of [`this.match`](ref:gateway/EventHandler.match) gets that event's own arguments, as on [Several events in one class](/events/several-events). So the `guildCreate` case gets a discord.js `Guild`, and the `applicationAuthorized` case gets Discord's raw data and `sentAt`. Don't count on the order of the two cases, though. The events reach your bot over separate channels, so either one can arrive first.
+
+[Event middleware](/events/middleware) runs for webhook events as well, so a catch-all middleware gets `applicationAuthorized` in `this.route` like any other event name.
+
+## Gates on a webhook event
+
+A [gate](/checks) on a webhook event handler gets the same raw objects that the handler reads from `this.event`. To read them on gateway, annotate the gate's context with [`WebhookEventGateContext`](ref:gateway/WebhookEventGateContext). This gate lets only server installs through.
+
+```ts twoslash title="src/gates/GuildInstallsOnly.ts"
+import {
+    defineGate,
+    Silence,
+    type WebhookEventGateContext
+} from '@seedcord/gateway';
+
+type Ctx = WebhookEventGateContext<'applicationAuthorized'>;
+
+export const GuildInstallsOnly = defineGate(
+    'guild-install',
+    (ctx: Ctx) => {
+        if (!ctx.guild) throw new Silence();
+    }
+);
+```
+
+`ctx.guild` is an `APIGuild` on a server install. It's `null` when someone installs the app on their own account, so the gate stops that event with `Silence`.
+
+Pick the context type with care. On gateway, `EventGateContext` holds a discord.js `User` and `Guild`, so a webhook event handler doesn't compile with a gate typed with it. If you want one gate for both kinds of handler, type it with `GateContextBase`. That context holds only the fields both share, like `ctx.guildId`.
+
+seedcord leaves the role and permission fields empty on a webhook event because Discord doesn't send either with one. A role or permission gate never lets a webhook event through.
+
+<Callout type="transport">
+
+On http, the raw context is called [`EventGateContext`](ref:http/EventGateContext), so annotate the gate with that.
+
+</Callout>
+
+## How seedcord answers Discord
+
+Discord expects a `204` within three seconds. If it doesn't get one, it retries for up to ten minutes, and if your app fails to answer too often, Discord stops sending events and emails you ([Discord's docs](https://docs.discord.com/developers/events/webhook-events#responding-to-events)). That's why seedcord answers `204` as soon as the signature is valid and runs your handlers after that. A slow handler doesn't delay the `204`.
+
+The `204` can still reach Discord late, and Discord then sends the same request again. To catch those copies, seedcord stores a hash of each request body in your bot's [kv](/built-ins) for ten minutes and answers a duplicate without running your handlers. How long it keeps those hashes depends on your kv. Without a [kv driver](/built-ins/drivers), seedcord keeps the hashes in memory, so after a restart, or on a second instance of your bot, a duplicate request runs your handlers again.
+
+Your handler's errors don't change the response either. If your handler throws, seedcord [reports the error](/replying/throwing) like any other event handler's, and Discord still gets its `204`.
+
+## Under `seedcord dev`
+
+While you develop, `seedcord dev` sets all of this up on your app. It points the webhook events URL at its [tunnel](/tooling/tunnel), turns webhook events on, and subscribes to the events that your handlers register. It keeps that list current too. When you save a handler for a new event, `seedcord dev` adds that event to the subscription.
+
+<Callout type="transport" only="gateway">
+
+`seedcord dev` opens a tunnel for a gateway bot only if the bot has a webhook event handler at startup. So if you save the bot's first webhook event handler while `seedcord dev` runs, `seedcord dev` asks for a restart. Press `r` to restart. After that, the bot starts its web server and `seedcord dev` opens the tunnel.
+
+</Callout>
+
+## In production
+
+In production, you set the same things by hand. Open your app's **Webhooks** page in the [developer portal](https://discord.com/developers/applications), and under **Endpoint**, enter your bot's public URL. Then turn on **Events**, select the events that your handlers register, and save. Discord posts a signed ping to the URL before it saves it, so your bot has to be running at that address first.
+
+The URL can use any path because your bot answers webhook events on every path of its address. A gateway bot answers them on `server.port`, the same web server that [plugin routes](/writing-plugins/web-requests) use.

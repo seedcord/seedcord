@@ -335,7 +335,7 @@ export enum SeedcordErrorCode {
     CliNoScopeGiven = 3108,
     /** cloudflared never reported a quick tunnel hostname. */
     CliTunnelUrlUnavailable = 3109,
-    /** Discord rejected the tunnel URL as an interactions endpoint. */
+    /** Discord rejected the tunnel URL as an interactions endpoint or a webhook events URL. */
     CliTunnelNotVerified = 3110,
     /** The tunnel URL never answered its health probe. */
     CliTunnelUnreachable = 3111,

@@ -2,6 +2,7 @@ import { HttpStatus } from '@seedcord/utils/internal/http';
 import { ApplicationIntegrationType, ApplicationWebhookEventType, OAuth2Scopes } from 'discord-api-types/v10';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
+import { answerDiscordOrPlugins, TUNNEL_CHECK_REQUEST } from '#src/answerDiscordOrPlugins';
 import { Kv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
 import { WebhookEventSource } from '#src/receiver/WebhookEventSource';
@@ -108,5 +109,20 @@ describe('WebhookReceiver', () => {
 
         expect(response.status).toBe(HttpStatus.NoContent);
         expect(listener).not.toHaveBeenCalled();
+    });
+});
+
+describe("seedcord dev's tunnel probe", () => {
+    it('gets a 401 from a gateway bot that only takes webhook events', async () => {
+        const { receiver: webhookEvents } = await receiver();
+        const plugins = { answer: () => Promise.resolve(undefined) };
+
+        const response = await answerDiscordOrPlugins(
+            new Request('https://bot.example/', TUNNEL_CHECK_REQUEST),
+            plugins,
+            { webhookEvents }
+        );
+
+        expect(response.status).toBe(HttpStatus.Unauthorized);
     });
 });
