@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 import { SeedcordErrorCode, isSeedcordError } from '@seedcord/errors';
 import { SeedcordError, type SeedcordErrorArguments } from '@seedcord/errors/internal';
 import { asError } from '@seedcord/utils/internal';
@@ -15,10 +17,17 @@ interface BoundHook<Event, Result> {
 
 export interface HookChain<Event, Result> {
     readonly name: string;
-    // in attach order. the first plugin's hook runs outermost
+    // AroundHooks keeps these in attach order. the first plugin's hook runs outermost
     readonly hooks: readonly BoundHook<Event, Result>[];
 }
 
+// the labels of the plugins whose hook code is running. a call from that code skips their hooks.
+// otherwise an aroundKv that writes to kv runs itself infinitely for example
+const runningHooks = new AsyncLocalStorage<ReadonlySet<string>>();
+const NO_HOOKS: ReadonlySet<string> = new Set();
+
+// only these two codes mean a plugin's hook broke. any other error came from the work.
+// the caller gets the work's error unwrapped
 function brokeAround(caught: unknown): boolean {
     return (
         isSeedcordError(caught, undefined, SeedcordErrorCode.CorePluginAroundThrew) ||
@@ -26,6 +35,8 @@ function brokeAround(caught: unknown): boolean {
     );
 }
 
+// if a hook skips next(), the work never runs. calling it twice runs the work twice.
+// returning early leaves the chain without the work's result. this counts the calls so result() can throw for each case
 class HookCall<Result> {
     private calls = 0;
     private settled: PromiseSettledResult<Result> | undefined;
@@ -44,6 +55,8 @@ class HookCall<Result> {
         return running;
     }
 
+    // the work's own error has to reach the caller unwrapped. when a hook rethrows it from next(),
+    // this tells it apart from an error the hook made itself
     public rejectedWith(caught: unknown): boolean {
         return this.settled?.status === 'rejected' && this.settled.reason === caught;
     }
@@ -82,9 +95,12 @@ function wrapped<Event, HookResult, Result extends HookResult>(
     next: () => Promise<Result>
 ): () => Promise<Result> {
     return async () => {
-        const call = new HookCall(name, label, next);
+        const outer = runningHooks.getStore() ?? NO_HOOKS;
+        // next() runs with the outer labels because a handler's kv call inside it isn't this hook's own call.
+        // that call has to run this plugin's aroundKv like any other
+        const call = new HookCall(name, label, () => runningHooks.run(outer, next));
         try {
-            await hook(event, () => call.next());
+            await runningHooks.run(outer.union(new Set([label])), () => hook(event, () => call.next()));
         } catch (caught) {
             // a rejection from next() passes through unchanged because an inner plugin or core raised it
             if (call.rejectedWith(caught) || brokeAround(caught)) throw caught;
@@ -109,14 +125,20 @@ export async function runAround<Event, HookResult, Result extends HookResult>(
     work: () => Promise<Result>,
     broken: BrokenHook<Result>
 ): Promise<Result> {
+    // returns early because most bots don't attach a plugin with hooks, and one dispatch can make many kv and REST calls
     if (hooks.length === 0) return work();
+    const skipped = runningHooks.getStore() ?? NO_HOOKS;
+    const active = skipped.size === 0 ? hooks : hooks.filter(({ label }) => !skipped.has(label));
+    if (active.length === 0) return work();
+    // built only once a hook will read it. a REST event looks up discord.js's route template
     const built = event();
+    // set once the work starts. if a hook breaks before that, the call fails. after it, seedcord only reports the hook's error
     let running: Promise<Result> | undefined;
     // a hook can call next() after the chain settled.
     // without this, that call runs the work again after its caller already has the result
     let finished: Promise<Result> | undefined;
     // the first plugin ends up outermost because reduceRight builds the chain from the inside
-    const chain = hooks.reduceRight<() => Promise<Result>>(
+    const chain = active.reduceRight<() => Promise<Result>>(
         (next, hook) => wrapped(name, hook, built, next),
         () => finished ?? (running = work())
     );
@@ -124,6 +146,7 @@ export async function runAround<Event, HookResult, Result extends HookResult>(
         finished = Promise.resolve(await chain());
     } catch (caught) {
         if (!brokeAround(caught)) throw caught;
+        // if a hook broke after the work ran, the caller still gets the work's result
         if (running) {
             broken.report(caught, name);
             finished = running;

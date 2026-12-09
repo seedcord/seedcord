@@ -52,4 +52,32 @@ describe('aroundKv in workerd', () => {
 
         expect(seen).toBe('app:count:a');
     });
+
+    it("skips the hook for a kv call from the hook's own code", async () => {
+        const seen: string[] = [];
+        class Counter extends Plugin {
+            private readonly counts = this.kv.collection<number>('counts');
+
+            public override async aroundKv(event: KvEvent, next: () => Promise<unknown>): Promise<void> {
+                seen.push(event.key);
+                await this.counts.set(event.operation, 1);
+                await next();
+            }
+        }
+        class Saves extends Plugin {
+            public override async fetch(): Promise<Response> {
+                await this.core.kv.collection<number>('count').set('a', 1);
+                return new Response(null, { status: 204 });
+            }
+        }
+        using _signer = await signedEnv();
+        const ctx = capturingCtx();
+
+        using bot = new EdgeBot(edgeConfig()).attach('counter', Counter).attach('saves', Saves);
+        const response = await bot.fetch(new Request('https://bot.test/save'), undefined, ctx);
+        await ctx.settled();
+
+        expect(response.status).toBe(204);
+        expect(seen).toEqual(['app:count:a']);
+    });
 });
