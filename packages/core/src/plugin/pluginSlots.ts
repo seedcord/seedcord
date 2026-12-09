@@ -18,7 +18,7 @@ export interface PluginSlots {
     readonly [commandFilesSlot]: string[];
 }
 
-interface Attaching {
+export interface Attaching {
     readonly key: string;
     readonly kv: Kv;
 }

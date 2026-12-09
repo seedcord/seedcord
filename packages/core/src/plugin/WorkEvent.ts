@@ -3,7 +3,7 @@ export type WorkAttributes = Readonly<Record<string, string | number | boolean>>
 
 /** What a plugin's `aroundWork` hook receives for one call to another plugin's `this.around()`. */
 export interface WorkEvent {
-    /** The class name of the plugin that called `this.around()`, like `Tasks`. */
+    /** The attach key of the plugin that called `this.around()`, like `tasks`. */
     readonly plugin: string;
     /** The first argument to `this.around()`, like `task`. A tracing plugin can use it as the span name. */
     readonly name: string;

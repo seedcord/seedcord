@@ -1,5 +1,5 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordTypeError } from '@seedcord/errors/internal';
+import { SeedcordTypeError, type SeedcordErrorArguments } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
 import { HostPlugins } from '@seedcord/types/internal';
 
@@ -20,7 +20,7 @@ import type { SeedcordOnlyMember } from './AttachedPlugin';
 import type { PluginLifecycleSpec, ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { DeclaredScope, PluginOptions, PluginSpecArgs, RuntimeOf, ScopeAxis, TransportOf } from './options';
 import type { DispatchMemberFunctions } from './PluginRegistry';
-import type { PluginSlots } from './pluginSlots';
+import type { Attaching, PluginSlots } from './pluginSlots';
 import type { WorkAttributes, WorkEvent } from './WorkEvent';
 import type { ContributedClass, HmrAware, HmrUpdateEvent } from '@seedcord/types';
 import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord-api-types/v10';
@@ -99,7 +99,7 @@ export abstract class Plugin<
     /** Logs under the plugin's class name, on the channel its attach key sets. */
     protected readonly logger: Logger;
 
-    readonly #kv: Kv | undefined;
+    readonly #attachment: Attaching | undefined;
 
     // CoreBase here keeps the augmented Core out of ConstructorParameters, which attach reads
     constructor(
@@ -107,7 +107,7 @@ export abstract class Plugin<
         ...[spec]: PluginSpecArgs<Opts, Fixed>
     ) {
         const attachment = takeAttaching();
-        this.#kv = attachment?.kv;
+        this.#attachment = attachment;
 
         this.logger = new Logger(this.constructor.name, attachment && { channel: attachment.key });
         this[loggerSlot] = this.logger;
@@ -182,9 +182,7 @@ export abstract class Plugin<
      * ```
      */
     protected get kv(): Kv {
-        if (!this.#kv)
-            throw new SeedcordTypeError(SeedcordErrorCode.CorePluginKvOutsideAttach, [this.constructor.name]);
-        return this.#kv;
+        return this.#attached('this.kv').kv;
     }
 
     /**
@@ -325,8 +323,15 @@ export abstract class Plugin<
      * @throws A **SeedcordError** if a hook throws before it calls `next()`. `work` doesn't run then.
      */
     protected around<Result>(name: string, attributes: WorkAttributes, work: () => Promise<Result>): Promise<Result> {
-        const event = (): WorkEvent => ({ plugin: this.constructor.name, name, attributes });
-        return this.host[HostPlugins].around.work(event, work);
+        const { key } = this.#attached('this.around()');
+        return this.host[HostPlugins].around.work(() => ({ plugin: key, name, attributes }), work);
+    }
+
+    #attached(member: SeedcordErrorArguments<SeedcordErrorCode.CorePluginOutsideAttach>[1]): Attaching {
+        if (!this.#attachment) {
+            throw new SeedcordTypeError(SeedcordErrorCode.CorePluginOutsideAttach, [this.constructor.name, member]);
+        }
+        return this.#attachment;
     }
 
     /**

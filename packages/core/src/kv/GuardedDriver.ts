@@ -1,6 +1,7 @@
 import { SeedcordErrorCode, isSeedcordError } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 
+import type { AroundHooks } from '#src/plugin/AroundHooks';
 import type { KvEvent } from './KvEvent';
 import type { SeedcordErrorArguments } from '@seedcord/errors/internal';
 import type { KvDriver, KvEntry, KvVersioned, KvVersionedDriver } from '@seedcord/types';
@@ -61,7 +62,7 @@ class LastWriteWinsDriver implements KvVersionedDriver {
     }
 }
 
-export type RunKv = <Result>(event: () => KvEvent, work: () => Promise<Result>) => Promise<Result>;
+export type RunKv = AroundHooks['kv'];
 
 export class GuardedDriver implements KvVersionedDriver {
     private readonly driver: KvVersionedDriver;

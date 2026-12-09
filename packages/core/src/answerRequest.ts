@@ -7,9 +7,7 @@ import type { PluginRegistry } from '#src/plugin/PluginRegistry';
 export const SIGNATURE_HEADER = 'x-signature-ed25519';
 export const TIMESTAMP_HEADER = 'x-signature-timestamp';
 
-export type Interactions = (request: Request) => Promise<Response>;
-
-type Plugins = Pick<PluginRegistry, 'answer' | 'around'>;
+type Interactions = (request: Request) => Promise<Response>;
 
 // discord signs its webhook events with the same headers. an interaction has a token and a webhook event doesn't
 async function isInteraction(request: Request): Promise<boolean> {
@@ -24,7 +22,7 @@ async function isInteraction(request: Request): Promise<boolean> {
 
 // an interaction skips every plugin because their fetch() would use up part of discord's 3s deadline
 async function answerWith(
-    plugins: Plugins,
+    plugins: PluginRegistry,
     request: Request,
     interactions: Interactions | undefined
 ): Promise<Response> {
@@ -36,7 +34,7 @@ async function answerWith(
 
 // each runtime answers its probes, health checks, and pages before it calls this
 export function answerRequest(
-    plugins: Plugins,
+    plugins: PluginRegistry,
     request: Request,
     interactions: Interactions | undefined
 ): Promise<Response> {

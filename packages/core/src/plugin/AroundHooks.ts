@@ -5,6 +5,7 @@ import type { DispatchResult } from '#src/dispatch/dispatchResult';
 import type { KvEvent } from '#src/kv/KvEvent';
 import type { RequestEvent } from '#src/RequestEvent';
 import type { RestEvent } from '#src/rest/RestEvent';
+import type { AroundHookName } from './AttachedPlugin';
 import type { PluginLike } from './Plugin';
 import type { AroundHook, BrokenHook, HookChain } from './runAround';
 import type { WorkEvent } from './WorkEvent';
@@ -19,13 +20,8 @@ export type ReportBrokenHook = BrokenHook<never>['afterWork'];
 
 type ChainFor<Hook> = Hook extends AroundHook<infer Event, infer Result> ? HookChain<Event, Result> : never;
 
-interface Chains {
-    readonly aroundDispatch: ChainFor<PluginLike['aroundDispatch']>;
-    readonly aroundRequest: ChainFor<PluginLike['aroundRequest']>;
-    readonly aroundRest: ChainFor<PluginLike['aroundRest']>;
-    readonly aroundKv: ChainFor<PluginLike['aroundKv']>;
-    readonly aroundWork: ChainFor<PluginLike['aroundWork']>;
-}
+// of() doesn't compile until it builds every hook in AroundHookName
+type Chains = { readonly [Name in AroundHookName]: ChainFor<PluginLike[Name]> };
 
 function chain<Event, Result>(
     name: string,

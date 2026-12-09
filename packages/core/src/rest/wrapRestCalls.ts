@@ -26,7 +26,12 @@ export function wrapRestCalls<Rest extends REST>(core: CoreBase, rest: Rest): Re
     const queue = rest.queueRequest.bind(rest);
     rest.queueRequest = (request) => {
         const response = core[HostPlugins].around.rest(
-            (): RestEvent => ({ method: request.method, route: routeOf(rest, request), query: request.query }),
+            // a copy of the query because @discordjs/rest reads request.query after next() resolves
+            (): RestEvent => ({
+                method: request.method,
+                route: routeOf(rest, request),
+                query: request.query && new URLSearchParams(request.query)
+            }),
             () => queue(request)
         );
         // whoever called rest already gets the error. waitUntil would report it a second time

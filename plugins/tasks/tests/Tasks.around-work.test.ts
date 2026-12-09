@@ -31,7 +31,7 @@ describe('Tasks under aroundWork', () => {
 
         expect(seen).toEqual([
             {
-                event: { plugin: 'Tasks', name: 'task', attributes: { key: 'Tick', trigger: 'manual' } },
+                event: { plugin: 'tasks', name: 'task', attributes: { key: 'Tick', trigger: 'manual' } },
                 runsBefore: 0,
                 runsAfter: 1
             }

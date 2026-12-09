@@ -65,7 +65,7 @@ describe('a plugin under its attach key', () => {
         }
 
         expect(() => new TestPluginHost().attach('outer', Outer)).toThrow(
-            expect.objectContaining({ code: SeedcordErrorCode.CorePluginKvOutsideAttach })
+            expect.objectContaining({ code: SeedcordErrorCode.CorePluginOutsideAttach })
         );
     });
 });

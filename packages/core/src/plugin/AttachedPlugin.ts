@@ -1,5 +1,7 @@
 import type { PluginLike } from './Plugin';
 
+export type AroundHookName = 'aroundDispatch' | 'aroundRequest' | 'aroundRest' | 'aroundKv' | 'aroundWork';
+
 export type SeedcordOnlyMember =
     | 'init'
     | 'ready'
@@ -10,11 +12,7 @@ export type SeedcordOnlyMember =
     | 'dispatchMembers'
     | 'contributes'
     | 'prepareCommands'
-    | 'aroundDispatch'
-    | 'aroundRequest'
-    | 'aroundRest'
-    | 'aroundKv'
-    | 'aroundWork';
+    | AroundHookName;
 
 /**
  * The type of a plugin on `this.core.<key>`, without the members that only seedcord calls.

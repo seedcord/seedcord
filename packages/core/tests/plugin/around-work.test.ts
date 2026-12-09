@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
+import { SeedcordErrorCode } from '@seedcord/errors';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { Plugin } from '#src/plugin/Plugin';
@@ -39,7 +40,15 @@ describe('aroundWork', () => {
 
         expect(result).toBe('work');
         await expect(failed).rejects.toThrow('task broke');
-        expect(events[0]).toEqual({ plugin: 'Worker', name: 'job', attributes: { key: 'unban' } });
+        expect(events[0]).toEqual({ plugin: 'worker', name: 'job', attributes: { key: 'unban' } });
         expect(settled).toEqual(['resolved', 'rejected']);
+    });
+
+    it("throws for a plugin that attach() didn't build", () => {
+        const host = new TestPluginHost();
+
+        expect(() => new Worker(host).run({}, () => Promise.resolve())).toThrow(
+            expect.objectContaining({ code: SeedcordErrorCode.CorePluginOutsideAttach })
+        );
     });
 });
