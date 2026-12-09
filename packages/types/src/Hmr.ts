@@ -22,7 +22,7 @@ export interface BotImport {
     names: string[] | 'all'; // 'all' for import * or export *
 }
 
-// what seedcord dev writes on the dev app so Discord posts to the bot
+// seedcord dev points its tunnel at `port`. It turns the other two fields into endpoint settings on the dev app
 export interface DiscordEndpoints {
     port: number | false;
     interactions: boolean;

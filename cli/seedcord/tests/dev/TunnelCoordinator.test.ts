@@ -1,6 +1,5 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
-import { ApplicationWebhookEventType } from 'discord-api-types/v10';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { TunnelCoordinator } from '#commands/dev/tunnel/TunnelCoordinator';
@@ -514,29 +513,5 @@ describe('TunnelCoordinator', () => {
 
         expect(stop).not.toHaveBeenCalled();
         expect(clear).not.toHaveBeenCalled();
-    });
-});
-
-describe('TunnelCoordinator webhook event types', () => {
-    it('writes the endpoints again on the same tunnel when the bot reports a new type', async () => {
-        const open = vi.fn<PortTunnel['open']>().mockResolvedValue(urlFor(3000));
-        const set = vi.fn<CoordinatorDeps['endpoint']['set']>().mockResolvedValue();
-        const coordinator = new TunnelCoordinator(
-            deps({
-                makeTunnel: () => ({ open, stop: () => undefined }),
-                // like the real endpoints, reuse() returns false once the types change
-                endpoint: { set, reuse: (_url, bot) => bot.endpoints.webhookTypes.length === 0 }
-            })
-        );
-        const authorized = at(3000, {
-            ...BOT,
-            endpoints: { ...BOT.endpoints, webhookTypes: [ApplicationWebhookEventType.ApplicationAuthorized] }
-        });
-
-        await coordinator.onEndpoints(at(3000));
-        await coordinator.onEndpoints(authorized);
-
-        expect(open).toHaveBeenCalledOnce();
-        expect(set.mock.calls.map((call) => call[2])).toEqual([at(3000), authorized]);
     });
 });

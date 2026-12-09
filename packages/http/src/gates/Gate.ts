@@ -37,9 +37,9 @@ export interface InteractionGateContext<Repliable extends Repliables = Repliable
 }
 
 /**
- * The gate context for a webhook event on the HTTP transport. A permission gate is a compile error on
- * an http event handler because Discord sends a webhook event without any permissions. The user and
- * guild are the raw objects from the event's data.
+ * The gate context for a webhook event on the HTTP transport. The user and guild are the raw objects
+ * from the event's data. Discord sends a webhook event without roles or permissions, so a role or
+ * permission gate refuses every webhook event.
  *
  * @typeParam Names - The webhook events the gate reads, narrowing which handlers accept it.
  *

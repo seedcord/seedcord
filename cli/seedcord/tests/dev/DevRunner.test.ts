@@ -474,11 +474,11 @@ describe('runPlain, without a terminal to answer prompts', () => {
     it('restarts the bot when a save needs a restart', async () => {
         const store = new DevStore();
         let sessions = 0;
-        const runtime = (): DevRuntime => {
-            const isFirst = sessions++ === 0;
-            if (isFirst) return fakeRuntime({ default: readyBot }, { type: 'change-needs', needs: 'restart' });
-            return fakeRuntime({ default: readyBot });
-        };
+        const runtime = (): DevRuntime =>
+            fakeRuntime(
+                { default: readyBot },
+                sessions++ === 0 ? { type: 'change-needs', needs: 'restart' } : undefined
+            );
         const runner = makeRunner({ store, runtime });
 
         const running = runPlain(store, runner, new PassThrough());

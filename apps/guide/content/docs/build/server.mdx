@@ -169,7 +169,7 @@ A plugin reads that address as [`core.url`](ref:core/CoreBase.url). If a plugin 
 [1242] A plugin or your code read core.url, but server.url isn't set. Add server: { url: 'https://your-bot.example.com' } to the config you pass to new Seedcord(), with the address people reach your bot at.
 ```
 
-You don't have to set `url` while you develop. Under `seedcord dev`, a bot without one uses its own localhost address, like `http://localhost:3000`. A bot that Discord posts to uses the URL in [`dev.tunnel`](/tooling/tunnel#when-you-already-have-a-url) when you set one, like an http bot or a gateway bot with webhook event handlers. A bot with `server: { port: false }` doesn't have a localhost address, so give it a `url`.
+You don't have to set `url` while you develop. Under `seedcord dev`, a bot without one uses its own localhost address, like `http://localhost:3000`. An http bot, or a gateway bot with webhook event handlers, uses the URL in [`dev.tunnel`](/tooling/tunnel#when-you-already-have-a-url) when you set one. A bot with `server: { port: false }` doesn't have a localhost address, so give it a `url`.
 
 ## When the build fails
 

@@ -7,10 +7,9 @@ import type { GateContextBase } from './Gate';
 import type { APIGuild, APIUser } from 'discord-api-types/v10';
 
 /**
- * The context that a gate gets on a webhook event. Discord sends the same raw data to both transports
- * so each transport's `WebhookEventGateContext` builds on this one. Each
- * passes its own `Core`. The role and permission fields are always empty because Discord doesn't send
- * either with a webhook event.
+ * A gate's context on a webhook event. It holds the raw data from Discord. Each transport's
+ * `WebhookEventGateContext` is this type with that transport's `Core`. The role and permission fields
+ * are always empty because Discord doesn't send either with a webhook event.
  *
  * @typeParam TCore - The transport's `Core`.
  * @typeParam Names - One webhook event or a union of the events the gate reads. `payload` gets that event's tuple.

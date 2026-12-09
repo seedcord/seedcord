@@ -29,7 +29,7 @@ export function fakeBot(overrides: Record<PropertyKey, unknown> = {}): Record<Pr
 }
 
 // runs `module` as the bot in this process. startBot sends `emit` at the point where a real runtime reports the port
-export function fakeRuntime(module: unknown, ...emit: DevEvent[]): DevRuntime {
+export function fakeRuntime(module: unknown, emit?: DevEvent): DevRuntime {
     const lifecycle = new InstanceLifecycle();
     let onEvent: DevEventHandler | undefined;
     return {
@@ -39,7 +39,7 @@ export function fakeRuntime(module: unknown, ...emit: DevEvent[]): DevRuntime {
         },
         loadEntry: () => Promise.resolve({ module }),
         startBot: (instance) => {
-            for (const event of emit) onEvent?.(event);
+            if (emit) onEvent?.(emit);
             return lifecycle.start(instance);
         },
         stop: () => lifecycle.stop(),

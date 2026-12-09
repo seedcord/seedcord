@@ -35,8 +35,8 @@ export type WebhookEventName = ValueOf<typeof WebhookEvents>;
 
 /**
  * What a webhook event handler gets as `this.event`: the event's data from Discord, and the time
- * Discord sent it. Discord doesn't deliver events in order. A deauthorize can arrive before the
- * authorize it undoes. Compare their `sentAt` values to find which one Discord sent first.
+ * Discord sent it. That time matters because Discord doesn't deliver events in order, so a deauthorize
+ * can arrive before the authorize it undoes. Compare their `sentAt` values to find which one came first.
  */
 export interface WebhookEventPayloads {
     [WebhookEvents.ApplicationAuthorized]: [data: APIWebhookEventApplicationAuthorizedData, sentAt: Date];

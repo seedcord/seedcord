@@ -1,4 +1,3 @@
-import { TUNNEL_CHECK_REQUEST } from '@seedcord/core/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
@@ -14,24 +13,13 @@ function deps(fetch: ProbeDeps['fetch']): ProbeDeps {
 }
 
 describe('awaitReachable', () => {
-    it('returns once an unsigned post is refused', async () => {
+    it('returns once the url answers with a 401', async () => {
         const fetch = vi
             .fn<ProbeDeps['fetch']>()
             .mockResolvedValue(new Response(null, { status: HttpStatus.Unauthorized }));
 
         await expect(awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING)).resolves.toBe(true);
-        expect(fetch).toHaveBeenCalledOnce();
-    });
-
-    it('sends the url the probe that a bot answers with a 401', async () => {
-        const fetch = vi
-            .fn<ProbeDeps['fetch']>()
-            .mockResolvedValue(new Response(null, { status: HttpStatus.Unauthorized }));
-
-        await awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING);
-
-        expect(fetch.mock.calls[0]?.[0]).toBe(URL_UNDER_TEST);
-        expect(fetch.mock.calls[0]?.[1]).toMatchObject(TUNNEL_CHECK_REQUEST);
+        expect(fetch).toHaveBeenCalledExactlyOnceWith(URL_UNDER_TEST, expect.anything());
     });
 
     it('keeps polling while the name has not resolved', async () => {

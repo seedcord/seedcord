@@ -34,7 +34,6 @@ const DEFAULT_HEALTH_PATH = '/health';
 const DEFAULT_BODY_LIMIT = 1024 * 1024;
 const STOP_TIMEOUT_MS = 5000;
 
-// http answers Discord's interactions here. a gateway bot takes them over its websocket
 export interface WebServerOptions {
     // a gateway bot answers webhook events only once it has built a receiver at Login
     readonly discord: () => DiscordAnswers;

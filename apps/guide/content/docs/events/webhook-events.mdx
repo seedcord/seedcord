@@ -93,7 +93,7 @@ export class ServerJoins extends EventHandler<
 }
 ```
 
-Each case of [`this.match`](ref:gateway/EventHandler.match) gets that event's own arguments, as on [Several events in one class](/events/several-events). So the `guildCreate` case gets a discord.js `Guild`, and the `applicationAuthorized` case gets Discord's raw data and `sentAt`. Don't count on the order of the two cases, though. The events reach your bot over separate channels, so either one can arrive first.
+Each case of [`this.match`](ref:gateway/EventHandler.match) gets that event's own arguments, as on [Several events in one class](/events/several-events). So the `guildCreate` case gets a discord.js `Guild`, and the `applicationAuthorized` case gets Discord's raw data and `sentAt`. Don't count on the order of the two cases, though. The events reach your bot over separate connections, so either one can arrive first.
 
 [Event middleware](/events/middleware) runs for webhook events as well, so a catch-all middleware gets `applicationAuthorized` in `this.route` like any other event name.
 
@@ -122,13 +122,13 @@ export const GuildInstallsOnly = defineGate(
 
 Pick the context type with care. On gateway, `EventGateContext` holds a discord.js `User` and `Guild`, so a webhook event handler doesn't compile with a gate typed with it. If you want one gate for both kinds of handler, type it with `GateContextBase`. That context holds only the fields both share, like `ctx.guildId`.
 
-seedcord leaves the role and permission fields empty on a webhook event because Discord doesn't send either with one. A role or permission gate never lets a webhook event through.
+Discord doesn't send roles or permissions with a webhook event, so those fields are empty on one. A role or permission gate on a webhook event handler still compiles, and it refuses every webhook event at runtime.
 
 ## How seedcord answers Discord
 
 Discord expects a `204` within three seconds. If it doesn't get one, it retries for up to ten minutes, and if your app fails to answer too often, Discord stops sending events and emails you ([Discord's docs](https://docs.discord.com/developers/events/webhook-events#responding-to-events)). That's why seedcord answers `204` as soon as the signature is valid and runs your handlers after that. A slow handler doesn't delay the `204`.
 
-The `204` can still reach Discord late, and Discord then sends the same request again. To catch those copies, seedcord stores a hash of each request body in your bot's [kv](/built-ins) for ten minutes and answers a duplicate without running your handlers. How long it keeps those hashes depends on your kv. Without a [kv driver](/built-ins/drivers), seedcord keeps the hashes in memory, so after a restart, or on a second instance of your bot, a duplicate request runs your handlers again.
+The `204` can still reach Discord late, and Discord then sends the same request again. To catch those copies, seedcord stores a hash of each request body in your bot's [kv](/built-ins) for ten minutes and answers a duplicate without running your handlers. Whether seedcord still has those hashes after a restart depends on your kv. Without a [kv driver](/built-ins/drivers), seedcord keeps the hashes in memory, so after a restart, or on a second instance of your bot, a duplicate request runs your handlers again.
 
 Your handler's errors don't change the response either. If your handler throws, seedcord [reports the error](/replying/throwing) like any other event handler's, and Discord still gets its `204`.
 
@@ -138,7 +138,7 @@ While you develop, `seedcord dev` sets all of this up on your app. It points the
 
 <Callout type="transport" only="gateway">
 
-`seedcord dev` opens a tunnel for a gateway bot only if the bot has a webhook event handler at startup. So if you save the bot's first webhook event handler while `seedcord dev` runs, `seedcord dev` asks for a restart. Press `r` to restart. After that, the bot starts its web server and `seedcord dev` opens the tunnel.
+`seedcord dev` opens a tunnel for a gateway bot only if the bot has a webhook event handler at startup. So if you save the bot's first webhook event handler while `seedcord dev` runs, `seedcord dev` asks for a restart. Press `r` to restart. `seedcord dev` opens the tunnel after the bot starts again.
 
 </Callout>
 

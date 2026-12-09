@@ -47,7 +47,7 @@ function answerSigned(
     return kind === 'interactions' ? discord.interactions?.(request) : discord.webhookEvents?.answer(request);
 }
 
-// discord's requests skip every plugin because their fetch() would use up part of discord's 3s deadline
+// an interaction or webhook event that the bot can answer skips every plugin. Their fetch() would use up part of discord's 3s deadline
 export async function answerDiscordOrPlugins(
     request: Request,
     plugins: Pick<PluginRegistry, 'answer'>,
