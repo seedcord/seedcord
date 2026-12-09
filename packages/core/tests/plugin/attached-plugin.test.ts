@@ -2,7 +2,7 @@ import { describe, expectTypeOf, it } from 'vite-plus/test';
 
 import { Plugin } from '#src/plugin/Plugin';
 
-import type { AttachedPlugin } from '#src/plugin/Plugin';
+import type { AttachedPlugin } from '#src/plugin/AttachedPlugin';
 
 class Greeter extends Plugin {
     public greet(): string {

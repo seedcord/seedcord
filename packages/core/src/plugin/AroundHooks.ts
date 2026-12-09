@@ -7,6 +7,7 @@ import type { RequestEvent } from '#src/RequestEvent';
 import type { RestEvent } from '#src/rest/RestEvent';
 import type { PluginLike } from './Plugin';
 import type { AroundHook, BrokenHook, HookChain } from './runAround';
+import type { WorkEvent } from './WorkEvent';
 import type { ResponseLike } from '@discordjs/rest';
 
 interface LabelledPlugin {
@@ -23,6 +24,7 @@ interface Chains {
     readonly aroundRequest: ChainFor<PluginLike['aroundRequest']>;
     readonly aroundRest: ChainFor<PluginLike['aroundRest']>;
     readonly aroundKv: ChainFor<PluginLike['aroundKv']>;
+    readonly aroundWork: ChainFor<PluginLike['aroundWork']>;
 }
 
 function chain<Event, Result>(
@@ -59,7 +61,8 @@ export class AroundHooks {
             aroundDispatch: chain('aroundDispatch', plugins, (plugin) => plugin.aroundDispatch?.bind(plugin)),
             aroundRequest: chain('aroundRequest', plugins, (plugin) => plugin.aroundRequest?.bind(plugin)),
             aroundRest: chain('aroundRest', plugins, (plugin) => plugin.aroundRest?.bind(plugin)),
-            aroundKv: chain('aroundKv', plugins, (plugin) => plugin.aroundKv?.bind(plugin))
+            aroundKv: chain('aroundKv', plugins, (plugin) => plugin.aroundKv?.bind(plugin)),
+            aroundWork: chain('aroundWork', plugins, (plugin) => plugin.aroundWork?.bind(plugin))
         };
         return new AroundHooks(chains, report);
     }
@@ -83,5 +86,9 @@ export class AroundHooks {
 
     public kv<Result>(event: () => KvEvent, work: () => Promise<Result>): Promise<Result> {
         return runAround(this.chains.aroundKv, event, work, this.closed);
+    }
+
+    public work<Result>(event: () => WorkEvent, work: () => Promise<Result>): Promise<Result> {
+        return runAround(this.chains.aroundWork, event, work, this.closed);
     }
 }

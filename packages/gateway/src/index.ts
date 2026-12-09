@@ -45,7 +45,9 @@ export {
     type RequestEvent,
     type RequestResponse,
     type RestEvent,
-    type RestResponse
+    type RestResponse,
+    type WorkAttributes,
+    type WorkEvent
 } from '@seedcord/core/plugin';
 export type { EventMiddlewareOptions, EventSpec, RegisterEventOptions } from '@seedcord/core/handlers';
 export * from '@seedcord/errors';

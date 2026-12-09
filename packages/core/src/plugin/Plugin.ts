@@ -16,10 +16,12 @@ import type { Kv } from '#src/kv/Kv';
 import type { KvEvent } from '#src/kv/KvEvent';
 import type { RequestEvent, RequestResponse } from '#src/RequestEvent';
 import type { RestEvent, RestResponse } from '#src/rest/RestEvent';
+import type { SeedcordOnlyMember } from './AttachedPlugin';
 import type { PluginLifecycleSpec, ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { DeclaredScope, PluginOptions, PluginSpecArgs, RuntimeOf, ScopeAxis, TransportOf } from './options';
 import type { DispatchMemberFunctions } from './PluginRegistry';
 import type { PluginSlots } from './pluginSlots';
+import type { WorkAttributes, WorkEvent } from './WorkEvent';
 import type { ContributedClass, HmrAware, HmrUpdateEvent } from '@seedcord/types';
 import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord-api-types/v10';
 import type { AbstractConstructor, Constructor, Promisable } from 'type-fest';
@@ -309,6 +311,25 @@ export abstract class Plugin<
     aroundKv?(event: KvEvent, next: () => Promise<unknown>): Promise<void>;
 
     /**
+     * Wraps the work that another plugin runs through its `this.around()`, like a task from
+     * `@seedcord/plugin-tasks`. `next()` resolves with the work's result or rejects with its error.
+     */
+    aroundWork?(event: WorkEvent, next: () => Promise<unknown>): Promise<void>;
+
+    /**
+     * Runs `work` inside every attached plugin's `aroundWork` hook, this plugin's own included. Use it for
+     * work that seedcord doesn't start itself, like a job on a timer. A tracing plugin can then wrap that work.
+     *
+     * @param name - What the work is, like `task`. `aroundWork` hooks get it as `event.name`.
+     * @param attributes - Details about this run, like a task's key.
+     * @throws A **SeedcordError** if a hook throws before it calls `next()`. `work` doesn't run then.
+     */
+    protected around<Result>(name: string, attributes: WorkAttributes, work: () => Promise<Result>): Promise<Result> {
+        const event = (): WorkEvent => ({ plugin: this.constructor.name, name, attributes });
+        return this.host[HostPlugins].around.work(event, work);
+    }
+
+    /**
      * Rejects the options this plugin got.
      *
      * @param reason - Why the options are invalid.
@@ -351,21 +372,6 @@ export function extendsThisCorePlugin(value: unknown): value is PluginCtor {
 export type { PluginLifecycleSpec } from './lifecycle';
 export type { PluginOptions } from './options';
 
-type SeedcordOnlyMember =
-    | 'init'
-    | 'ready'
-    | 'dispose'
-    | 'fetch'
-    | 'codegen'
-    | 'onHmr'
-    | 'dispatchMembers'
-    | 'contributes'
-    | 'prepareCommands'
-    | 'aroundDispatch'
-    | 'aroundRequest'
-    | 'aroundRest'
-    | 'aroundKv';
-
 // a bound of Plugin<{}> rejects every plugin that declares an option since Plugin<A> and Plugin<B>
 // are mutually unassignable. no member here may depend on Opts.
 /** @internal */
@@ -381,11 +387,3 @@ type ContributedInstance<TPlugin extends PluginLike> = Extract<
     InstanceType<TPlugin['contributes'][number]>,
     { readonly core: CoreBase }
 >;
-
-/**
- * A plugin as `this.core.<key>` types it, without the members that only seedcord calls.
- * `seedcord codegen` writes this type into `Core`. For a group, it applies to each plugin in the group.
- */
-export type AttachedPlugin<Value> = Value extends PluginLike
-    ? Omit<Value, SeedcordOnlyMember>
-    : { [Key in keyof Value]: AttachedPlugin<Value[Key]> };

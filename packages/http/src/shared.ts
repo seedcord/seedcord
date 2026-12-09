@@ -30,7 +30,9 @@ export {
     type RequestEvent,
     type RequestResponse,
     type RestEvent,
-    type RestResponse
+    type RestResponse,
+    type WorkAttributes,
+    type WorkEvent
 } from '@seedcord/core/plugin';
 export * from '@seedcord/errors';
 export * from '@seedcord/event-emitter';
