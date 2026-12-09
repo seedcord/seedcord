@@ -1,4 +1,4 @@
-import { CommandRegistry, readBotToken, SubscriberLoader, waitForRestCalls } from '@seedcord/core/internal';
+import { CommandRegistry, readBotToken, SubscriberLoader, wrapRestCalls } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 
@@ -26,7 +26,7 @@ export class InteractionsService {
         config: HttpConfig,
         rest: REST
     ) {
-        this.rest = waitForRestCalls(rest);
+        this.rest = wrapRestCalls(host, rest);
         this.subscribers = new SubscriberLoader(host.bus, config.subscribers, host);
 
         const { interactions } = config.bot;

@@ -148,6 +148,8 @@ export enum SeedcordErrorCode {
     CoreKvUpdateContended = 1252,
     /** The `table` passed to `D1Driver` isn't a plain SQL name. */
     CoreKvTableNameInvalid = 1253,
+    /** The installed `@discordjs/rest` changed the private route template that `aroundRest` events read. */
+    CoreRestRouteUnavailable = 1254,
 
     /** A command class has `@RegisterCommand` twice. */
     DecoratorCommandAlreadyRegistered = 1301,

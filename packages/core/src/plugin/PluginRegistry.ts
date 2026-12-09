@@ -4,17 +4,14 @@ import { asError } from '@seedcord/utils/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { MemberValues } from '#src/dispatch/DispatchContext';
+import { AroundHooks } from '#src/plugin/AroundHooks';
 import { pluginLoggerOf, readsCommandFile } from '#src/plugin/pluginSlots';
-import { runAround } from '#src/plugin/runAround';
 import { requestPath } from '#src/requestPath';
 
 import type { DispatchContext } from '#src/dispatch/DispatchContext';
-import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
 import type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
-import type { DispatchResult } from '#src/dispatch/dispatchResult';
 import type { ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { PluginLike } from './Plugin';
-import type { AroundHook, BrokenHook, HookChain } from './runAround';
 import type { SeedcordErrorArguments } from '@seedcord/errors/internal';
 import type { ContributedClass } from '@seedcord/types';
 import type { HostPlugins, SeedcordInstance } from '@seedcord/types/internal';
@@ -33,30 +30,6 @@ export type Contribution = SeedcordInstance[typeof HostPlugins]['contributions']
 
 export function contributionOf({ key, instance }: Attachment): Contribution {
     return { key, classes: instance.contributes };
-}
-
-function chain<Event, Result>(
-    name: string,
-    list: readonly Attachment[],
-    hookOf: (plugin: PluginLike) => AroundHook<Event, Result> | undefined
-): HookChain<Event, Result> {
-    const hooks = list.flatMap((attachment) => {
-        const hook = hookOf(attachment.instance);
-        return hook ? [{ label: labelOf(attachment), hook }] : [];
-    });
-    return { name, hooks };
-}
-
-type ChainFor<Hook> = Hook extends AroundHook<infer Event, infer Result> ? HookChain<Event, Result> : never;
-
-interface AroundHooks {
-    readonly aroundDispatch: ChainFor<PluginLike['aroundDispatch']>;
-}
-
-function hooksOf(list: readonly Attachment[]): AroundHooks {
-    return {
-        aroundDispatch: chain('aroundDispatch', list, (plugin) => plugin.aroundDispatch?.bind(plugin))
-    };
 }
 
 // only prepareReplace() makes one. it checks the new plugin's members first
@@ -178,8 +151,7 @@ export class PluginRegistry {
     private readonly contributors = new WeakMap<object, string>();
     // every FolderExports on the bot writes here. the warning at the end of Ready reads it
     private readonly loaded = new WeakSet<ContributedClass>();
-    // built on add and replace because kv and REST calls run these several times per dispatch
-    private hooks = hooksOf([]);
+    private hooks = AroundHooks.of([]);
 
     public get attachments(): readonly Attachment[] {
         return this.list;
@@ -241,7 +213,7 @@ export class PluginRegistry {
         this.claim(attachment);
         this.contribute(attachment);
         this.list.push(attachment);
-        this.hooks = hooksOf(this.list);
+        this.hooks = this.aroundHooks();
     }
 
     // throws on a clash before anything changes
@@ -261,7 +233,13 @@ export class PluginRegistry {
         this.contribute(next);
         // init, dispose and fetch run in list order
         this.list[this.list.indexOf(old)] = next;
-        this.hooks = hooksOf(this.list);
+        this.hooks = this.aroundHooks();
+    }
+
+    private aroundHooks(): AroundHooks {
+        return AroundHooks.of(
+            this.list.map((attachment) => ({ label: labelOf(attachment), instance: attachment.instance }))
+        );
     }
 
     // two copies of one plugin would add the same members, commands, and routes twice
@@ -363,12 +341,8 @@ export class PluginRegistry {
         dispatch[MemberValues] = Object.fromEntries(built);
     }
 
-    public aroundDispatch<Result extends DispatchResult>(
-        event: () => DispatchEvent,
-        work: () => Promise<Result>,
-        broken: BrokenHook<Result>
-    ): Promise<Result> {
-        return runAround(this.hooks.aroundDispatch, event, work, broken);
+    public get around(): AroundHooks {
+        return this.hooks;
     }
 
     public async prepareCommands(commands: readonly RESTPostAPIApplicationCommandsJSONBody[]): Promise<void> {

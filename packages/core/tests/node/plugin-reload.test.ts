@@ -213,7 +213,7 @@ describe('reloading a plugin under seedcord dev', () => {
 
         const handled = { outcome: 'handled' } as const;
         // justified: the hook in webPlugin() doesn't read the event
-        await host[HostPlugins].aroundDispatch(
+        await host[HostPlugins].around.dispatch(
             () => ({}) as DispatchEvent,
             () => Promise.resolve(handled),
             {

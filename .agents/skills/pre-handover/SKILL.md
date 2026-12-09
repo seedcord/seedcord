@@ -5,7 +5,17 @@ description: Use this before handing a chunk of code to the maintainer for revie
 
 # Pre-handover checks
 
-Run these on your own diff before you hand it over. Fix what each one finds, then run the whole list again because every fix adds code that the earlier passes haven't read. Report what each pass found, including the passes that came back clean.
+Run these on your own diff before you hand it over. Fix what each one finds. Every fix adds lines the earlier passes haven't read, so run again each pass the fix can reach. Report what each pass found, including the passes that came back clean.
+
+A fix that only rewords text reruns the self-review read, Vale on the files it touched, and `vp run lint:prose`. It also reruns `vp run lint:changesets` when it touched a changeset. Rewording covers comment text, TSDoc text, test names, changesets, and prose in markdown.
+
+Any other fix reruns the whole list. Three edits look like rewording and still need it:
+
+- An error message or another string the code reads. A test can assert it.
+- A TSDoc tag added or removed. The docs build reads the tags.
+- A code sample in TSDoc or a guide fence. The docs build compiles it.
+
+The passes:
 
 - **Self-review loop.** Read the whole diff, fix what looks off, and read it again. Stop once you can read it end to end without fixing anything.
 - **Dependencies first.** Search type-fest, es-toolkit, and the TypeScript and Node built-ins for anything you wrote by hand. [Check 9](../code-quality/PREVENT-REINVENTION.md#9-does-a-dependency-already-in-the-tree-export-it) has the steps.

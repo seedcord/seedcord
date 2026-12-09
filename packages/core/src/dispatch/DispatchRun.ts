@@ -87,7 +87,7 @@ export abstract class DispatchRun<Result extends DispatchResult, Middleware exte
         fail: (caught: unknown) => Promisable<Outcome>
     ): Promise<Outcome> {
         const { core, dispatch } = this.scope;
-        return core[HostPlugins].aroundDispatch(() => ({ phase, handler, dispatch }), work, {
+        return core[HostPlugins].around.dispatch(() => ({ phase, handler, dispatch }), work, {
             fail,
             report: (caught) => this.report(caught, HOOK_STEP)
         });

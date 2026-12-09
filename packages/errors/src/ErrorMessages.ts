@@ -111,6 +111,8 @@ const messages = {
         `${paint.bold('update()')} tried ${paint.iris(attempts)} times to change ${paint.sky(key)}, and another process wrote it first every time. Too many processes or isolates update this key at once. Spread the writes over more keys, like one record per user.`,
     [SeedcordErrorCode.CoreKvTableNameInvalid]: (table: string) =>
         `${paint.bold('D1Driver')} can't use ${paint.sky(JSON.stringify(table))} as a table name because it writes the name into its SQL. Use a name that starts with a letter or _ and holds only letters, digits, and _, like ${paint.sky("'staging_kv'")}. D1 keeps the sqlite_ and _cf_ prefixes for itself.`,
+    [SeedcordErrorCode.CoreRestRouteUnavailable]: () =>
+        `seedcord can't build the route for an ${paint.bold('aroundRest')} event because the installed ${paint.bold('@discordjs/rest')} changed ${paint.bold('REST.generateRouteData')}, which seedcord reads to keep ids and tokens out of the route. Install the ${paint.bold('@discordjs/rest')} version that your seedcord release depends on.`,
     [SeedcordErrorCode.CoreBotMemberMissing]: (guildId: string) =>
         `The member cache of guild ${paint.sky(guildId)} doesn't hold the bot's member, so seedcord can't read the bot's permissions there. If ${paint.bold('clientOptions.makeCache')} limits ${paint.bold('GuildMemberManager')}, keep the bot's member with ${paint.sky('keepOverLimit: (member) => member.id === member.client.user.id')}.`,
     [SeedcordErrorCode.CoreBuiltModuleRanDirectly]: () =>

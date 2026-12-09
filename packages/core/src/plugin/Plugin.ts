@@ -13,6 +13,7 @@ import type { CoreBase } from '#interfaces/CoreBase';
 import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
 import type { DispatchResult, EventDispatchResult } from '#src/dispatch/dispatchResult';
 import type { Kv } from '#src/kv/Kv';
+import type { RestEvent, RestResponse } from '#src/rest/RestEvent';
 import type { PluginLifecycleSpec, ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { DeclaredScope, PluginOptions, PluginSpecArgs, RuntimeOf, ScopeAxis, TransportOf } from './options';
 import type { DispatchMemberFunctions } from './PluginRegistry';
@@ -277,13 +278,24 @@ export abstract class Plugin<
     prepareCommands?(commands: readonly RESTPostAPIApplicationCommandsJSONBody[]): Promisable<void>;
 
     /**
-     * Wraps each dispatch, so `dispatchMembers`, the middleware, the gates, and the handler run inside any
-     * `AsyncLocalStorage` value the hook sets, like an OpenTelemetry span. seedcord calls it once around the
+     * Wraps each dispatch. `dispatchMembers`, the middleware, the gates, and the handler run inside
+     * any `AsyncLocalStorage` value that the hook sets, like an OpenTelemetry span. seedcord calls it once around the
      * whole dispatch, then once around each step.
      *
      * Call `next()` exactly once and await it. It resolves with that step's {@link DispatchResult}.
      */
     aroundDispatch?(event: DispatchEvent, next: () => Promise<DispatchResult | EventDispatchResult>): Promise<void>;
+
+    /**
+     * Wraps each Discord REST call that the bot makes, discord.js's own calls included. The call runs inside any
+     * `AsyncLocalStorage` value the hook sets. If the hook starts a span, the span also covers the time the
+     * call waits on a rate limit or a retry.
+     *
+     * Call `next()` exactly once and await it. It resolves with the response, or rejects with the call's own
+     * error, like a `DiscordAPIError` for a 403. If the hook throws before `next()`, the call doesn't run and
+     * rejects with the hook's error.
+     */
+    aroundRest?(event: RestEvent, next: () => Promise<RestResponse>): Promise<void>;
 
     /**
      * Rejects the options this plugin got.
@@ -338,7 +350,8 @@ type SeedcordOnlyMember =
     | 'dispatchMembers'
     | 'contributes'
     | 'prepareCommands'
-    | 'aroundDispatch';
+    | 'aroundDispatch'
+    | 'aroundRest';
 
 // a bound of Plugin<{}> rejects every plugin that declares an option since Plugin<A> and Plugin<B>
 // are mutually unassignable. no member here may depend on Opts.

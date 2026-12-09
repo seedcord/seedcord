@@ -27,7 +27,7 @@ export { EventDispatcher, type EventFault, type EventTransport } from '#src/disp
 export { publicKeyOf } from '#src/receiver/publicKeyOf';
 export { SignedRequests, type SignedRead } from '#src/receiver/SignedRequests';
 export { requestScope } from '#src/requestScope';
-export { waitForRestCalls } from '#src/rest/waitForRestCalls';
+export { wrapRestCalls } from '#src/rest/wrapRestCalls';
 export { HostHmr, sealAttachments } from '#src/plugin/PluginHost';
 export { addViteClient, transformPage } from '#src/hmr/transformPage';
 export { PluginRegistry } from '#src/plugin/PluginRegistry';
