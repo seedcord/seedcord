@@ -12,7 +12,7 @@ import { signedRequest } from '#tests/helpers/ed25519';
 import { EdgeBot, edgeConfig, signedEnv } from '#tests/helpers/edgeBot';
 import { capturingCtx, slashPayload } from '#tests/helpers/interactions';
 
-import type { RestEvent, RestResponse } from '@seedcord/core';
+import type { RestEvent, RestResponse } from '@seedcord/core/plugin';
 
 describe('aroundRest in workerd', () => {
     it('reads the value that the hook set inside the per-request REST client after a timer', async () => {

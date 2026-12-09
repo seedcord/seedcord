@@ -8,7 +8,8 @@ import { fireCalls, withBoot } from '#tests/utils/eventBoot';
 import { seedcordPath } from '#tests/utils/source-path';
 
 import type { Seedcord } from '#src/Seedcord';
-import type { DispatchEvent, DispatchResult, SubscriptionData } from '@seedcord/core';
+import type { DispatchResult, SubscriptionData } from '@seedcord/core';
+import type { DispatchEvent } from '@seedcord/core/plugin';
 
 interface Published {
     readonly faults: SubscriptionData<'unknownException'>[];

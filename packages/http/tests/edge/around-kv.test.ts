@@ -11,7 +11,7 @@ import { signedRequest } from '#tests/helpers/ed25519';
 import { EdgeBot, edgeConfig, signedEnv } from '#tests/helpers/edgeBot';
 import { capturingCtx, slashPayload } from '#tests/helpers/interactions';
 
-import type { KvEvent } from '@seedcord/core';
+import type { KvEvent } from '@seedcord/core/plugin';
 
 describe('aroundKv in workerd', () => {
     it('reads the value that the hook set inside the driver after a timer', async () => {
