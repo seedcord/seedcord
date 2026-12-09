@@ -20,9 +20,9 @@ export interface WebhookEventGateContextBase<
 > extends GateContextBase {
     /** A gate that also runs on interactions has to check this first. Only an event context has `payload`. */
     readonly kind: 'event';
-    /** A gate reads the transport's own bot and bus from it because each transport passes its `Core`. */
+    /** The transport's `Core`, with its own bot and bus. */
     readonly core: TCore;
-    /** Check this name first if the gate runs on more than one webhook event because `payload` differs per event. */
+    /** Check this before you read `payload` if the gate runs on several webhook events because `payload` differs per event. */
     readonly eventName: Names;
     /** The same `[data, sentAt]` tuple that the handler reads from `this.event`. */
     readonly payload: WebhookEventPayloads[Names];

@@ -41,7 +41,7 @@ import { RequestRest } from './RequestRest';
 import type { HttpEdgeConfig } from '#interfaces/Config';
 import type { EngineContext } from '#interfaces/EngineContext';
 import type { REST } from '@discordjs/rest';
-import type { StartupTasks, BakedIds, DiscordAnswers } from '@seedcord/core/internal';
+import type { StartupTasks, BakedIds } from '@seedcord/core/internal';
 import type { DevChannel, SeedcordCliEvents, SeedcordFrameworkEvents } from '@seedcord/types/internal';
 
 // the wait has to end within 30s because cloudflare cancels waitUntil work 30s after the response, this timer included
@@ -160,13 +160,8 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
             cli.send('seedcord:start-failed', { error: toWireError(error) });
             return;
         }
-        reportDiscordEndpoints(this.#discordAnswers, port);
+        reportDiscordEndpoints(this.#service.answers, port);
         cli.send('seedcord:started', { username: await usernameOf(this.rest, this.#logger) });
-    }
-
-    get #discordAnswers(): DiscordAnswers {
-        const { engine, receiver } = this.#service;
-        return { interactions: (request) => engine.handle(request), webhookEvents: receiver };
     }
 
     /** The bot's Discord application id. Throws if you read it before the bot starts. */
@@ -209,7 +204,7 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
         return requestScope.run(ctx, async () => {
             await this.#start();
             const answer = (): Promise<Response> =>
-                answerDiscordOrPlugins(request, this[HostPlugins], this.#discordAnswers);
+                answerDiscordOrPlugins(request, this[HostPlugins], this.#service.answers);
             if (!this.#devRequests) return answer();
             const underDev = async (): Promise<Response> => transformPage(await answer(), addViteClient);
             return (

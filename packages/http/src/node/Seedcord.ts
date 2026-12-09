@@ -75,10 +75,7 @@ export class Seedcord extends ServerHost<'http'> implements SeedcordInstance {
 
     /** @internal */
     protected override get discordAnswers(): DiscordAnswers {
-        return {
-            interactions: (request) => this.#service.engine.handle(request),
-            webhookEvents: this.#service.receiver
-        };
+        return this.#service.answers;
     }
 
     #registerStartupTasks(): void {

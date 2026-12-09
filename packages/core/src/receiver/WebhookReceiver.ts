@@ -12,7 +12,6 @@ import type { WebhookEventSource } from './WebhookEventSource';
 
 // discord gave up on one event after 15 attempts over about 9 minutes
 const RETRY_WINDOW_MS = 10 * 60 * 1000;
-const ZONED = /(?:Z|[+-]\d{2}:?\d{2})$/i;
 
 interface Claim {
     readonly token: string;
@@ -20,7 +19,7 @@ interface Claim {
 
 // discord sends the timestamp without a zone and means UTC. Date reads a time without a zone as local time
 function sentAtOf(timestamp: string): Date {
-    return new Date(ZONED.test(timestamp) ? timestamp : `${timestamp}Z`);
+    return new Date(`${timestamp}Z`);
 }
 
 const noContent = (): Response => new Response(null, { status: HttpStatus.NoContent });

@@ -1,6 +1,6 @@
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { ApplicationIntegrationType, ApplicationWebhookEventType, OAuth2Scopes } from 'discord-api-types/v10';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
 import { Kv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
@@ -73,6 +73,11 @@ describe('WebhookReceiver', () => {
     });
 
     it('passes the data and the time Discord sent it, read as UTC', async () => {
+        // without this the test passes in CI even if the receiver stops appending the Z because CI runs in UTC
+        vi.stubEnv('TZ', 'America/Phoenix');
+        onTestFinished(() => {
+            vi.unstubAllEnvs();
+        });
         const { signer, source, receiver: events } = await receiver();
         const listener = vi.fn();
         source.on('applicationAuthorized', listener);

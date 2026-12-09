@@ -18,6 +18,7 @@ export async function awaitReachable(url: string, deps: ProbeDeps, signal: Abort
     for (let attempt = 0; attempt < BUDGET_MS / POLL_INTERVAL_MS; attempt++) {
         try {
             const response = await deps.fetch(url, { ...TUNNEL_CHECK_REQUEST, signal: budget });
+            // any other status means that the tunnel doesn't reach the bot yet
             if (response.status === HttpStatus.Unauthorized) return true;
         } catch {
             signal.throwIfAborted();

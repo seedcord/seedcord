@@ -99,7 +99,7 @@ function handlerFor(event: string): string {
 }
 
 describe('webhook events on a gateway bot under seedcord dev', () => {
-    it('reports its webhook event types and its port for the tunnel', async ({ testEnv }) => {
+    it('reports its webhook event types', async ({ testEnv }) => {
         await testEnv.createFile('events/Installs.ts', handlerFor(WebhookEvents.ApplicationAuthorized));
         const { publicKeyHex } = await createSigner();
         Envapter.useSource(new PortableSource({ DISCORD_PUBLIC_KEY: publicKeyHex }));

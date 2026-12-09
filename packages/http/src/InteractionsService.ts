@@ -20,9 +20,10 @@ import type { HttpLens } from '#handlers/HttpLens';
 import type { HttpConfig } from '#interfaces/Config';
 import type { Core } from '#interfaces/Core';
 import type { REST } from '@discordjs/rest';
+import type { DiscordAnswers } from '@seedcord/core/internal';
 import type { BotToken } from '@seedcord/errors/internal';
 
-// the host already admitted the request that carried the event. The dispatcher runs every event in it
+// the web server's InFlight already tracks the request that carried the event, and shutdown waits on that request
 const ADMIT_ALL = { admit: <Result>(work: () => Promise<Result>): Promise<Result> => work() };
 
 export class InteractionsService {
@@ -62,13 +63,9 @@ export class InteractionsService {
         this.rest.setToken(this.token.value);
     }
 
-    public get engine(): InteractionEngine {
-        return this.prepared.engine;
-    }
-
-    // undefined until prepareEngine() runs. The host routes a webhook event here only after that
-    public get receiver(): WebhookReceiver | undefined {
-        return this.built?.receiver;
+    public get answers(): DiscordAnswers {
+        const { engine, receiver } = this.prepared;
+        return { interactions: (request) => engine.handle(request), webhookEvents: receiver };
     }
 
     private get prepared(): NonNullable<typeof this.built> {

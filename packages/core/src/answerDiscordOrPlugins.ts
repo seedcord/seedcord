@@ -12,7 +12,7 @@ export const TIMESTAMP_HEADER = 'x-signature-timestamp';
 
 // seedcord dev sends this through a new tunnel to check that it reaches the bot before writing the url into Discord.
 // Both transports pass it to the webhook receiver because it looks like a webhook event. The receiver answers 401
-// because timestamp 0 has expired. Any other status means the tunnel doesn't reach the bot yet
+// because timestamp 0 has expired
 export const TUNNEL_CHECK_REQUEST = {
     method: 'POST',
     headers: { [SIGNATURE_HEADER]: '00', [TIMESTAMP_HEADER]: '0', 'content-type': 'application/json' },

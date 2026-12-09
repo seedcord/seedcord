@@ -5,8 +5,8 @@ import type { EventFault } from '#src/dispatch/EventDispatcher';
 import type { HandlerLens } from '#src/handlers/HandlerLens';
 import type { FaultDetails } from './FaultBoundary';
 
-// each transport reads these from its own payload. On an entitlement, Discord sends only the user and guild ids
-export interface EventActors {
+// each transport reads these from its own payload
+interface EventActors {
     readonly userId: string | null;
     readonly guildId: string | null;
     readonly channelId: string | null;
@@ -28,8 +28,8 @@ function eventFaultReport(
 
 // copied field by field because the bus payload can't hold a discord.js object
 export function faultActors(
-    guild: EventActors['guild'] | undefined,
-    user: EventActors['user'] | undefined
+    guild: EventActors['guild'],
+    user: EventActors['user']
 ): Pick<FaultDetails, 'guild' | 'user'> {
     return {
         guild: guild ? { id: guild.id, name: guild.name } : undefined,
