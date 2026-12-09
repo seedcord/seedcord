@@ -2,6 +2,7 @@ import { DiscordAPIError } from '@discordjs/rest';
 import { readBotToken, takesWebhookEvents } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
+import { KeyedQueue } from '@seedcord/utils/internal';
 import { ApplicationWebhookEventStatus, RESTJSONErrorCodes, Routes } from 'discord-api-types/v10';
 
 import { restOf } from '#core/discord/restOf';
@@ -61,6 +62,7 @@ interface WrittenEndpoints {
 
 export class AppEndpoints {
     private written: WrittenEndpoints | undefined;
+    private readonly writes = new KeyedQueue();
 
     // read per request because a restart reloads .env and the bot
     constructor(
@@ -83,30 +85,39 @@ export class AppEndpoints {
         return true;
     }
 
-    public async set(url: string, signal: AbortSignal, { instance, endpoints }: DevBot): Promise<void> {
-        signal.throwIfAborted();
-        const { applicationId } = this.token();
-        const rest = this.rest(instance);
-        const urls = urlsFor(url);
-        try {
-            await write(rest, bodyFor(urls, endpoints, this.wroteWebhooks));
-        } catch (error: unknown) {
-            const unverified = unverifiedUrl(error, urls);
-            if (unverified === undefined) throw error;
-            throw new SeedcordError(SeedcordErrorCode.CliTunnelNotVerified, [unverified]);
-        }
+    public set(url: string, signal: AbortSignal, { instance, endpoints }: DevBot): Promise<void> {
+        return this.inOrder(async () => {
+            signal.throwIfAborted();
+            const { applicationId } = this.token();
+            const rest = this.rest(instance);
+            const urls = urlsFor(url);
+            try {
+                await write(rest, bodyFor(urls, endpoints, this.wroteWebhooks));
+            } catch (error: unknown) {
+                const unverified = unverifiedUrl(error, urls);
+                if (unverified === undefined) throw error;
+                throw new SeedcordError(SeedcordErrorCode.CliTunnelNotVerified, [unverified]);
+            }
 
-        this.written = { applicationId, url, subscription: endpoints, rest };
+            this.written = { applicationId, url, subscription: endpoints, rest };
+        });
     }
 
-    public async clear(): Promise<void> {
-        if (!this.written) return;
-        const { rest, subscription } = this.written;
-        await write(
-            rest,
-            bodyFor(CLEARED, { interactions: subscription.interactions, webhookTypes: [] }, this.wroteWebhooks)
-        );
-        this.written = undefined;
+    public clear(): Promise<void> {
+        return this.inOrder(async () => {
+            if (!this.written) return;
+            const { rest, subscription } = this.written;
+            await write(
+                rest,
+                bodyFor(CLEARED, { interactions: subscription.interactions, webhookTypes: [] }, this.wroteWebhooks)
+            );
+            this.written = undefined;
+        });
+    }
+
+    // one write at a time, otherwise discord can get the older of two PATCHes last and keep its body
+    private inOrder(task: () => Promise<void>): Promise<void> {
+        return this.writes.run('endpoints', task);
     }
 
     private get wroteWebhooks(): boolean {

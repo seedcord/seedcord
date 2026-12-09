@@ -179,6 +179,28 @@ describe('AppEndpoints', () => {
         await expect(endpointsFor(client).set(TUNNEL, RUNNING, HTTP_BOT)).rejects.toBe(limited);
     });
 
+    it('sends a second write only after the first one finishes', async () => {
+        const first = Promise.withResolvers<unknown>();
+        const patch = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue({});
+        const endpoints = endpointsFor({ patch });
+
+        const older = endpoints.set(TUNNEL, RUNNING, botWith(false));
+        const newer = endpoints.set(TUNNEL, RUNNING, botWith(false, AUTHORIZED));
+        await Promise.resolve();
+        const sentBeforeFirstFinished = patch.mock.calls.length;
+        first.resolve({});
+        await Promise.all([older, newer]);
+
+        expect(sentBeforeFirstFinished).toBe(1);
+        expect(patch).toHaveBeenLastCalledWith(Routes.currentApplication(), {
+            body: {
+                event_webhooks_url: `${TUNNEL}/__seedcord/webhook-events`,
+                event_webhooks_status: ApplicationWebhookEventStatus.Enabled,
+                event_webhooks_types: AUTHORIZED
+            }
+        });
+    });
+
     it('skips the write once the attempt is aborted', async () => {
         const { rest: client, patch } = rest();
         const attempt = new AbortController();

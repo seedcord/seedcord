@@ -33,7 +33,7 @@ const RUNNING = runningState();
 
 const NO_FILTERS: LogFilters = { channels: new Set(), levels: new Set() };
 
-// the rail is at its tallest in an http run because that run adds the port and tunnel rows
+// the rail is at its tallest here because an http run always has the port and tunnel rows
 function httpState(): DevState {
     const store = new DevStore();
     store.setPhase('running');
