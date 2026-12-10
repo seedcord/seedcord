@@ -1,10 +1,12 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { setTimeout } from 'node:timers/promises';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { MemoryDriver } from '#src/kv/MemoryDriver';
 import { Plugin } from '#src/plugin/Plugin';
+import { requestScope } from '#src/requestScope';
 import { memoryWith } from '#tests/utils/memoryWith';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
@@ -123,6 +125,26 @@ describe('aroundKv', () => {
         await counts.set('a', 1);
 
         expect(await counts.get('a')).toBe(3);
+    });
+
+    it('keeps the request open for a write that the handler started without awaiting it', async () => {
+        const host = new TestPluginHost();
+        const counts = host.kv.collection<number>('count');
+        host.attach(
+            'slow',
+            class extends Plugin {
+                public override async aroundKv(_event: KvEvent, next: () => Promise<unknown>): Promise<void> {
+                    await setTimeout(5);
+                    await next();
+                }
+            }
+        );
+        const kept: Promise<unknown>[] = [];
+
+        requestScope.run({ waitUntil: (work) => void kept.push(work) }, () => void counts.set('a', 1));
+        await Promise.all(kept);
+
+        expect(await host.kv.driver.get('app:count:a')).toBeDefined();
     });
 
     it('lets the hook write the key that a get() is reading', async () => {

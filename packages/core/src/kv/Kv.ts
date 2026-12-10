@@ -78,7 +78,7 @@ export class Kv {
     readonly #guarded: GuardedDriver;
     readonly #run: RunKv;
     readonly #owner: KvOwner;
-    readonly #updates = new KeyedQueue(waitUntil);
+    readonly #updates = new KeyedQueue();
 
     constructor(driver: ConfiguredDriver, run: RunKv, ...owner: KvOwner) {
         this.driver = driver;
@@ -93,8 +93,14 @@ export class Kv {
      */
     public collection<TRecord>(name: CollectionName<TRecord>): KvCollection<TRecord> {
         const path: CollectionPath = [...this.#owner, name];
-        const around: AroundKv = (operation, key, queued) =>
-            this.#run(() => ({ operation, collection: path, key }), queued);
+        const around: AroundKv = (operation, key, queued) => {
+            const call = this.#run(() => ({ operation, collection: path, key }), queued);
+            // waitUntil gets the whole call because a hook can wait before it queues the call. otherwise
+            // Workers freezes the write once the handler returns. every later call for the key then waits forever.
+            // the caller already gets the error. without the catch, waitUntil reports it a second time
+            waitUntil(call.catch(() => undefined));
+            return call;
+        };
         return new KvCollection<TRecord>(this.#guarded, keyPrefix(path), this.#updates, around);
     }
 }
