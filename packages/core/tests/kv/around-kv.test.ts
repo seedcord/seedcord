@@ -12,14 +12,14 @@ import type { KvEvent } from '#src/kv/KvEvent';
 
 const trace = new AsyncLocalStorage<string>();
 
-function tracing(events: KvEvent[], outcomes: string[]): new (host: CoreBase) => Plugin {
+function tracing(events: KvEvent[], outcomes: unknown[]): new (host: CoreBase) => Plugin {
     return class extends Plugin {
         public override async aroundKv(event: KvEvent, next: () => Promise<unknown>): Promise<void> {
             events.push(event);
             await trace.run(event.operation, () =>
                 next().then(
                     () => outcomes.push('ok'),
-                    (error: unknown) => outcomes.push(Error.isError(error) ? error.message : 'unknown')
+                    (error: unknown) => outcomes.push(error)
                 )
             );
         }
@@ -59,12 +59,16 @@ describe('aroundKv', () => {
             set: () => Promise.reject(new Error('disk full'))
         }));
         const host = new TestPluginHost('gateway', 'server', driver);
-        const outcomes: string[] = [];
+        const outcomes: unknown[] = [];
         host.attach('traced', tracing([], outcomes));
 
-        const failed = host.kv.collection<number>('count').set('a', 1);
+        const caught = await host.kv
+            .collection<number>('count')
+            .set('a', 1)
+            .catch((error: unknown) => error);
 
-        await expect(failed).rejects.toMatchObject({ code: SeedcordErrorCode.CoreKvDriverFailed });
-        expect(outcomes).toEqual([expect.stringContaining('app:count:a')]);
+        expect(caught).toMatchObject({ code: SeedcordErrorCode.CoreKvDriverFailed });
+        expect(outcomes).toHaveLength(1);
+        expect(outcomes[0]).toBe(caught);
     });
 });

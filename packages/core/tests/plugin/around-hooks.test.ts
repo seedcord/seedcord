@@ -115,7 +115,7 @@ describe('a broken hook', () => {
         expect(setup.writes).toEqual([]);
     });
 
-    it('reports only under its own hook when it breaks inside another hook', async () => {
+    it("fails the outer work with the inner hook's error and doesn't report it", async () => {
         const host = new TestPluginHost();
         const reported = reports(host);
         class Worker extends Plugin {

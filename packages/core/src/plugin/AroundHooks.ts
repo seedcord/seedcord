@@ -24,13 +24,13 @@ type ChainFor<Hook> = Hook extends AroundHook<infer Event, infer Result> ? HookC
 type Chains = { readonly [Name in AroundHookName]: ChainFor<PluginLike[Name]> };
 
 function chain<Event, Result>(
-    name: string,
+    name: AroundHookName,
     plugins: readonly LabelledPlugin[],
     hookOf: (plugin: PluginLike) => AroundHook<Event, Result> | undefined
 ): HookChain<Event, Result> {
     const hooks = plugins.flatMap(({ label, instance }) => {
         const hook = hookOf(instance);
-        return hook ? [{ label, hook }] : [];
+        return hook ? [{ owner: instance, label, hook }] : [];
     });
     return { name, hooks };
 }

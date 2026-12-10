@@ -4,32 +4,32 @@ import { SeedcordErrorCode, isSeedcordError } from '@seedcord/errors';
 import { SeedcordError, type SeedcordErrorArguments } from '@seedcord/errors/internal';
 import { asError } from '@seedcord/utils/internal';
 
+import type { AroundHookName } from './AttachedPlugin';
 import type { Promisable } from 'type-fest';
-
-type Mistake = SeedcordErrorArguments<SeedcordErrorCode.CorePluginAroundNext>[2];
 
 export type AroundHook<Event, Result> = (event: Event, next: () => Promise<Result>) => Promise<void>;
 
 interface BoundHook<Event, Result> {
+    readonly owner: object;
     readonly label: string;
     readonly hook: AroundHook<Event, Result>;
 }
 
 export interface HookChain<Event, Result> {
-    readonly name: string;
-    // AroundHooks keeps these in attach order. the first plugin's hook runs outermost
+    readonly name: AroundHookName;
+    // AroundHooks keeps these in attach order
     readonly hooks: readonly BoundHook<Event, Result>[];
 }
 
 export interface BrokenHook<Result> {
     beforeWork(caught: unknown): Promisable<Result>;
-    afterWork(caught: unknown, hook: string): void;
+    afterWork(caught: unknown, hook: AroundHookName): void;
 }
 
-// the labels of the plugins whose hook code is running. a call from that code skips their hooks.
+// the plugins whose hook code is running. a call from that code skips their hooks.
 // without the skip, an aroundKv that saves to kv would call itself forever
-const runningHooks = new AsyncLocalStorage<ReadonlySet<string>>();
-const NO_HOOKS: ReadonlySet<string> = new Set();
+const runningHooks = new AsyncLocalStorage<ReadonlySet<object>>();
+const NO_HOOKS: ReadonlySet<object> = new Set();
 
 // if a hook skips next(), the work never runs. calling it twice runs the work twice.
 // returning early leaves the chain without the work's result. this counts the calls so result() can throw for each case
@@ -39,7 +39,9 @@ class HookCall<Result> {
 
     constructor(
         private readonly inner: () => Promise<Result>,
-        private readonly broke: (mistake: Mistake) => SeedcordError
+        private readonly broke: (
+            mistake: SeedcordErrorArguments<SeedcordErrorCode.CorePluginAroundNext>[2]
+        ) => SeedcordError
     ) {}
 
     public next(): Promise<Result> {
@@ -90,15 +92,20 @@ class HookRun<Event, HookResult, Result extends HookResult> {
     private gaveUp: SeedcordError | undefined;
 
     constructor(
-        private readonly name: string,
-        private readonly event: Event,
+        private readonly name: AroundHookName,
         private readonly work: () => Promise<Result>
     ) {}
 
-    public async run(hooks: readonly BoundHook<Event, HookResult>[], broken: BrokenHook<Result>): Promise<Result> {
+    // event() runs in here so a throw from it rejects the call like any other failure
+    public async run(
+        hooks: readonly BoundHook<Event, HookResult>[],
+        event: () => Event,
+        broken: BrokenHook<Result>
+    ): Promise<Result> {
+        const built = event();
         // the first plugin ends up outermost because reduceRight builds the chain from the inside
         const chain = hooks.reduceRight<() => Promise<Result>>(
-            (next, hook) => () => this.wrap(hook, next),
+            (next, hook) => () => this.wrap(hook, built, next),
             () => (this.gaveUp ? Promise.reject(this.gaveUp) : (this.started = this.work()))
         );
         try {
@@ -114,9 +121,13 @@ class HookRun<Event, HookResult, Result extends HookResult> {
         }
     }
 
-    private async wrap({ label, hook }: BoundHook<Event, HookResult>, next: () => Promise<Result>): Promise<Result> {
+    private async wrap(
+        { owner, label, hook }: BoundHook<Event, HookResult>,
+        event: Event,
+        next: () => Promise<Result>
+    ): Promise<Result> {
         const outer = runningHooks.getStore() ?? NO_HOOKS;
-        // next() runs with the outer labels because a handler's kv call inside it isn't this hook's own call.
+        // next() runs with the outer set because a handler's kv call inside it isn't this hook's own call.
         // that call has to run this plugin's aroundKv like any other
         const call = new HookCall(
             () => runningHooks.run(outer, next),
@@ -124,7 +135,7 @@ class HookRun<Event, HookResult, Result extends HookResult> {
                 this.broke(new SeedcordError(SeedcordErrorCode.CorePluginAroundNext, [label, this.name, mistake]))
         );
         try {
-            await runningHooks.run(outer.union(new Set([label])), () => hook(this.event, () => call.next()));
+            await runningHooks.run(outer.union(new Set([owner])), () => hook(event, () => call.next()));
         } catch (caught) {
             // a rejection from next() passes through unchanged because an inner plugin or core raised it
             if (call.rejectedWith(caught) || this.isOwnError(caught)) throw caught;
@@ -160,8 +171,8 @@ export function runAround<Event, HookResult, Result extends HookResult>(
     // returns early because most bots don't attach a plugin with hooks, and one dispatch can make many kv and REST calls
     if (hooks.length === 0) return work();
     const skipped = runningHooks.getStore() ?? NO_HOOKS;
-    const active = skipped.size === 0 ? hooks : hooks.filter(({ label }) => !skipped.has(label));
+    const active = skipped.size === 0 ? hooks : hooks.filter(({ owner }) => !skipped.has(owner));
     if (active.length === 0) return work();
-    // built only once a hook will read it. a REST event looks up discord.js's route template
-    return new HookRun<Event, HookResult, Result>(name, event(), work).run(active, broken);
+    // the event is built only once a hook will read it. a REST event looks up discord.js's route template
+    return new HookRun<Event, HookResult, Result>(name, work).run(active, event, broken);
 }

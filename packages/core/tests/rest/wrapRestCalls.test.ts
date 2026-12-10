@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { setTimeout } from 'node:timers/promises';
 
+import { SeedcordErrorCode } from '@seedcord/errors';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { Plugin } from '#src/plugin/Plugin';
@@ -19,7 +20,7 @@ const CHANNEL = '123456789012345678';
 const TOKEN = `aW50ZXJhY3Rpb246${'x'.repeat(150)}`;
 
 // tests/setup.ts stubs REST. these tests need the real get() because it calls queueRequest
-const { REST: RealRest } = await vi.importActual<typeof DiscordRest>('@discordjs/rest');
+const { REST: RealRest, RequestMethod } = await vi.importActual<typeof DiscordRest>('@discordjs/rest');
 
 function restAnswering(outcome: 'ok' | 'fails', finished: string[]): REST {
     const rest = new RealRest({ version: '10' }).setToken('token');
@@ -111,5 +112,18 @@ describe('aroundRest', () => {
         expect(JSON.stringify(seen.events)).not.toContain(TOKEN);
         expect(stores).toEqual(['/channels/:id/messages', '/interactions/:id/:token/callback']);
         expect(seen.statuses).toEqual([200, 200]);
+    });
+
+    it("rejects the call when @discordjs/rest doesn't have the route template", async () => {
+        const host = new TestPluginHost();
+        host.attach('traced', tracing({ events: [], statuses: [] }));
+        const plain = restReading([]);
+        // a constructor without generateRouteData acts like a @discordjs/rest version that removed it
+        Object.defineProperty(plain, 'constructor', { value: {} });
+        const rest = wrapRestCalls(host, plain);
+
+        const call = rest.queueRequest({ method: RequestMethod.Get, fullRoute: '/users/@me' });
+
+        await expect(call).rejects.toMatchObject({ code: SeedcordErrorCode.CoreRestRouteUnavailable });
     });
 });
