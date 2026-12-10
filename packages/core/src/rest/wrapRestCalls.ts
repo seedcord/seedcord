@@ -13,7 +13,9 @@ import type { InternalRequest, REST } from '@discordjs/rest';
 // its route matches rateLimited's because the client keys its rate limits by it
 function routeOf(rest: REST, { fullRoute, method }: InternalRequest): string {
     const generate: unknown = Reflect.get(rest.constructor, 'generateRouteData');
-    const data: unknown = typeof generate === 'function' ? generate.call(rest.constructor, fullRoute, method) : null;
+    // a route can carry its query inline. generateRouteData hides a callback's token only when the route ends in /callback
+    const path = fullRoute.replace(/\?.*$/s, '');
+    const data: unknown = typeof generate === 'function' ? generate.call(rest.constructor, path, method) : null;
     if (!isPlainObject(data) || typeof data.bucketRoute !== 'string') {
         throw new SeedcordError(SeedcordErrorCode.CoreRestRouteUnavailable);
     }

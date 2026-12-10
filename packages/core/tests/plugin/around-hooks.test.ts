@@ -74,9 +74,14 @@ describe('a broken hook', () => {
         expect(setup.writes).toEqual([]);
     });
 
-    it('keeps the result and reports the hook when it throws after next()', async () => {
+    it('keeps the result and reports the hook once when it throws after next()', async () => {
         using setup = hostWithWrites();
         const reported = reports(setup.host);
+        const errors = setup.host.kv.collection<string>('errors');
+        // the listener stops at 5 reports because a broken runner reports again each time it saves one
+        setup.host.bus.on('unknownException', ({ uuid }) => {
+            if (reported.length < 5) void errors.set(uuid, 'saved');
+        });
         setup.host.attach(
             'late',
             class extends Plugin {
@@ -88,8 +93,9 @@ describe('a broken hook', () => {
         );
 
         await setup.host.kv.collection<number>('count').set('a', 1);
+        await setTimeout(20);
 
-        expect(setup.writes).toEqual(['app:count:a']);
+        expect(setup.writes).toEqual(['app:count:a', `app:errors:${reported[0]?.uuid}`]);
         expect(reported).toMatchObject([
             { origin: 'aroundKv', error: { code: SeedcordErrorCode.CorePluginAroundThrew } }
         ]);

@@ -168,7 +168,7 @@ describe.each(cases)('$name', ({ open, persists }) => {
             vi.setSystemTime(Date.now() + 1000);
             expect(await kv.get('read')).toBeUndefined();
             expect(await Array.fromAsync(kv.entries())).toEqual([]);
-            expect(await Array.fromAsync(driver.entries('ttl:'))).toEqual([]);
+            expect(await Array.fromAsync(driver.entries('app:ttl:'))).toEqual([]);
         });
 
         it('keeps a set that arrives while a read deletes the expired record', async () => {

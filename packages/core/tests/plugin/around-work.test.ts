@@ -44,6 +44,26 @@ describe('aroundWork', () => {
         expect(settled).toEqual(['resolved', 'rejected']);
     });
 
+    it('rejects with the work error when the work throws synchronously and the hook breaks after next()', async () => {
+        const host = new TestPluginHost();
+        host.attach(
+            'tracing',
+            class extends Plugin {
+                public override async aroundWork(_event: WorkEvent, next: () => Promise<unknown>): Promise<void> {
+                    await next().catch(() => undefined);
+                    throw new Error('span end broke');
+                }
+            }
+        );
+        const { worker } = host.attach('worker', Worker);
+
+        const failed = worker.run({}, () => {
+            throw new Error('task broke');
+        });
+
+        await expect(failed).rejects.toThrow('task broke');
+    });
+
     it("throws for a plugin that attach() didn't build", () => {
         const host = new TestPluginHost();
 

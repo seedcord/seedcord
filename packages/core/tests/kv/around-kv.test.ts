@@ -71,4 +71,26 @@ describe('aroundKv', () => {
         expect(outcomes).toHaveLength(1);
         expect(outcomes[0]).toBe(caught);
     });
+
+    it('lets the hook read the key that the wrapped write is changing', async () => {
+        const host = new TestPluginHost();
+        const counts = host.kv.collection<number>('count');
+        const reads: (number | undefined)[] = [];
+        host.attach(
+            'audit',
+            class extends Plugin {
+                public override async aroundKv(event: KvEvent, next: () => Promise<unknown>): Promise<void> {
+                    if (event.operation !== 'write') return next().then(() => undefined);
+                    reads.push(await counts.get('a'));
+                    await next();
+                    reads.push(await counts.get('a'));
+                }
+            }
+        );
+
+        await counts.set('a', 1);
+        await counts.set('a', 2);
+
+        expect(reads).toEqual([undefined, 1, 1, 2]);
+    });
 });

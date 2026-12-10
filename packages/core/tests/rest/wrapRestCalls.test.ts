@@ -102,7 +102,7 @@ describe('aroundRest', () => {
         const rest = wrapRestCalls(host, restReading(stores));
 
         await rest.get(`/channels/${CHANNEL}/messages`, { query: new URLSearchParams({ limit: '5' }) });
-        await rest.post(`/interactions/${CHANNEL}/${TOKEN}/callback`, { body: {} });
+        await rest.post(`/interactions/${CHANNEL}/${TOKEN}/callback?with_response=true`, { body: {} });
 
         expect(seen.events.map(({ method, route }) => `${method} ${route}`)).toEqual([
             'GET /channels/:id/messages',

@@ -83,7 +83,8 @@ class HookCall<Result> {
 // runs one call through the hooks and records each error that its own hooks raise.
 // the work can start another HookRun, and the caller gets an error from that run unchanged
 class HookRun<Event, HookResult, Result extends HookResult> {
-    private readonly ownErrors = new Set<SeedcordError>();
+    // maps each error to the plugin whose hook broke. that plugin's hooks don't run while seedcord reports it
+    private readonly ownErrors = new Map<SeedcordError, object>();
     // set once the work starts. if a hook breaks before that, the call fails. after it, seedcord only reports the hook's error
     private started: Promise<Result> | undefined;
     // an inner hook can still call next() after an outer one made the call fail.
@@ -105,19 +106,27 @@ class HookRun<Event, HookResult, Result extends HookResult> {
         // the first plugin ends up outermost because reduceRight builds the chain from the inside
         const chain = hooks.reduceRight<() => Promise<Result>>(
             (next, hook) => () => this.wrap(hook, built, next),
-            () => (this.gaveUp ? Promise.reject(this.gaveUp) : (this.started = this.work()))
+            // Promise.try because a work that throws synchronously has still started
+            () => (this.gaveUp ? Promise.reject(this.gaveUp) : (this.started = Promise.try(this.work)))
         );
         try {
             return await chain();
         } catch (caught) {
-            if (!this.isOwnError(caught)) throw caught;
-            if (!this.started) {
-                this.gaveUp = caught;
-                return broken.beforeWork(caught);
-            }
-            broken.afterWork(caught, this.name);
-            return this.started;
+            const own = this.ownErrorOf(caught);
+            if (!own) throw caught;
+            // otherwise the report's kv or REST call runs the broken hook again. it breaks again and makes another report
+            const skipping = (runningHooks.getStore() ?? NO_HOOKS).union(new Set([own.owner]));
+            return runningHooks.run(skipping, () => this.handBroken(own.error, broken));
         }
+    }
+
+    private async handBroken(caught: SeedcordError, broken: BrokenHook<Result>): Promise<Result> {
+        if (!this.started) {
+            this.gaveUp = caught;
+            return broken.beforeWork(caught);
+        }
+        broken.afterWork(caught, this.name);
+        return this.started;
     }
 
     private async wrap(
@@ -131,14 +140,18 @@ class HookRun<Event, HookResult, Result extends HookResult> {
         const call = new HookCall(
             () => runningHooks.run(outer, next),
             (mistake) =>
-                this.broke(new SeedcordError(SeedcordErrorCode.CorePluginAroundNext, [label, this.name, mistake]))
+                this.broke(
+                    owner,
+                    new SeedcordError(SeedcordErrorCode.CorePluginAroundNext, [label, this.name, mistake])
+                )
         );
         try {
             await runningHooks.run(outer.union(new Set([owner])), () => hook(event, () => call.next()));
         } catch (caught) {
             // a rejection from next() passes through unchanged because an inner plugin or core raised it
-            if (call.rejectedWith(caught) || this.isOwnError(caught)) throw caught;
+            if (call.rejectedWith(caught) || this.ownErrorOf(caught)) throw caught;
             throw this.broke(
+                owner,
                 new SeedcordError(
                     SeedcordErrorCode.CorePluginAroundThrew,
                     [label, this.name, asError(caught).message],
@@ -151,13 +164,15 @@ class HookRun<Event, HookResult, Result extends HookResult> {
         return call.result();
     }
 
-    private broke(error: SeedcordError): SeedcordError {
-        this.ownErrors.add(error);
+    private broke(owner: object, error: SeedcordError): SeedcordError {
+        this.ownErrors.set(error, owner);
         return error;
     }
 
-    private isOwnError(caught: unknown): caught is SeedcordError {
-        return isSeedcordError(caught, 'SeedcordError') && this.ownErrors.has(caught);
+    private ownErrorOf(caught: unknown): { error: SeedcordError; owner: object } | undefined {
+        if (!isSeedcordError(caught, 'SeedcordError')) return undefined;
+        const owner = this.ownErrors.get(caught);
+        return owner && { error: caught, owner };
     }
 }
 
