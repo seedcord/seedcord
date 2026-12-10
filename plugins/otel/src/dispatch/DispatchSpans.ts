@@ -6,8 +6,7 @@ import { ATTR } from '#src/plugin/names';
 
 import type { OtelOptions } from '#src/plugin/OtelOptions';
 import type { Attributes, Context, Tracer } from '@opentelemetry/api';
-import type { DispatchEvent } from '@seedcord/core';
-import type { Plugin } from '@seedcord/core/plugin';
+import type { DispatchEvent, Plugin } from '@seedcord/core/plugin';
 
 export type Next = Parameters<NonNullable<Plugin['aroundDispatch']>>[1];
 

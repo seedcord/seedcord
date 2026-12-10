@@ -1,15 +1,15 @@
-import { bindBotColor, busLoggerOf, HostHmr, waitForRestCalls, SubscriberLoader } from '@seedcord/core/internal';
+import { bindBotColor, busLoggerOf, HostHmr, wrapRestCalls, SubscriberLoader } from '@seedcord/core/internal';
 import { CoordinatedShutdown, CoordinatedStartup, ServerHost } from '@seedcord/core/node';
 import { StartupPhase } from '@seedcord/core/node/internal';
 import { HostReader, HostAugmentTarget, HostVersion, SeedcordBrand } from '@seedcord/types/internal';
 
-import { Bot } from './bot/Bot';
+import { Bot, webhookReceiverOf } from './bot/Bot';
 import { gatewayReader } from './handlers/gatewayReader';
 import { version as packageVersion } from './version';
 
 import type { GatewayConfig } from './interfaces/Config';
 import type { REST } from '@discordjs/rest';
-import type { HmrManager } from '@seedcord/core/internal';
+import type { DiscordAnswers, HmrManager } from '@seedcord/core/internal';
 import type { SeedcordInstance } from '@seedcord/types/internal';
 
 /**
@@ -58,9 +58,14 @@ export class Seedcord extends ServerHost<'gateway'> implements SeedcordInstance 
 
         this.#subscribers = new SubscriberLoader(this.bus, config.subscribers, this);
         this.bot = new Bot(this);
-        this.rest = waitForRestCalls(this.bot.client.rest);
+        this.rest = wrapRestCalls(this, this.bot.client.rest);
 
         this.#registerStartupTasks();
+    }
+
+    /** @internal */
+    protected override get discordAnswers(): DiscordAnswers {
+        return { webhookEvents: webhookReceiverOf(this.bot) };
     }
 
     /** The bot's discord username, populated after login. */

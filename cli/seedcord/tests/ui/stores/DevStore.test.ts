@@ -4,6 +4,10 @@ import { DevStore } from '#ui/stores/DevStore';
 
 import type { DevEvent } from '#commands/dev/runtime/events';
 
+function endpointsAt(port: number): DevEvent {
+    return { type: 'discord-endpoints', endpoints: { port, interactions: true, webhookTypes: [] } };
+}
+
 describe('DevStore', () => {
     it('starts in the initial state', () => {
         const state = new DevStore().getState();
@@ -130,16 +134,16 @@ describe('DevStore', () => {
 
     it.each(['beginRestart', 'beginDisconnect'] as const)('%s clears the port of the run that ended', (method) => {
         const store = new DevStore();
-        store.apply({ type: 'server-port', port: 4321 });
+        store.apply(endpointsAt(4321));
 
         store[method]();
 
         expect(store.getState().port).toBeNull();
     });
 
-    it('apply reduces server-port into the bound port', () => {
+    it('takes the bound port from a discord-endpoints event', () => {
         const store = new DevStore();
-        store.apply({ type: 'server-port', port: 4000 });
+        store.apply(endpointsAt(4000));
 
         expect(store.getState().port).toBe(4000);
     });

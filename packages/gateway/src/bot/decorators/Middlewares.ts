@@ -1,7 +1,7 @@
 import { registerEventMiddleware } from '@seedcord/core/internal';
 
 import type { GatewayLens } from '#handlers/GatewayLens';
-import type { ValidNonInteractionKeys } from '#src/handlers/interactionTypes';
+import type { GatewayEventName } from '#src/handlers/interactionTypes';
 import type { EventMiddlewareOptions } from '@seedcord/core/handlers';
 import type { NonEmptyTuple } from 'type-fest';
 
@@ -24,7 +24,7 @@ import type { NonEmptyTuple } from 'type-fest';
  * @throws A **SeedcordTypeError** when `priority` is not a finite number.
  */
 export function RegisterEventMiddleware<
-    const Events extends NonEmptyTuple<ValidNonInteractionKeys> = NonEmptyTuple<ValidNonInteractionKeys>
+    const Events extends NonEmptyTuple<GatewayEventName> = NonEmptyTuple<GatewayEventName>
 >(options: EventMiddlewareOptions<Events> = {}): ReturnType<typeof registerEventMiddleware<GatewayLens, Events>> {
     return registerEventMiddleware<GatewayLens, Events>(options);
 }

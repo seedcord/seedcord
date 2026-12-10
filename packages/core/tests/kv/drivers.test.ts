@@ -12,9 +12,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, expectTyp
 
 import { D1Driver } from '#src/kv/D1Driver';
 import { KeyvDriver } from '#src/kv/KeyvDriver';
-import { Kv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
 import { UnstorageDriver } from '#src/kv/UnstorageDriver';
+import { kvOf } from '#tests/utils/kvOf';
 
 import { localD1 } from './localD1';
 
@@ -74,7 +74,7 @@ const job: Job = { task: 'Reminder', runAt: new Date(0), data: { userId: '1', ta
 
 describe.each(cases)('$name', ({ open, persists }) => {
     it('round-trips a record through JSON', async () => {
-        const jobs = new Kv(open(), 'plugins', 'tasks').collection<Job>('job');
+        const jobs = kvOf(open(), ['plugins', 'tasks']).collection<Job>('job');
         await jobs.set('abc', job);
 
         const read = await jobs.get('abc');
@@ -86,12 +86,12 @@ describe.each(cases)('$name', ({ open, persists }) => {
 
     it('lists only its own records', async () => {
         const driver = open();
-        await new Kv(driver, 'a').collection<number>('job').set('1', 1);
-        await new Kv(driver, 'a').collection<number>('jobs').set('2', 2);
-        await new Kv(driver, 'a').collection<number>('job:settings').set('3', 3);
-        await new Kv(driver, 'b').collection<number>('job').set('4', 4);
+        await kvOf(driver, ['plugins', 'a']).collection<number>('job').set('1', 1);
+        await kvOf(driver, ['plugins', 'a']).collection<number>('jobs').set('2', 2);
+        await kvOf(driver, ['plugins', 'a']).collection<number>('job:settings').set('3', 3);
+        await kvOf(driver, ['plugins', 'b']).collection<number>('job').set('4', 4);
 
-        const entries = await Array.fromAsync(new Kv(driver, 'a').collection<number>('job').entries());
+        const entries = await Array.fromAsync(kvOf(driver, ['plugins', 'a']).collection<number>('job').entries());
         expect(entries).toEqual([['1', 1]]);
     });
 
@@ -111,7 +111,7 @@ describe.each(cases)('$name', ({ open, persists }) => {
             ':lead',
             'trail:'
         ];
-        const names = new Kv(open()).collection<string>('id');
+        const names = kvOf(open()).collection<string>('id');
         await Promise.all(ids.map(async (id) => names.set(id, `value of ${id}`)));
 
         expect(await Promise.all(ids.map(async (id) => names.get(id)))).toEqual(ids.map((id) => `value of ${id}`));
@@ -126,14 +126,14 @@ describe.each(cases)('$name', ({ open, persists }) => {
     });
 
     it('deletes', async () => {
-        const flags = new Kv(open()).collection<boolean>('flag');
+        const flags = kvOf(open()).collection<boolean>('flag');
         await flags.set('x', true);
         await flags.delete('x');
         expect(await flags.get('x')).toBeUndefined();
     });
 
     it('runs concurrent updates on one key one after another', async () => {
-        const counts = new Kv(open()).collection<number>('count');
+        const counts = kvOf(open()).collection<number>('count');
         const bump = async (): Promise<number> => counts.update('runs', (n) => (n ?? 0) + 1);
 
         const results = await Promise.all([bump(), bump(), bump(), bump(), bump()]);
@@ -142,7 +142,7 @@ describe.each(cases)('$name', ({ open, persists }) => {
     });
 
     it('keeps a delete that arrives while an update runs', async () => {
-        const counts = new Kv(open()).collection<number>('race');
+        const counts = kvOf(open()).collection<number>('race');
         await counts.set('k', 5);
 
         await Promise.all([counts.update('k', (n) => (n ?? 0) + 1), counts.delete('k')]);
@@ -150,8 +150,8 @@ describe.each(cases)('$name', ({ open, persists }) => {
     });
 
     it.runIf(persists)('reads what an earlier instance wrote', async () => {
-        await new Kv(open()).collection<string>('restart').set('k', 'kept');
-        expect(await new Kv(open()).collection<string>('restart').get('k')).toBe('kept');
+        await kvOf(open()).collection<string>('restart').set('k', 'kept');
+        expect(await kvOf(open()).collection<string>('restart').get('k')).toBe('kept');
     });
 
     describe('with a ttl', () => {
@@ -160,7 +160,7 @@ describe.each(cases)('$name', ({ open, persists }) => {
 
         it('expires the key once the ttl passes, and deletes it on the next read', async () => {
             const driver = open();
-            const kv = new Kv(driver).collection<string>('ttl');
+            const kv = kvOf(driver).collection<string>('ttl');
             await kv.set('read', 'v', 1000);
             await kv.set('listed', 'v', 1000);
             expect(await kv.get('read')).toBe('v');
@@ -168,11 +168,11 @@ describe.each(cases)('$name', ({ open, persists }) => {
             vi.setSystemTime(Date.now() + 1000);
             expect(await kv.get('read')).toBeUndefined();
             expect(await Array.fromAsync(kv.entries())).toEqual([]);
-            expect(await Array.fromAsync(driver.entries('ttl:'))).toEqual([]);
+            expect(await Array.fromAsync(driver.entries('app:ttl:'))).toEqual([]);
         });
 
         it('keeps a set that arrives while a read deletes the expired record', async () => {
-            const kv = new Kv(open()).collection<string>('ttl-race');
+            const kv = kvOf(open()).collection<string>('ttl-race');
             await kv.set('k', 'old', 1000);
             vi.setSystemTime(Date.now() + 1000);
 
@@ -181,7 +181,7 @@ describe.each(cases)('$name', ({ open, persists }) => {
         });
 
         it('updates a record after its ttl passes, starting from undefined', async () => {
-            const counts = new Kv(open()).collection<number>('ttl-update');
+            const counts = kvOf(open()).collection<number>('ttl-update');
             await counts.set('k', 5, 1000);
             vi.setSystemTime(Date.now() + 1000);
 
@@ -190,7 +190,7 @@ describe.each(cases)('$name', ({ open, persists }) => {
         });
 
         it('takes a ttl computed from the stored value', async () => {
-            const kv = new Kv(open()).collection<number>('ttl-fn');
+            const kv = kvOf(open()).collection<number>('ttl-fn');
             await kv.update(
                 'k',
                 () => 5,
@@ -215,7 +215,7 @@ describe('KeyvDriver', () => {
             delete: (key: string) => Promise.resolve(store.delete(key)),
             clear: () => Promise.resolve(store.clear())
         };
-        const jobs = new Kv(new KeyvDriver(new Keyv({ store: unlistable }))).collection<number>('job');
+        const jobs = kvOf(new KeyvDriver(new Keyv({ store: unlistable }))).collection<number>('job');
         await jobs.set('1', 1);
 
         await expect(Array.fromAsync(jobs.entries())).rejects.toMatchObject({
@@ -228,7 +228,7 @@ describe('KeyvDriver', () => {
         const keyv = new Keyv({ store: { get: down, set: down, delete: down, clear: down } });
         // once an 'error' listener exists, Keyv resolves a failed set() to false
         keyv.on('error', () => undefined);
-        const jobs = new Kv(new KeyvDriver(keyv)).collection<number>('job');
+        const jobs = kvOf(new KeyvDriver(keyv)).collection<number>('job');
 
         await expect(jobs.set('1', 1)).rejects.toMatchObject({ code: SeedcordErrorCode.CoreKvDriverFailed });
     });
@@ -247,7 +247,7 @@ describe('a driver that throws', () => {
             entries: (prefix) => records.entries(prefix),
             [Symbol.dispose]: () => undefined
         };
-        const counts = new Kv(driver).collection<number>('count');
+        const counts = kvOf(driver).collection<number>('count');
 
         await expect(counts.update('k', (n) => (n ?? 0) + 1)).rejects.toMatchObject({
             code: SeedcordErrorCode.CoreKvDriverFailed,
@@ -265,7 +265,7 @@ describe('a driver that throws', () => {
                 throw down;
             }
         }
-        const notes = new Kv(new FlakyDriver()).collection<string>('note');
+        const notes = kvOf(new FlakyDriver()).collection<string>('note');
 
         const failed = notes.set('k', 'lost');
         const reading = notes.get('k');
@@ -285,7 +285,7 @@ describe('a record that JSON cannot hold', () => {
         }
         const loop: Loop = {};
         loop.self = loop;
-        const loops = new Kv(new MemoryDriver()).collection<Loop>('loop');
+        const loops = kvOf(new MemoryDriver()).collection<Loop>('loop');
 
         await expect(loops.set('k', loop)).rejects.toMatchObject({
             code: SeedcordErrorCode.CoreKvUnserializable,
@@ -294,7 +294,7 @@ describe('a record that JSON cannot hold', () => {
     });
 
     it('keeps a record stored as undefined after get() reads it', async () => {
-        const notes = new Kv(new MemoryDriver()).collection<string | undefined>('note');
+        const notes = kvOf(new MemoryDriver()).collection<string | undefined>('note');
 
         await notes.set('k', undefined);
 
@@ -303,7 +303,7 @@ describe('a record that JSON cannot hold', () => {
     });
 
     it.each([Infinity, Number.NaN])('throws CoreKvTtlInvalid on a ttl of %s', async (ttlMs) => {
-        const notes = new Kv(new MemoryDriver()).collection<string>('note');
+        const notes = kvOf(new MemoryDriver()).collection<string>('note');
 
         await expect(notes.set('k', 'v', ttlMs)).rejects.toMatchObject({ code: SeedcordErrorCode.CoreKvTtlInvalid });
         await expect(
@@ -321,7 +321,7 @@ describe('a record that JSON cannot hold', () => {
 describe("a stored record that a kv collection can't parse", () => {
     async function storedAs(raw: string): Promise<KvCollection<string>> {
         const driver = new MemoryDriver();
-        const notes = new Kv(driver).collection<string>('note');
+        const notes = kvOf(driver).collection<string>('note');
         await notes.set('k', 'whole');
         for (const [key] of driver.entries('')) driver.set(key, raw);
         return notes;
@@ -380,7 +380,7 @@ describe('a driver that writes in two steps', () => {
             },
             [Symbol.asyncDispose]: () => Promise.resolve()
         };
-        const notes = new Kv(driver).collection<string>('note');
+        const notes = kvOf(driver).collection<string>('note');
 
         const writing = notes.set('k', 'finished');
         await writeStarted.promise;
@@ -411,7 +411,7 @@ describe('a driver that writes in two steps', () => {
             entries: () => records,
             [Symbol.asyncDispose]: () => Promise.resolve()
         };
-        const notes = new Kv(driver).collection<string>('note');
+        const notes = kvOf(driver).collection<string>('note');
         // reads the map directly because notes.get() would wait for the queued set. join('') needs the map to hold one key
         const storedValue = (): unknown =>
             (JSON.parse(records.values().toArray().join('')) as { value: unknown }).value;

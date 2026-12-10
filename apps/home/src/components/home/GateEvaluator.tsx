@@ -44,7 +44,7 @@ interface Verdict {
 function refusalFor(inServer: boolean, orPasses: boolean, botCanBan: boolean): string | undefined {
     if (!inServer) return 'GuildOnly() refuses a DM.';
     if (!orPasses) return 'or() refuses because neither of its gates passes.';
-    if (!botCanBan) return 'RequireBotPermissions() refuses because the bot can’t ban.';
+    if (!botCanBan) return "RequireBotPermissions() refuses because the bot can't ban.";
     return undefined;
 }
 

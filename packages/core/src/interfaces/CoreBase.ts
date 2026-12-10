@@ -5,7 +5,7 @@ import type { PluginRegistry } from '#src/plugin/PluginRegistry';
 import type { Bus } from '#subscribers/Bus';
 import type { REST } from '@discordjs/rest';
 import type { Config, IRateLimiter } from '@seedcord/types';
-import type { HostPlugins, HostReader } from '@seedcord/types/internal';
+import type { HostPlugins, HostReader, HostSeedcordKv } from '@seedcord/types/internal';
 import type { ExcludeStrict } from 'type-fest';
 
 /**
@@ -18,6 +18,8 @@ export interface CoreBase {
     readonly [HostPlugins]: PluginRegistry;
     /** @internal */
     readonly [HostReader]: AnyInteractionReader;
+    /** @internal */
+    readonly [HostSeedcordKv]: Kv;
     /** Transports narrow this to their own config type. */
     readonly config: Config;
     /** Which transport the bot uses, `gateway` or `http`. */

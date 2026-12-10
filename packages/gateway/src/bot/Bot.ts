@@ -1,4 +1,13 @@
-import { COMMAND_DEPLOY_TIMEOUT_MS, CommandRegistry, EventDispatcher, readBotToken } from '@seedcord/core/internal';
+import {
+    COMMAND_DEPLOY_TIMEOUT_MS,
+    CommandRegistry,
+    EventDispatcher,
+    getDevChannel,
+    publicKeyOf,
+    readBotToken,
+    WebhookEventSource,
+    WebhookReceiver
+} from '@seedcord/core/internal';
 import {
     DRAIN_TASK_TIMEOUT_MS,
     DRAIN_WINDOW_MS,
@@ -9,6 +18,7 @@ import {
 import { SeedcordErrorCode, paint } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
+import { HostSeedcordKv } from '@seedcord/types/internal';
 import { Client, Events } from 'discord.js';
 
 import { GatewayEvents } from '#bControllers/GatewayEvents';
@@ -19,6 +29,7 @@ import { EmojiInjector } from './injectors/EmojiInjector';
 
 import type { GatewayLens } from '#handlers/GatewayLens';
 import type { Core } from '#interfaces/Core';
+import type { Kv } from '@seedcord/core';
 import type { HmrManager } from '@seedcord/core/internal';
 import type { HmrAware, HmrUpdateEvent } from '@seedcord/types';
 import type { BitFieldResolvable, GatewayIntentsString } from 'discord.js';
@@ -33,6 +44,8 @@ interface Controllers {
     readonly interactions: InteractionDispatcher;
     readonly events: EventDispatcher<GatewayLens>;
     readonly commandRegistry: CommandRegistry;
+    // the web server skips the webhook route while this is undefined
+    readonly webhookReceiver: WebhookReceiver | undefined;
 }
 
 /**
@@ -57,12 +70,22 @@ export class Bot implements HmrAware {
     readonly #interactions: InteractionDispatcher;
     readonly #events: EventDispatcher<GatewayLens>;
     readonly #commandRegistry: CommandRegistry;
+    readonly #webhooks = new WebhookEventSource();
+    readonly #seedcordKv: Kv;
+    #receiver?: WebhookReceiver | undefined;
+    #loggedIn = false;
 
     /** @internal */
     public async onHmr(event: HmrUpdateEvent): Promise<void> {
+        const typesBefore = this.#webhooks.types.length;
         await this.#interactions.onHmr(event);
         await this.#events.onHmr(event);
         await this.#commandRegistry.onHmr(event);
+        // the first webhook handler needs a restart because only startup builds the receiver and the tunnel.
+        // typesBefore === 0 sends the notice for that first handler only, otherwise every later save shows the same prompt again
+        if (this.#loggedIn && typesBefore === 0 && this.#webhooks.hasListeners) {
+            getDevChannel()?.send('seedcord:restart-required', { file: event.file });
+        }
     }
 
     /** @internal */
@@ -76,7 +99,8 @@ export class Bot implements HmrAware {
         this.#client = new Client(core.config.bot.clientOptions);
 
         this.#interactions = new InteractionDispatcher(core, this.#inFlight);
-        this.#events = new EventDispatcher(new GatewayEvents(core, this.#client), this.#inFlight);
+        this.#events = new EventDispatcher(new GatewayEvents(core, this.#client, this.#webhooks), this.#inFlight);
+        this.#seedcordKv = core[HostSeedcordKv];
         this.#commandRegistry = new CommandRegistry(core);
 
         this.#emojiInjector = new EmojiInjector(core);
@@ -87,7 +111,12 @@ export class Bot implements HmrAware {
 
     /** @internal */
     public get [controllersSlot](): Controllers {
-        return { interactions: this.#interactions, events: this.#events, commandRegistry: this.#commandRegistry };
+        return {
+            interactions: this.#interactions,
+            events: this.#events,
+            commandRegistry: this.#commandRegistry,
+            webhookReceiver: this.#receiver
+        };
     }
 
     /** @internal */
@@ -151,6 +180,11 @@ export class Bot implements HmrAware {
         try {
             await this.#login(this.botToken);
             await this.#emojiInjector.init();
+            if (this.#webhooks.hasListeners) {
+                const publicKey = await publicKeyOf(this.#client.rest);
+                this.#receiver = new WebhookReceiver(publicKey, this.#seedcordKv, this.#webhooks);
+            }
+            this.#loggedIn = true;
         } catch (error) {
             this.#readyToDeploy.resolve(false);
             throw error;
@@ -207,4 +241,8 @@ export function eventsOf(bot: Bot): EventDispatcher<GatewayLens> {
 
 export function commandRegistryOf(bot: Bot): CommandRegistry {
     return bot[controllersSlot].commandRegistry;
+}
+
+export function webhookReceiverOf(bot: Bot): WebhookReceiver | undefined {
+    return bot[controllersSlot].webhookReceiver;
 }

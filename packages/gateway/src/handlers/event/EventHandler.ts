@@ -2,7 +2,7 @@ import { EventHandler as CoreEventHandler } from '@seedcord/core/handlers';
 import { HandlerTransport } from '@seedcord/core/internal';
 
 import type { GatewayLens } from '#handlers/GatewayLens';
-import type { ValidNonInteractionKeys } from '#src/handlers/interactionTypes';
+import type { GatewayEventName } from '#src/handlers/interactionTypes';
 
 /**
  * Base class for a Discord client event handler.
@@ -12,6 +12,7 @@ import type { ValidNonInteractionKeys } from '#src/handlers/interactionTypes';
  * keyed by event name. TypeScript can't read a union of payload tuples by position.
  *
  * @typeParam Names - One or more `ClientEvents` keys, e.g. `Events.MessageCreate` or `Events.MessageCreate | Events.MessageUpdate`.
+ * It also takes `WebhookEvents.ApplicationAuthorized` and `WebhookEvents.ApplicationDeauthorized`. Discord POSTs those two to your web server.
  *
  * @example
  * ```ts
@@ -26,10 +27,7 @@ import type { ValidNonInteractionKeys } from '#src/handlers/interactionTypes';
  * }
  * ```
  */
-export abstract class EventHandler<in out Names extends ValidNonInteractionKeys> extends CoreEventHandler<
-    Names,
-    GatewayLens
-> {
+export abstract class EventHandler<in out Names extends GatewayEventName> extends CoreEventHandler<Names, GatewayLens> {
     /** @internal */
     public static override readonly [HandlerTransport] = 'gateway';
 }

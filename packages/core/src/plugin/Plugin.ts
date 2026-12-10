@@ -1,5 +1,5 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordTypeError } from '@seedcord/errors/internal';
+import { SeedcordTypeError, type SeedcordErrorArguments } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
 import { HostPlugins } from '@seedcord/types/internal';
 
@@ -13,10 +13,15 @@ import type { CoreBase } from '#interfaces/CoreBase';
 import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
 import type { DispatchResult, EventDispatchResult } from '#src/dispatch/dispatchResult';
 import type { Kv } from '#src/kv/Kv';
+import type { KvEvent } from '#src/kv/KvEvent';
+import type { RequestEvent, RequestResponse } from '#src/RequestEvent';
+import type { RestEvent, RestResponse } from '#src/rest/RestEvent';
+import type { SeedcordOnlyMember } from './AttachedPlugin';
 import type { PluginLifecycleSpec, ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { DeclaredScope, PluginOptions, PluginSpecArgs, RuntimeOf, ScopeAxis, TransportOf } from './options';
 import type { DispatchMemberFunctions } from './PluginRegistry';
-import type { PluginSlots } from './pluginSlots';
+import type { Attaching, PluginSlots } from './pluginSlots';
+import type { WorkAttributes, WorkEvent } from './WorkEvent';
 import type { ContributedClass, HmrAware, HmrUpdateEvent } from '@seedcord/types';
 import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord-api-types/v10';
 import type { AbstractConstructor, Constructor, Promisable } from 'type-fest';
@@ -94,7 +99,7 @@ export abstract class Plugin<
     /** Logs under the plugin's class name, on the channel its attach key sets. */
     protected readonly logger: Logger;
 
-    readonly #kv: Kv | undefined;
+    readonly #attachment: Attaching | undefined;
 
     // CoreBase here keeps the augmented Core out of ConstructorParameters, which attach reads
     constructor(
@@ -102,7 +107,7 @@ export abstract class Plugin<
         ...[spec]: PluginSpecArgs<Opts, Fixed>
     ) {
         const attachment = takeAttaching();
-        this.#kv = attachment?.kv;
+        this.#attachment = attachment;
 
         this.logger = new Logger(this.constructor.name, attachment && { channel: attachment.key });
         this[loggerSlot] = this.logger;
@@ -177,9 +182,7 @@ export abstract class Plugin<
      * ```
      */
     protected get kv(): Kv {
-        if (!this.#kv)
-            throw new SeedcordTypeError(SeedcordErrorCode.CorePluginKvOutsideAttach, [this.constructor.name]);
-        return this.#kv;
+        return this.#attached('this.kv').kv;
     }
 
     /**
@@ -277,13 +280,62 @@ export abstract class Plugin<
     prepareCommands?(commands: readonly RESTPostAPIApplicationCommandsJSONBody[]): Promisable<void>;
 
     /**
-     * Wraps each dispatch, so `dispatchMembers`, the middleware, the gates, and the handler run inside any
-     * `AsyncLocalStorage` value the hook sets, like an OpenTelemetry span. seedcord calls it once around the
+     * Wraps each dispatch. `dispatchMembers`, the middleware, the gates, and the handler run inside
+     * any `AsyncLocalStorage` value that the hook sets, like an OpenTelemetry span. seedcord calls it once around the
      * whole dispatch, then once around each step.
      *
      * Call `next()` exactly once and await it. It resolves with that step's {@link DispatchResult}.
      */
     aroundDispatch?(event: DispatchEvent, next: () => Promise<DispatchResult | EventDispatchResult>): Promise<void>;
+
+    /**
+     * Wraps each request to a plugin's `fetch` or the interactions engine. It also wraps the 404 that a
+     * gateway bot sends when a request misses every plugin route. It doesn't run for health checks or for
+     * static files from the `client` folder. If a Workers bot doesn't have any plugin routes, it answers
+     * every request that isn't a POST with a 404 before this hook runs. `next()` resolves with the response.
+     */
+    aroundRequest?(event: RequestEvent, next: () => Promise<RequestResponse>): Promise<void>;
+
+    /**
+     * Wraps each Discord REST call that the bot makes, discord.js's own calls included. `next()` resolves
+     * with the response, or rejects with the call's own error, like a `DiscordAPIError` for a 403.
+     */
+    aroundRest?(event: RestEvent, next: () => Promise<RestResponse>): Promise<void>;
+
+    /**
+     * Wraps each kv read, write, and delete, from `core.kv`, a plugin's `this.kv`, and seedcord's rate
+     * limits. Listing a collection doesn't run this hook. `next()` waits for earlier writes to the same key,
+     * then resolves when the call finishes or rejects with its error. A kv call from the hook's own code
+     * skips this plugin's hooks.
+     */
+    aroundKv?(event: KvEvent, next: () => Promise<unknown>): Promise<void>;
+
+    /**
+     * Wraps the work that another plugin runs through its `this.around()`, like a task from
+     * `@seedcord/plugin-tasks`. `next()` resolves with the work's result or rejects with its error.
+     */
+    aroundWork?(event: WorkEvent, next: () => Promise<unknown>): Promise<void>;
+
+    /**
+     * Runs `work` inside every attached plugin's `aroundWork` hook, this plugin's own included. Use it for
+     * work that seedcord doesn't start itself, like a job on a timer. A tracing plugin can then wrap that work.
+     *
+     * @param name - What the work is, like `task`. `aroundWork` hooks get it as `event.name`.
+     * @param attributes - Details about this run, like a task's key.
+     * @throws A **SeedcordError** if a hook throws or breaks before it calls `next()`. `work` doesn't run then.
+     * @throws A **SeedcordTypeError** with `CorePluginOutsideAttach` if `attach()` didn't build this plugin.
+     */
+    protected around<Result>(name: string, attributes: WorkAttributes, work: () => Promise<Result>): Promise<Result> {
+        const { key } = this.#attached('this.around()');
+        return this.host[HostPlugins].around.work(() => ({ plugin: key, name, attributes }), work);
+    }
+
+    #attached(member: SeedcordErrorArguments<SeedcordErrorCode.CorePluginOutsideAttach>[1]): Attaching {
+        if (!this.#attachment) {
+            throw new SeedcordTypeError(SeedcordErrorCode.CorePluginOutsideAttach, [this.constructor.name, member]);
+        }
+        return this.#attachment;
+    }
 
     /**
      * Rejects the options this plugin got.
@@ -328,18 +380,6 @@ export function extendsThisCorePlugin(value: unknown): value is PluginCtor {
 export type { PluginLifecycleSpec } from './lifecycle';
 export type { PluginOptions } from './options';
 
-type SeedcordOnlyMember =
-    | 'init'
-    | 'ready'
-    | 'dispose'
-    | 'fetch'
-    | 'codegen'
-    | 'onHmr'
-    | 'dispatchMembers'
-    | 'contributes'
-    | 'prepareCommands'
-    | 'aroundDispatch';
-
 // a bound of Plugin<{}> rejects every plugin that declares an option since Plugin<A> and Plugin<B>
 // are mutually unassignable. no member here may depend on Opts.
 /** @internal */
@@ -355,11 +395,3 @@ type ContributedInstance<TPlugin extends PluginLike> = Extract<
     InstanceType<TPlugin['contributes'][number]>,
     { readonly core: CoreBase }
 >;
-
-/**
- * A plugin as `this.core.<key>` types it, without the members that only seedcord calls.
- * `seedcord codegen` writes this type into `Core`. For a group, it applies to each plugin in the group.
- */
-export type AttachedPlugin<Value> = Value extends PluginLike
-    ? Omit<Value, SeedcordOnlyMember>
-    : { [Key in keyof Value]: AttachedPlugin<Value[Key]> };

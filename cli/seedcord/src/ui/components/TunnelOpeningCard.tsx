@@ -26,7 +26,7 @@ export function TunnelOpeningCard({ phase }: { phase: TunnelPhase }): ReactEleme
     return (
         <Box borderStyle="round" borderColor={ui.accent} flexDirection="column" paddingX={1}>
             <Text color={ui.accent} bold>
-                Setting up your interactions endpoint
+                Setting up your Discord endpoints
             </Text>
             {STEPS.map(([step, label], index) => (
                 <Text key={step} dimColor={index > at}>

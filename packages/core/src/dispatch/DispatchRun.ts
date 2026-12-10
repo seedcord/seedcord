@@ -84,12 +84,12 @@ export abstract class DispatchRun<Result extends DispatchResult, Middleware exte
         phase: Phase,
         handler: string | null,
         work: () => Promise<Outcome>,
-        fail: (caught: unknown) => Promisable<Outcome>
+        beforeWork: (caught: unknown) => Promisable<Outcome>
     ): Promise<Outcome> {
         const { core, dispatch } = this.scope;
-        return core[HostPlugins].aroundDispatch(() => ({ phase, handler, dispatch }), work, {
-            fail,
-            report: (caught) => this.report(caught, HOOK_STEP)
+        return core[HostPlugins].around.dispatch(() => ({ phase, handler, dispatch }), work, {
+            beforeWork,
+            afterWork: (caught) => this.report(caught, HOOK_STEP)
         });
     }
 

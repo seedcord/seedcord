@@ -23,6 +23,7 @@ import type { EventDispatchResult } from './dispatchResult';
 import type { RegisteredEventHandlerEntry } from './EventRun';
 import type { MiddlewareRegistrationOf } from './MiddlewareRegistry';
 import type { EventFrequency, EventsConfig, HmrAware, HmrUpdateEvent, TypedConstructor } from '@seedcord/types';
+import type { KeyAsString } from 'type-fest';
 
 export type EventHandlerCtor<Lens extends HandlerLens> = TypedConstructor<typeof EventHandler<EventName<Lens>, Lens>>;
 
@@ -30,9 +31,11 @@ export type EventMiddlewareCtor<Lens extends HandlerLens> = TypedConstructor<
     typeof EventMiddleware<EventName<Lens>, Lens>
 >;
 
-export interface EventFault {
+// keyed by an event map because gateway splits one fault into a discord.js fault and a webhook fault
+export interface EventFault<Events extends HandlerLens['events']> {
+    readonly name: KeyAsString<Events>;
     readonly handlerName: string;
-    readonly args: unknown;
+    readonly args: Events[KeyAsString<Events>];
     readonly dispatch: DispatchContext;
 }
 
@@ -41,14 +44,15 @@ export interface EventTransport<Lens extends HandlerLens> {
     readonly core: Lens['core'];
     readonly kind: Transport;
     readonly folder: EventsConfig | undefined;
-    listen<Name extends EventName<Lens>>(name: Name, listener: (args: Lens['events'][Name]) => void): void;
-    origin(args: Lens['events'][EventName<Lens>]): DispatchOrigin;
+    // the listener resolves when the event's handlers finish, for a transport that passes the work to waitUntil
+    listen<Name extends EventName<Lens>>(name: Name, listener: (args: Lens['events'][Name]) => Promise<void>): void;
+    origin<Name extends EventName<Lens>>(name: Name, args: Lens['events'][Name]): DispatchOrigin;
     gateContext<Name extends EventName<Lens>>(
         name: Name,
         args: Lens['events'][Name],
         dispatch: DispatchContext
     ): Lens['eventGate'];
-    reportFault(caught: unknown, fault: EventFault): void;
+    reportFault(caught: unknown, fault: EventFault<Lens['events']>): void;
     dispatching<Name extends EventName<Lens>>(dispatchId: string, name: Name, args: Lens['events'][Name]): void;
     dispatched(dispatchId: string, name: EventName<Lens>, result: EventDispatchResult, durationMs: number): void;
     unhandled(error: Error, name: EventName<Lens>): void;
@@ -175,8 +179,8 @@ export class EventDispatcher<Lens extends HandlerLens> implements Initializeable
             `Attaching ${paint.sky.bold(eventName)} with ${paint.mute(handlerEntries?.length ?? 0)} handler(s)`
         );
 
-        this.transport.listen(eventName, (args) => {
-            void this.inFlight.admit(() =>
+        this.transport.listen(eventName, async (args) => {
+            await this.inFlight.admit(() =>
                 this.processEvent(eventName, args).catch((caught: unknown) => this.reportUnhandled(caught, eventName))
             );
         });

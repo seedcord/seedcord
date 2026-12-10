@@ -79,8 +79,7 @@ export function unscopedName(name: string): string {
     return name.split('/').pop() ?? name;
 }
 
-// `./internal` and `./node/internal` are framework wiring, and CLAUDE.md keeps them off the docs
-const INTERNAL_SUBPATH = /(^|\/)internal$/;
+const INTERNAL_SUBPATH = /(^|\/)internal(\/|$)/;
 
 const DEFAULT_CONDITIONS = new Set(['types', 'import', 'default']);
 

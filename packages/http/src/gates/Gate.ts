@@ -1,6 +1,6 @@
 import type { Core } from '#interfaces/Core';
 import type { Repliables } from '#src/handlers/interactionTypes';
-import type { AppPermissionsContext } from '@seedcord/core';
+import type { AppPermissionsContext, WebhookEventGateContextBase, WebhookEventName } from '@seedcord/core';
 import type { APIInteractionGuildMember, APIUser } from 'discord-api-types/v10';
 
 /**
@@ -35,3 +35,23 @@ export interface InteractionGateContext<Repliable extends Repliables = Repliable
     /** The invoking member, or null in a DM. */
     readonly member: APIInteractionGuildMember | null;
 }
+
+/**
+ * The gate context for a webhook event on the HTTP transport. The user and guild are the raw objects
+ * from the event's data. Discord sends a webhook event without roles or permissions, so a role or
+ * permission gate refuses every webhook event.
+ *
+ * @typeParam Names - The webhook events the gate reads, narrowing which handlers accept it.
+ *
+ * @example
+ * ```ts
+ * // runs the handler only for a guild install
+ * const GuildInstallsOnly = defineGate('guild-install', (ctx: WebhookEventGateContext<'applicationAuthorized'>) => {
+ *     if (!ctx.guild) throw new Silence();
+ * });
+ * ```
+ */
+export type WebhookEventGateContext<Names extends WebhookEventName = WebhookEventName> = WebhookEventGateContextBase<
+    Core,
+    Names
+>;

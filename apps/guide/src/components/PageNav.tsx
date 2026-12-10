@@ -12,6 +12,7 @@ const DIRECTIONS = {
         label: 'Previous',
         icon: ChevronLeft,
         hotkey: GUIDE_KEYS.previousPage,
+        keysFirst: true,
         stackClassName: tw`items-start`,
         // cancels the 6px of blank lucide leaves beside the chevron
         iconClassName: tw`-ms-1.5`,
@@ -21,6 +22,7 @@ const DIRECTIONS = {
         label: 'Next',
         icon: ChevronRight,
         hotkey: GUIDE_KEYS.nextPage,
+        keysFirst: false,
         stackClassName: tw`items-end`,
         iconClassName: tw`-me-1.5`,
         // the first page of the guide doesn't have a previous card to push this one across
@@ -31,11 +33,11 @@ const DIRECTIONS = {
 type Direction = keyof typeof DIRECTIONS;
 
 function Neighbour({ rel, page }: { rel: Direction; page: OrderedPage }): ReactElement {
-    const { label, icon, hotkey, stackClassName, iconClassName, cardClassName } = DIRECTIONS[rel];
+    const { label, icon, hotkey, keysFirst, stackClassName, iconClassName, cardClassName } = DIRECTIONS[rel];
     const chevron = <Icon icon={icon} size={16} className={cn(iconClassName)} />;
 
     return (
-        <HotkeyHint hotkey={hotkey}>
+        <HotkeyHint hotkey={hotkey} keysFirst={keysFirst}>
             <Button asChild variant="outline" size="none" className={cn('w-full px-4 py-3', cardClassName)}>
                 <Link href={page.href} rel={rel}>
                     <span className={cn('flex w-full min-w-0 flex-col gap-0.5', stackClassName)}>

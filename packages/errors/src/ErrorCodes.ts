@@ -106,8 +106,8 @@ export enum SeedcordErrorCode {
     CoreDirectorySkipped = 1231,
     /** `collection.entries()` ran on a Keyv store in `config.kv` that can't list its keys. */
     CoreKvKeysUnsupported = 1232,
-    /** A plugin built with `new` outside `attach()` read `this.kv`. */
-    CorePluginKvOutsideAttach = 1233,
+    /** `this.kv` or `this.around()` ran on a plugin that `attach()` didn't build. */
+    CorePluginOutsideAttach = 1233,
     /** The driver in `config.kv` threw, or reported a write as failed. */
     CoreKvDriverFailed = 1234,
     /** The bot's own member is missing from the guild's member cache. */
@@ -134,10 +134,10 @@ export enum SeedcordErrorCode {
     CorePluginOfOtherPlugin = 1245,
     /** A contributed class points at an attach key, but the bot doesn't have a plugin there. This is a bug in seedcord. */
     CorePluginKeyUnattached = 1246,
-    /** A plugin's `aroundDispatch` threw. A handler's own throw never raises this. */
-    CorePluginAroundDispatchThrew = 1247,
-    /** A plugin's `aroundDispatch` didn't call `next()`, called it twice, or returned before `next()` settled. */
-    CorePluginAroundDispatchNext = 1248,
+    /** A plugin's around hook, like `aroundDispatch`, threw. An error that `next()` rejected with never raises this. */
+    CorePluginAroundThrew = 1247,
+    /** A plugin's around hook didn't call `next()`, called it twice, or returned before `next()` settled. */
+    CorePluginAroundNext = 1248,
     /** A kv collection read a record that isn't valid JSON, like a file that another process was still writing. */
     CoreKvUnparsable = 1249,
     /** A kv collection read JSON that isn't one of its records, like a value something else wrote under its key. */
@@ -148,6 +148,8 @@ export enum SeedcordErrorCode {
     CoreKvUpdateContended = 1252,
     /** The `table` passed to `D1Driver` isn't a plain SQL name. */
     CoreKvTableNameInvalid = 1253,
+    /** The installed `@discordjs/rest` changed the private route template that `aroundRest` events read. */
+    CoreRestRouteUnavailable = 1254,
 
     /** A command class has `@RegisterCommand` twice. */
     DecoratorCommandAlreadyRegistered = 1301,
@@ -335,7 +337,7 @@ export enum SeedcordErrorCode {
     CliNoScopeGiven = 3108,
     /** cloudflared never reported a quick tunnel hostname. */
     CliTunnelUrlUnavailable = 3109,
-    /** Discord rejected the tunnel URL as an interactions endpoint. */
+    /** Discord rejected the tunnel URL as an interactions endpoint or a webhook events URL. */
     CliTunnelNotVerified = 3110,
     /** The tunnel URL never answered its health probe. */
     CliTunnelUnreachable = 3111,

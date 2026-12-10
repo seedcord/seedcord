@@ -13,6 +13,7 @@ import { usernameOf } from '#src/username';
 import { version as packageVersion } from '#src/version';
 
 import type { HttpServerConfig } from '#interfaces/Config';
+import type { DiscordAnswers } from '@seedcord/core/internal';
 import type { SeedcordInstance } from '@seedcord/types/internal';
 
 /**
@@ -58,8 +59,8 @@ export class Seedcord extends ServerHost<'http'> implements SeedcordInstance {
         this.rest = this.#service.rest;
 
         this.#registerStartupTasks();
-        // otherwise @discordjs/rest's sweep intervals keep this client, and its listeners keep this host,
-        // alive after a seedcord dev restart
+        // otherwise @discordjs/rest's sweep intervals keep this client, and
+        // its listeners keep this host, alive after a seedcord dev restart
         this.shutdown.addTask(ShutdownPhase.Logout, 'stop-rest', () => {
             this.rest.clearHashSweeper();
             this.rest.clearHandlerSweeper();
@@ -80,8 +81,8 @@ export class Seedcord extends ServerHost<'http'> implements SeedcordInstance {
     }
 
     /** @internal */
-    protected override answerInteractions(request: Request): Promise<Response> {
-        return this.#service.engine.handle(request);
+    protected override get discordAnswers(): DiscordAnswers {
+        return this.#service.answers;
     }
 
     #registerStartupTasks(): void {
@@ -95,12 +96,13 @@ export class Seedcord extends ServerHost<'http'> implements SeedcordInstance {
             busLoggerOf(this.bus).utils.initialization('Subscribers', 'end');
         });
 
-        const { interactions } = this.#service;
+        const { interactions, events } = this.#service;
         this.startup.addTask(StartupPhase.Configuration, 'interactions-initialization', async () => {
             interactions.logger.utils.initialization('Interactions', 'start');
             await interactions.init();
             interactions.logger.utils.initialization('Interactions', 'end');
         });
+        this.startup.addTask(StartupPhase.Configuration, 'events-initialization', () => events.init());
 
         this.startup.addTask(StartupPhase.Configuration, 'authenticate', () => {
             this.#service.authenticate();

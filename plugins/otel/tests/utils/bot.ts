@@ -21,8 +21,9 @@ import type { Attributes } from '@opentelemetry/api';
 import type { ReadableLogRecord } from '@opentelemetry/sdk-logs';
 import type { DataPoint, Histogram } from '@opentelemetry/sdk-metrics';
 import type { ReadableSpan } from '@opentelemetry/sdk-trace';
-import type { CoreBase, DispatchEvent, DispatchResult } from '@seedcord/core';
+import type { CoreBase, DispatchResult } from '@seedcord/core';
 import type { AnyInteractionReader, DefaultSubscriptions } from '@seedcord/core/internal';
+import type { DispatchEvent } from '@seedcord/core/plugin';
 
 type Transport = CoreBase['transport'];
 type Runtime = CoreBase['runtime'];
@@ -190,9 +191,12 @@ export async function boot({ options = {}, ...where }: BootOptions = {}): Promis
 
 /** Runs dispatches through the host's plugins the way seedcord does: once around the whole dispatch, then once around each step. */
 export function dispatcherFor(host: Attached['host']): Bot['dispatch'] {
-    const broken = { fail: (caught: unknown) => ({ outcome: 'failed' as const, caught }), report: () => undefined };
+    const broken = {
+        beforeWork: (caught: unknown) => ({ outcome: 'failed' as const, caught }),
+        afterWork: () => undefined
+    };
     const around = (event: DispatchEvent, work: () => Promise<DispatchResult>): Promise<DispatchResult> =>
-        host[HostPlugins].aroundDispatch(() => event, work, broken);
+        host[HostPlugins].around.dispatch(() => event, work, broken);
 
     return async ({ kind = 'slash', route = 'ping', handler = 'Ping', steps = HANDLER_ONLY, after } = {}) => {
         const dispatch = new DispatchContext(kind, route);

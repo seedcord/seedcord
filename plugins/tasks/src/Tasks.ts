@@ -67,7 +67,7 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
 
         this.#path = options.path;
         this.#heldInDev = getDevChannel() !== undefined && !(options.runInDev ?? false);
-        this.#runner = new TaskRunner(this.core, this.logger);
+        this.#runner = new TaskRunner(this.core, this.logger, this.around.bind(this));
         this.#cronTasks = new CronTasks(this.#registry, this.#runner, options.timezone, this.#heldInDev);
         this.#scheduled = new ScheduledJobs(
             this.kv.collection<JobRecord>('job'),

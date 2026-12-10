@@ -111,7 +111,7 @@ describe('a package with more than one public entry point', () => {
         expect(names).toContain('mock-docs.deep-entry.api.json');
     });
 
-    it('skips a top-level and a nested internal subpath', () => {
+    it('skips every internal subpath and the subpaths under one', () => {
         expect(mock.entries.some((entry) => entry.subpath.includes('internal'))).toBe(false);
     });
 

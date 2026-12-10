@@ -2,7 +2,7 @@ import type { Resource } from '@opentelemetry/resources';
 import type { LoggerProviderOptions } from '@opentelemetry/sdk-logs';
 import type { MeterProviderOptions } from '@opentelemetry/sdk-metrics';
 import type { TracerProviderOptions } from '@opentelemetry/sdk-trace';
-import type { DispatchEvent } from '@seedcord/core';
+import type { DispatchEvent } from '@seedcord/core/plugin';
 import type { ExtractStrict } from 'type-fest';
 
 /**

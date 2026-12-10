@@ -167,4 +167,25 @@ describe('TypedEventEmitter introspection', () => {
         expect(ee.listenerCount('ping')).toBe(0);
         expect(ee.eventNames()).toEqual([]);
     });
+
+    it('runs onListenerAdded each time a listener is added with on() or once()', () => {
+        class Recorder extends TypedEventEmitter<Events> {
+            public readonly added: [keyof Events, number][] = [];
+
+            protected override onListenerAdded(event: keyof Events): void {
+                this.added.push([event, this.listenerCount(event)]);
+            }
+        }
+        const ee = new Recorder();
+
+        ee.on('ping', vi.fn());
+        ee.once('ping', vi.fn());
+        ee.on('pong', vi.fn());
+
+        expect(ee.added).toEqual([
+            ['ping', 1],
+            ['ping', 2],
+            ['pong', 1]
+        ]);
+    });
 });

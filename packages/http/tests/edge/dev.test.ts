@@ -50,7 +50,7 @@ function connectCli(deployed?: DeployedHashes): FakeCli {
     return {
         sent,
         events: () => sent.map(([event]) => event),
-        start: () => handlers.get('seedcord:start')?.({ colorLevel: 0, url: 'http://localhost:3000' }),
+        start: () => handlers.get('seedcord:start')?.({ colorLevel: 0, url: 'http://localhost:3000', port: 3000 }),
         save: (event) => handlers.get('seedcord:hmr')?.(event)
     };
 }
@@ -162,9 +162,14 @@ describe('the edge Seedcord under seedcord dev', () => {
                 'seedcord:read-deployed',
                 'seedcord:commands-deployed',
                 'seedcord:commands-deployed',
+                'seedcord:discord-endpoints',
                 'seedcord:started'
             ])
         );
+        expect(cli.sent).toContainEqual([
+            'seedcord:discord-endpoints',
+            { port: 3000, interactions: true, webhookTypes: [] }
+        ]);
         expect(put).toHaveBeenCalledWith(Routes.applicationCommands(APP_ID), expect.anything());
     });
 
@@ -242,6 +247,7 @@ describe('the edge Seedcord under seedcord dev', () => {
                 'seedcord:read-deployed',
                 'seedcord:commands-deployed',
                 'seedcord:commands-deployed',
+                'seedcord:discord-endpoints',
                 'seedcord:started'
             ])
         );
@@ -261,7 +267,13 @@ describe('the edge Seedcord under seedcord dev', () => {
         const seedcord = new Seedcord(config).attach('cache', Cache);
         stubDiscord(seedcord);
         cli.start();
-        await vi.waitFor(() => expect(cli.events()).toEqual(['seedcord:read-bot-imports', 'seedcord:started']));
+        await vi.waitFor(() =>
+            expect(cli.events()).toEqual([
+                'seedcord:read-bot-imports',
+                'seedcord:discord-endpoints',
+                'seedcord:started'
+            ])
+        );
 
         cli.save({ file: '/bot/config/cache.json', type: 'update' });
 

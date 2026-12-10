@@ -35,7 +35,20 @@ export type { GatewayPluginOptions, PluginLifecycleSpec, PluginOptions } from '.
 export * from './Seedcord';
 
 export * from '@seedcord/core';
-export { FolderExports, type AttachedPlugin, type Generated, type PluginTypes } from '@seedcord/core/plugin';
+export {
+    FolderExports,
+    type AttachedPlugin,
+    type DispatchEvent,
+    type Generated,
+    type KvEvent,
+    type PluginTypes,
+    type RequestEvent,
+    type RequestResponse,
+    type RestEvent,
+    type RestResponse,
+    type WorkAttributes,
+    type WorkEvent
+} from '@seedcord/core/plugin';
 export type { EventMiddlewareOptions, EventSpec, RegisterEventOptions } from '@seedcord/core/handlers';
 export * from '@seedcord/errors';
 export * from '@seedcord/event-emitter';

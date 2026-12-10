@@ -170,7 +170,7 @@ export async function startedRuntime(
     const runtime = new EdgeDevRuntime(config);
     let listening: number | false | undefined;
     const recordPort: DevEventHandler = (event) => {
-        if (event.type === 'server-port') listening = event.port;
+        if (event.type === 'discord-endpoints') listening = event.endpoints.port;
         onEvent?.(event);
     };
     await using cleanup = new AsyncDisposableStack();

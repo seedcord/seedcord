@@ -1,13 +1,13 @@
 ---
 title: The dev tunnel
-description: Give an http bot a public address through a Cloudflare tunnel that seedcord dev opens while you work on it locally.
+description: Give your bot a public address for Discord's interactions and webhook events through a Cloudflare tunnel that seedcord dev opens while you work.
 ---
 
-Discord delivers interactions by posting them to a public URL. Your laptop doesn't have one, so Discord can't reach `localhost:3000` on your machine. Without a tunnel you'd deploy every change to a server, or set up port forwarding and paste a new endpoint into the developer portal each time. `seedcord dev` gives your http bot a public address and writes it into your Discord application for you.
+Discord delivers interactions and [webhook events](/events/webhook-events) by posting them to a public URL. Your laptop doesn't have one, so Discord can't reach `localhost:3000` on your machine. Without a tunnel you'd deploy every change to a server, or set up port forwarding and paste a new endpoint into the developer portal each time. `seedcord dev` gives your bot a public address and writes it into your Discord application for you.
 
-<Callout type="transport" only="http">
+<Callout type="transport">
 
-A gateway bot opens its own connection to Discord, so it ignores the `dev.tunnel` setting.
+A gateway bot gets interactions over its websocket, so it only needs a tunnel for webhook events. `seedcord dev` opens one when the bot has a webhook event handler.
 
 </Callout>
 
@@ -39,15 +39,15 @@ Without `cloudflared` your bot still runs. The terminal prints an install hint, 
 
 ## The default, a quick tunnel
 
-A quick tunnel works without a Cloudflare account or a domain, so you get one on every run if you don't set `dev.tunnel`. Writing the endpoint uses your bot's token, which seedcord reads from `DISCORD_BOT_TOKEN`.
+A quick tunnel works without a Cloudflare account or a domain, so you get one on every run if you don't set `dev.tunnel`. It still needs your [bot token](/discord-application#get-the-token) from `DISCORD_BOT_TOKEN`, which seedcord uses to write the endpoints.
 
 Each start follows these steps.
 
-1. Your bot's interactions server starts listening on its port, on `127.0.0.1` only. A URL you serve yourself makes it listen on every address.
+1. Your bot's web server starts listening on its port, on `127.0.0.1` only. If you serve the URL yourself, it listens on every address.
 2. seedcord starts `cloudflared` pointed at that port, then waits up to 60 seconds for Cloudflare to assign a hostname.
 3. seedcord waits four more seconds because Cloudflare publishes the DNS record a couple of seconds after it assigns the hostname. Discord's resolver keeps a failed lookup for about half an hour, so an early check would burn that hostname for Discord while the address answered fine from your machine.
-4. seedcord posts an unsigned request to the new address until it gets a `401`. After 60 seconds seedcord continues either way. Your bot rejects an unsigned request with exactly that status, so a `401` means the tunnel reaches your port.
-5. seedcord writes the address plus `/__seedcord/interactions` into your Discord application as its interactions endpoint.
+4. seedcord posts a request with an expired signature to the new address until it gets a `401`. After 60 seconds seedcord continues either way. Your bot rejects an expired signature with exactly that status, so a `401` means the tunnel reaches your port.
+5. seedcord writes the address into your Discord application. An http bot gets the address plus `/__seedcord/interactions` as its interactions endpoint. If you have webhook event handlers, seedcord also writes the address plus `/__seedcord/webhook-events` as the webhook events URL and turns those events on.
 
 <Image
     src="/tunnel-connecting.webp"
@@ -56,7 +56,7 @@ Each start follows these steps.
     height={616}
 />
 
-Cloudflare assigns a fresh hostname every run, so the last step writes a new endpoint each time. When you quit, seedcord empties the interactions endpoint field on your Discord application since that hostname stops working once the tunnel closes.
+Cloudflare assigns a fresh hostname every run, so the last step writes new addresses each time. When you quit, seedcord empties the fields it wrote and turns webhook events off because that hostname stops working once the tunnel closes.
 
 <Callout type="warning">
 
@@ -81,7 +81,7 @@ export default defineConfig({
 
 seedcord doesn't start `cloudflared` for `https://bot.example.com`, so you point that address at your bot's port yourself.
 
-seedcord runs the same `401` check, then writes the endpoint only when your application holds a different value. Your address keeps working between runs, so quitting leaves that field on your application as it is.
+seedcord runs the same `401` check, then writes the endpoints. Your address keeps working between runs, so quitting leaves those fields on your application as they are.
 
 ## Turning it off
 

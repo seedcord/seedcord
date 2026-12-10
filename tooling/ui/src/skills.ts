@@ -1,3 +1,5 @@
+import { sha256Hex } from '@seedcord/utils/internal/crypto';
+
 export interface Skill {
     /** 1 to 64 chars, lowercase alphanumeric and hyphens, per the Agent Skills naming spec. */
     name: string;
@@ -13,8 +15,6 @@ export const AGENT_SKILLS_BASE = '/.well-known/agent-skills';
 const SCHEMA = 'https://schemas.agentskills.io/discovery/0.2.0/schema.json';
 const FILE = 'SKILL.md';
 const MARKDOWN = 'text/markdown; charset=utf-8';
-const HEX = 16;
-const BYTE_WIDTH = 2;
 
 export function skillUrl(skill: Skill): string {
     return `${AGENT_SKILLS_BASE}/${skill.name}/${FILE}`;
@@ -22,9 +22,7 @@ export function skillUrl(skill: Skill): string {
 
 // the rfc requires a client to verify what it downloads against this
 export async function skillDigest(body: string): Promise<string> {
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
-    const hex = Array.from(new Uint8Array(hash), (byte) => byte.toString(HEX).padStart(BYTE_WIDTH, '0')).join('');
-    return `sha256:${hex}`;
+    return `sha256:${await sha256Hex(new TextEncoder().encode(body))}`;
 }
 
 /** The v0.2.0 index. Every entry has a type and a digest. */

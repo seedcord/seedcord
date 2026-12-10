@@ -198,12 +198,13 @@ describe('HmrPlugin', () => {
         expect(hotSend).toHaveBeenCalledWith(HMR_EVENT_NAME, expect.objectContaining({ file, rollback: false }));
     });
 
-    it('relays the bound port the framework reports', () => {
+    it('relays the endpoints that the framework reports', () => {
         const { listeners, events } = configuredPlugin(mockConfig);
+        const endpoints = { port: 4000, interactions: true, webhookTypes: [] };
 
-        listeners.get('seedcord:server-port')?.({ port: 4000 });
+        listeners.get('seedcord:discord-endpoints')?.(endpoints);
 
-        expect(events).toContainEqual({ type: 'server-port', port: 4000 });
+        expect(events).toContainEqual({ type: 'discord-endpoints', endpoints });
     });
 
     describe('the last deploy', () => {

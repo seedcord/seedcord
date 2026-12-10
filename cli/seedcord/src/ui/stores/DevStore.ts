@@ -138,8 +138,8 @@ export class DevStore extends ChangeStore {
                 this.patch({ commandUpdatePrompt: event.files });
                 break;
             }
-            case 'server-port': {
-                this.patch({ port: event.port });
+            case 'discord-endpoints': {
+                this.patch({ port: event.endpoints.port });
                 break;
             }
             case 'progress': {

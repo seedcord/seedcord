@@ -18,7 +18,8 @@ import type { TraceMember } from '#src/dispatch/record';
 import type { OtelOptions } from '#src/plugin/OtelOptions';
 import type { ProviderDefaults } from '#src/plugin/Signals';
 import type { DiagLogger, Meter } from '@opentelemetry/api';
-import type { CoreBase, DispatchEvent } from '@seedcord/core';
+import type { CoreBase } from '@seedcord/core';
+import type { DispatchEvent } from '@seedcord/core/plugin';
 import type { Logger } from '@seedcord/logger';
 
 export interface Platform {
