@@ -31,7 +31,7 @@ export default seedcord;
 
 The plugin reads every `.ftl` file in `./locales` while the bot starts. `path` and `base` have defaults, so `.attach('i18n', I18n)` does the same thing here.
 
-[`I18n`](ref:plugin-i18n/I18n) works on a gateway bot, an http bot on a server, and an http bot for [Cloudflare Workers](/build/workers). On an http bot, import `Seedcord` from `@seedcord/http` and write the same `attach` call.
+[`I18n`](ref:plugin-i18n/I18n) works on a gateway bot, an http bot on a server, and an http bot for [Cloudflare Workers](/build/workers).
 
 <Callout type="warning">
 
@@ -402,7 +402,7 @@ For each interaction or event, the plugin uses the first of these that's set:
 
 <Callout type="transport">
 
-On a gateway bot, an event like `messageCreate` doesn't include the user's language because a discord.js `User` doesn't have one. `t` in an event handler uses the server's language, then `base`. An interaction includes the user's language on both transports.
+An event doesn't include the user's language, like `messageCreate` on a gateway bot or a webhook event on an http bot. `t` in an event handler uses the server's language, then `base`. An interaction includes the user's language on both transports.
 
 </Callout>
 

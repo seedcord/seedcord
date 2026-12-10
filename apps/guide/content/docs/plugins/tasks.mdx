@@ -50,7 +50,10 @@ The plugin reads your stored jobs while the bot starts, even if you only write c
 
 ## Writing a cron job
 
-Export a class from a file in your tasks folder, extend [`Task`](ref:plugin-tasks/Task), and pass a pattern to [`@RegisterTask`](ref:plugin-tasks/RegisterTask). Put the work in [`execute()`](ref:plugin-tasks/Task.execute).
+Start by exporting a class from a file in your tasks folder, extending [`Task`](ref:plugin-tasks/Task), and passing a pattern to [`@RegisterTask`](ref:plugin-tasks/RegisterTask). Put the work in [`execute()`](ref:plugin-tasks/Task.execute).
+
+<Tabs>
+<Tab label="Gateway">
 
 ```ts twoslash title="src/tasks/Heartbeat.ts"
 import { RegisterTask, Task } from '@seedcord/plugin-tasks/gateway';
@@ -65,15 +68,37 @@ export class Heartbeat extends Task {
 }
 ```
 
+</Tab>
+<Tab label="Http">
+
+```ts twoslash title="src/tasks/Heartbeat.ts"
+import { RegisterTask, Task } from '@seedcord/plugin-tasks/http';
+import { Routes } from 'discord-api-types/v10';
+
+import type { RESTGetCurrentApplicationResult } from 'discord-api-types/v10';
+
+@RegisterTask('*/5 * * * *')
+export class Heartbeat extends Task {
+    public async execute(): Promise<void> {
+        const app = (await this.core.rest.get(
+            Routes.currentApplication()
+        )) as RESTGetCurrentApplicationResult;
+
+        this.logger.info(
+            `Serving ${app.approximate_guild_count} servers`
+        );
+    }
+}
+```
+
+</Tab>
+</Tabs>
+
 The pattern `'*/5 * * * *'` runs `Heartbeat` every five minutes. The class name becomes the task's _key_, which appears in its logs. A class without `@RegisterTask` isn't a task, and the plugin skips it.
 
+Each transport has its own `Task`. Its `this.core` is your bot's `Core` from that transport. An http bot doesn't have a discord.js client, so its `Heartbeat` asks Discord for the count through `this.core.rest`. Every sample after this one is for a gateway bot.
+
 `Heartbeat` waits under `seedcord dev` until you [run it yourself](#tasks-in-development).
-
-<Callout type="transport">
-
-Import `Task` from `@seedcord/plugin-tasks/gateway` on a gateway bot. There, `this.core` is the `Core` from `@seedcord/gateway`, which has `bot.client`. On an http bot, import `Task` from `@seedcord/plugin-tasks/http`. There, `this.core` is the `Core` from `@seedcord/http`.
-
-</Callout>
 
 ## Writing a pattern
 
@@ -169,7 +194,7 @@ export class Poll extends Task {
 
 ## Tasks in development
 
-The plugin pauses every cron job under `seedcord dev` and doesn't run scheduled jobs, so a task only changes the data you're debugging when you run it. [`schedule()`](ref:plugin-tasks/Tasks.schedule) still stores a job, and [`jobs()`](ref:plugin-tasks/Tasks.jobs) still lists it. Once the bot is ready, the plugin logs how many cron jobs and scheduled jobs it holds.
+The plugin pauses every cron job under `seedcord dev` and doesn't run scheduled jobs, so a task only changes the data you're debugging when you run it. [`schedule()`](ref:plugin-tasks/Tasks.schedule) still stores a job, and [`jobs()`](ref:plugin-tasks/Tasks.jobs) still lists it. While the bot starts, the plugin logs how many cron jobs and scheduled jobs it holds.
 
 To run a task without data while you test it, call [`trigger()`](ref:plugin-tasks/Tasks.trigger). [`resume()`](ref:plugin-tasks/Tasks.resume) lets a paused cron job run on its pattern until the bot restarts.
 

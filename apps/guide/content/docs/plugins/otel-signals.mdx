@@ -3,7 +3,7 @@ title: Spans, metrics, and logs
 description: Find a command or an error in your OpenTelemetry backend, see what the plugin counts for your bot, and add your own spans and metrics.
 ---
 
-Once you [attach the plugin](/plugins/otel), every dispatch shows up in your backend. A dispatch is seedcord running one interaction or event through your handlers, and a step is one part of that run, like the gates or the handler. Your own spans and metrics go to the same backend as the plugin's.
+Once you [attach the plugin](/plugins/otel), your backend receives a trace for each dispatch except autocomplete. A dispatch is seedcord running one interaction or event through your handlers, and a step is one part of that run, like the gates or the handler. Your own spans and metrics go to the same backend as the plugin's.
 
 ## Spans
 
@@ -13,7 +13,7 @@ If a step throws, the plugin sets that step's span status to `ERROR` and puts th
 
 <Callout type="warning">
 
-A refused dispatch doesn't get `ERROR`. If a step throws a [`Silence`](ref:core/Silence), or a [`Notice`](ref:core/Notice) with `report` set to `false`, seedcord counts the dispatch as refused. The plugin doesn't set a status on its span because spans don't record the outcome. To find refusals, filter `seedcord.dispatch.duration` on `seedcord.outcome`. Its values are `handled`, `refused`, and `failed`.
+A refused dispatch doesn't get `ERROR`. If a step throws a [`Silence`](ref:core/Silence), or a [`Notice`](ref:core/Notice) with `report` set to `false`, seedcord counts the dispatch as refused. A span can't show refused or handled, so to find refusals, filter `seedcord.dispatch.duration` or `seedcord.event.handlers` on `seedcord.outcome`. Its values are `handled`, `refused`, and `failed`.
 
 </Callout>
 
@@ -23,7 +23,7 @@ On an http bot, each dispatch span nests under its request's span when another l
 
 Discord sends an [autocomplete interaction](https://discord.com/developers/docs/interactions/application-commands#autocomplete) each time the user types in an option. If the plugin traced them, a busy bot would send a span for almost every keystroke, so the plugin skips their spans unless you pass [`autocomplete: true`](ref:plugin-otel/OtelOptions.autocomplete).
 
-For any other dispatch, pass [`skip`](ref:plugin-otel/OtelOptions.skip). It gets the dispatch's [`DispatchContext`](ref:core/DispatchContext), whose fields include `kind`, `route`, and `routeId`. An event's `kind` is `event`, so `skip` works on events too. The plugin calls your function once for each dispatch it would trace. If your function returns `true`, the plugin turns tracing off for that whole dispatch. Its steps don't get spans, and neither do its REST calls, its kv calls, or your own `record()` calls. The metrics still count every dispatch.
+For any other dispatch, events included, pass [`skip`](ref:plugin-otel/OtelOptions.skip). The plugin calls it once for each dispatch it would trace, with the dispatch's [`DispatchContext`](ref:core/DispatchContext), whose fields include `kind`, `route`, and `routeId`. If it returns `true`, the plugin turns tracing off for that whole dispatch, so its steps, REST calls, kv calls, and your own `record()` calls don't get spans. The metrics still count every dispatch.
 
 ## REST calls
 
@@ -34,7 +34,9 @@ POST /interactions/:id/:token/callback
 PUT /channels/:id/messages/:id/reactions/:reaction
 ```
 
-The plugin writes that route to `url.template` and `discord.rest.route`, so a span and the REST metrics share one route string. The span covers the whole call, including any time the REST client waits for a rate limit. In `url.query`, the plugin keeps the names and hides the values because a value can hold what a user typed, even a number. A snowflake becomes `{id}`, and anything else except `true` or `false` becomes `{value}`. For example, `?query=someone&limit=5` becomes `query={value}&limit={value}`.
+The plugin writes that route to `url.template` and `discord.rest.route`, so a span and the REST metrics share one route string. The span covers the whole call, including any time the REST client waits for a rate limit.
+
+In `url.query`, the plugin keeps the names and hides the values because a value can hold what a user typed, even a number. A snowflake becomes `{id}`, and anything else except `true` or `false` becomes `{value}`. For example, `?query=someone&limit=5` becomes `query={value}&limit={value}`.
 
 <Callout type="warning">
 
@@ -46,7 +48,7 @@ On Node, a request to any other host, like an API that your bot calls with `fetc
 
 The plugin also gives each of these a span:
 
-- **Requests to a plugin's route:** each request that reaches a plugin's `fetch()` gets a server span named after its method, like `GET`, with the path in `url.path`. The span doesn't record the query because the query can hold a secret, like an OAuth callback's code.
+- **Web requests:** if Discord didn't sign a request, the plugin gives it a server span named after its method, like `GET`, with the path in `url.path`. The span doesn't record the query because the query can hold a secret, like an OAuth callback's code.
 - **kv calls:** each kv read, write, and delete gets a span named like `kv write app:profile`. The span doesn't record the key because a key can hold a user id.
 - **Plugin work:** a plugin can run work through `this.around()`, like each task in [`@seedcord/plugin-tasks`](/plugins/tasks). Each run gets a span named after the work, with `seedcord.work.plugin`, `seedcord.work.name`, and each of the work's attributes, like `seedcord.work.key`.
 
@@ -65,12 +67,12 @@ Durations are in seconds, except the gateway ping, which is in ms. On a server, 
 | `seedcord.response.duration` | each call to `reply()`, `defer()`, `deferUpdate()`, `update()`, `followUp()`, `edit()`, `delete()`, `showModal()`, or an autocomplete `respond()` | `seedcord.response.method`, `seedcord.outcome` |
 | `seedcord.rest.requests` | each Discord REST call | `discord.rest.route` (the REST client's bucket route, like `/channels/:id`), `http.request.method`, `http.response.status_code` |
 | `seedcord.rest.duration` | each Discord REST call, including any wait for a rate limit | the same as `seedcord.rest.requests` |
-| `seedcord.rest.rate_limited` | each time the REST client waits for a rate limit to end. An interaction callback, like a reply or a defer, doesn't count because `@discordjs/rest` doesn't report that wait | `discord.rest.route` |
+| `seedcord.rest.rate_limited` | each time the REST client waits for a rate limit to end | `discord.rest.route` |
 | `seedcord.kv.duration` | each kv read, write, and delete | `seedcord.kv.operation`, `seedcord.kv.collection` |
 | `seedcord.work.duration` | each piece of work that a plugin runs through `this.around()` | `seedcord.work.plugin`, `seedcord.work.name` |
 | `seedcord.faults` | each error that seedcord reports | `error.type`, `seedcord.origin` |
-| `seedcord.event.duration` | each client event dispatch. Gateway only | `discord.event.name`, `seedcord.outcome` |
-| `seedcord.event.handlers` | each event handler that ran. Gateway only | `seedcord.handler`, `seedcord.outcome` |
+| `seedcord.event.duration` | each event dispatch | `discord.event.name`, `seedcord.outcome` |
+| `seedcord.event.handlers` | each event handler that ran | `seedcord.handler`, `seedcord.outcome` |
 | `discord.gateway.ping` | the websocket ping, overall and for each shard. Gateway only | `discord.gateway.shard` on each shard's value |
 | `discord.gateway.status` | the websocket status, overall and for each shard. Gateway only | `discord.gateway.shard` on each shard's value |
 | `http.client.request.duration` | each request that undici sends to a host other than Discord's API, from OpenTelemetry's undici instrumentation. Node only | OpenTelemetry's HTTP client attributes |
@@ -80,7 +82,7 @@ Durations are in seconds, except the gateway ping, which is in ms. On a server, 
 
 The plugin reports the `nodejs.eventloop.*` and `v8js.*` metrics through any meter provider, including one from your own SDK. If your SDK already sends Node's runtime metrics, you'll see both sets.
 
-The plugin computes `seedcord.dispatch.queued` from Discord's clock and your host's clock, so its accuracy depends on your host's clock. Keep the host synced with NTP. If the host clock is behind Discord's, the queue time is negative. The plugin doesn't record that dispatch in `seedcord.dispatch.queued`.
+The plugin computes `seedcord.dispatch.queued` from Discord's clock and yours, so keep your host synced with NTP.
 
 ## Errors
 
@@ -104,7 +106,9 @@ seedcord.attach('otel', Otel, {
 
 ## Your own spans and metrics
 
-Your own code can add spans and metrics next to the plugin's. `this.trace.record()` times a piece of work, like a database query, as its own span under the handler's step. It runs your callback, sync or async, and resolves with what the callback returns. If your callback throws, the span gets status `ERROR`. Then `record()` rethrows the error. `this.trace` is typed once you run `seedcord codegen`, like every [plugin member](/plugins/typing):
+Your own code can add spans and metrics next to the plugin's. `this.trace.record()` times a piece of work, like a database query, as its own span under the handler's step. It runs your callback, sync or async, and resolves with what the callback returns.
+
+If your callback throws, the span gets status `ERROR` before `record()` rethrows the error. `this.trace` is typed once you run `seedcord codegen`, like every [plugin member](/plugins/typing):
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import { metrics } from '@opentelemetry/api';
@@ -140,7 +144,7 @@ export class Ban extends SlashHandler<'ban'> {
 }
 ```
 
-`setAttributes` adds `ban.history` to the span that's active, which is the handler's step here. The `bans` counter comes from `@opentelemetry/api`, and the plugin exports it with its own metrics. On an http bot, import `SlashHandler` and `SlashRoute` from `@seedcord/http`.
+`setAttributes` adds `ban.history` to the span that's active, which is the handler's step here. The handler also adds 1 to `bans`, a counter from `@opentelemetry/api`. The plugin exports that counter with its own metrics.
 
 If the plugin skips a dispatch, `record()` and `setAttributes` don't record anything, even when an outer span like an HTTP server's is active.
 
@@ -173,7 +177,14 @@ export default new Seedcord({
 }).attach('otel', Otel);
 ```
 
-Each record has the log level as its severity, the [logger channel](/built-ins/logger-config) in `seedcord.log.channel`, and the trace and span ids of the dispatch that was running when seedcord logged the line. If you pass an error after the message, like `this.logger.error('save failed', error)`, the record stores it as the exception. The console keeps printing every line.
+Each record has:
+
+- the log level as its severity
+- the [logger channel](/built-ins/logger-config) in `seedcord.log.channel`
+- the trace and span ids of the dispatch that was running when seedcord logged the line
+- the error as its exception, if you pass one after the message, like `this.logger.error('save failed', error)`
+
+The console keeps printing every line.
 
 The sink gets every line that your logger's level lets through, so a busy bot at `info` sends a lot of records. To send fewer, put the sink in one channel's own `sinks`. Here `bot` in `channels` is the channel's name:
 

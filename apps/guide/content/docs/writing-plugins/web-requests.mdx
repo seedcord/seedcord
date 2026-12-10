@@ -80,7 +80,7 @@ export class Uptime extends Plugin {
 
 seedcord doesn't route requests for you, so you have to check the path in each plugin's `fetch()`. `Uptime` does that with a [`URLPattern`](https://developer.mozilla.org/en-US/docs/Web/API/URLPattern), which Node, Bun, and Workers all have built in. It answers `/api/uptime` and returns `undefined` for every other path, which passes the request on to the next step.
 
-To put the route on your bot, attach `Uptime` in `bot.ts` with `attach('uptime', Uptime)` like [any other plugin](/plugins). This sample imports `Plugin` from `@seedcord/gateway`. On an http bot, the `Plugin` from `@seedcord/http` has the same `fetch()`.
+To put the route on your bot, attach `Uptime` in `bot.ts` with `attach('uptime', Uptime)` like [any other plugin](/plugins).
 
 You can also answer other requests in `fetch()`, like a webhook that GitHub posts, or return HTML that your plugin builds.
 
@@ -337,7 +337,7 @@ If you add your first page while `seedcord dev` runs, the terminal shows the **R
 
 <Callout type="warning">
 
-In dev, a browser can load any file in `client/` except the `.html` files, which go to your bot. The pages are the one exception. A build only writes the pages and the files that they import. If a page links `/logo.png` by its full path, dev serves `client/logo.png`, but the build doesn't copy it, so your bot answers that path with a 404. Put files like that, and your favicon, in [`public/`](#the-public-folder).
+In dev, a browser can load any file in `client/`. A build only writes the pages and the files that they import. If a page links `/logo.png` by its full path, dev serves `client/logo.png`, but the build doesn't copy it, so your bot answers that path with a 404. Put files like that, and your favicon, in [`public/`](#the-public-folder).
 
 </Callout>
 

@@ -14,7 +14,10 @@ export interface OtelSdkConfig {
     traces?: TracerProviderOptions;
     metrics?: MeterProviderOptions;
     logs?: LoggerProviderOptions;
-    /** Every provider gets this resource unless its own section sets one. */
+    /**
+     * Every provider gets this resource unless its own section sets one. Its attributes replace the
+     * same keys from `OTEL_RESOURCE_ATTRIBUTES`.
+     */
     resource?: Resource;
 }
 
