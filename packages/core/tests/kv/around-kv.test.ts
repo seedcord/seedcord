@@ -3,12 +3,14 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { MemoryDriver } from '#src/kv/MemoryDriver';
 import { Plugin } from '#src/plugin/Plugin';
 import { memoryWith } from '#tests/utils/memoryWith';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { KvEvent } from '#src/kv/KvEvent';
+import type { Config } from '@seedcord/types';
 
 const trace = new AsyncLocalStorage<string>();
 
@@ -92,5 +94,50 @@ describe('aroundKv', () => {
         await counts.set('a', 2);
 
         expect(reads).toEqual([undefined, 1, 1, 2]);
+    });
+
+    it('keeps both changes when the hook updates the wrapped key twice at once', async () => {
+        using records = new MemoryDriver();
+        // only the queue keeps the two updates from overwriting each other here because setIf() always passes without versions
+        const plain: NonNullable<Config['kv']> = {
+            get: (key) => records.get(key),
+            set: (key, value, ttlMs) => records.set(key, value, ttlMs),
+            delete: (key) => records.delete(key),
+            entries: (prefix) => records.entries(prefix),
+            [Symbol.asyncDispose]: () => Promise.resolve()
+        };
+        const host = new TestPluginHost('gateway', 'server', plain);
+        const counts = host.kv.collection<number>('count');
+        host.attach(
+            'audit',
+            class extends Plugin {
+                public override async aroundKv(event: KvEvent, next: () => Promise<unknown>): Promise<void> {
+                    await next();
+                    if (event.operation !== 'write') return;
+                    const bump = async (): Promise<number> => counts.update('a', (n) => (n ?? 0) + 1);
+                    await Promise.all([bump(), bump()]);
+                }
+            }
+        );
+
+        await counts.set('a', 1);
+
+        expect(await counts.get('a')).toBe(3);
+    });
+
+    it('lets the hook write the key that a get() is reading', async () => {
+        const host = new TestPluginHost();
+        const counts = host.kv.collection<number>('count');
+        host.attach(
+            'seeder',
+            class extends Plugin {
+                public override async aroundKv(event: KvEvent, next: () => Promise<unknown>): Promise<void> {
+                    if (event.operation === 'read') await counts.set('a', 5);
+                    await next();
+                }
+            }
+        );
+
+        expect(await counts.get('a')).toBe(5);
     });
 });

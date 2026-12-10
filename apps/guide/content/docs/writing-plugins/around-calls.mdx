@@ -13,7 +13,7 @@ These hooks wrap those calls. Each one works like `aroundDispatch`: seedcord pas
 | --- | --- | --- |
 | [`aroundRequest`](ref:core/Plugin.aroundRequest) | each request to a plugin's `fetch()` or to the interactions engine | the response's status and headers |
 | [`aroundRest`](ref:core/Plugin.aroundRest) | each Discord REST call | the response's status and headers |
-| [`aroundKv`](ref:core/Plugin.aroundKv) | each call to the kv driver | the driver's result |
+| [`aroundKv`](ref:core/Plugin.aroundKv) | each kv read, write, and delete | the call's result |
 | [`aroundWork`](ref:core/Plugin.aroundWork) | work that a plugin runs through `this.around()`, like each task in `@seedcord/plugin-tasks` | the work's result |
 
 {/* prettier-ignore-end */}
@@ -100,13 +100,13 @@ If the call fails, `next()` rejects with its error, like a `DiscordAPIError` for
 
 ## kv calls
 
-`aroundKv` wraps each call that `core.kv`, a plugin's `this.kv`, and seedcord's rate limits make to the kv driver. The hook gets a [`KvEvent`](ref:core/KvEvent):
+`aroundKv` wraps each kv read, write, and delete. That covers `core.kv`, every plugin's `this.kv`, and the records that seedcord's rate limits keep. The hook gets a [`KvEvent`](ref:core/KvEvent):
 
 - `operation` is `'read'`, `'write'`, or `'delete'`.
 - `collection` starts with who owns the records and ends with the collection's name. `core.kv.collection('profile')` gives `['app', 'profile']`, a plugin's `this.kv` gives `['plugins', 'tasks', 'job']`, and seedcord's rate limits use `['seedcord', 'rate-limit']`.
 - `key` is the key that the driver gets, like `app:profile:1234`. It can hold a user id, so leave it out of anything you send to a service that shouldn't store one.
 
-`next()` resolves with what the driver returns. If the call fails, `next()` rejects with its error.
+`next()` resolves with the call's result. If the call fails, `next()` rejects with its error.
 
 ## Work your plugin starts
 

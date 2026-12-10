@@ -303,10 +303,10 @@ export abstract class Plugin<
     aroundRest?(event: RestEvent, next: () => Promise<RestResponse>): Promise<void>;
 
     /**
-     * Wraps each call that `core.kv`, a plugin's `this.kv`, and seedcord's rate limits make to the kv
-     * driver. Listing a collection doesn't run this hook, but the reads and deletes that `entries()` makes for
-     * expired records do. `next()` resolves with the driver's result or rejects with a `CoreKvDriverFailed`
-     * error. A kv call from the hook's own code skips this plugin's hooks.
+     * Wraps each kv read, write, and delete, from `core.kv`, a plugin's `this.kv`, and seedcord's rate
+     * limits. Listing a collection doesn't run this hook. `next()` waits for earlier writes to the same key,
+     * then resolves when the call finishes or rejects with its error. A kv call from the hook's own code
+     * skips this plugin's hooks.
      */
     aroundKv?(event: KvEvent, next: () => Promise<unknown>): Promise<void>;
 

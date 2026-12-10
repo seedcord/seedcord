@@ -3,9 +3,10 @@ import { SeedcordError, SeedcordRangeError, SeedcordTypeError } from '@seedcord/
 import { asError, isPlainObject } from '@seedcord/utils/internal';
 import { delay, random } from 'es-toolkit';
 
+import type { KvEvent } from './KvEvent';
 import type { KvVersionedDriver } from '@seedcord/types';
 import type { KeyedQueue } from '@seedcord/utils/internal';
-import type { Except, Jsonify, Simplify } from 'type-fest';
+import type { Except, ExcludeStrict, Jsonify, Simplify } from 'type-fest';
 
 // 16 writers on one key averaged under 2 retries per update when we measured. 50 leaves room for a busier key
 const UPDATE_ATTEMPTS = 50;
@@ -19,6 +20,12 @@ const RETRY_WAIT_MAX_MS = 10;
  */
 // a hover shows the record's fields in place of JsonifyObject<...>. SimplifyDeep hits TS2589 in get()
 export type Stored<TRecord> = Simplify<Jsonify<TRecord>>;
+
+export type AroundKv = <TResult>(
+    operation: KvEvent['operation'],
+    key: string,
+    queued: () => Promise<TResult>
+) => Promise<TResult>;
 
 // expiresAt covers backends that ignore a ttl, like unstorage's fs driver
 interface RecordJson<TValue> {
@@ -83,11 +90,14 @@ export class KvCollection<TRecord> {
     readonly #driver: KvVersionedDriver;
     readonly #prefix: string;
     readonly #updates: KeyedQueue;
+    // wraps each call from outside #updates. otherwise a hook holds the key's slot and its own calls to that key wait forever
+    readonly #around: AroundKv;
 
-    constructor(driver: KvVersionedDriver, prefix: string, updates: KeyedQueue) {
+    constructor(driver: KvVersionedDriver, prefix: string, updates: KeyedQueue, around: AroundKv) {
         this.#driver = driver;
         this.#prefix = prefix;
         this.#updates = updates;
+        this.#around = around;
     }
 
     /**
@@ -98,7 +108,7 @@ export class KvCollection<TRecord> {
      */
     public async get(id: string): Promise<Stored<TRecord> | undefined> {
         const key = this.#prefix + id;
-        const raw = await this.#updates.read(key, async () => this.#driver.get(key));
+        const raw = await this.#read(key);
         const live = this.#live(key, raw);
         if (raw !== undefined && live === undefined) await this.#deleteExpired(key);
         return live?.value;
@@ -112,13 +122,13 @@ export class KvCollection<TRecord> {
      */
     public async set(id: string, value: TRecord, ttlMs?: number): Promise<void> {
         const key = this.#prefix + id;
-        await this.#updates.run(key, async () => this.#driver.set(key, this.#serialized(key, value, ttlMs), ttlMs));
+        await this.#write('write', key, async () => this.#driver.set(key, this.#serialized(key, value, ttlMs), ttlMs));
     }
 
     /** Removes the record under `id`. */
     public async delete(id: string): Promise<void> {
         const key = this.#prefix + id;
-        await this.#updates.run(key, async () => this.#driver.delete(key));
+        await this.#write('delete', key, async () => this.#driver.delete(key));
     }
 
     /**
@@ -153,7 +163,7 @@ export class KvCollection<TRecord> {
     ): Promise<TRecord> {
         const key = this.#prefix + id;
         const ttlOf = (value: TRecord): number | undefined => (typeof ttlMs === 'function' ? ttlMs(value) : ttlMs);
-        return this.#updates.run(key, async () => {
+        return this.#write('write', key, async () => {
             for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
                 if (attempt > 0) await delay(random(1, Math.min(RETRY_WAIT_MAX_MS, 2 ** attempt)));
                 const read = await this.#driver.getVersioned(key);
@@ -184,9 +194,7 @@ export class KvCollection<TRecord> {
         try {
             for await (const [key, listed] of this.#driver.entries(this.#prefix)) {
                 // a set that overlaps the driver's read can leave a half-written record in the listing
-                const raw = writes.overlaps(key)
-                    ? await this.#updates.read(key, async () => this.#driver.get(key))
-                    : listed;
+                const raw = writes.overlaps(key) ? await this.#read(key) : listed;
                 const live = this.#live(key, raw);
                 if (live === undefined) expired.push(key);
                 else yield [key.slice(this.#prefix.length), live.value];
@@ -209,12 +217,24 @@ export class KvCollection<TRecord> {
     // reads again in the queue. a set queued after the first read may have stored a live record. deleteIf()
     // keeps a record that another process wrote after this read
     async #deleteExpired(key: string): Promise<void> {
-        await this.#updates.run(key, async () => {
+        await this.#write('delete', key, async () => {
             const read = await this.#driver.getVersioned(key);
             if (read !== undefined && this.#live(key, read.value) === undefined) {
                 await this.#driver.deleteIf(key, read.version);
             }
         });
+    }
+
+    #read(key: string): Promise<string | undefined> {
+        return this.#around('read', key, () => this.#updates.read(key, async () => this.#driver.get(key)));
+    }
+
+    #write<TResult>(
+        operation: ExcludeStrict<KvEvent['operation'], 'read'>,
+        key: string,
+        task: () => Promise<TResult>
+    ): Promise<TResult> {
+        return this.#around(operation, key, () => this.#updates.run(key, task));
     }
 
     // a stored undefined comes back wrapped because get() and entries() delete the record when this returns undefined

@@ -19,7 +19,7 @@ import { splitPluginKey } from './splitPluginKey';
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { AnyInteractionReader } from '#src/handlers/InteractionReader';
-import type { RunKv } from '#src/kv/GuardedDriver';
+import type { RunKv } from '#src/kv/Kv';
 import type { AttachableCtor, Attached, AttachKeyAssert, PluginArgs } from './attachTypes';
 import type { DeclaredScope, Runtime, Transport } from './options';
 import type { PluginCtor, PluginLike } from './Plugin';

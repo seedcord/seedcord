@@ -108,7 +108,7 @@ describe('aroundRest', () => {
             'GET /channels/:id/messages',
             'POST /interactions/:id/:token/callback'
         ]);
-        expect(seen.events[0]?.query?.toString()).toBe('limit=5');
+        expect(seen.events.map(({ query }) => query?.toString())).toEqual(['limit=5', 'with_response=true']);
         expect(JSON.stringify(seen.events)).not.toContain(TOKEN);
         expect(stores).toEqual(['/channels/:id/messages', '/interactions/:id/:token/callback']);
         expect(seen.statuses).toEqual([200, 200]);
