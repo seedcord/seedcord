@@ -22,7 +22,7 @@ Keep the token private because anyone who holds it controls your bot. You paste 
 
 Make one application to develop against and another one that your users add. Each has its own token. Your project's `.env` holds the test application's token, and the host that runs your bot holds the production one.
 
-If both use one application, your laptop and your users' bot are the same bot. On gateway, both connections receive every interaction and race to answer it. On http, `seedcord dev` points the interactions endpoint URL at your tunnel, so your users' interactions reach your laptop.
+If both use one application, your laptop and your users' bot are the same bot. On gateway, both connections receive every interaction and race to answer it. On http, `seedcord dev` points the interactions endpoint URL at your tunnel, so your users' interactions reach your laptop. Once your bot has a webhook event handler, `seedcord dev` also points the webhook events URL at your tunnel, on either transport.
 
 ## Turn on the intents you need
 
@@ -50,12 +50,14 @@ A switch here only allows an intent. Your bot also has to list the intents it us
 ## Leave the endpoint URL empty
 
 <Callout type="transport" only="gateway">
-    A gateway bot doesn't use an endpoint URL.
+    A gateway bot doesn't use an interactions endpoint URL.
 </Callout>
 
 **General Information** has an **Interactions Endpoint URL** field. Discord sends a signed request to a URL before it saves it ([Discord's interactions docs](https://docs.discord.com/developers/interactions/overview#configuring-an-interactions-endpoint-url) describe the check). You can't fill the field until a bot is answering. `seedcord dev` waits for your bot to answer, then writes the URL for you. Once you deploy, you enter your bot's public URL here yourself.
 
-The same page shows your **Public Key**. An http bot uses it to verify Discord's signature on every request, but you don't copy it anywhere. A bot reads the key from Discord with your token when it starts, and `seedcord build` writes it into a [Cloudflare Worker](/build/workers#building).
+The **Webhooks** page has an **Endpoint** field for [webhook events](/events/webhook-events), and it works the same way. `seedcord dev` fills it in for you too.
+
+**General Information** also shows your **Public Key**. Your bot uses it to verify Discord's signature on every interaction and webhook event, but you don't copy it anywhere. A bot reads the key from Discord with your token when it starts, and `seedcord build` writes it into a [Cloudflare Worker](/build/workers#building).
 
 If that read fails on a server or under `seedcord dev`, startup throws `CoreDiscordReadFailed`. Set `DISCORD_PUBLIC_KEY` to the key shown here so startup doesn't fetch it from Discord. A built Worker ignores that variable.
 

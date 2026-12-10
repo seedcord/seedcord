@@ -1,4 +1,5 @@
 import type { HmrUpdateEvent } from './Types/Hmr';
+import type { ApplicationWebhookEventType } from 'discord-api-types/v10';
 import type { EmptyObject, NonEmptyTuple } from 'type-fest';
 
 // how a bot in workerd sends a thrown error to the CLI
@@ -21,6 +22,13 @@ export interface BotImport {
     names: string[] | 'all'; // 'all' for import * or export *
 }
 
+// seedcord dev points its tunnel at `port`. It turns the other two fields into endpoint settings on the dev app
+export interface DiscordEndpoints {
+    port: number | false;
+    interactions: boolean;
+    webhookTypes: ApplicationWebhookEventType[];
+}
+
 export interface HmrSave extends HmrUpdateEvent {
     // the bot file's imports among affectedModules
     botImports?: NonEmptyTuple<string>;
@@ -30,7 +38,8 @@ export interface HmrSave extends HmrUpdateEvent {
 export interface SeedcordFrameworkEvents {
     'seedcord:register-critical-files': { patterns: string[] };
     'seedcord:commands-update-prompt': { files: string[] };
-    'seedcord:server-port': { port: number | false };
+    // the bot sends this once it's ready. It sends it again each time it adds a webhook event type
+    'seedcord:discord-endpoints': DiscordEndpoints;
     'seedcord:started': { username: string | undefined };
     'seedcord:start-failed': { error: WireError };
     'seedcord:read-deployed': { applicationId: string };
@@ -51,7 +60,7 @@ export interface SeedcordCliEvents {
     'seedcord:refresh-commands': { shouldRefresh: boolean };
     // core.url falls back to url when server.url is unset
     // eslint-disable-next-line no-magic-numbers -- chalk's ColorSupportLevel for the CLI's terminal, copied to keep chalk out of types
-    'seedcord:start': { colorLevel: 0 | 1 | 2 | 3; url: string };
+    'seedcord:start': { colorLevel: 0 | 1 | 2 | 3; url: string; port: number };
     'seedcord:last-deploy': { deployed: DeployedHashes | undefined };
     // vite sends this one, right before it reloads every module
     'vite:beforeFullReload': unknown;

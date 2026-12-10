@@ -13,8 +13,10 @@ import { beforeAll, describe, expect, it, onTestFinished } from 'vite-plus/test'
 
 import { WebServer } from '#node/WebServer';
 import { addViteClient, transformPage } from '#src/hmr/transformPage';
+import { AroundHooks } from '#src/plugin/AroundHooks';
+import { WebhookEventSource } from '#src/receiver/WebhookEventSource';
 
-import type { WebServerOptions } from '#node/WebServer';
+import type { DiscordAnswers } from '#src/answerRequest';
 import type { ServerConfig } from '@seedcord/types';
 import type { DevServer } from '@seedcord/types/internal';
 import type { IncomingMessage } from 'node:http';
@@ -29,8 +31,10 @@ interface Startup {
 interface Setup {
     config?: ServerConfig;
     startup?: Startup;
-    answer?: WebServerOptions['answer'];
+    answer?: (request: Request) => Promise<Response | undefined>;
     answersRequests?: boolean;
+    interactions?: DiscordAnswers['interactions'];
+    webhookEvents?: DiscordAnswers['webhookEvents'];
     dev?: DevServer | undefined;
     clientDir?: string;
 }
@@ -39,10 +43,12 @@ interface Setup {
 const STREAM_WAIT_MS = 500;
 const LOCAL: ServerConfig = { port: 0, host: '127.0.0.1' };
 const MOUNTED: ServerConfig = { port: false };
+const SIGNED = { 'x-signature-ed25519': 'ab', 'x-signature-timestamp': '1' };
+const WEBHOOK_PING = { version: 1, application_id: '1', type: 0 };
 
-function page(request: Request): Promise<Response> {
+function page(request: Request): Promise<Response | undefined> {
     const isPage = new URL(request.url).pathname === '/page';
-    return Promise.resolve(isPage ? new Response('page') : new Response(null, { status: HttpStatus.NotFound }));
+    return Promise.resolve(isPage ? new Response('page') : undefined);
 }
 
 function webServer(setup: Setup = {}): WebServer {
@@ -51,8 +57,12 @@ function webServer(setup: Setup = {}): WebServer {
         config: () => config,
         shutdown: { addTask: () => undefined },
         startup,
-        answer,
-        answersRequests: () => setup.answersRequests ?? true,
+        plugins: {
+            answer,
+            answersRequests: setup.answersRequests ?? true,
+            around: AroundHooks.of([], () => undefined)
+        },
+        discord: () => ({ interactions: setup.interactions, webhookEvents: setup.webhookEvents }),
         clientDir: setup.clientDir
     });
     if (setup.dev) server.dev = setup.dev;
@@ -116,12 +126,16 @@ describe('WebServer requests', () => {
         expect([moved.status, old.status]).toEqual([HttpStatus.Ok, HttpStatus.NotFound]);
     });
 
-    it('holds other requests until it serves', async () => {
+    it('holds other requests until it serves, then runs the plugins before the interactions', async () => {
         const seen: string[] = [];
         const server = webServer({
             config: MOUNTED,
             answer: (request) => {
-                seen.push(new URL(request.url).pathname);
+                seen.push(`plugins ${new URL(request.url).pathname}`);
+                return Promise.resolve(undefined);
+            },
+            interactions: (request) => {
+                seen.push(`interactions ${new URL(request.url).pathname}`);
                 return Promise.resolve(new Response(null, { status: HttpStatus.Accepted }));
             }
         });
@@ -134,7 +148,64 @@ describe('WebServer requests', () => {
 
         expect(heldBeforeServe).toEqual([]);
         expect(response.status).toBe(HttpStatus.Accepted);
-        expect(seen).toEqual(['/other']);
+        expect(seen).toEqual(['plugins /other', 'interactions /other']);
+    });
+
+    it.each([
+        ['an interaction to the interactions before any plugin', SIGNED, { type: 1, token: 't' }, ['interactions']],
+        ['a webhook event to the webhook events before any plugin', SIGNED, WEBHOOK_PING, ['webhookEvents']],
+        [
+            'a request with one of the two headers to the plugins',
+            { 'x-signature-ed25519': 'ab' },
+            { type: 1, token: 't' },
+            ['plugins']
+        ]
+    ])('sends %s', async (_case, headers, body, order) => {
+        const seen: string[] = [];
+        const server = webServer({
+            config: MOUNTED,
+            answer: () => {
+                seen.push('plugins');
+                return Promise.resolve(new Response('plugin'));
+            },
+            interactions: () => {
+                seen.push('interactions');
+                return Promise.resolve(new Response(null, { status: HttpStatus.Accepted }));
+            },
+            webhookEvents: {
+                source: new WebhookEventSource(),
+                answer: () => {
+                    seen.push('webhookEvents');
+                    return Promise.resolve(new Response(null, { status: HttpStatus.NoContent }));
+                }
+            }
+        });
+        await server.serve(undefined);
+
+        await server.fetch(new Request('http://bot.test/', { method: 'POST', headers, body: JSON.stringify(body) }));
+
+        expect(seen).toEqual(order);
+    });
+
+    it("sends a webhook event to the plugins when the server doesn't have a webhook receiver", async () => {
+        const seen: string[] = [];
+        const server = webServer({
+            config: MOUNTED,
+            answer: () => {
+                seen.push('plugins');
+                return Promise.resolve(new Response('plugin'));
+            }
+        });
+        await server.serve(undefined);
+
+        const request = new Request('http://bot.test/', {
+            method: 'POST',
+            headers: SIGNED,
+            body: JSON.stringify(WEBHOOK_PING)
+        });
+        await server.fetch(request);
+
+        expect(seen).toEqual(['plugins']);
     });
 
     it('answers 503 to health and every other request once closed', async () => {
@@ -215,7 +286,7 @@ describe('WebServer on a port', () => {
             config: { ...LOCAL, bodyLimit: 16 },
             answer: (request) => {
                 seen.push(request.url);
-                return page(request);
+                return Promise.resolve(undefined);
             }
         });
 

@@ -15,4 +15,10 @@ export {
 } from './interaction';
 export { EventHandler, EventMiddleware } from './event';
 export type { RepliableHandler } from './RepliableHandler';
-export type { Repliables, ValidEventTypes, ValidInteractionTypes, ValidNonInteractionKeys } from './interactionTypes';
+export type {
+    GatewayEventName,
+    Repliables,
+    ValidEventTypes,
+    ValidInteractionTypes,
+    ValidNonInteractionKeys
+} from './interactionTypes';

@@ -1,7 +1,7 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { FRAMEWORK_CHANNELS, LoggerChannelRegistry } from '@seedcord/logger';
-import { HOST_CONTRACT, HostContract, HostPlugins, HostReader } from '@seedcord/types/internal';
+import { HOST_CONTRACT, HostContract, HostPlugins, HostReader, HostSeedcordKv } from '@seedcord/types/internal';
 
 import { forwardLogsToCli } from '#hmr/forwardLogsToCli';
 import { connectDevChannel, HmrManager } from '#hmr/HmrManager';
@@ -59,6 +59,9 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
     public readonly [HostHmr]: HmrManager | undefined;
 
     /** @internal */
+    public readonly [HostSeedcordKv]: Kv;
+
+    /** @internal */
     public readonly [HostPlugins] = new PluginRegistry((caught, hook) => reportUnknownFault(this, caught, hook));
 
     /** @internal */
@@ -80,7 +83,9 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
         reportWaitUntilRejections((caught) => reportUnknownFault(this, caught, 'waitUntil'));
         const kvDriver = driver ?? new MemoryDriver();
         this.kv = new Kv(kvDriver, this.#runKv, 'app');
-        this.rateLimiter = new KvRateLimiter(new Kv(kvDriver, this.#runKv, 'seedcord'));
+        // a bot's own collection names can't clash with seedcord's records under this owner
+        this[HostSeedcordKv] = new Kv(kvDriver, this.#runKv, 'seedcord');
+        this.rateLimiter = new KvRateLimiter(this[HostSeedcordKv]);
     }
 
     // reads the hooks on each call because plugins attach after the constructor builds the kvs

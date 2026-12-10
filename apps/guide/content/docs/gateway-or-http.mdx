@@ -35,9 +35,9 @@ Gateway also fits a bot that reads server state often because discord.js keeps t
 
 ## Switching later
 
-Most of what you import comes from `@seedcord/core`, which both packages re-export. A handler that doesn't use discord.js types usually needs only a new import line, plus a few changes in `bot.ts`. Gateway takes `clientOptions` and `events` there.
+Most of what you import comes from `@seedcord/core`, which both packages re-export. A handler that doesn't use discord.js types usually needs only a new import line, plus a few changes in `bot.ts`. Gateway also takes `clientOptions` there.
 
-Code that uses discord.js types needs changes. So do the few things that exist on one transport only: event handlers, `getConfirmation`, and `this.core.bot` on gateway, and `ModalFields` on http.
+Code that uses discord.js types needs changes. So do the few things that exist on one transport only: discord.js event handlers, `getConfirmation`, and `this.core.bot` on gateway, and `ModalFields` on http.
 
 <Callout type="transport">
 
@@ -45,6 +45,6 @@ Code that uses discord.js types needs changes. So do the few things that exist o
 
 </Callout>
 
-Event handlers don't apply on http because Discord posts only interactions to an http bot. Events you publish yourself on the [bus](/events/bus) still work there.
+An http bot's event handlers only receive the [webhook events](/events/webhook-events) that Discord posts to it, like an install or a purchase. Events you publish yourself on the [bus](/events/bus) still work there.
 
 Both transports start with [creating your Discord application](/discord-application).

@@ -2,7 +2,7 @@ import { EventMiddleware as CoreEventMiddleware } from '@seedcord/core/handlers'
 import { HandlerTransport } from '@seedcord/core/internal';
 
 import type { GatewayLens } from '#handlers/GatewayLens';
-import type { ValidNonInteractionKeys } from '#src/handlers/interactionTypes';
+import type { GatewayEventName } from '#src/handlers/interactionTypes';
 
 /**
  * Base class for Discord event middleware.
@@ -13,10 +13,10 @@ import type { ValidNonInteractionKeys } from '#src/handlers/interactionTypes';
  * a catchall), `this.event` narrows to `never`. Read `this.route` there, for work that doesn't depend on the
  * payload shape.
  *
- * @typeParam Names - One or more `ClientEvents` keys. Defaults to every event (catchall).
+ * @typeParam Names - One or more `ClientEvents` keys or gateway webhook events. Defaults to every event (catchall).
  */
 export abstract class EventMiddleware<
-    in out Names extends ValidNonInteractionKeys = ValidNonInteractionKeys
+    in out Names extends GatewayEventName = GatewayEventName
 > extends CoreEventMiddleware<Names, GatewayLens> {
     /** @internal */
     public static override readonly [HandlerTransport] = 'gateway';

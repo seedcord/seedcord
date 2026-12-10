@@ -2,9 +2,8 @@ import { paint } from '@seedcord/errors';
 
 import { formatUptime } from '#ui/format';
 
-import type { InteractionsEndpoint } from './InteractionsEndpoint';
+import type { AppEndpoints, DevBot } from './AppEndpoints';
 import type { ILogger } from '@seedcord/types';
-import type { SeedcordInstance } from '@seedcord/types/internal';
 
 interface CoordinatorTunnel {
     open(signal: AbortSignal, onResolving?: () => void): Promise<string>;
@@ -29,7 +28,7 @@ export type TunnelStatus = TunnelPhase | 'live' | 'lost';
 
 export interface CoordinatorDeps {
     readonly kind: TunnelKind;
-    readonly endpoint: Pick<InteractionsEndpoint, 'set' | 'clear' | 'reuse'>;
+    readonly endpoint: Pick<AppEndpoints, 'set' | 'clear' | 'reuse'>;
     readonly onStatus: (status: TunnelStatus | null) => void;
     readonly logger: ILogger;
 }
@@ -57,8 +56,10 @@ export class TunnelCoordinator {
 
     constructor(private readonly deps: CoordinatorDeps) {}
 
-    public async onPort(port: number | false, instance: SeedcordInstance): Promise<void> {
-        if (this.live?.port === port) return this.registerAgain(this.live, instance);
+    // Discord ends up with the endpoints from the latest report. A report during an open replaces that attempt
+    public async onEndpoints(bot: DevBot): Promise<void> {
+        const { port } = bot.endpoints;
+        if (this.live?.port === port) return this.registerAgain(this.live, bot);
 
         const setup = this.deps.kind.prepare(port);
         if ('warning' in setup) {
@@ -71,7 +72,7 @@ export class TunnelCoordinator {
         const attempt = this.begin();
         const since = elapsedSince(Date.now());
         const tunnel = setup.makeTunnel(() => this.reportLost(attempt));
-        // a later onPort cannot reach this tunnel. the abort is the only way back to stop it.
+        // onEndpoints can't reach this tunnel later. Aborting the attempt is the only way to stop it
         attempt.signal.addEventListener('abort', () => tunnel.stop(), { once: true });
         let patched = false;
 
@@ -83,7 +84,7 @@ export class TunnelCoordinator {
             this.deps.logger.info(`Reachable at ${paint.sky.bold(url)} ${since()}`);
 
             patched = true;
-            await this.register({ port, url, attempt }, since, instance);
+            await this.register({ port, url, attempt }, since, bot);
         } catch (error: unknown) {
             if (superseded(attempt)) return;
             // discord will refuse the same hostname again
@@ -92,25 +93,25 @@ export class TunnelCoordinator {
         }
     }
 
-    private async registerAgain(live: LiveTunnel, instance: SeedcordInstance): Promise<void> {
-        if (this.deps.endpoint.reuse(live.url, instance)) return;
+    private async registerAgain(live: LiveTunnel, bot: DevBot): Promise<void> {
+        if (this.deps.endpoint.reuse(live.url, bot)) return;
 
         try {
-            await this.register(live, elapsedSince(Date.now()), instance);
+            await this.register(live, elapsedSince(Date.now()), bot);
         } catch (error: unknown) {
             if (superseded(live.attempt)) return;
             this.reportFailure(error, false);
         }
     }
 
-    private async register(live: LiveTunnel, since: () => string, instance: SeedcordInstance): Promise<void> {
+    private async register(live: LiveTunnel, since: () => string, bot: DevBot): Promise<void> {
         this.deps.onStatus('registering');
-        await this.deps.endpoint.set(live.url, live.attempt.signal, instance);
+        await this.deps.endpoint.set(live.url, live.attempt.signal, bot);
         if (superseded(live.attempt)) return;
 
         this.live = live;
         this.deps.onStatus('live');
-        this.deps.logger.info(`Interactions endpoint set on the dev dashboard ${since()}`);
+        this.deps.logger.info(`Endpoints set on the dev dashboard ${since()}`);
     }
 
     private reportLost(attempt: AbortController): void {
@@ -140,7 +141,7 @@ export class TunnelCoordinator {
         try {
             await this.deps.endpoint.clear();
         } catch (error: unknown) {
-            this.deps.logger.warn('Could not clear the interactions endpoint', error);
+            this.deps.logger.warn('Could not clear the endpoints', error);
         }
     }
 

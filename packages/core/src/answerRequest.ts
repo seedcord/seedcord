@@ -1,45 +1,69 @@
 import { isPlainObject } from '@seedcord/utils/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
-import type { PluginRegistry } from '#src/plugin/PluginRegistry';
+import { isWebhookBody } from '#src/receiver/isWebhookBody';
 
-// discord signs every interaction it posts with these two headers
+import type { PluginRegistry } from '#src/plugin/PluginRegistry';
+import type { WebhookReceiver } from '#src/receiver/WebhookReceiver';
+
+type Plugins = Pick<PluginRegistry, 'answer' | 'around'>;
+
+// discord signs every interaction and webhook event with these two headers
 export const SIGNATURE_HEADER = 'x-signature-ed25519';
 export const TIMESTAMP_HEADER = 'x-signature-timestamp';
 
-type Interactions = (request: Request) => Promise<Response>;
+// seedcord dev sends this through a new tunnel to check that it reaches the bot before writing the url into discord.
+// both transports pass it to the webhook receiver because it looks like a webhook event. the receiver answers 401
+// because timestamp 0 has expired
+export const TUNNEL_CHECK_REQUEST = {
+    method: 'POST',
+    headers: { [SIGNATURE_HEADER]: '00', [TIMESTAMP_HEADER]: '0', 'content-type': 'application/json' },
+    body: JSON.stringify({ version: 1, application_id: '0', type: 0 })
+} as const satisfies RequestInit;
 
-// discord signs its webhook events with the same headers. an interaction has a token and a webhook event doesn't
-async function isInteraction(request: Request): Promise<boolean> {
-    if (request.method !== 'POST') return false;
-    if (!request.headers.has(SIGNATURE_HEADER) || !request.headers.has(TIMESTAMP_HEADER)) return false;
+export interface DiscordAnswers {
+    readonly interactions?: ((request: Request) => Promise<Response>) | undefined;
+    // seedcord dev reads the receiver's types to subscribe the app to them
+    readonly webhookEvents?: Pick<WebhookReceiver, 'answer' | 'source'> | undefined;
+}
+
+// discord signs interactions and webhook events with the same headers. only an interaction's body has a token
+async function signedKind(request: Request): Promise<keyof DiscordAnswers | undefined> {
+    if (request.method !== 'POST') return undefined;
+    if (!request.headers.has(SIGNATURE_HEADER) || !request.headers.has(TIMESTAMP_HEADER)) return undefined;
     const body: unknown = await request
         .clone()
         .json()
         .catch(() => undefined);
-    return isPlainObject(body) && typeof body.token === 'string';
+    if (!isPlainObject(body)) return undefined;
+    if (typeof body.token === 'string') return 'interactions';
+    if (isWebhookBody(body)) return 'webhookEvents';
+    return undefined;
 }
 
-// an interaction skips every plugin because their fetch() would use up part of discord's 3s deadline
-async function answerWith(
-    plugins: PluginRegistry,
+function answerSigned(
+    kind: keyof DiscordAnswers,
     request: Request,
-    interactions: Interactions | undefined
-): Promise<Response> {
-    if (interactions && (await isInteraction(request))) return interactions(request);
-    const answered = await plugins.answer(request);
+    discord: DiscordAnswers
+): Promise<Response> | undefined {
+    return kind === 'interactions' ? discord.interactions?.(request) : discord.webhookEvents?.answer(request);
+}
+
+// an interaction or webhook event that the bot can answer skips every plugin.
+// otherwise their fetch() would use up part of discord's 3s deadline
+async function answerDiscordOrPlugins(request: Request, plugins: Plugins, discord: DiscordAnswers): Promise<Response> {
+    const kind = await signedKind(request);
+    const answered = kind && (await answerSigned(kind, request, discord));
     if (answered) return answered;
-    return interactions ? interactions(request) : new Response(null, { status: HttpStatus.NotFound });
+    const fromPlugin = await plugins.answer(request);
+    if (fromPlugin) return fromPlugin;
+    return discord.interactions ? discord.interactions(request) : new Response(null, { status: HttpStatus.NotFound });
 }
 
 // each runtime answers its probes, health checks, and pages before it calls this
-export function answerRequest(
-    plugins: PluginRegistry,
-    request: Request,
-    interactions: Interactions | undefined
-): Promise<Response> {
+export function answerRequest(request: Request, plugins: Plugins, discord: DiscordAnswers): Promise<Response> {
     return plugins.around.request(
         () => ({ request }),
-        () => answerWith(plugins, request, interactions)
+        () => answerDiscordOrPlugins(request, plugins, discord)
     );
 }

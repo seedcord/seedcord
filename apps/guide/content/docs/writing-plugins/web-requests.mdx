@@ -106,7 +106,7 @@ seedcord tries these steps in order, and the first one to return a `Response` an
 | --- | --- | --- |
 | 1 | the [health path](/build/server#the-health-check) | the health path, on a server |
 | 2 | a built page or a file from `public/`, for a GET or HEAD | the same. On Workers, Cloudflare serves them before the bot runs |
-| 3 | (none) | the interactions engine, for an interaction that Discord sent |
+| 3 | your [webhook event handlers](/events/webhook-events), for a webhook event that Discord sent | the interactions engine for an interaction, and your webhook event handlers for a webhook event |
 | 4 | each plugin's [`fetch()`](ref:core/Plugin.fetch), in attach order | each plugin's [`fetch()`](ref:core/Plugin.fetch), in attach order |
 | 5 | a 404 | the interactions engine for a POST, a 404 for anything else |
 
@@ -114,7 +114,7 @@ seedcord tries these steps in order, and the first one to return a `Response` an
 
 The bot answers with a built page or a `public/` file before any plugin runs, so keep your routes off those paths.
 
-On an http bot, the interactions engine runs your command and component handlers. It answers every interaction from Discord before your plugins run, whatever path your interactions endpoint URL uses. That way a slow `fetch()` never uses up Discord's three seconds. Discord's [webhook events](https://discord.com/developers/docs/events/webhook-events) aren't interactions, so they reach your `fetch()` like any other request.
+On an http bot, the interactions engine runs your command and component handlers. It answers every interaction from Discord before your plugins run, whatever path your interactions endpoint URL uses. Webhook events skip your plugins the same way on both transports. That way a slow `fetch()` never uses up Discord's three seconds. A gateway bot without a webhook event handler passes webhook events on to your `fetch()` like any other request.
 
 ### Check the path before you await
 

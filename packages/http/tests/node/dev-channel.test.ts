@@ -27,6 +27,9 @@ describe('http dev channel', () => {
         });
         await host.start();
 
-        expect(sent).toContainEqual(['seedcord:server-port', { port: host.port ?? false }]);
+        expect(sent).toContainEqual([
+            'seedcord:discord-endpoints',
+            { port: host.port ?? false, interactions: true, webhookTypes: [] }
+        ]);
     });
 });

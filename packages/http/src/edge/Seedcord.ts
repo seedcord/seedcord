@@ -8,6 +8,7 @@ import {
     transformPage,
     getDevChannel,
     answerRequest,
+    reportDiscordEndpoints,
     HostHmr,
     InFlight,
     installLinks,
@@ -144,20 +145,22 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
         const hmr = this[HostHmr];
         if (hmr) tasks.registerHmr(hmr);
         tasks.addDiscordTasks();
-        cli.on('seedcord:start', ({ colorLevel, url }) => {
+        cli.on('seedcord:start', ({ colorLevel, url, port }) => {
             setColorLevel(colorLevel);
             this.#devUrl = url;
-            void this.#startForCli(cli);
+            void this.#startForCli(cli, port);
         });
     }
 
-    async #startForCli(cli: DevChannel<SeedcordFrameworkEvents, SeedcordCliEvents>): Promise<void> {
+    // workerd serves the bot on the port that seedcord dev picked
+    async #startForCli(cli: DevChannel<SeedcordFrameworkEvents, SeedcordCliEvents>, port: number): Promise<void> {
         try {
             await this.#start();
         } catch (error) {
             cli.send('seedcord:start-failed', { error: toWireError(error) });
             return;
         }
+        reportDiscordEndpoints(this.#service.answers, port);
         cli.send('seedcord:started', { username: await usernameOf(this.rest, this.#logger) });
     }
 
@@ -200,9 +203,7 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
 
         return requestScope.run(ctx, async () => {
             await this.#start();
-            const { engine } = this.#service;
-            const answer = (): Promise<Response> =>
-                answerRequest(this[HostPlugins], request, engine.handle.bind(engine));
+            const answer = (): Promise<Response> => answerRequest(request, this[HostPlugins], this.#service.answers);
             if (!this.#devRequests) return answer();
             const underDev = async (): Promise<Response> => transformPage(await answer(), addViteClient);
             return (
@@ -239,6 +240,7 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
         this.#service.authenticate();
         await this.#service.subscribers.init();
         await this.#service.interactions.init();
+        await this.#service.events.init();
         await this.#service.commands.init();
         if (!ids) return;
         installLinks(ids);

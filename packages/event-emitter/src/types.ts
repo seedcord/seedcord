@@ -11,6 +11,9 @@ export type EventMap<TEvents extends object> = { [K in keyof TEvents]: readonly 
 /** @internal */
 export type EventKey<TEvents extends object> = Extract<keyof TEvents, string | symbol>;
 
+// returns unknown because emitSafe waits on a returned promise and ignores any other value
+export type Listener<TArgs extends readonly unknown[]> = (...args: TArgs) => unknown;
+
 /**
  * Options for {@link TypedEventEmitter.waitFor}.
  *

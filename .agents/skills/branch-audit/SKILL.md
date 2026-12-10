@@ -59,6 +59,7 @@ Treat those files as the rules. Do not substitute your own taste where they alre
 2. Code quality per the code-quality skill.
     - For example, any justified casts that skip properly narrowing a type
     - Any types that have been hacked on instead of derived properly
+    - Any type alias, `Pick`, wrapper, or cast that doesn't need to exist. Remove it and run `tc`. If it still compiles, it was never needed
     - Code that adds a new feature or fix as a patch when the underlying root cause, or sometimes a design flaw, needs fixing
     - More things that the skill mentions
 3. Comments per code-commenting-guidelines, and all prose (comments, README, changesets, CLI output text, error messages) per writing-voice and guide-voice. Apply them at their strictest.

@@ -27,7 +27,7 @@ import type { Except } from 'type-fest';
 
 const TUNNEL_TEARDOWN_MS = 3000;
 
-export interface DevRunnerDeps extends Except<DevSessionDeps, 'onServerPort' | 'watchedSince'> {
+export interface DevRunnerDeps extends Except<DevSessionDeps, 'onDiscordEndpoints' | 'watchedSince'> {
     readonly projectLoader: Pick<ProjectLoader, 'readConfig'>;
     readonly tunnel: TunnelRouter;
     readonly runtime: (config: ResolvedSeedcordConfig) => DevRuntime;
@@ -122,7 +122,7 @@ export class DevRunner {
         this.currentSession = new DevSession(config, files, this.deps.runtime(config), {
             ...this.deps,
             watchedSince,
-            onServerPort: (port, instance) => void tunnel.route(config.tunnel, port, instance)
+            onDiscordEndpoints: (bot) => void tunnel.route(config.tunnel, bot)
         });
 
         try {

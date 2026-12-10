@@ -27,9 +27,9 @@ export class Welcome extends EventHandler<Events.GuildMemberAdd> {
 
 If you pass `Events.InteractionCreate` in either place, it also fails to compile. Every interaction kind has its own handler base. [Commands](/commands) and [Components](/components) cover them.
 
-<Callout type="transport" only="gateway">
+<Callout type="transport">
 
-Discord delivers server events down the gateway websocket. An http bot only receives interactions, so `EventHandler` only ships on `@seedcord/gateway`.
+Discord delivers server events like member joins down the gateway websocket, so this page's handlers need `@seedcord/gateway`. On `@seedcord/http`, `EventHandler` takes the [webhook events](/events/webhook-events) that Discord posts to your bot, like an install.
 
 </Callout>
 

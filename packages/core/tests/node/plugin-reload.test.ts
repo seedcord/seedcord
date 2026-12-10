@@ -157,7 +157,9 @@ describe('reloading a plugin under seedcord dev', () => {
     it('asks the CLI which files the bot file imports once every plugin has started', async () => {
         const cli = fakeCli();
 
-        cli.channel.send = (event) => void calls.push(`sent ${event}`);
+        cli.channel.send = (event) => {
+            if (event === 'seedcord:read-bot-imports') calls.push(`sent ${event}`);
+        };
 
         await using _host = await startedBot(write('Web.ts', webPlugin('before')), cli);
 

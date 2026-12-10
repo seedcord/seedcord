@@ -14,8 +14,7 @@ import { builtClientDir, runsUnderSeedcordDev } from '@seedcord/utils/internal';
 
 import { RELOAD_PAUSE_MS } from '#hmr/HmrManager';
 import { assertDeclaredRuntime } from '#node/assertDeclaredRuntime';
-import { answerRequest } from '#src/answerRequest';
-import { getDevChannel } from '#src/hmr/devChannel';
+import { discordPostsTo, reportDiscordEndpoints, subscriptionOf } from '#src/hmr/reportDiscordEndpoints';
 import { ShutdownPhase, StartupPhase } from '#src/lifecycle/phases';
 import { PluginLifecycle } from '#src/lifecycle/PluginLifecycle';
 import { HostHmr, PluginHost, sealAttachments } from '#src/plugin/PluginHost';
@@ -26,6 +25,7 @@ import { registerProcessErrors } from './processErrors';
 import { WebServer } from './WebServer';
 
 import type { CoordinatedShutdown, ShutdownTasks } from '#node/Lifecycle/CoordinatedShutdown';
+import type { DiscordAnswers } from '#src/answerRequest';
 import type { CoordinatedStartup, StartupTasks } from '#src/lifecycle/CoordinatedStartup';
 import type { Transport } from '#src/plugin/options';
 import type { Config, ServerHostConfig } from '@seedcord/types';
@@ -86,26 +86,25 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
             await using _driver = this.kv.driver;
         });
 
-        // http answers Discord's interactions here. a gateway bot takes them over its websocket
-        const interactions = this.answerInteractions?.bind(this);
         this.#web = new WebServer({
             // the subclass assigns config after this constructor returns
             config: () => this.config.server,
             shutdown: this.shutdown,
             startup,
-            answer: (request) => answerRequest(this[HostPlugins], request, interactions),
-            answersRequests: () => interactions !== undefined || this[HostPlugins].answersRequests,
+            plugins: this[HostPlugins],
+            discord: () => this.discordAnswers,
             clientDir: builtClientDir()
         });
         startup.addTask(StartupPhase.Ready, 'web-server', async () => {
-            const tunnel = this.#devTunnel;
-            await this.#web.serve(tunnel?.listenHost);
-            if (tunnel) getDevChannel()?.send('seedcord:server-port', { port: this.port ?? false });
+            await this.#web.serve(this.#listenHost);
+            reportDiscordEndpoints(this.discordAnswers, this.port ?? false);
         });
     }
 
     /** @internal */
-    protected answerInteractions?(request: Request): Promise<Response>;
+    protected get discordAnswers(): DiscordAnswers {
+        return {};
+    }
 
     // seedcord dev sets this before start() because serve() reads servesPages to decide on a port
     /** @internal */
@@ -113,10 +112,9 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
         this.#web.dev = server;
     }
 
-    // seedcord dev opens its tunnel only to a server that takes interactions
-    get #devTunnel(): { listenHost: string | undefined; url: string | undefined } | undefined {
-        if (!this.answerInteractions) return undefined;
-        return { listenHost: this[HostListenHost], url: this[HostDevUrl] };
+    // a tunnel needs 127.0.0.1 because cloudflared connects there. seedcord dev opens one only for a bot that Discord posts to
+    get #listenHost(): string | undefined {
+        return discordPostsTo(subscriptionOf(this.discordAnswers)) ? this[HostListenHost] : undefined;
     }
 
     /** The port the bot's web server listens on. `undefined` until `start()` opens it, and when the bot doesn't open one. */
@@ -132,16 +130,18 @@ export abstract class ServerHost<BotT extends Transport> extends PluginHost<BotT
      * @throws A **SeedcordTypeError** when you read it and `server.url` isn't an http or https address.
      */
     public get url(): URL {
-        const devUrl = this.#devTunnel?.url ?? (runsUnderSeedcordDev() ? this.#web.localUrl : undefined);
+        // the URL you set in dev.tunnel reaches this bot whether or not Discord posts to it
+        const devUrl = this[HostDevUrl] ?? (runsUnderSeedcordDev() ? this.#web.localUrl : undefined);
         return publicUrl(this.config.server?.url, devUrl);
     }
 
     /**
      * Answers one web request: the health path, then a built page or file, then an http bot's
-     * interactions engine for an interaction that Discord sent, then each plugin's `fetch` in attach
-     * order. When every plugin passes, an http bot's interactions engine gets a POST, and anything
-     * else gets a 404. Mount it in your own server when you set `server: { port: false }`, and send it
-     * every path so plugin routes reach the bot.
+     * interactions engine for an interaction that Discord sent, then the bot's webhook event
+     * handlers for a webhook event, then each plugin's `fetch` in attach order. When every plugin
+     * passes, an http bot's interactions engine gets a POST. Anything else gets a 404. Mount `fetch()`
+     * in your own server when you set `server: { port: false }`. Send it every path so plugin routes
+     * reach the bot.
      *
      * Rejects with `CoreFetchBeforeStart` until `start()` is called. Until every plugin's `ready()`
      * finishes, the health path answers 503. Any other request waits until the Ready phase begins.
