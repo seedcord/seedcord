@@ -147,6 +147,19 @@ Why: people and coding agents read one package's changelog before they bump it. 
 
 ---
 
+## 13. Leave edge cases to the docs
+
+```txt
+BAD: "It wraps each call that `core.kv` and a plugin's `this.kv` make to the kv driver, except listing a collection."
+GOOD: "It wraps kv reads, writes, and deletes."
+```
+
+Write the claim so it's true for the common case, and stop. A case the reader rarely hits, an error wrapper, or an internal step belongs in the TSDoc, the guide, or the error message. When a reviewer says a sentence misses a case, narrow the claim until it's true. Adding the case as an exception is the wrong fix.
+
+Why: the reader is deciding whether to upgrade. Each exception adds a sentence they have to check against their bot, and the docs already cover it where they'll hit it.
+
+---
+
 ## The worked example
 
 One real change, a `Cooldown` keyed a route id that a two-button handler shared. First draft through final.

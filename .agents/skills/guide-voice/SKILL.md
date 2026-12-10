@@ -164,6 +164,7 @@ Run these one at a time, and fix each pass's findings before the next one since 
 - **Does each feature's heading say what it's for?** Where it doesn't, the problem sentence from section 1 opens that section.
 - **What call does this surface hand them?** Where there's a real one, write a paragraph about it. Where there's none, skip the paragraph.
 - **What are all the ways to use it?** Open the declaration of every symbol the page teaches and read it whole. A variadic parameter, an overload, a generic that takes a union, and an optional argument are each a separate way to use the surface.
+- **Which cases will they rarely hit?** Leave those to the TSDoc and the error message, which the reader meets when the case happens. Cover every way to use the surface, and the mistakes that a reader is likely to make. When a reviewer says a sentence misses a case, narrow the sentence until it's true. A list of exceptions on the page is the wrong fix.
 
 ---
 
