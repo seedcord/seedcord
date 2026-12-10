@@ -1,3 +1,3 @@
 export * from './catalog';
 
-export type { EventGateContext, GateContext, InteractionGateContext } from './Gate';
+export type { EventGateContext, GateContext, InteractionGateContext, WebhookEventGateContext } from './Gate';

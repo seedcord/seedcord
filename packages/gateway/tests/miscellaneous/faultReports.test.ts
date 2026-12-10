@@ -2,7 +2,7 @@ import { InteractionKind } from '@seedcord/core';
 import { DispatchContext } from '@seedcord/core/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { eventFaultReport, interactionFaultReport } from '#miscellaneous/faultReports';
+import { interactionFaultReport } from '#miscellaneous/faultReports';
 
 import type { ValidInteractionTypes } from '#src/handlers/interactionTypes';
 import type { Guild, User } from 'discord.js';
@@ -24,22 +24,5 @@ describe('fault reports', () => {
         });
         expect(report.guild).toEqual({ id: 'g1', name: 'Guild One' });
         expect(report.user).toEqual({ id: 'u1', username: 'uname' });
-    });
-
-    it('reports an event under its handler, with an event source', () => {
-        const event = {
-            name: 'messageCreate',
-            handler: 'Starboard',
-            args: [{}],
-            channelId: 'ch1',
-            guild: null,
-            user: null
-        };
-        const report = eventFaultReport(event);
-
-        expect(report).toMatchObject({
-            origin: 'event:messageCreate:Starboard',
-            source: { kind: 'event', eventName: 'messageCreate', handler: 'Starboard', channelId: 'ch1' }
-        });
     });
 });

@@ -8,7 +8,7 @@ import { Logger } from '@seedcord/logger';
 import { asError, CLIENT_FOLDER, isPortInUse } from '@seedcord/utils/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
-import { answerPluginsOrInteractions } from '#src/answerPluginsOrInteractions';
+import { answerDiscordOrPlugins } from '#src/answerDiscordOrPlugins';
 import { InFlight } from '#src/lifecycle/InFlight';
 import { ShutdownPhase } from '#src/lifecycle/phases';
 import { requestPath } from '#src/requestPath';
@@ -20,7 +20,7 @@ import { DRAIN_TASK_TIMEOUT_MS, DRAIN_WINDOW_MS } from './Lifecycle/drainWindow'
 import { toWebRequest, writeWebResponse } from './webBridge';
 
 import type { HmrManager } from '#hmr/HmrManager';
-import type { Interactions } from '#src/answerPluginsOrInteractions';
+import type { DiscordAnswers } from '#src/answerDiscordOrPlugins';
 import type { CoordinatedStartup } from '#src/lifecycle/CoordinatedStartup';
 import type { PluginRegistry } from '#src/plugin/PluginRegistry';
 import type { ShutdownTasks } from './Lifecycle/CoordinatedShutdown';
@@ -35,12 +35,12 @@ const DEFAULT_BODY_LIMIT = 1024 * 1024;
 const STOP_TIMEOUT_MS = 5000;
 
 export interface WebServerOptions {
+    // a gateway bot answers webhook events only once it has built a receiver at Login
+    readonly discord: () => DiscordAnswers;
     readonly config: () => ServerConfig | undefined;
     readonly shutdown: ShutdownTasks;
     readonly startup: Pick<CoordinatedStartup, 'isReady' | 'hasBegun'>;
     readonly plugins: Pick<PluginRegistry, 'answer' | 'answersRequests'>;
-    // http answers Discord's interactions here. a gateway bot takes them over its websocket
-    readonly interactions: Interactions | undefined;
     readonly clientDir: string | undefined;
 }
 
@@ -53,7 +53,7 @@ const WITHOUT_DEV: DevServer = {
     transformPage: (_path, response) => Promise.resolve(response)
 };
 
-// answers a node bot's web requests: health, built client files, then Discord's interactions, plugins, and a 404. serve() also puts it on a port
+// answers a node bot's web requests: health, built client files, Discord's interactions and webhook events, plugins, then a 404. serve() also puts it on a port
 export class WebServer {
     private readonly logger = new Logger('Server', { channel: 'server' });
     private readonly inFlight = new InFlight(this.logger, 'Requests');
@@ -105,11 +105,9 @@ export class WebServer {
     }
 
     private async answerFrom(request: Request): Promise<Response> {
-        const { plugins, interactions } = this.options;
         const file = await this.clientFiles?.answer(request);
         if (file) return file;
-        if (interactions) return answerPluginsOrInteractions(request, plugins, interactions);
-        return (await plugins.answer(request)) ?? new Response(null, { status: HttpStatus.NotFound });
+        return answerDiscordOrPlugins(request, this.options.plugins, this.options.discord());
     }
 
     // ServerHost calls this when Ready begins, and requests that arrive earlier wait until then.
@@ -132,10 +130,12 @@ export class WebServer {
     }
 
     private get hasRoutes(): boolean {
-        const { interactions, plugins } = this.options;
+        const { interactions, webhookEvents } = this.options.discord();
+        const { plugins } = this.options;
         return (
             this.healthPath !== undefined ||
             interactions !== undefined ||
+            webhookEvents !== undefined ||
             plugins.answersRequests ||
             this.clientFiles !== undefined ||
             this.dev.servesPages

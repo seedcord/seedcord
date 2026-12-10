@@ -84,3 +84,8 @@ export class Kv {
         return new KvCollection<TRecord>(this.#guarded, keyPrefix([...this.#path, name]), this.#updates);
     }
 }
+
+// a bot's own collection names can't clash with seedcord's records under this path
+export function seedcordKv(driver: ConfiguredDriver): Kv {
+    return new Kv(driver, 'seedcord');
+}

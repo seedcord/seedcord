@@ -8,7 +8,7 @@ import { EventMiddleware } from '#handlers/event';
 import { InteractionMiddleware } from '#handlers/interaction';
 
 import type { Core } from '#interfaces/Core';
-import type { ValidNonInteractionKeys } from '#src/handlers/interactionTypes';
+import type { GatewayEventName } from '#src/handlers/interactionTypes';
 import type { ClientEvents } from 'discord.js';
 
 const core = {} as unknown as Core;
@@ -61,7 +61,7 @@ void MultiType;
 class CatchallType extends EventMiddleware {
     async execute(): Promise<void> {
         expectTypeOf(this.event).toEqualTypeOf<never>();
-        expectTypeOf(this.route).toEqualTypeOf<ValidNonInteractionKeys>();
+        expectTypeOf(this.route).toEqualTypeOf<GatewayEventName>();
         await Promise.resolve();
     }
 }

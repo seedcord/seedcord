@@ -4,6 +4,7 @@ import type { RESTOptions } from '@discordjs/rest';
 import type {
     BotConfig,
     Config,
+    EventsConfig,
     InteractionsConfig,
     ReplyResponse,
     ServerConfig,
@@ -31,6 +32,12 @@ interface HttpBotConfig<Options> extends BotConfig {
      * Passed to the `REST` client from `@discordjs/rest`.
      */
     restOptions?: Options;
+
+    /**
+     * The folder that seedcord loads your webhook event handlers from. Skip it
+     * if you don't have any.
+     */
+    events?: EventsConfig;
 }
 
 /**

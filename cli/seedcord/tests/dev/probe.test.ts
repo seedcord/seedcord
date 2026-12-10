@@ -1,3 +1,5 @@
+import { MemoryDriver } from '@seedcord/core';
+import { answerDiscordOrPlugins, seedcordKv, WebhookEventSource, WebhookReceiver } from '@seedcord/core/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
@@ -13,24 +15,23 @@ function deps(fetch: ProbeDeps['fetch']): ProbeDeps {
 }
 
 describe('awaitReachable', () => {
-    it('returns once an unsigned post is refused', async () => {
+    it('returns once the url answers with a 401', async () => {
         const fetch = vi
             .fn<ProbeDeps['fetch']>()
             .mockResolvedValue(new Response(null, { status: HttpStatus.Unauthorized }));
 
         await expect(awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING)).resolves.toBe(true);
-        expect(fetch).toHaveBeenCalledOnce();
+        expect(fetch).toHaveBeenCalledExactlyOnceWith(URL_UNDER_TEST, expect.anything());
     });
 
-    it('posts to the url without signature headers', async () => {
-        const fetch = vi
-            .fn<ProbeDeps['fetch']>()
-            .mockResolvedValue(new Response(null, { status: HttpStatus.Unauthorized }));
+    it('reaches a gateway bot that only has webhook event handlers', async () => {
+        const receiver = new WebhookReceiver('0'.repeat(64), seedcordKv(new MemoryDriver()), new WebhookEventSource());
+        const plugins = { answer: () => Promise.resolve(undefined) };
+        const fetch = vi.fn<ProbeDeps['fetch']>((url, init) =>
+            answerDiscordOrPlugins(new Request(url, init), plugins, { webhookEvents: receiver })
+        );
 
-        await awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING);
-
-        expect(fetch.mock.calls[0]?.[0]).toBe(URL_UNDER_TEST);
-        expect(fetch.mock.calls[0]?.[1]?.method).toBe('POST');
+        await expect(awaitReachable(URL_UNDER_TEST, deps(fetch), RUNNING)).resolves.toBe(true);
     });
 
     it('keeps polling while the name has not resolved', async () => {

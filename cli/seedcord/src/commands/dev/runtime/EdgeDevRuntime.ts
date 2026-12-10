@@ -138,18 +138,14 @@ export class EdgeDevRuntime extends BaseDevRuntime<ResolvedEdgeTarget, EdgeStart
 
     // workerd runs its own copy of the bot
     public startBot(_instance: SeedcordInstance): Promise<string | undefined> {
-        const { context, pageServer, port } = this.require('startBot');
+        const { pageServer, port } = this.require('startBot');
         const cli = workerChannel(pageServer.vite);
         return new Promise((resolve, reject) => {
             this.settleStart = () => resolve(undefined);
-            cli.on('seedcord:started', ({ username }) => {
-                // discord pings the endpoint as soon as the tunnel points it here
-                this.emit(context, { type: 'server-port', port });
-                resolve(username);
-            });
+            cli.on('seedcord:started', ({ username }) => resolve(username));
             cli.on('seedcord:start-failed', ({ error }) => reject(fromWireError(error)));
             const url = stableUrlOf(this.config.tunnel) ?? `http://localhost:${String(port)}`;
-            cli.send('seedcord:start', { colorLevel: chalk.level, url });
+            cli.send('seedcord:start', { colorLevel: chalk.level, url, port });
         });
     }
 

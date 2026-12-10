@@ -5,7 +5,7 @@ import { HOST_CONTRACT, HostContract, HostPlugins, HostReader } from '@seedcord/
 
 import { forwardLogsToCli } from '#hmr/forwardLogsToCli';
 import { connectDevChannel, HmrManager } from '#hmr/HmrManager';
-import { Kv } from '#src/kv/Kv';
+import { Kv, seedcordKv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
 import { reportUnknownFault } from '#src/notices/reportUnknownFault';
 import { KvRateLimiter } from '#src/rateLimiter/KvRateLimiter';
@@ -79,7 +79,7 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
         reportWaitUntilRejections((caught) => reportUnknownFault(this, caught, 'waitUntil'));
         const kvDriver = driver ?? new MemoryDriver();
         this.kv = new Kv(kvDriver, 'app');
-        this.rateLimiter = new KvRateLimiter(new Kv(kvDriver, 'seedcord'));
+        this.rateLimiter = new KvRateLimiter(seedcordKv(kvDriver));
     }
 
     /** @see {@link CoreBase.transport} */

@@ -419,7 +419,7 @@ const messages = {
     [SeedcordErrorCode.CliListedFolderUnusable]: (folder: string, problem: keyof typeof listedFolderProblems) =>
         `${paint.bold('files')} in seedcord.config.ts lists ${paint.path(folder)}, ${listedFolderProblems[problem]}`,
     [SeedcordErrorCode.CliDevAlreadyRunning]: (configDir: string, pid: number, startedAt: string, lockFile: string) =>
-        `Another ${paint.bold('seedcord dev')} is running this bot's application from ${paint.path(configDir)} (pid ${pid}, started ${startedAt}). Two dev sessions on one application overwrite each other's commands and interactions endpoint. Press ${paint.bold('q')} in that session, or delete ${paint.path(lockFile)} if that session is no longer running.`,
+        `Another ${paint.bold('seedcord dev')} is running this bot's application from ${paint.path(configDir)} (pid ${pid}, started ${startedAt}). Two dev sessions on one application overwrite each other's commands and endpoint URLs. Press ${paint.bold('q')} in that session, or delete ${paint.path(lockFile)} if that session is no longer running.`,
     [SeedcordErrorCode.CliDevLockFolderNotOwned]: (folder: string) =>
         `Another user owns ${paint.path(folder)}, the folder ${paint.bold('seedcord dev')} writes its session locks to. That account could write a lock there that blocks your dev sessions. Ask that user or an admin to delete the folder, then start ${paint.bold('seedcord dev')} again.`,
     [SeedcordErrorCode.CliPluginCodegenThrew]: (plugin: string, key: string, reason: string) =>
@@ -480,7 +480,7 @@ const messages = {
     [SeedcordErrorCode.CliTunnelUrlUnavailable]: (seconds: number) =>
         `cloudflared did not report a tunnel URL within ${seconds}s. Check that the binary runs and that the network allows it.`,
     [SeedcordErrorCode.CliTunnelNotVerified]: (url: string) =>
-        `Discord rejected ${paint.sky(url)} as an interactions endpoint. Discord tests the endpoint with a request it signs with your application's key, so check that ${paint.bold('DISCORD_PUBLIC_KEY')} matches your application.`,
+        `Discord rejected ${paint.sky(url)} as an endpoint URL. Discord tests the URL with a request it signs with your application's key, so check that ${paint.bold('DISCORD_PUBLIC_KEY')} matches your application.`,
     [SeedcordErrorCode.CliTunnelUnreachable]: (url: string, seconds: number) =>
         `${paint.sky(url)} did not answer within ${seconds}s, so nothing was PATCHed to Discord.`,
 

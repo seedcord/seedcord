@@ -1,6 +1,6 @@
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
-import { SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerPluginsOrInteractions';
+import { SIGNATURE_HEADER, TIMESTAMP_HEADER } from '#src/answerDiscordOrPlugins';
 
 import { Ed25519Verifier } from './Ed25519Verifier';
 import { ReplayGuard } from './ReplayGuard';
@@ -13,6 +13,7 @@ export type SignedRead =
     | {
           readonly kind: 'verified';
           readonly payload: unknown;
+          readonly body: Uint8Array<ArrayBuffer>;
           // returns false for a signature that came through before. That request is a replay
           claim(): boolean;
       }
@@ -49,6 +50,6 @@ export class SignedRequests {
         } catch {
             return rejected('bad-body', HttpStatus.BadRequest);
         }
-        return { kind: 'verified', payload, claim: () => this.replays.unseen(signature, timestampMs) };
+        return { kind: 'verified', payload, body, claim: () => this.replays.unseen(signature, timestampMs) };
     }
 }

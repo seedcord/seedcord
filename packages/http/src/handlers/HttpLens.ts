@@ -2,10 +2,11 @@ import type { ModalFields } from '#inputs/ModalFields';
 import type { HttpOptionLens } from '#inputs/SlashOptions';
 import type { Core } from '#interfaces/Core';
 import type { ReplySender, SentMessage } from '#reply/ReplySender';
-import type { InteractionGateContext } from '#src/gates/Gate';
+import type { WebhookEventGateContext, InteractionGateContext } from '#src/gates/Gate';
 import type { PageContext } from '#src/pagination/PageContext';
 import type { Payloads } from './interaction/Payloads';
 import type { Collection } from '@discordjs/collection';
+import type { WebhookEventName, WebhookEventPayloads } from '@seedcord/core';
 import type { HandlerLens } from '@seedcord/core/handlers';
 import type {
     APIApplicationCommandOptionChoice,
@@ -27,10 +28,10 @@ export interface HttpLens extends HandlerLens {
     readonly user: APIUser;
     readonly options: HttpOptionLens;
     readonly interactions: Payloads;
-    // http bots don't receive gateway events
-    readonly events: Record<never, never>;
+    // an interface doesn't fit the index signature on HandlerLens['events']. A Pick of it does
+    readonly events: Pick<WebhookEventPayloads, WebhookEventName>;
     readonly interactionGate: InteractionGateContext;
-    readonly eventGate: never;
+    readonly eventGate: WebhookEventGateContext;
     readonly pageContext: PageContext;
     readonly fields: ModalFields;
     readonly selected: {

@@ -24,6 +24,7 @@ import {
     HeartPulse,
     Hourglass,
     ImageUp,
+    Inbox,
     KeyRound,
     Languages,
     Layers,
@@ -129,6 +130,7 @@ const GROUPS: Group[] = [
         accent: 'flesh',
         rows: [
             { icon: Radio, label: 'event handlers', gloss: 'body typed to the exact event' },
+            { icon: Inbox, label: 'webhook events', gloss: 'installs and purchases that Discord posts to your bot' },
             { icon: RadioTower, label: 'event emitter', gloss: 'event names and payloads typed together' },
             { icon: Hourglass, label: 'typed waitFor', gloss: 'await a single typed event inline' },
             { icon: Rss, label: 'pub/sub bus', gloss: 'framework events publish on default keys' },

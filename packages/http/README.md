@@ -25,7 +25,7 @@
 
 `@seedcord/http` is the transport for an http bot. Discord posts each interaction to your bot's URL, and the bot checks the request's Ed25519 signature before it runs your handler. It doesn't depend on discord.js or keep a connection open, so it runs on your own server or on Cloudflare Workers.
 
-Discord posts only interactions to that URL. Use [`@seedcord/gateway`](https://www.npmjs.com/package/@seedcord/gateway) when your bot reacts to messages, members, voice, or reactions.
+Discord only posts interactions and webhook events, like an app install, to that URL. Use [`@seedcord/gateway`](https://www.npmjs.com/package/@seedcord/gateway) when your bot reacts to messages, members, voice, or reactions.
 
 seedcord is in beta, so a minor version can break your bot. Each release's changelog says what changed and how to update.
 
@@ -40,7 +40,7 @@ pnpm add @seedcord/http @discordjs/builders envapt
 pnpm add -D seedcord vite typescript
 ```
 
-`@discordjs/builders`, `envapt`, and `typescript` are peer dependencies. `seedcord` is the CLI that runs the bot in dev and builds it. In dev, it also opens a cloudflared tunnel and sets your app's interactions URL to it.
+`@discordjs/builders`, `envapt`, and `typescript` are peer dependencies. `seedcord` is the CLI that runs the bot in dev and builds it. In dev, it also opens a cloudflared tunnel and points your app's interactions URL and webhook events URL at it.
 
 ## Usage
 

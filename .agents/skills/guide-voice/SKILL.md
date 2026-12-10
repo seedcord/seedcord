@@ -122,6 +122,8 @@ A setup is different from a scene. A scene narrates the reader's own past, like 
 - no run of three in a row under 8
 - at most one one-word sentence
 
+**A paragraph is an argument, so every sentence joins the one before it.** [writing-voice](../writing-voice/SKILL.md#3-one-claim-per-sentence) has the rule and the forms that a join can take. A guide page breaks it more than any other text because the voice rules and the review fixes all work one sentence at a time. Each sentence passes on its own and the page still reads as facts piled on top of each other. Sections need the same join. The first line under a heading places the section against the one before it, like "In production, you set the same things by hand."
+
 **When you cut a connector, vary the repair.** Fold one clause into the other, open the second half with the connector its relation takes (`because`, `otherwise`, `if`), use a relative clause, or end the sentence. Cutting every `, so` to a period leaves a page of stubs. Read the paragraph after each fix.
 
 **Write a condition with `if` or `when` after the main fact.** "`ArraySource` opens the last page for a number past the end" hides the condition in a trailing phrase. "`ArraySource` opens the last page if the number is higher than the last page" reads once. Open with the condition only when the reader would misread the result without it. Opening sentence after sentence with "If X," or "When X," turns a page into a list of rules. Swap a position word like above, inside, or nested for what the code does, using the names in the sample.
@@ -148,9 +150,9 @@ Run these one at a time, and fix each pass's findings before the next one since 
 2. Read the kit page, `apps/guide/content/dev/mdx-kit.mdx`. It holds every element a page can use.
 3. Write the whole page in one pass.
 4. Read `writing-voice` and this file, then fix every line they flag. The hook shows Vale's hits after each edit.
-5. Read the whole page out loud as someone who has never seen it. Would a person explaining this sound like this? Would a second-language reader get through without re-reading? Check the spread from section 3.
+5. Read the whole page out loud as someone who has never seen it. Would a person explaining this sound like this? Would a second-language reader get through without re-reading? Check the spread from section 3, then check that every sentence joins the one before it.
 6. Run both reviews in parallel, one Sonnet agent each, with [`PROSE-REVIEW.md`](./PROSE-REVIEW.md) and [`CONTENT-REVIEW.md`](./CONTENT-REVIEW.md). One pair can take up to four pages.
-7. Fix what they find, then run step 5 again.
+7. Fix what they find, then run step 5 again. A fix to one sentence often cuts its join, so reread the paragraph around every fix.
 
 ---
 

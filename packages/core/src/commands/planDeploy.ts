@@ -1,3 +1,5 @@
+import { sha256Hex } from '@seedcord/utils/internal/crypto';
+
 import { commandKey } from '#src/commands/linkCommands';
 import { globalFirst } from '#src/commands/scopes';
 
@@ -18,8 +20,6 @@ interface DeployPlan {
     onDiscord: DeployResult;
 }
 
-const HEX = 16;
-
 function byCodePoint(a: string, b: string): number {
     return a < b ? -1 : Number(a > b);
 }
@@ -27,12 +27,7 @@ function byCodePoint(a: string, b: string): number {
 async function hashOf(commands: readonly CommandBody[]): Promise<string> {
     // load order differs between the CLI scan and the registry
     const sorted = commands.toSorted((a, b) => byCodePoint(commandKey(a), commandKey(b)));
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(sorted)));
-    return new Uint8Array(digest)
-        .values()
-        .map((byte) => byte.toString(HEX).padStart(2, '0'))
-        .toArray()
-        .join('');
+    return sha256Hex(new TextEncoder().encode(JSON.stringify(sorted)));
 }
 
 async function scopeHashes(scopes: CommandScopes): Promise<ScopeHashes> {
