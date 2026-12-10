@@ -67,7 +67,7 @@ export const folder = new FolderExports({
     register: (card) => loaded.set('card', card),
     unregister: () => loaded.delete('card'),
     logger: new Logger('Cards'),
-    host: { [HostPlugins]: new PluginRegistry() }
+    host: { [HostPlugins]: new PluginRegistry(() => undefined) }
 });
 await folder.load();
 `;

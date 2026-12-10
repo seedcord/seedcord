@@ -23,12 +23,12 @@ export type { Runtime, Transport } from '#src/plugin/options';
 export { DEFAULT_SERVER_PORT, DEV_URL_HEADER, FOLDER_REDIRECT, HASHED_ASSETS, WORKER_PROBE } from '#src/webConstants';
 export { publicUrl } from '#src/publicUrl';
 export {
-    answerDiscordOrPlugins,
+    answerRequest,
     TUNNEL_CHECK_REQUEST,
     SIGNATURE_HEADER,
     TIMESTAMP_HEADER,
     type DiscordAnswers
-} from '#src/answerDiscordOrPlugins';
+} from '#src/answerRequest';
 export { EventDispatcher, type EventFault, type EventTransport } from '#src/dispatch/EventDispatcher';
 export { eventDispatchedData, eventDispatchingData } from '#src/dispatch/eventDispatchedData';
 export type {
@@ -36,7 +36,7 @@ export type {
     EventDispatchingData,
     UnhandledEventErrorData
 } from '#subscribers/types/eventSubscriptionData';
-export { seedcordKv } from '#src/kv/Kv';
+export { Kv } from '#src/kv/Kv';
 export { publicKeyOf } from '#src/receiver/publicKeyOf';
 export { SignedRequests, type SignedRead } from '#src/receiver/SignedRequests';
 export { WebhookEventSource } from '#src/receiver/WebhookEventSource';
@@ -45,7 +45,7 @@ export { reportWebhookFault, webhookOrigin } from '#src/receiver/webhookActors';
 export { faultActors, reportEventFault } from '#src/notices/reportEventFault';
 export { webhookEventGate } from '#gates/WebhookEventGateContextBase';
 export { requestScope } from '#src/requestScope';
-export { waitForRestCalls } from '#src/rest/waitForRestCalls';
+export { wrapRestCalls } from '#src/rest/wrapRestCalls';
 export { HostHmr, sealAttachments } from '#src/plugin/PluginHost';
 export { addViteClient, transformPage } from '#src/hmr/transformPage';
 export { PluginRegistry } from '#src/plugin/PluginRegistry';

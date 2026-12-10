@@ -8,7 +8,7 @@ import { Logger } from '@seedcord/logger';
 import { asError, CLIENT_FOLDER, isPortInUse } from '@seedcord/utils/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
-import { answerDiscordOrPlugins } from '#src/answerDiscordOrPlugins';
+import { answerRequest } from '#src/answerRequest';
 import { InFlight } from '#src/lifecycle/InFlight';
 import { ShutdownPhase } from '#src/lifecycle/phases';
 import { requestPath } from '#src/requestPath';
@@ -20,7 +20,7 @@ import { DRAIN_TASK_TIMEOUT_MS, DRAIN_WINDOW_MS } from './Lifecycle/drainWindow'
 import { toWebRequest, writeWebResponse } from './webBridge';
 
 import type { HmrManager } from '#hmr/HmrManager';
-import type { DiscordAnswers } from '#src/answerDiscordOrPlugins';
+import type { DiscordAnswers } from '#src/answerRequest';
 import type { CoordinatedStartup } from '#src/lifecycle/CoordinatedStartup';
 import type { PluginRegistry } from '#src/plugin/PluginRegistry';
 import type { ShutdownTasks } from './Lifecycle/CoordinatedShutdown';
@@ -40,7 +40,7 @@ export interface WebServerOptions {
     readonly config: () => ServerConfig | undefined;
     readonly shutdown: ShutdownTasks;
     readonly startup: Pick<CoordinatedStartup, 'isReady' | 'hasBegun'>;
-    readonly plugins: Pick<PluginRegistry, 'answer' | 'answersRequests'>;
+    readonly plugins: Pick<PluginRegistry, 'answer' | 'answersRequests' | 'around'>;
     readonly clientDir: string | undefined;
 }
 
@@ -107,7 +107,7 @@ export class WebServer {
     private async answerFrom(request: Request): Promise<Response> {
         const file = await this.clientFiles?.answer(request);
         if (file) return file;
-        return answerDiscordOrPlugins(request, this.options.plugins, this.options.discord());
+        return answerRequest(request, this.options.plugins, this.options.discord());
     }
 
     // ServerHost calls this when Ready begins, and requests that arrive earlier wait until then.

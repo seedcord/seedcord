@@ -2,11 +2,11 @@ import { HttpStatus } from '@seedcord/utils/internal/http';
 import { ApplicationIntegrationType, ApplicationWebhookEventType, OAuth2Scopes } from 'discord-api-types/v10';
 import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
-import { Kv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
 import { WebhookEventSource } from '#src/receiver/WebhookEventSource';
 import { WebhookReceiver } from '#src/receiver/WebhookReceiver';
 import { createSigner } from '#tests/utils/ed25519';
+import { kvOf } from '#tests/utils/kvOf';
 
 import type { Signer } from '#tests/utils/ed25519';
 
@@ -43,7 +43,11 @@ async function signed(signer: Signer, payload: unknown, timestamp = nowSeconds()
 async function receiver(): Promise<{ signer: Signer; source: WebhookEventSource; receiver: WebhookReceiver }> {
     const signer = await createSigner();
     const source = new WebhookEventSource();
-    return { signer, source, receiver: new WebhookReceiver(signer.publicKeyHex, new Kv(new MemoryDriver()), source) };
+    return {
+        signer,
+        source,
+        receiver: new WebhookReceiver(signer.publicKeyHex, kvOf(new MemoryDriver(), ['seedcord']), source)
+    };
 }
 
 describe('WebhookReceiver', () => {

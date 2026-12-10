@@ -2,14 +2,14 @@ import {
     CommandRegistry,
     EventDispatcher,
     readBotToken,
-    seedcordKv,
     SubscriberLoader,
-    waitForRestCalls,
     WebhookEventSource,
-    WebhookReceiver
+    WebhookReceiver,
+    wrapRestCalls
 } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
+import { HostSeedcordKv } from '@seedcord/types/internal';
 
 import { HttpEvents } from '#src/dispatch/HttpEvents';
 import { InteractionDispatcher } from '#src/dispatch/InteractionDispatcher';
@@ -43,7 +43,7 @@ export class InteractionsService {
         config: HttpConfig,
         rest: REST
     ) {
-        this.rest = waitForRestCalls(rest);
+        this.rest = wrapRestCalls(host, rest);
         this.subscribers = new SubscriberLoader(host.bus, config.subscribers, host);
 
         const { interactions } = config.bot;
@@ -77,7 +77,7 @@ export class InteractionsService {
         const { maps, middlewares } = this.interactions;
         this.built ??= {
             engine: new InteractionEngine(this.host, routesOf(maps, this.interactionsConfig), middlewares, publicKey),
-            receiver: new WebhookReceiver(publicKey, seedcordKv(this.host.kv.driver), this.webhookEvents)
+            receiver: new WebhookReceiver(publicKey, this.host[HostSeedcordKv], this.webhookEvents)
         };
     }
 }

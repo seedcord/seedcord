@@ -78,7 +78,7 @@ export class UptimeCommand extends SlashHandler<'uptime'> {
 
 To type `this.core.uptime`, run [`seedcord codegen`](/tooling/codegen) after you attach the plugin. The [typing page](/writing-plugins/typing) explains how the return type of `elapsed()` reaches it.
 
-A handler can use every public member of your class except the ones that only seedcord uses: `init()`, [`ready()`](ref:core/Plugin.ready), [`dispose()`](ref:core/Plugin.dispose), [`codegen()`](ref:core/Plugin.codegen), [`onHmr()`](ref:core/Plugin.onHmr), [`dispatchMembers`](ref:core/Plugin.dispatchMembers), [`contributes`](ref:core/Plugin.contributes), [`prepareCommands()`](ref:core/Plugin.prepareCommands) and [`fetch()`](ref:core/Plugin.fetch). `startedAt` in the first sample is private, so a handler reads the time through `elapsed()`. TypeScript rejects a handler that writes to `startedAt`. Keep connections and state private, and make public only the methods you want handlers to call.
+A handler can use every public member of your class except the ones that only seedcord uses: `init()`, [`ready()`](ref:core/Plugin.ready), [`dispose()`](ref:core/Plugin.dispose), [`codegen()`](ref:core/Plugin.codegen), [`onHmr()`](ref:core/Plugin.onHmr), [`dispatchMembers`](ref:core/Plugin.dispatchMembers), [`contributes`](ref:core/Plugin.contributes), [`prepareCommands()`](ref:core/Plugin.prepareCommands), [`fetch()`](ref:core/Plugin.fetch), and the hooks whose names start with `around`, like [`aroundDispatch`](ref:core/Plugin.aroundDispatch). `startedAt` in the first sample is private, so a handler reads the time through `elapsed()`. TypeScript rejects a handler that writes to `startedAt`. Keep connections and state private, and make public only the methods you want handlers to call.
 
 Put work in `ready()` when it needs the logged-in client or the bot's application id. Neither is ready yet when `init()` runs. Handlers start receiving interactions when the last startup phase, Ready, begins. `ready()` runs in that phase too, so a handler can call your method before `ready()` finishes. If a method reads something that `ready()` sets, check for it first. Throw if the handler can't do its job without it, and return early if it can skip the work. The full startup order is on [the lifecycle page](/plugins/lifecycle).
 
@@ -246,7 +246,7 @@ Each transport exports its own `Plugin` class. A _transport_ is how the bot talk
 
 </Callout>
 
-The base also sets which bots can attach the plugin: gateway bots for the gateway base, http bots for the http base, and bots on either transport for `@seedcord/core/plugin`. The gateway base also runs only on a server, while the http base and `@seedcord/core/plugin` run on Workers too. A plugin [can narrow that](/writing-plugins/runtimes).
+The base also sets which bots can attach the plugin: gateway bots for the gateway base, http bots for the http base, and bots on either transport for `@seedcord/core/plugin`. The gateway base also runs only on a server. The http base and `@seedcord/core/plugin` run on Workers too. A plugin [can narrow that](/writing-plugins/runtimes).
 
 To let bots on either transport attach a plugin you publish, extend `@seedcord/core/plugin` unless your plugin needs `bot`, `startup`, or `shutdown`. If you write a plugin only for your own bot, extend your bot's transport base or `@seedcord/core/plugin`.
 
@@ -287,7 +287,7 @@ The constructor runs whenever something loads `bot.ts`. [`seedcord codegen`](/to
 
 ### Rejecting bad options
 
-Catch a bad option, like an empty label, while the bot starts before anything connects. Call [`rejectOptions`](ref:core/Plugin.rejectOptions) from the constructor to stop the bot at the `attach` call.
+Catch a bad option, like an empty label, at startup before anything connects. Call [`rejectOptions`](ref:core/Plugin.rejectOptions) from the constructor to stop the bot at the `attach` call.
 
 ```ts twoslash
 import { Plugin } from '@seedcord/gateway';
@@ -362,4 +362,4 @@ Handlers can call `add()` while `ready()` is still restoring, so the same id can
 
 The default driver keeps records in memory, so a restart loses them. To keep them, set `kv` in your bot's config to a driver that writes somewhere else. [Drivers](/built-ins/drivers) has a sample for each backend.
 
-If you build a plugin with `new`, as in a test, it never gets a key, and `this.kv` throws `CorePluginKvOutsideAttach` if you read it.
+If you build a plugin with `new`, as in a test, it never gets a key, and `this.kv` throws `CorePluginOutsideAttach` if you read it.

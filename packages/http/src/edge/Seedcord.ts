@@ -7,7 +7,7 @@ import {
     addViteClient,
     transformPage,
     getDevChannel,
-    answerDiscordOrPlugins,
+    answerRequest,
     reportDiscordEndpoints,
     HostHmr,
     InFlight,
@@ -203,8 +203,7 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
 
         return requestScope.run(ctx, async () => {
             await this.#start();
-            const answer = (): Promise<Response> =>
-                answerDiscordOrPlugins(request, this[HostPlugins], this.#service.answers);
+            const answer = (): Promise<Response> => answerRequest(request, this[HostPlugins], this.#service.answers);
             if (!this.#devRequests) return answer();
             const underDev = async (): Promise<Response> => transformPage(await answer(), addViteClient);
             return (

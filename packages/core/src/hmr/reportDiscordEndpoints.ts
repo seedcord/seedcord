@@ -1,6 +1,6 @@
 import { getDevChannel } from './devChannel';
 
-import type { DiscordAnswers } from '#src/answerDiscordOrPlugins';
+import type { DiscordAnswers } from '#src/answerRequest';
 import type { DiscordEndpoints } from '@seedcord/types/internal';
 
 export type DiscordSubscription = Pick<DiscordEndpoints, 'interactions' | 'webhookTypes'>;

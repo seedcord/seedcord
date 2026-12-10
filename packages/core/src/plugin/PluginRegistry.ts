@@ -4,17 +4,15 @@ import { asError } from '@seedcord/utils/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { MemberValues } from '#src/dispatch/DispatchContext';
+import { AroundHooks } from '#src/plugin/AroundHooks';
 import { pluginLoggerOf, readsCommandFile } from '#src/plugin/pluginSlots';
-import { runAroundDispatch } from '#src/plugin/runAroundDispatch';
 import { requestPath } from '#src/requestPath';
 
 import type { DispatchContext } from '#src/dispatch/DispatchContext';
-import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
 import type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
-import type { DispatchResult } from '#src/dispatch/dispatchResult';
+import type { ReportBrokenHook } from './AroundHooks';
 import type { ResolvedPluginLifecycleSpec } from './lifecycle';
 import type { PluginLike } from './Plugin';
-import type { BrokenHook } from './runAroundDispatch';
 import type { SeedcordErrorArguments } from '@seedcord/errors/internal';
 import type { ContributedClass } from '@seedcord/types';
 import type { HostPlugins, SeedcordInstance } from '@seedcord/types/internal';
@@ -154,6 +152,11 @@ export class PluginRegistry {
     private readonly contributors = new WeakMap<object, string>();
     // every FolderExports on the bot writes here. the warning at the end of Ready reads it
     private readonly loaded = new WeakSet<ContributedClass>();
+    private hooks: AroundHooks;
+
+    constructor(private readonly reportBroken: ReportBrokenHook) {
+        this.hooks = this.aroundHooks();
+    }
 
     public get attachments(): readonly Attachment[] {
         return this.list;
@@ -215,6 +218,7 @@ export class PluginRegistry {
         this.claim(attachment);
         this.contribute(attachment);
         this.list.push(attachment);
+        this.hooks = this.aroundHooks();
     }
 
     // throws on a clash before anything changes
@@ -234,6 +238,14 @@ export class PluginRegistry {
         this.contribute(next);
         // init, dispose and fetch run in list order
         this.list[this.list.indexOf(old)] = next;
+        this.hooks = this.aroundHooks();
+    }
+
+    private aroundHooks(): AroundHooks {
+        return AroundHooks.of(
+            this.list.map((attachment) => ({ label: labelOf(attachment), instance: attachment.instance })),
+            this.reportBroken
+        );
     }
 
     // two copies of one plugin would add the same members, commands, and routes twice
@@ -335,13 +347,8 @@ export class PluginRegistry {
         dispatch[MemberValues] = Object.fromEntries(built);
     }
 
-    public aroundDispatch<Result extends DispatchResult>(
-        event: () => DispatchEvent,
-        work: () => Promise<Result>,
-        broken: BrokenHook<Result>
-    ): Promise<Result> {
-        const plugins = this.list.map((attachment) => ({ label: labelOf(attachment), instance: attachment.instance }));
-        return runAroundDispatch(plugins, event, work, broken);
+    public get around(): AroundHooks {
+        return this.hooks;
     }
 
     public async prepareCommands(commands: readonly RESTPostAPIApplicationCommandsJSONBody[]): Promise<void> {

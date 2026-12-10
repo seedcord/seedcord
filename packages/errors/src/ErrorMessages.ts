@@ -111,12 +111,14 @@ const messages = {
         `${paint.bold('update()')} tried ${paint.iris(attempts)} times to change ${paint.sky(key)}, and another process wrote it first every time. Too many processes or isolates update this key at once. Spread the writes over more keys, like one record per user.`,
     [SeedcordErrorCode.CoreKvTableNameInvalid]: (table: string) =>
         `${paint.bold('D1Driver')} can't use ${paint.sky(JSON.stringify(table))} as a table name because it writes the name into its SQL. Use a name that starts with a letter or _ and holds only letters, digits, and _, like ${paint.sky("'staging_kv'")}. D1 keeps the sqlite_ and _cf_ prefixes for itself.`,
+    [SeedcordErrorCode.CoreRestRouteUnavailable]: () =>
+        `seedcord can't build the route for an ${paint.bold('aroundRest')} event. It reads the route from ${paint.bold('REST.generateRouteData')}, and the installed ${paint.bold('@discordjs/rest')} changed it. On a gateway bot, install the ${paint.bold('discord.js')} version that your seedcord release depends on. On an http bot, install the ${paint.bold('@discordjs/rest')} version that ${paint.bold('@seedcord/http')} depends on.`,
     [SeedcordErrorCode.CoreBotMemberMissing]: (guildId: string) =>
         `The member cache of guild ${paint.sky(guildId)} doesn't hold the bot's member, so seedcord can't read the bot's permissions there. If ${paint.bold('clientOptions.makeCache')} limits ${paint.bold('GuildMemberManager')}, keep the bot's member with ${paint.sky('keepOverLimit: (member) => member.id === member.client.user.id')}.`,
     [SeedcordErrorCode.CoreBuiltModuleRanDirectly]: () =>
         `A module from your build read its path from ${paint.bold('import.meta')}, but nothing set that path because ${paint.path('index.mjs')} didn't run first. Run ${paint.path('index.mjs')} instead of the module, like ${paint.bold('node dist/index.mjs')}.`,
-    [SeedcordErrorCode.CorePluginKvOutsideAttach]: (plugin: string) =>
-        `${paint.bold(plugin)} read ${paint.bold('this.kv')} on an instance that ${paint.bold('attach()')} didn't build. ${paint.bold('this.kv')} stores a plugin's records under its attach key, which only ${paint.bold('attach()')} gives it. Attach the class with ${paint.bold(`seedcord.attach('key', ${plugin})`)}.`,
+    [SeedcordErrorCode.CorePluginOutsideAttach]: (plugin: string, member: 'this.kv' | 'this.around()') =>
+        `${paint.bold(plugin)} used ${paint.bold(member)} on an instance that ${paint.bold('attach()')} didn't build. ${paint.bold(member)} needs the plugin's attach key, which only ${paint.bold('attach()')} gives it. Attach the class with ${paint.bold(`seedcord.attach('key', ${plugin})`)}.`,
     [SeedcordErrorCode.CorePluginMemberReserved]: (member: string, plugin: string) =>
         `${plugin} uses ${paint.sky(member)} in ${paint.bold('dispatchMembers')}, but seedcord already uses that name on handlers, gates, or error cards. Rename the key in the plugin.`,
     [SeedcordErrorCode.CorePluginMemberThrew]: (member: string, plugin: string, reason: string) =>
@@ -140,13 +142,14 @@ const messages = {
         `${paint.bold(`${plugin}.of()`)} got a ${paint.sky(className)}, but ${paint.sky(contributor)} lists ${paint.sky(className)} in its ${paint.bold('contributes')}. Call ${paint.bold(`${contributor}.of()`)}, or move ${paint.sky(className)} to the ${paint.bold('contributes')} list of ${paint.sky(plugin)}.`,
     [SeedcordErrorCode.CorePluginKeyUnattached]: (key: string) =>
         `A contributed class points at ${paint.sky(key)}, but the bot doesn't have a plugin attached there. This is a bug in seedcord.`,
-    [SeedcordErrorCode.CorePluginAroundDispatchThrew]: (plugin: string, reason: string) =>
-        `${plugin} threw from its ${paint.bold('aroundDispatch')} hook. ${sentence(reason)} Catch the error inside the hook. A handler's error never throws there because ${paint.bold('next()')} resolves with it.`,
-    [SeedcordErrorCode.CorePluginAroundDispatchNext]: (
+    [SeedcordErrorCode.CorePluginAroundThrew]: (plugin: string, hook: string, reason: string) =>
+        `${plugin} threw from its ${paint.bold(hook)} hook. ${sentence(reason)} Catch the error inside the hook. This error came from the hook's own code because an error from ${paint.bold('next()')} never gets this code.`,
+    [SeedcordErrorCode.CorePluginAroundNext]: (
         plugin: string,
+        hook: string,
         mistake: 'never called next()' | 'called next() twice' | "didn't wait for next()"
     ) =>
-        `The ${paint.bold('aroundDispatch')} hook of ${plugin} ${mistake}. Call ${paint.bold('next()')} exactly once, and await it before the hook returns.`,
+        `The ${paint.bold(hook)} hook of ${plugin} ${mistake}. Call ${paint.bold('next()')} exactly once, and await it before the hook returns.`,
     [SeedcordErrorCode.CorePluginGroupTaken]: (head: string, key: string) =>
         `${paint.bold(head)} is already taken on this bot, so ${paint.sky(key)} cannot nest under it. Pick another group name.`,
     [SeedcordErrorCode.CorePluginKeyMalformed]: (key: string, reason: string) =>

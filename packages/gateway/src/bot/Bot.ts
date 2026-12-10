@@ -5,7 +5,6 @@ import {
     getDevChannel,
     publicKeyOf,
     readBotToken,
-    seedcordKv,
     WebhookEventSource,
     WebhookReceiver
 } from '@seedcord/core/internal';
@@ -19,6 +18,7 @@ import {
 import { SeedcordErrorCode, paint } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
+import { HostSeedcordKv } from '@seedcord/types/internal';
 import { Client, Events } from 'discord.js';
 
 import { GatewayEvents } from '#bControllers/GatewayEvents';
@@ -100,7 +100,7 @@ export class Bot implements HmrAware {
 
         this.#interactions = new InteractionDispatcher(core, this.#inFlight);
         this.#events = new EventDispatcher(new GatewayEvents(core, this.#client, this.#webhooks), this.#inFlight);
-        this.#seedcordKv = seedcordKv(core.kv.driver);
+        this.#seedcordKv = core[HostSeedcordKv];
         this.#commandRegistry = new CommandRegistry(core);
 
         this.#emojiInjector = new EmojiInjector(core);

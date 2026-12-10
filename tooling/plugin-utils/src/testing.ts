@@ -8,7 +8,7 @@ import { it as base } from 'vite-plus/test';
 import type { CoreBase } from '@seedcord/core';
 
 // justified: the plugins' tests read only the plugin registry off core, where a FolderExports finds contributions
-export const core = { [HostPlugins]: new PluginRegistry() } as CoreBase;
+export const core = { [HostPlugins]: new PluginRegistry(() => undefined) } as CoreBase;
 
 // a temporary folder for one test, removed when the test disposes it
 class TestEnvironment {

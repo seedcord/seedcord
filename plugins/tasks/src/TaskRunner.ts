@@ -5,6 +5,7 @@ import type { Task } from './Task';
 import type { LoadedTask } from './TaskRegistry';
 import type { TaskData, TaskTrigger } from './types/Tasks';
 import type { CoreBase, Subscriptions } from '@seedcord/core';
+import type { Plugin } from '@seedcord/core/plugin';
 import type { Logger } from '@seedcord/logger';
 import type { DistributedPick } from 'type-fest';
 
@@ -18,7 +19,8 @@ export class TaskRunner {
 
     constructor(
         private readonly core: CoreBase,
-        private readonly logger: Logger
+        private readonly logger: Logger,
+        private readonly around: Plugin['around']
     ) {}
 
     public async run(
@@ -111,7 +113,7 @@ export class TaskRunner {
         }
 
         try {
-            await task.execute();
+            await this.around('task', { key, trigger: source.trigger }, () => task.execute());
             this.core.bus.publish('taskRan', { key, ...source, durationMs: elapsedMs(startedAt), outcome: 'finished' });
 
             return 'finished';

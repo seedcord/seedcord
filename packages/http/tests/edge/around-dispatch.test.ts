@@ -11,7 +11,8 @@ import { signedRequest } from '#tests/helpers/ed25519';
 import { EdgeBot, edgeConfig, signedEnv } from '#tests/helpers/edgeBot';
 import { capturingCtx, slashPayload } from '#tests/helpers/interactions';
 
-import type { DispatchEvent, DispatchResult } from '@seedcord/core';
+import type { DispatchResult } from '@seedcord/core';
+import type { DispatchEvent } from '@seedcord/core/plugin';
 
 describe('aroundDispatch on the edge', () => {
     it('keeps the value that a hook sets after the handler awaits', async () => {

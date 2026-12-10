@@ -1,5 +1,5 @@
-import { Kv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
+import { kvOf } from '#tests/utils/kvOf';
 
 interface AsInterface {
     name: string;
@@ -8,7 +8,7 @@ interface AsInterface {
     note?: string;
     nested: { id: number; flags: readonly boolean[] };
 }
-const kv = new Kv(new MemoryDriver());
+const kv = kvOf(new MemoryDriver());
 
 kv.collection<AsInterface>('a');
 kv.collection<string>('c');

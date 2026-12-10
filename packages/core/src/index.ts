@@ -43,7 +43,6 @@ export { RegisterInteractionMiddleware } from '#decorators/middleware';
 export type { InteractionMiddlewareOptions } from '#decorators/middleware';
 
 export type { DispatchContext } from '#src/dispatch/DispatchContext';
-export type { DispatchEvent } from '#src/dispatch/DispatchEvent';
 export type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
 export type { DispatchResult, EventDispatchResult, HandlerOutcome, HandlerResult } from '#src/dispatch/dispatchResult';
 

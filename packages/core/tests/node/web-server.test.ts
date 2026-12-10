@@ -13,9 +13,10 @@ import { beforeAll, describe, expect, it, onTestFinished } from 'vite-plus/test'
 
 import { WebServer } from '#node/WebServer';
 import { addViteClient, transformPage } from '#src/hmr/transformPage';
+import { AroundHooks } from '#src/plugin/AroundHooks';
 import { WebhookEventSource } from '#src/receiver/WebhookEventSource';
 
-import type { DiscordAnswers } from '#src/answerDiscordOrPlugins';
+import type { DiscordAnswers } from '#src/answerRequest';
 import type { ServerConfig } from '@seedcord/types';
 import type { DevServer } from '@seedcord/types/internal';
 import type { IncomingMessage } from 'node:http';
@@ -56,7 +57,11 @@ function webServer(setup: Setup = {}): WebServer {
         config: () => config,
         shutdown: { addTask: () => undefined },
         startup,
-        plugins: { answer, answersRequests: setup.answersRequests ?? true },
+        plugins: {
+            answer,
+            answersRequests: setup.answersRequests ?? true,
+            around: AroundHooks.of([], () => undefined)
+        },
         discord: () => ({ interactions: setup.interactions, webhookEvents: setup.webhookEvents }),
         clientDir: setup.clientDir
     });

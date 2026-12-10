@@ -16,6 +16,7 @@ import { TestServerHost } from '#tests/utils/TestServerHost';
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { DispatchContext } from '#src/dispatch/DispatchContext';
+import type { DispatchEvent } from '#src/dispatch/DispatchEvent';
 import type { DispatchOrigin } from '#src/dispatch/DispatchOrigin';
 import type { FakeCliChannel } from '#tests/utils/fakeCliChannel';
 import type { BotImport } from '@seedcord/types/internal';
@@ -60,6 +61,11 @@ export class Web extends Plugin {
 
     onHmr() {
         globalThis.${CALLS_SLOT}.push('save reached ${version}');
+    }
+
+    async aroundDispatch(event, next) {
+        globalThis.${CALLS_SLOT}.push('around ${version}');
+        await next();
     }
 }
 `;
@@ -193,7 +199,7 @@ describe('reloading a plugin under seedcord dev', () => {
         expect(restartsAsked(cli)).toEqual([]);
     });
 
-    it('builds dispatch members from the new instance', async () => {
+    it('builds dispatch members and runs aroundDispatch from the new instance', async () => {
         const cli = fakeCli();
         const file = write('Web.ts', webPlugin('before'));
         await using host = await startedBot(file, cli);
@@ -206,6 +212,18 @@ describe('reloading a plugin under seedcord dev', () => {
         const dispatch = {} as DispatchContext;
         await host[HostPlugins].buildMembers(dispatch, {} as DispatchOrigin);
         expect(dispatch[MemberValues]).toEqual({ webVersion: 'after' });
+
+        const handled = { outcome: 'handled' } as const;
+        // justified: the hook in webPlugin() doesn't read the event
+        await host[HostPlugins].around.dispatch(
+            () => ({}) as DispatchEvent,
+            () => Promise.resolve(handled),
+            {
+                beforeWork: () => handled,
+                afterWork: () => undefined
+            }
+        );
+        expect(calls.at(-1)).toBe('around after');
     });
 
     it('sends later updates to the new instance and disposes only that one at shutdown', async () => {

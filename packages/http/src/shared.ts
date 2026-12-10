@@ -20,7 +20,20 @@ export { Emojis } from '#src/emojis/EmojiInjector';
 export type { InjectedEmojiMap } from '#src/emojis/EmojiInjector';
 
 export * from '@seedcord/core';
-export { FolderExports, type AttachedPlugin, type Generated, type PluginTypes } from '@seedcord/core/plugin';
+export {
+    FolderExports,
+    type AttachedPlugin,
+    type DispatchEvent,
+    type Generated,
+    type KvEvent,
+    type PluginTypes,
+    type RequestEvent,
+    type RequestResponse,
+    type RestEvent,
+    type RestResponse,
+    type WorkAttributes,
+    type WorkEvent
+} from '@seedcord/core/plugin';
 export * from '@seedcord/errors';
 export * from '@seedcord/event-emitter';
 export * from '@seedcord/logger';

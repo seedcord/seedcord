@@ -7,7 +7,7 @@ OpenTelemetry keeps the current span in an [`AsyncLocalStorage`](https://nodejs.
 
 seedcord calls your plugin's [`aroundDispatch`](ref:core/Plugin.aroundDispatch), and the dispatch runs when your hook calls `next()`. When you call `next()` inside a store's `run()`, every step of the dispatch can read that store's value. So can every call those steps make.
 
-Use it in a plugin that sets a tracing context or times each step. That plugin can be a package you publish or a class in your bot's `src/plugins/`.
+Use it in a plugin that sets a tracing context or times each step. That plugin can be a package you publish or a class in your bot's `src/plugins/`. To also wrap each REST call, kv call, or web request, read [Wrapping requests and calls](/writing-plugins/around-calls).
 
 ## A first hook
 
@@ -73,7 +73,7 @@ Autocomplete skips `'middleware'` and `'gates'` because Discord only takes a lis
 
 <Callout type="transport" only="gateway">
 
-Only a gateway bot receives events, so on an http bot every call comes from an interaction. An http plugin imports `Plugin`, `DispatchEvent`, and `DispatchResult` from `@seedcord/http`.
+Only a gateway bot receives events, so on an http bot every call comes from an interaction. In an http plugin, import `Plugin`, `DispatchEvent`, and `DispatchResult` from `@seedcord/http`.
 
 </Callout>
 
@@ -129,30 +129,14 @@ export class SlowLog extends Plugin {
 
 `SlowLog` doesn't check `event.phase`, so it times every step on its own. A slow `'gates'` call logs its own line, and the `'dispatch'` call logs the total around it.
 
-## Hooks from several plugins
+`aroundDispatch` follows [the rules for every hook](/writing-plugins/around-calls#rules-every-hook-follows). For example, hooks nest in the order you attach their plugins. If you attach `DispatchIds` before `SlowLog`, your log sink can call `currentDispatch.getStore()` and add the dispatch id to each warning from `SlowLog`.
 
-Hooks nest in the order you attach their plugins. The first plugin runs outermost, its `next()` runs the second plugin's hook, and the last one's `next()` runs the step.
+## When the hook breaks
 
-```ts twoslash
-import { Plugin, Seedcord } from '@seedcord/gateway';
+If your hook throws before it calls `next()`, the step doesn't run. What seedcord does next depends on the kind of dispatch:
 
-declare const seedcord: Seedcord;
-class DispatchIds extends Plugin {}
-class SlowLog extends Plugin {}
-// ---cut---
-seedcord.attach('ids', DispatchIds).attach('slow', SlowLog);
-```
-
-Here `SlowLog` runs inside the store that `DispatchIds` sets. Your log sink can read `currentDispatch` and add the dispatch id to each warning from `SlowLog`. If several plugins have an `aroundDispatch`, attach the one that sets a context first. Hooks attached before it run outside its context. The order of plugins without the hook doesn't matter.
-
-## Calling next()
-
-Call `next()` exactly once and await it before the hook returns. seedcord throws [`CorePluginAroundDispatchNext`](ref:errors/SeedcordErrorCode) if the hook never calls `next()`, calls it twice, or returns before `next()` settles. If the hook throws an error of its own, seedcord wraps it in [`CorePluginAroundDispatchThrew`](ref:errors/SeedcordErrorCode) with the plugin's name in the message.
-
-The result depends on whether the hook failed before or after calling `next()`:
-
-- **Before `next()`:** the step never ran. An interaction gets the error card, and an autocomplete gets an empty list of choices. `interactionDispatched` reports `'failed'`. On a gateway event, seedcord only reports the error. `eventDispatched` also reports `'failed'` unless the hook broke on one handler's call. Then only that handler's entry in `handlers` fails, and the other handlers still run.
-- **After `next()`:** the step keeps its own result, so seedcord only reports the hook's error.
+- An interaction gets the error card, and an autocomplete gets an empty list of choices. `interactionDispatched` reports `'failed'`.
+- On a gateway event, seedcord only reports the error. `eventDispatched` also reports `'failed'` unless the hook throws during one handler's call. In that case, only that handler's entry in `handlers` fails, and the other handlers still run.
 
 ## Timing
 

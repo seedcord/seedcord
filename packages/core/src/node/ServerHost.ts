@@ -25,7 +25,7 @@ import { registerProcessErrors } from './processErrors';
 import { WebServer } from './WebServer';
 
 import type { CoordinatedShutdown, ShutdownTasks } from '#node/Lifecycle/CoordinatedShutdown';
-import type { DiscordAnswers } from '#src/answerDiscordOrPlugins';
+import type { DiscordAnswers } from '#src/answerRequest';
 import type { CoordinatedStartup, StartupTasks } from '#src/lifecycle/CoordinatedStartup';
 import type { Transport } from '#src/plugin/options';
 import type { Config, ServerHostConfig } from '@seedcord/types';

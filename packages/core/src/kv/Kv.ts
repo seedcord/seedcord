@@ -5,9 +5,18 @@ import { waitUntil } from '#src/requestScope';
 import { GuardedDriver } from './GuardedDriver';
 import { KvCollection } from './KvCollection';
 
+import type { AroundHooks } from '#src/plugin/AroundHooks';
+import type { AroundKv } from './KvCollection';
+import type { KvEvent } from './KvEvent';
 import type { Config } from '@seedcord/types';
+import type { ArraySlice } from 'type-fest';
 
 type ConfiguredDriver = NonNullable<Config['kv']>;
+type CollectionPath = KvEvent['collection'];
+
+type KvOwner = ArraySlice<CollectionPath, 0, -1>;
+
+export type RunKv = AroundHooks['kv'];
 
 // TValue as JSON.stringify writes it, with never in place of a function, Map, Set, or bigint.
 // a Date passes since its toJSON() returns a string
@@ -67,13 +76,15 @@ export class Kv {
     /** What you passed as `config.kv`. Register its type in `KvTypes` to call the library's own methods on it. */
     public readonly driver: ConfiguredDriver;
     readonly #guarded: GuardedDriver;
-    readonly #path: readonly string[];
-    readonly #updates = new KeyedQueue(waitUntil);
+    readonly #run: RunKv;
+    readonly #owner: KvOwner;
+    readonly #updates = new KeyedQueue();
 
-    constructor(driver: ConfiguredDriver, ...path: string[]) {
+    constructor(driver: ConfiguredDriver, run: RunKv, ...owner: KvOwner) {
         this.driver = driver;
         this.#guarded = new GuardedDriver(driver);
-        this.#path = path;
+        this.#run = run;
+        this.#owner = owner;
     }
 
     /**
@@ -81,11 +92,15 @@ export class Kv {
      * `Map`, `Set`, or `bigint` fails to compile here.
      */
     public collection<TRecord>(name: CollectionName<TRecord>): KvCollection<TRecord> {
-        return new KvCollection<TRecord>(this.#guarded, keyPrefix([...this.#path, name]), this.#updates);
+        const path: CollectionPath = [...this.#owner, name];
+        const around: AroundKv = (operation, key, queued) => {
+            const call = this.#run(() => ({ operation, collection: path, key }), queued);
+            // waitUntil gets the whole call because a hook can wait before it queues the call. otherwise
+            // Workers freezes the write once the handler returns. every later call for the key then waits forever.
+            // the caller already gets the error. without the catch, waitUntil reports it a second time
+            waitUntil(call.catch(() => undefined));
+            return call;
+        };
+        return new KvCollection<TRecord>(this.#guarded, keyPrefix(path), this.#updates, around);
     }
-}
-
-// a bot's own collection names can't clash with seedcord's records under this path
-export function seedcordKv(driver: ConfiguredDriver): Kv {
-    return new Kv(driver, 'seedcord');
 }

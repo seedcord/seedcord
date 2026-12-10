@@ -1,11 +1,11 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { FRAMEWORK_CHANNELS, LoggerChannelRegistry } from '@seedcord/logger';
-import { HOST_CONTRACT, HostContract, HostPlugins, HostReader } from '@seedcord/types/internal';
+import { HOST_CONTRACT, HostContract, HostPlugins, HostReader, HostSeedcordKv } from '@seedcord/types/internal';
 
 import { forwardLogsToCli } from '#hmr/forwardLogsToCli';
 import { connectDevChannel, HmrManager } from '#hmr/HmrManager';
-import { Kv, seedcordKv } from '#src/kv/Kv';
+import { Kv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
 import { reportUnknownFault } from '#src/notices/reportUnknownFault';
 import { KvRateLimiter } from '#src/rateLimiter/KvRateLimiter';
@@ -19,6 +19,7 @@ import { splitPluginKey } from './splitPluginKey';
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { AnyInteractionReader } from '#src/handlers/InteractionReader';
+import type { RunKv } from '#src/kv/Kv';
 import type { AttachableCtor, Attached, AttachKeyAssert, PluginArgs } from './attachTypes';
 import type { DeclaredScope, Runtime, Transport } from './options';
 import type { PluginCtor, PluginLike } from './Plugin';
@@ -58,7 +59,10 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
     public readonly [HostHmr]: HmrManager | undefined;
 
     /** @internal */
-    public readonly [HostPlugins] = new PluginRegistry();
+    public readonly [HostSeedcordKv]: Kv;
+
+    /** @internal */
+    public readonly [HostPlugins] = new PluginRegistry((caught, hook) => reportUnknownFault(this, caught, hook));
 
     /** @internal */
     public readonly [HostContract] = HOST_CONTRACT;
@@ -78,9 +82,14 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
         LoggerChannelRegistry.instance.trackSinkRuns(waitUntil);
         reportWaitUntilRejections((caught) => reportUnknownFault(this, caught, 'waitUntil'));
         const kvDriver = driver ?? new MemoryDriver();
-        this.kv = new Kv(kvDriver, 'app');
-        this.rateLimiter = new KvRateLimiter(seedcordKv(kvDriver));
+        this.kv = new Kv(kvDriver, this.#runKv, 'app');
+        // a bot's own collection names can't clash with seedcord's records under this owner
+        this[HostSeedcordKv] = new Kv(kvDriver, this.#runKv, 'seedcord');
+        this.rateLimiter = new KvRateLimiter(this[HostSeedcordKv]);
     }
+
+    // reads the hooks on each call because plugins attach after the constructor builds the kvs
+    readonly #runKv: RunKv = (event, work) => this[HostPlugins].around.kv(event, work);
 
     /** @see {@link CoreBase.transport} */
     public get transport(): BotT {
@@ -182,7 +191,7 @@ export abstract class PluginHost<BotT extends Transport, BotRt extends Runtime> 
         if (!extendsThisCorePlugin(Plugin))
             throw new SeedcordTypeError(SeedcordErrorCode.CorePluginFromOtherCore, [name]);
 
-        const kv = new Kv(this.kv.driver, 'plugins', key);
+        const kv = new Kv(this.kv.driver, this.#runKv, 'plugins', key);
         const instance = constructAttached(key, kv, () => new Plugin(this, ...args));
         this.#assertScope(name, declaredScopeOf(instance));
         return { key, instance, spec: resolvedLifecycleSpecOf(instance), args };

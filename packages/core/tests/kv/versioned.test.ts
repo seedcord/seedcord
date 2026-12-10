@@ -2,8 +2,8 @@ import { SeedcordErrorCode } from '@seedcord/errors';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { D1Driver } from '#src/kv/D1Driver';
-import { Kv } from '#src/kv/Kv';
 import { MemoryDriver } from '#src/kv/MemoryDriver';
+import { kvOf } from '#tests/utils/kvOf';
 import { memoryWith } from '#tests/utils/memoryWith';
 
 import { localD1 } from './localD1';
@@ -33,7 +33,7 @@ describe.each(versionedCases)('$name, shared by two processes', ({ open }) => {
     function processes(): [KvCollection<number>, KvCollection<number>] {
         const driver = open();
         // two Kv instances don't share a queue, the same as two processes
-        return [new Kv(driver).collection<number>('shared'), new Kv(driver).collection<number>('shared')];
+        return [kvOf(driver).collection<number>('shared'), kvOf(driver).collection<number>('shared')];
     }
 
     it('keeps every update when both update one key at once', async () => {
@@ -90,7 +90,7 @@ describe('a versioned driver that throws', () => {
                 throw down;
             }
         }
-        const counts = new Kv(new DownDriver()).collection<number>('count');
+        const counts = kvOf(new DownDriver()).collection<number>('count');
 
         await expect(counts.update('k', (n) => (n ?? 0) + 1)).rejects.toMatchObject({
             code: SeedcordErrorCode.CoreKvDriverFailed,
@@ -108,7 +108,7 @@ describe('a versioned driver that another process always writes first', () => {
         class ContendedDriver extends MemoryDriver {
             public override setIf = setIf;
         }
-        const counts = new Kv(new ContendedDriver()).collection<number>('count');
+        const counts = kvOf(new ContendedDriver()).collection<number>('count');
 
         const failed = counts.update('k', (n) => (n ?? 0) + 1).catch((error: unknown) => error);
         await vi.advanceTimersByTimeAsync(0);
@@ -145,8 +145,8 @@ describe('a versioned driver that keeps expired records', () => {
                 return records.deleteIf(key, version);
             }
         }));
-        const first = new Kv(driver).collection<string>('note');
-        const second = new Kv(driver).collection<string>('note');
+        const first = kvOf(driver).collection<string>('note');
+        const second = kvOf(driver).collection<string>('note');
         await first.set('k', 'old', 1000);
         vi.setSystemTime(Date.now() + 1000);
 
@@ -159,8 +159,8 @@ describe('a versioned driver that keeps expired records', () => {
 
 describe('D1Driver', () => {
     it('keeps the records of two bots apart when each one has its own table', async () => {
-        const production = new Kv(new D1Driver(d1)).collection<string>('note');
-        const staging = new Kv(new D1Driver(d1, { table: 'staging_kv' })).collection<string>('note');
+        const production = kvOf(new D1Driver(d1)).collection<string>('note');
+        const staging = kvOf(new D1Driver(d1, { table: 'staging_kv' })).collection<string>('note');
 
         await production.set('k', 'production');
         await staging.set('k', 'staging');
@@ -189,7 +189,7 @@ describe('D1Driver', () => {
                 return result;
             }
         }
-        const kv = new Kv(
+        const kv = kvOf(
             new D1Driver(
                 { prepare: (query: string) => new CountedStatement(d1.prepare(query)) },
                 { table: 'listing_kv' }
@@ -206,7 +206,7 @@ describe('D1Driver', () => {
     });
 
     it('takes an SQL keyword as a table name', async () => {
-        const notes = new Kv(new D1Driver(d1, { table: 'order' })).collection<string>('note');
+        const notes = kvOf(new D1Driver(d1, { table: 'order' })).collection<string>('note');
 
         await notes.set('k', 'kept');
 
