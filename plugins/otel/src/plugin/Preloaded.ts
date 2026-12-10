@@ -1,5 +1,5 @@
 import type { Signals } from '#src/plugin/Signals';
-import type { RestSpans } from '#src/rest/RestSpans';
+import type { UndiciSpans } from '#src/undici/UndiciSpans';
 
 const SLOT = Symbol.for('@seedcord/plugin-otel:preloaded');
 
@@ -7,7 +7,7 @@ const SLOT = Symbol.for('@seedcord/plugin-otel:preloaded');
 // the old copy. keep this a plain shape because an instanceof check against a class would fail
 interface Preloaded {
     readonly signals: Signals;
-    readonly rest: RestSpans;
+    readonly undici: UndiciSpans;
 }
 
 export function storePreloaded(preloaded: Preloaded): void {

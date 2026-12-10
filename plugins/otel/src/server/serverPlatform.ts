@@ -2,7 +2,7 @@ import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { RuntimeNodeInstrumentation } from '@opentelemetry/instrumentation-runtime-node';
 import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
 
-import { RestSpans } from '#src/rest/RestSpans';
+import { UndiciSpans } from '#src/undici/UndiciSpans';
 
 import type { Platform } from '#src/plugin/OtelPlugin';
 
@@ -15,10 +15,7 @@ export const serverPlatform: Platform = {
             [Symbol.dispose]: registerInstrumentations({ instrumentations: [new RuntimeNodeInstrumentation()] })
         })
     },
-    restSpans: (api, traces) => new RestSpans(api, traces),
-    // undici's http.client.request.duration counts REST calls here. a response listener would
-    // make @discordjs/rest clone every response body
-    restRequests: () => ({ [Symbol.dispose]: () => undefined }),
+    undiciSpans: (api, signals) => new UndiciSpans(api, signals),
     // the periodic reader and the batch processors export on their own timers
     flushAfterWork: () => undefined
 };

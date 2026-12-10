@@ -2,12 +2,12 @@ import { DefaultRestOptions } from '@discordjs/rest';
 
 import { storePreloaded } from '#src/plugin/Preloaded';
 import { Signals } from '#src/plugin/Signals';
-import { RestSpans } from '#src/rest/RestSpans';
 import { serverPlatform } from '#src/server/serverPlatform';
+import { UndiciSpans } from '#src/undici/UndiciSpans';
 
 // the endpoints come from otel's env vars because seedcord imports this before bot.ts attaches the plugin
 storePreloaded({
     signals: Signals.start({}, serverPlatform.providers),
-    // traces are always on here because attach() rejects traces: false while the preload runs
-    rest: new RestSpans(DefaultRestOptions.api, true)
+    // every signal is on because this file runs first and can't read attach()'s options
+    undici: new UndiciSpans(DefaultRestOptions.api, { traces: true, metrics: true })
 });

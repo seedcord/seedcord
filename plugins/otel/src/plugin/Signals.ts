@@ -154,7 +154,7 @@ export class Signals implements AsyncDisposable {
             enabled ? exporterConfig(signal, endpoint, defaults.exportTimeoutMs) : null
         );
 
-        // nothing would shut down a default that sdkConfig replaced
+        // builds the default processor only when sdkConfig doesn't pass one because nothing would shut down an unused one
         const tracer = startProvider({
             off: !on.traces,
             build: () =>

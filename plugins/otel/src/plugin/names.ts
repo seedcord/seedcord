@@ -19,16 +19,17 @@ export const ATTR = {
     userId: 'discord.user.id',
     guildId: 'discord.guild.id',
     shard: 'discord.gateway.shard',
+    kvOperation: 'seedcord.kv.operation',
+    kvCollection: 'seedcord.kv.collection',
+    workPlugin: 'seedcord.work.plugin',
+    workName: 'seedcord.work.name',
+    // the prefix for a work's own attributes, like seedcord.work.key
+    work: 'seedcord.work',
     // semantic-conventions exports url.template only from its incubating entry. that entry breaks in minors
     urlTemplate: 'url.template',
     serviceInstanceId: 'service.instance.id',
     errorType: ATTR_ERROR_TYPE
 } as const;
-
-// otel's default buckets run 0 to 10000 for milliseconds. these are its semantic conventions' buckets for
-// HTTP durations in seconds
-// eslint-disable-next-line no-magic-numbers -- bucket boundaries copied from the otel spec
-export const SECONDS_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10];
 
 export const METRIC = {
     dispatchDuration: 'seedcord.dispatch.duration',
@@ -40,6 +41,9 @@ export const METRIC = {
     eventHandlers: 'seedcord.event.handlers',
     faults: 'seedcord.faults',
     restRequests: 'seedcord.rest.requests',
+    restDuration: 'seedcord.rest.duration',
+    kvDuration: 'seedcord.kv.duration',
+    workDuration: 'seedcord.work.duration',
     restRateLimited: 'seedcord.rest.rate_limited',
     gatewayPing: 'discord.gateway.ping',
     gatewayStatus: 'discord.gateway.status'

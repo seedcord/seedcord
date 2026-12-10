@@ -12,14 +12,18 @@ import {
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
 import { PublishDefault, requestScope } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { HostPlugins } from '@seedcord/types/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { currentPreloaded } from '#src/plugin/Preloaded';
 import { attachOtel, dispatcherFor } from '#tests/utils/bot';
 import { startFakeCollector } from '#tests/utils/fakeCollector';
+import { startFakeDiscord } from '#tests/utils/fakeDiscord';
 import { listen } from '#tests/utils/listen';
 import { withEnv } from '#tests/utils/withEnv';
+
+import type { Attached } from '#tests/utils/bot';
 
 const CHANNEL = '123456789012345678';
 
@@ -120,6 +124,35 @@ describe('an edge bot', () => {
         });
     });
 
+    it.each([
+        [
+            'web request',
+            (host: Attached['host']) =>
+                host[HostPlugins].around.request(
+                    () => ({ request: new Request('https://bot.test/status'), discord: undefined }),
+                    () => Promise.resolve(new Response(null, { status: 204 }))
+                )
+        ],
+        [
+            'piece of work',
+            (host: Attached['host']) =>
+                host[HostPlugins].around.work(
+                    () => ({ plugin: 'tasks', name: 'task', attributes: {} }),
+                    () => Promise.resolve()
+                )
+        ]
+    ])('exports its spans at the end of each %s', async (_kind, run) => {
+        await using collector = await startFakeCollector();
+        await using bot = await attachOtel({ runtime: 'edge', options: { endpoint: collector.url } });
+        await using _running = bot.start();
+
+        await run(bot.host);
+
+        await vi.waitFor(() => {
+            expect(pathsOf(collector)).toContain('/v1/traces');
+        });
+    });
+
     it('exports an error that seedcord reports after the dispatch ended', async () => {
         await using collector = await startFakeCollector();
         await using bot = await attachOtel({ runtime: 'edge', options: { endpoint: collector.url } });
@@ -189,7 +222,10 @@ describe('a provider registered before the plugin', () => {
         await using _ownMeter = {
             [Symbol.asyncDispose]: async () => {
                 // a later file in this worker would otherwise skip its runtime metrics
-                Reflect.deleteProperty(globalThis, Symbol.for('@seedcord/plugin-otel:runtime-metrics'));
+                const slot = Symbol.for('@seedcord/plugin-otel:runtime-metrics');
+                // fails if the plugin renames its key because the delete below would then miss it
+                expect(Reflect.has(globalThis, slot)).toBe(true);
+                Reflect.deleteProperty(globalThis, slot);
                 metrics.disable();
                 await ownMeter.shutdown();
             }
@@ -246,6 +282,28 @@ describe('a provider registered before the plugin', () => {
         expect(own.exporter.getFinishedSpans()).toEqual([]);
         expect(resourceMetrics.scopeMetrics).toEqual([]);
     });
+
+    it("doesn't write undici's metrics to it with only metrics off", async () => {
+        const reader = new PeriodicExportingMetricReader({
+            exporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE)
+        });
+        const ownMeter = new MeterProvider({ readers: [reader] });
+        metrics.setGlobalMeterProvider(ownMeter);
+        await using _ownMeter = {
+            [Symbol.asyncDispose]: async () => {
+                metrics.disable();
+                await ownMeter.shutdown();
+            }
+        };
+        await using other = await startFakeDiscord();
+        await using bot = await attachOtel({ options: { metrics: false } });
+        await using _running = bot.start();
+
+        await fetch(`${other.url}/users/${CHANNEL}`);
+
+        const { resourceMetrics } = await reader.collect();
+        expect(resourceMetrics.scopeMetrics).toEqual([]);
+    });
 });
 
 describe('a bad address in env', () => {
@@ -270,12 +328,9 @@ describe('a bad address in env', () => {
     it("doesn't read the address of a signal that's off", async () => {
         using _env = withEnv({ OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: 'localhost:4318' });
         await using bot = await attachOtel({ options: { metrics: false } });
-        let stop: (() => Promise<void>) | undefined;
 
-        expect(() => {
-            stop = bot.start().stop;
-        }).not.toThrow();
-        await stop?.();
+        // throws here if the plugin read the bad address
+        await using _running = bot.start();
     });
 });
 
@@ -297,7 +352,7 @@ describe('the preload entry', () => {
                 // fails if Preloaded.ts renames the key. otherwise the next file in this worker finds the old preload
                 Reflect.deleteProperty(globalThis, Symbol.for('@seedcord/plugin-otel:preloaded'));
                 expect(currentPreloaded()).toBeUndefined();
-                preloaded?.rest[Symbol.dispose]();
+                preloaded?.undici[Symbol.dispose]();
                 await preloaded?.signals[Symbol.asyncDispose]();
             }
         };
@@ -323,7 +378,7 @@ describe('the preload entry', () => {
         await currentPreloaded()?.signals.flush();
 
         const traces = collector.exports.filter((sent) => sent.path === '/v1/traces').map((sent) => sent.body);
-        expect(traces[0]).toContain('/channels/{id}');
+        expect(traces[0]).toContain('/channels/:id');
         expect(traces.join(',')).not.toContain(CHANNEL);
         expect(traces[1]).toContain('query after restart');
     });

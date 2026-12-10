@@ -18,10 +18,16 @@ const RATE_LIMITED = {
     'x-ratelimit-reset-after': '0.05'
 };
 
-// the first request to a path containing `rate-limited` gets a 429. @discordjs/rest then waits and retries
+// the first request to a path containing `rate-limited` gets a 429. @discordjs/rest then waits and retries.
+// a path containing `missing` gets a 404, which @discordjs/rest rejects with a DiscordAPIError
 export async function startFakeDiscord(): Promise<FakeDiscord> {
     let limitedOnce = false;
     const server = createServer((request, response) => {
+        if (request.url?.includes('missing') === true) {
+            response.writeHead(HttpStatus.NotFound, { 'content-type': 'application/json' });
+            response.end('{"message":"Unknown Channel","code":10003}');
+            return;
+        }
         if (!limitedOnce && request.url?.includes('rate-limited') === true) {
             limitedOnce = true;
             response.writeHead(HttpStatus.TooManyRequests, { 'content-type': 'application/json', ...RATE_LIMITED });

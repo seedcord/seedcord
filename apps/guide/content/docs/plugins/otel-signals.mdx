@@ -23,28 +23,36 @@ On an http bot, each dispatch span nests under its request's span when another l
 
 Discord sends an [autocomplete interaction](https://discord.com/developers/docs/interactions/application-commands#autocomplete) each time the user types in an option. If the plugin traced them, a busy bot would send a span for almost every keystroke, so the plugin skips their spans unless you pass [`autocomplete: true`](ref:plugin-otel/OtelOptions.autocomplete).
 
-For any other dispatch, pass [`skip`](ref:plugin-otel/OtelOptions.skip). It gets the dispatch's [`DispatchContext`](ref:core/DispatchContext), whose fields include `kind`, `route`, and `routeId`. An event's `kind` is `event`, so `skip` works on events too. The plugin calls your function once for each dispatch it would trace. If your function returns `true`, the plugin turns tracing off for that whole dispatch. Its steps don't get spans, and neither do its REST calls or your own `record()` calls. The metrics still count every dispatch.
+For any other dispatch, pass [`skip`](ref:plugin-otel/OtelOptions.skip). It gets the dispatch's [`DispatchContext`](ref:core/DispatchContext), whose fields include `kind`, `route`, and `routeId`. An event's `kind` is `event`, so `skip` works on events too. The plugin calls your function once for each dispatch it would trace. If your function returns `true`, the plugin turns tracing off for that whole dispatch. Its steps don't get spans, and neither do its REST calls, its kv calls, or your own `record()` calls. The metrics still count every dispatch.
 
 ## REST calls
 
-On Node, the plugin traces each request that undici, Node's HTTP client, sends. Discord's REST client and `fetch` both send through undici. A call to Discord's API gets a span under the step that made it, and the plugin replaces each id, token, and reaction emoji in its name:
+Each call to Discord's API gets a span under the step that made it, on every runtime. The span's name is the method plus discord.js's template of the route. The template replaces each id, token, and reaction emoji with a placeholder:
 
 ```txt plain
-POST /api/v10/interactions/{id}/{token}/callback
-PUT /api/v10/channels/{id}/messages/{id}/reactions/{emoji}/@me
+POST /interactions/:id/:token/callback
+PUT /channels/:id/messages/:id/reactions/:reaction
 ```
 
-The plugin writes the same path to `url.path` and `url.template`, and `url.full` holds the origin, the path, and the query. In `url.query`, the plugin keeps whole numbers and `true` or `false` as they are, because those can't hold user input. A 17 to 20 digit number is a snowflake and becomes `{id}`. Any other text becomes `{value}` because it can contain raw user input. For example, `?query=someone&limit=5` becomes `query={value}&limit=5`. On Bun and Workers, Discord's REST client sends through the runtime's own `fetch`, which the plugin can't trace.
+The plugin writes that route to `url.template` and `discord.rest.route`, so a span and the REST metrics share one route string. The span covers the whole call, including any time the REST client waits for a rate limit. In `url.query`, the plugin keeps the names and hides the values because a value can hold what a user typed, even a number. A snowflake becomes `{id}`, and anything else except `true` or `false` becomes `{value}`. For example, `?query=someone&limit=5` becomes `query={value}&limit={value}`.
 
 <Callout type="warning">
 
-A request to any other host, like an API that your bot calls with `fetch`, gets a span too. The plugin leaves that span's name and URL as OpenTelemetry writes them. OpenTelemetry removes credentials from the URL and a few known signature parameters from the query, so anything else in the path or the query reaches your backend.
+On Node, a request to any other host, like an API that your bot calls with `fetch`, gets a span from OpenTelemetry's undici instrumentation. The plugin leaves that span's name and URL as OpenTelemetry writes them. OpenTelemetry removes credentials from the URL and a few known signature parameters from the query, so anything else in the path or the query reaches your backend.
 
 </Callout>
 
+## Plugin routes, kv calls, and plugin work
+
+The plugin also gives each of these a span:
+
+- **Requests to a plugin's route:** each request that reaches a plugin's `fetch()` gets a server span named after its method, like `GET`, with the path in `url.path`. The span doesn't record the query because the query can hold a secret, like an OAuth callback's code.
+- **kv calls:** each kv read, write, and delete gets a span named like `kv write app:profile`. The span doesn't record the key because a key can hold a user id.
+- **Plugin work:** a plugin can run work through `this.around()`, like each task in [`@seedcord/plugin-tasks`](/plugins/tasks). Each run gets a span named after the work, with `seedcord.work.plugin`, `seedcord.work.name`, and each of the work's attributes, like `seedcord.work.key`.
+
 ## Metrics
 
-Durations are in seconds, except the gateway ping, which is in ms. On a server, the plugin exports metrics every 60 seconds and once more when the bot stops. On Workers, it exports at the end of each dispatch.
+Durations are in seconds, except the gateway ping, which is in ms. On a server, the plugin exports metrics every 60 seconds and once more when the bot stops. On Workers, it exports each time a traced call ends, like a dispatch or a request to a plugin's route.
 
 {/* prettier-ignore-start */}
 
@@ -55,14 +63,17 @@ Durations are in seconds, except the gateway ping, which is in ms. On a server, 
 | `seedcord.dispatch.in_flight` | the interaction and event dispatches running right now | none |
 | `seedcord.interactions.received` | each interaction that your bot receives, counted before routing | none |
 | `seedcord.response.duration` | each call to `reply()`, `defer()`, `deferUpdate()`, `update()`, `followUp()`, `edit()`, `delete()`, `showModal()`, or an autocomplete `respond()` | `seedcord.response.method`, `seedcord.outcome` |
-| `seedcord.rest.requests` | each Discord REST response. Workers only because on Node `http.client.request.duration` counts the same requests | `discord.rest.route` (the REST client's bucket route, like `/channels/:id`), `http.request.method`, `http.response.status_code` |
+| `seedcord.rest.requests` | each Discord REST call | `discord.rest.route` (the REST client's bucket route, like `/channels/:id`), `http.request.method`, `http.response.status_code` |
+| `seedcord.rest.duration` | each Discord REST call, including any wait for a rate limit | the same as `seedcord.rest.requests` |
 | `seedcord.rest.rate_limited` | each time the REST client waits for a rate limit to end. An interaction callback, like a reply or a defer, doesn't count because `@discordjs/rest` doesn't report that wait | `discord.rest.route` |
+| `seedcord.kv.duration` | each kv read, write, and delete | `seedcord.kv.operation`, `seedcord.kv.collection` |
+| `seedcord.work.duration` | each piece of work that a plugin runs through `this.around()` | `seedcord.work.plugin`, `seedcord.work.name` |
 | `seedcord.faults` | each error that seedcord reports | `error.type`, `seedcord.origin` |
 | `seedcord.event.duration` | each client event dispatch. Gateway only | `discord.event.name`, `seedcord.outcome` |
 | `seedcord.event.handlers` | each event handler that ran. Gateway only | `seedcord.handler`, `seedcord.outcome` |
 | `discord.gateway.ping` | the websocket ping, overall and for each shard. Gateway only | `discord.gateway.shard` on each shard's value |
 | `discord.gateway.status` | the websocket status, overall and for each shard. Gateway only | `discord.gateway.shard` on each shard's value |
-| `http.client.request.duration` | each request that undici sends, from OpenTelemetry's undici instrumentation. Node only | OpenTelemetry's HTTP client attributes |
+| `http.client.request.duration` | each request that undici sends to a host other than Discord's API, from OpenTelemetry's undici instrumentation. Node only | OpenTelemetry's HTTP client attributes |
 | `nodejs.eventloop.*`, `v8js.*` | event loop delay, garbage collection, and memory, from OpenTelemetry's Node runtime instrumentation. Server only | each metric's own |
 
 {/* prettier-ignore-end */}
@@ -93,7 +104,7 @@ seedcord.attach('otel', Otel, {
 
 ## Your own spans and metrics
 
-Your own code can add spans and metrics next to the plugin's. `this.trace.record()` times a piece of work, like a database query, as its own span under the handler's step. It runs your callback, sync or async, and resolves with what the callback returns. If your callback throws, the span gets status `ERROR`, and `record()` rethrows the same error. `this.trace` is typed once you run `seedcord codegen`, like every [plugin member](/plugins/typing):
+Your own code can add spans and metrics next to the plugin's. `this.trace.record()` times a piece of work, like a database query, as its own span under the handler's step. It runs your callback, sync or async, and resolves with what the callback returns. If your callback throws, the span gets status `ERROR`. Then `record()` rethrows the error. `this.trace` is typed once you run `seedcord codegen`, like every [plugin member](/plugins/typing):
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import { metrics } from '@opentelemetry/api';
@@ -185,6 +196,6 @@ The sink writes to whichever logger provider is registered, so it also works wit
 
 <Callout type="note">
 
-seedcord logs each error it reports before it publishes the error on a fault key. With the sink added, the same error reaches your backend twice, once as the log line and once as the plugin's exception record.
+seedcord logs each error it reports before it publishes the error on a fault key. With the sink added, the same error reaches your backend twice: once as the log line and once as the plugin's exception record.
 
 </Callout>

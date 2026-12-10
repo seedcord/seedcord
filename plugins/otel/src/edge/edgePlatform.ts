@@ -1,7 +1,6 @@
 import { waitUntil } from '@seedcord/core';
 
 import { FlushOnlyMetricReader } from '#src/edge/FlushOnlyMetricReader';
-import { countRestRequests } from '#src/rest/countRestRequests';
 
 import type { Platform } from '#src/plugin/OtelPlugin';
 
@@ -14,8 +13,7 @@ export const edgePlatform: Platform = {
         exportTimeoutMs: 2 * 1000,
         runtimeMetrics: () => NOTHING_TO_STOP
     },
-    restSpans: () => NOTHING_TO_STOP,
-    // the only REST metric on workerd because the plugin can't trace the Worker's fetch
-    restRequests: countRestRequests,
+    // workerd's fetch doesn't use undici
+    undiciSpans: () => NOTHING_TO_STOP,
     flushAfterWork: (signals) => waitUntil(signals.flush())
 };

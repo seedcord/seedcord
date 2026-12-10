@@ -53,7 +53,7 @@ In an http plugin, import `Plugin` and the event types from `@seedcord/http`. Th
 
 </Callout>
 
-`RequestLog` times `next()` and reads the status from the response that it resolves with. `event.request` holds the method, the url, and the headers. The headers can hold a cookie or an `Authorization` token, so leave them out of anything you send to another service. The hook can't read the request body because the plugin or the engine that answers the request reads it. `next()` resolves with only the response's status and headers because the web server sends the body.
+`RequestLog` times `next()` and reads the status from the response that it resolves with. `event.request` holds the method, the url, and the headers. The headers can hold a cookie or an `Authorization` token, so leave them out of anything you send to another service. `event.discord` is `'interaction'` or `'webhookEvent'` when the request has Discord's signature headers, and `undefined` for a request to a plugin's route. The hook can't read the request body because the plugin or the engine that answers the request reads it. `next()` resolves with only the response's status and headers because the web server sends the body.
 
 The web server answers the health check and the files in your `client` folder before the hook runs, so `RequestLog` doesn't log them. `RequestLog`'s time doesn't include sending the body because `next()` resolves once the response is ready to send. If a plugin's route streams its body, the stream keeps running after your hook returns.
 

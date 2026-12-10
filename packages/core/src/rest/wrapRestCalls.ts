@@ -4,6 +4,7 @@ import { HostPlugins } from '@seedcord/types/internal';
 import { isPlainObject } from '@seedcord/utils/internal';
 
 import { waitUntil } from '#src/requestScope';
+import { readableRoute } from '#src/rest/readableRoute';
 
 import type { CoreBase } from '#interfaces/CoreBase';
 import type { RestEvent } from './RestEvent';
@@ -17,7 +18,7 @@ function routeOf(rest: REST, path: string, method: InternalRequest['method']): s
     if (!isPlainObject(data) || typeof data.bucketRoute !== 'string') {
         throw new SeedcordError(SeedcordErrorCode.CoreRestRouteUnavailable);
     }
-    return data.bucketRoute;
+    return readableRoute(data.bucketRoute);
 }
 
 function eventOf(rest: REST, { fullRoute, method, query }: InternalRequest): RestEvent {

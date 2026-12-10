@@ -41,10 +41,13 @@ describe('Bus defaults', () => {
         host.rest.emit('rateLimited', COMMANDS_LIMIT);
         // request() without a method reports a lowercase 'get'
         host.rest.emit('rateLimited', { ...COMMANDS_LIMIT, method: 'get' });
+        // Routes.user('@me') sends this. the bus has to get /users/@me
+        host.rest.emit('rateLimited', { ...COMMANDS_LIMIT, route: '/users/%40me' });
 
         expect(seen).toEqual([
             { method: 'PUT', route: '/applications/:id/commands', global: false, retryAfter: 59_124 },
-            { method: 'GET', route: '/applications/:id/commands', global: false, retryAfter: 59_124 }
+            { method: 'GET', route: '/applications/:id/commands', global: false, retryAfter: 59_124 },
+            { method: 'PUT', route: '/users/@me', global: false, retryAfter: 59_124 }
         ]);
     });
 });

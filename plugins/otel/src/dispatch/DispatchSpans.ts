@@ -1,7 +1,7 @@
 import { context, ROOT_CONTEXT, trace } from '@opentelemetry/api';
 import { suppressTracing } from '@opentelemetry/core';
 
-import { markFailed } from '#src/dispatch/markFailed';
+import { errorTypeOf, markFailed } from '#src/dispatch/markFailed';
 import { ATTR } from '#src/plugin/names';
 
 import type { OtelOptions } from '#src/plugin/OtelOptions';
@@ -22,7 +22,7 @@ export class DispatchSpans {
 
     public async around(event: DispatchEvent, next: Next): Promise<void> {
         if (!this.traces(event)) {
-            // otherwise undici would start a root span for each REST call in here.
+            // otherwise each REST and kv call in here would start its own span.
             // this.trace.setAttributes() would also write to a request span around the dispatch
             if (event.phase === 'dispatch')
                 await context.with(suppressTracing(trace.deleteSpan(context.active())), next);
@@ -38,9 +38,9 @@ export class DispatchSpans {
         try {
             const result = await context.with(trace.setSpan(context.active(), span), next);
             // next() resolves with a failed handler's error. it only rejects when a hook breaks
-            if (result.outcome === 'failed') markFailed(span, result.caught);
+            if (result.outcome === 'failed') markFailed(span, errorTypeOf(result.caught));
         } catch (caught) {
-            markFailed(span, caught);
+            markFailed(span, errorTypeOf(caught));
             throw caught;
         } finally {
             span.end();

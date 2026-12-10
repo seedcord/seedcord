@@ -7,7 +7,7 @@ import {
     PeriodicExportingMetricReader
 } from '@opentelemetry/sdk-metrics';
 import { InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace';
-import { DispatchContext, PublishDefault, RegisterDefaults } from '@seedcord/core/internal';
+import { DispatchContext, PublishDefault, RegisterDefaults, wrapRestCalls } from '@seedcord/core/internal';
 import { PluginHost } from '@seedcord/core/plugin';
 import { HostPlugins, HostReader } from '@seedcord/types/internal';
 
@@ -52,7 +52,8 @@ class TestHost<TransportT extends Transport, RuntimeT extends Runtime> extends P
     constructor(transport: TransportT, runtime: RuntimeT, api: string) {
         PluginHost.release();
         super(transport, runtime, undefined);
-        this.rest = new REST({ api, retries: 0 }).setToken('test-token');
+        // each transport wraps its REST client the same way
+        this.rest = wrapRestCalls(this, new REST({ api, retries: 0 }).setToken('test-token'));
         // each transport's subscriber loader calls this at startup
         this.bus[RegisterDefaults]();
     }

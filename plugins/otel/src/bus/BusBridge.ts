@@ -4,10 +4,11 @@ import { keepDefined } from '@seedcord/utils';
 import { errorReason } from '@seedcord/utils/internal';
 
 import { errorTypeOf } from '#src/dispatch/markFailed';
-import { ATTR, METRIC, SECONDS_BUCKETS } from '#src/plugin/names';
+import { ATTR, METRIC } from '#src/plugin/names';
+import { secondsHistogram, toSeconds } from '#src/plugin/secondsHistogram';
 
 import type { OtelUserData } from '#src/plugin/OtelOptions';
-import type { Counter, Histogram, Logger, Meter } from '@opentelemetry/api';
+import type { Counter, Logger, Meter } from '@opentelemetry/api';
 import type { CoreBase, SubscriptionData, SubscriptionKey } from '@seedcord/core';
 
 type Bus = CoreBase['bus'];
@@ -23,8 +24,6 @@ function subscription<Key extends SubscriptionKey>(
 ): Subscription {
     return { on: (bus) => bus.on(key, listener), off: (bus) => bus.off(key, listener) };
 }
-
-const toSeconds = (ms: number): number => ms / 1000;
 
 // passed in because the global API would still reach a provider that the bot's own SDK registered
 interface Outputs {
@@ -104,14 +103,12 @@ export class BusBridge implements Disposable {
     }
 
     private metrics(meter: Meter): Subscription[] {
-        const seconds = (name: string): Histogram =>
-            meter.createHistogram(name, { unit: 's', advice: { explicitBucketBoundaries: SECONDS_BUCKETS } });
         const inFlight = meter.createUpDownCounter(METRIC.dispatchInFlight);
-        const dispatchDuration = seconds(METRIC.dispatchDuration);
-        const queued = seconds(METRIC.dispatchQueued);
+        const dispatchDuration = secondsHistogram(meter, METRIC.dispatchDuration);
+        const queued = secondsHistogram(meter, METRIC.dispatchQueued);
         const received = meter.createCounter(METRIC.interactionsReceived);
-        const responseDuration = seconds(METRIC.responseDuration);
-        const eventDuration = seconds(METRIC.eventDuration);
+        const responseDuration = secondsHistogram(meter, METRIC.responseDuration);
+        const eventDuration = secondsHistogram(meter, METRIC.eventDuration);
         const eventHandlers = meter.createCounter(METRIC.eventHandlers);
         const rateLimited = meter.createCounter(METRIC.restRateLimited);
 

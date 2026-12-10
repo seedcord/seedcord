@@ -28,7 +28,8 @@ export interface OtelUserData {
 
 export interface OtelOptions {
     /**
-     * `false` turns traces off. The plugin then doesn't start a tracer provider or write dispatch spans.
+     * `false` turns traces off. The plugin then doesn't start a tracer provider or write spans of its own.
+     * `this.trace.record()` still writes to a tracer provider that your own SDK registered.
      *
      * @defaultValue true
      */
@@ -59,7 +60,7 @@ export interface OtelOptions {
      */
     sdkConfig?: OtelSdkConfig;
     /**
-     * Return `true` to skip the spans for a dispatch and its steps. The plugin calls it once per dispatch.
+     * Return `true` to skip the spans for a dispatch, its steps, and the REST and kv calls inside it. The plugin calls it once per dispatch.
      * Metrics still count a skipped dispatch.
      *
      * @example
@@ -90,7 +91,7 @@ export const PROVIDER_OPTIONS = [
 
 export type ProviderOptions = Pick<OtelOptions, (typeof PROVIDER_OPTIONS)[number]>;
 
-type Switch = ExtractStrict<keyof OtelOptions, 'traces' | 'metrics' | 'logs'>;
+export type Switch = ExtractStrict<keyof OtelOptions, 'traces' | 'metrics' | 'logs'>;
 
 export function isOn(options: Pick<OtelOptions, Switch>, signal: Switch): boolean {
     return options[signal] !== false;

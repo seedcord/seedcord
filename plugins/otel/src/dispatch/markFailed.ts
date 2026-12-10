@@ -9,7 +9,7 @@ export function errorTypeOf(caught: unknown): string {
 }
 
 // doesn't write an exception record. BusBridge writes it from the fault keys because they have the origin and user ids
-export function markFailed(span: Span, caught: unknown): void {
+export function markFailed(span: Span, errorType: string): void {
     span.setStatus({ code: SpanStatusCode.ERROR });
-    span.setAttribute(ATTR.errorType, errorTypeOf(caught));
+    span.setAttribute(ATTR.errorType, errorType);
 }

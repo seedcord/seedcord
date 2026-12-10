@@ -1,16 +1,16 @@
 import { context, trace } from '@opentelemetry/api';
 
-import { markFailed } from '#src/dispatch/markFailed';
+import { errorTypeOf, markFailed } from '#src/dispatch/markFailed';
 import { SCOPE } from '#src/plugin/names';
 
 import type { Attributes } from '@opentelemetry/api';
 import type { Promisable } from 'type-fest';
 
 /**
- * Times a piece of work, like a database query, as its own span under the active span. In a handler, that's
+ * Times a piece of work (like a database query) in its own span under the active span. In a handler, that's
  * the handler's step. It returns what `fn` returns.
  *
- * @throws Whatever `fn` throws, after the span gets status ERROR and the error's class as `error.type`.
+ * @throws Whatever `fn` throws. Before it rethrows, it sets the span's status to ERROR and `error.type` to the error's class.
  *
  * @example
  * ```ts
@@ -22,7 +22,7 @@ export async function record<Return>(name: string, fn: () => Promisable<Return>)
     try {
         return await context.with(trace.setSpan(context.active(), span), fn);
     } catch (caught) {
-        markFailed(span, caught);
+        markFailed(span, errorTypeOf(caught));
         throw caught;
     } finally {
         span.end();

@@ -4,6 +4,11 @@
  */
 export interface RequestEvent {
     readonly request: Pick<Request, 'method' | 'url' | 'headers'>;
+    /**
+     * `'interaction'` or `'webhookEvent'` when the request has Discord's signature headers. Any other request
+     * gets `undefined`. seedcord checks the signature after the hook starts.
+     */
+    readonly discord: 'interaction' | 'webhookEvent' | undefined;
 }
 
 /**

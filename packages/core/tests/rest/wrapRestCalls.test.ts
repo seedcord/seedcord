@@ -103,15 +103,18 @@ describe('aroundRest', () => {
 
         await rest.get(`/channels/${CHANNEL}/messages`, { query: new URLSearchParams({ limit: '5' }) });
         await rest.post(`/interactions/${CHANNEL}/${TOKEN}/callback?with_response=true`, { body: {} });
+        // Routes.user('@me') writes @ as %40
+        await rest.get('/users/%40me');
 
         expect(seen.events.map(({ method, route }) => `${method} ${route}`)).toEqual([
             'GET /channels/:id/messages',
-            'POST /interactions/:id/:token/callback'
+            'POST /interactions/:id/:token/callback',
+            'GET /users/@me'
         ]);
-        expect(seen.events.map(({ query }) => query?.toString())).toEqual(['limit=5', 'with_response=true']);
+        expect(seen.events.map(({ query }) => query?.toString())).toEqual(['limit=5', 'with_response=true', undefined]);
         expect(JSON.stringify(seen.events)).not.toContain(TOKEN);
-        expect(stores).toEqual(['/channels/:id/messages', '/interactions/:id/:token/callback']);
-        expect(seen.statuses).toEqual([200, 200]);
+        expect(stores).toEqual(['/channels/:id/messages', '/interactions/:id/:token/callback', '/users/@me']);
+        expect(seen.statuses).toEqual([200, 200, 200]);
     });
 
     it("rejects the call when @discordjs/rest doesn't have the route template", async () => {

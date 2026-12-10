@@ -7,7 +7,7 @@ OpenTelemetry keeps the current span in an [`AsyncLocalStorage`](https://nodejs.
 
 seedcord calls your plugin's [`aroundDispatch`](ref:core/Plugin.aroundDispatch), and the dispatch runs when your hook calls `next()`. When you call `next()` inside a store's `run()`, every step of the dispatch can read that store's value. So can every call those steps make.
 
-Use it in a plugin that sets a tracing context or times each step. That plugin can be a package you publish or a class in your bot's `src/plugins/`. For OpenTelemetry, [`@seedcord/plugin-otel`](/plugins/otel) already implements this hook, with a span for every dispatch and a child span for each step. To also wrap each REST call, kv call, or web request, read [Wrapping requests and calls](/writing-plugins/around-calls).
+Use it in a plugin that sets a tracing context or times each step. That plugin can be a package you publish or a class in your bot's `src/plugins/`. For OpenTelemetry, use [`@seedcord/plugin-otel`](/plugins/otel). It gives each dispatch a span and each step a child span. To also wrap each REST call, kv call, or web request, read [Wrapping requests and calls](/writing-plugins/around-calls).
 
 ## A first hook
 

@@ -25,7 +25,7 @@
 
 `@seedcord/plugin-otel` sends your bot's traces, metrics, and logs over OTLP, the OpenTelemetry protocol, to any backend or collector that accepts it. Each dispatch becomes a span with a child for each step, and the plugin counts dispatches, replies, REST calls, and faults.
 
-It works with a gateway bot, with an http bot on your own server, and with an http bot on Cloudflare Workers. On Workers it exports at the end of each dispatch. It traces Discord REST calls on Node only.
+It works with a gateway bot, with an http bot on your own server, and with an http bot on Cloudflare Workers. On every runtime, it traces Discord REST calls, kv calls, requests to plugin routes, and plugin work. On Workers it exports each time a traced call ends, like a dispatch or a request to a plugin's route.
 
 seedcord is in beta, so a minor version can break your bot. Each release's changelog says what changed and how to update.
 
