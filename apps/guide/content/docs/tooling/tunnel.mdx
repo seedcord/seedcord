@@ -7,7 +7,7 @@ Discord delivers interactions and [webhook events](/events/webhook-events) by po
 
 <Callout type="transport">
 
-A gateway bot gets its interactions over its own connection to Discord, so `seedcord dev` opens a tunnel for it only when it has a webhook event handler.
+A gateway bot gets interactions over its websocket, so it only needs a tunnel for webhook events. `seedcord dev` opens one when the bot has a webhook event handler.
 
 </Callout>
 

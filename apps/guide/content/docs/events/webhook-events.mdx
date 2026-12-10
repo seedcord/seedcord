@@ -58,7 +58,7 @@ An http bot doesn't have a websocket, so on http `EventHandler` takes only the n
 
 `this.event` is a tuple of two things: the event's data, and the time Discord sent it as a `Date`. The data is [Discord's raw object](https://docs.discord.com/developers/events/webhook-events#application-authorized-application-authorized-structure) for that event, so on an install `data.user` is an `APIUser`. `data.guild` is an `APIGuild` too, but only if someone added your app to a server.
 
-The time matters because Discord doesn't deliver webhook events in order. A removal can arrive before the install it undoes. When the order matters to you, compare `sentAt`. For example, if you keep the latest install state in [kv](/built-ins), skip the write if its `sentAt` is older than the one you stored.
+The time matters because Discord doesn't deliver webhook events in order. A removal can arrive before the install it undoes. When the order matters to you, compare `sentAt`. For example, if you keep the latest install state in [kv](/built-ins), don't write an event whose `sentAt` is older than the one you stored.
 
 ## Mixing them with discord.js events
 
@@ -146,4 +146,4 @@ While you develop, `seedcord dev` sets all of this up on your app. It points the
 
 In production, you set the same things by hand. Open your app's **Webhooks** page in the [developer portal](https://discord.com/developers/applications), and under **Endpoint**, enter your bot's public URL. Then turn on **Events**, select the events that you have handlers for, and save. Discord posts a signed ping to the URL before it saves it, so your bot has to be running at that address first.
 
-The URL can use any path because your bot answers webhook events on every path of its address. A gateway bot answers them on `server.port`, the same web server that [plugin routes](/writing-plugins/web-requests) use.
+The URL can use any path because your bot answers webhook events on every path of its address. The exception is a bot on Cloudflare Workers with pages. Cloudflare answers a POST to one of those pages with a 405 before your bot runs, so give the URL a path outside them, like `/__seedcord/webhook-events`, which `seedcord dev` uses. A gateway bot answers them on `server.port`, the same web server that [plugin routes](/writing-plugins/web-requests) use.

@@ -22,7 +22,7 @@ Keep the token private because anyone who holds it controls your bot. You paste 
 
 Make one application to develop against and another one that your users add. Each has its own token. Your project's `.env` holds the test application's token, and the host that runs your bot holds the production one.
 
-If both use one application, your laptop and your users' bot are the same bot. On gateway, both connections receive every interaction and race to answer it. On http, `seedcord dev` points the interactions endpoint URL at your tunnel, so your users' interactions reach your laptop. The same happens to the webhook events URL on either transport once your bot has a webhook event handler.
+If both use one application, your laptop and your users' bot are the same bot. On gateway, both connections receive every interaction and race to answer it. On http, `seedcord dev` points the interactions endpoint URL at your tunnel, so your users' interactions reach your laptop. Once your bot has a webhook event handler, `seedcord dev` also points the webhook events URL at your tunnel, on either transport.
 
 ## Turn on the intents you need
 
