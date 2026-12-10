@@ -1,6 +1,6 @@
 ---
 title: Wrapping requests and calls
-description: Wrap every call that your bot makes, like a REST call or a kv read, in a plugin hook to time it or run it inside a tracing span.
+description: Wrap the work that your bot does, like a web request, a REST call, or a kv read, in a plugin hook to time it or run it inside a tracing span.
 ---
 
 With only [`aroundDispatch`](/writing-plugins/around-dispatch), a tracing plugin can start one span for each dispatch. It can't show which REST call or kv read inside the handler was slow. Work outside a dispatch, like a request to a plugin's route or a scheduled task, doesn't get a span at all.
@@ -144,15 +144,15 @@ Call `next()` exactly once and await it before the hook returns. seedcord throws
 
 If the hook breaks before it calls `next()`, the call never runs. The code that made the call gets the error:
 
-- A request fails with a 500. On an http bot, every interaction fails too, and Discord shows the user an error.
+- A request fails with a 500. On an http bot, that includes the interaction, and Discord shows the user an error.
 - A REST call or a kv call rejects with the error.
 - A task fails, and its `onError()` gets the error.
+
+So catch errors from your tracing or timing code inside the hook.
 
 For a dispatch, read [what a broken hook does](/writing-plugins/around-dispatch#when-the-hook-breaks).
 
 If the hook breaks after `next()`, the call keeps its own result, and seedcord reports the hook's error on the `unknownException` bus event.
-
-If your hook breaks before `next()`, it fails every call that it wraps, so catch errors from your own tracing or timing code inside the hook.
 
 ### Calls from your own hook
 

@@ -31,8 +31,6 @@ export interface BrokenHook<Result> {
 const runningHooks = new AsyncLocalStorage<ReadonlySet<object>>();
 const NO_HOOKS: ReadonlySet<object> = new Set();
 
-// if a hook skips next(), the work never runs. calling it twice runs the work twice.
-// returning early leaves the chain without the work's result. this counts the calls so result() can throw for each case
 class HookCall<Result> {
     private calls = 0;
     private settled: PromiseSettledResult<Result> | undefined;
@@ -58,6 +56,7 @@ class HookCall<Result> {
         return this.settled?.status === 'rejected' && this.settled.reason === caught;
     }
 
+    // otherwise the work would run zero times or twice, or the caller wouldn't get a result
     public result(): Result {
         if (this.calls === 0) throw this.broke('never called next()');
         // run() throws on a second call, but the hook can catch that error and return normally

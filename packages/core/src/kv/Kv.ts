@@ -13,7 +13,6 @@ import type { ArraySlice } from 'type-fest';
 type ConfiguredDriver = NonNullable<Config['kv']>;
 type CollectionPath = KvEvent['collection'];
 
-// the collection path without its name, like ['plugins', 'tasks']
 type KvOwner = ArraySlice<CollectionPath, 0, -1>;
 
 // TValue as JSON.stringify writes it, with never in place of a function, Map, Set, or bigint.
