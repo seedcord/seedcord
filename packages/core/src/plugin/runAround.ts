@@ -27,7 +27,7 @@ export interface BrokenHook<Result> {
 }
 
 // the labels of the plugins whose hook code is running. a call from that code skips their hooks.
-// otherwise an aroundKv that writes to kv runs itself infinitely for example
+// without the skip, an aroundKv that saves to kv would call itself forever
 const runningHooks = new AsyncLocalStorage<ReadonlySet<string>>();
 const NO_HOOKS: ReadonlySet<string> = new Set();
 

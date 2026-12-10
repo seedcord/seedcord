@@ -290,8 +290,8 @@ export abstract class Plugin<
 
     /**
      * Wraps each request to a plugin's `fetch` or the interactions engine. It also wraps the 404 that a
-     * gateway bot sends when a request misses every plugin route. Health checks and static files from the
-     * `client` folder don't run it. `next()` resolves with the response.
+     * gateway bot sends when a request misses every plugin route. It doesn't run for health checks or for
+     * static files from the `client` folder. `next()` resolves with the response.
      */
     aroundRequest?(event: RequestEvent, next: () => Promise<RequestResponse>): Promise<void>;
 
@@ -303,8 +303,9 @@ export abstract class Plugin<
 
     /**
      * Wraps each call that `core.kv`, a plugin's `this.kv`, and seedcord's rate limits make to the kv
-     * driver. `entries()` doesn't run it. `next()` resolves with the driver's result or rejects with a
-     * `CoreKvDriverFailed` error. A kv call inside the hook runs the hook again.
+     * driver. Listing a collection doesn't run this hook, but the reads and deletes that `entries()` makes for
+     * expired records do. `next()` resolves with the driver's result or rejects with a `CoreKvDriverFailed`
+     * error. A kv call from the hook's own code skips this plugin's hooks.
      */
     aroundKv?(event: KvEvent, next: () => Promise<unknown>): Promise<void>;
 
@@ -320,7 +321,8 @@ export abstract class Plugin<
      *
      * @param name - What the work is, like `task`. `aroundWork` hooks get it as `event.name`.
      * @param attributes - Details about this run, like a task's key.
-     * @throws A **SeedcordError** if a hook throws before it calls `next()`. `work` doesn't run then.
+     * @throws A **SeedcordError** if a hook throws or skips `next()`. `work` doesn't run then.
+     * @throws A **SeedcordTypeError** with `CorePluginOutsideAttach` if `attach()` didn't build this plugin.
      */
     protected around<Result>(name: string, attributes: WorkAttributes, work: () => Promise<Result>): Promise<Result> {
         const { key } = this.#attached('this.around()');

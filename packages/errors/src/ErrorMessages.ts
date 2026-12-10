@@ -112,7 +112,7 @@ const messages = {
     [SeedcordErrorCode.CoreKvTableNameInvalid]: (table: string) =>
         `${paint.bold('D1Driver')} can't use ${paint.sky(JSON.stringify(table))} as a table name because it writes the name into its SQL. Use a name that starts with a letter or _ and holds only letters, digits, and _, like ${paint.sky("'staging_kv'")}. D1 keeps the sqlite_ and _cf_ prefixes for itself.`,
     [SeedcordErrorCode.CoreRestRouteUnavailable]: () =>
-        `seedcord can't build the route for an ${paint.bold('aroundRest')} event because the installed ${paint.bold('@discordjs/rest')} changed ${paint.bold('REST.generateRouteData')}, which seedcord reads to keep ids and tokens out of the route. Install the ${paint.bold('@discordjs/rest')} version that your seedcord release depends on.`,
+        `seedcord can't build the route for an ${paint.bold('aroundRest')} event. It reads the route from ${paint.bold('REST.generateRouteData')}, and the installed ${paint.bold('@discordjs/rest')} changed it. On a gateway bot, install the ${paint.bold('discord.js')} version that your seedcord release depends on. On an http bot, install the ${paint.bold('@discordjs/rest')} version that it depends on.`,
     [SeedcordErrorCode.CoreBotMemberMissing]: (guildId: string) =>
         `The member cache of guild ${paint.sky(guildId)} doesn't hold the bot's member, so seedcord can't read the bot's permissions there. If ${paint.bold('clientOptions.makeCache')} limits ${paint.bold('GuildMemberManager')}, keep the bot's member with ${paint.sky('keepOverLimit: (member) => member.id === member.client.user.id')}.`,
     [SeedcordErrorCode.CoreBuiltModuleRanDirectly]: () =>
@@ -143,7 +143,7 @@ const messages = {
     [SeedcordErrorCode.CorePluginKeyUnattached]: (key: string) =>
         `A contributed class points at ${paint.sky(key)}, but the bot doesn't have a plugin attached there. This is a bug in seedcord.`,
     [SeedcordErrorCode.CorePluginAroundThrew]: (plugin: string, hook: string, reason: string) =>
-        `${plugin} threw from its ${paint.bold(hook)} hook. ${sentence(reason)} Catch the error inside the hook. seedcord passes on an error that ${paint.bold('next()')} rejects with unchanged, so this one came from the hook's own code.`,
+        `${plugin} threw from its ${paint.bold(hook)} hook. ${sentence(reason)} Catch the error inside the hook. This error came from the hook's own code because an error from ${paint.bold('next()')} never gets this code.`,
     [SeedcordErrorCode.CorePluginAroundNext]: (
         plugin: string,
         hook: string,

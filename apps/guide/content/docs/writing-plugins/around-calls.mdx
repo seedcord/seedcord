@@ -1,11 +1,11 @@
 ---
 title: Wrapping requests and calls
-description: Wrap each web request, Discord REST call, kv call, and a plugin's own work in a hook to time it or run it inside a tracing span.
+description: Wrap every call that your bot makes, like a REST call or a kv read, in a plugin hook to time it or run it inside a tracing span.
 ---
 
-With only [`aroundDispatch`](/writing-plugins/around-dispatch), a tracing plugin can start one span for each dispatch. It can't tell you which REST call or kv read inside the handler took the time. Work outside a dispatch, like a request to a plugin's route or a scheduled task, doesn't get a span at all.
+With only [`aroundDispatch`](/writing-plugins/around-dispatch), a tracing plugin can start one span for each dispatch. It can't show which REST call or kv read inside the handler was slow. Work outside a dispatch, like a request to a plugin's route or a scheduled task, doesn't get a span at all.
 
-These hooks wrap those calls. Each one works like `aroundDispatch`: seedcord calls your hook with an event, and the call runs when your hook calls `next()`.
+These hooks wrap those calls. Each one works like `aroundDispatch`: seedcord passes your hook an event, and the wrapped call runs when your hook calls `next()`.
 
 {/* prettier-ignore-start */}
 
@@ -53,9 +53,9 @@ In an http plugin, import `Plugin` and the event types from `@seedcord/http`. Th
 
 </Callout>
 
-`RequestLog` times `next()` and reads the status from what it resolves with. `event.request` holds the method, the url, and the headers. The headers can hold a cookie or an `Authorization` token, so leave them out of anything you send to another service. The hook can't read the request body because the plugin or the engine that answers the request reads it. `next()` resolves with only the response's status and headers because the web server sends the body.
+`RequestLog` times `next()` and reads the status from the response that it resolves with. `event.request` holds the method, the url, and the headers. The headers can hold a cookie or an `Authorization` token, so leave them out of anything you send to another service. The hook can't read the request body because the plugin or the engine that answers the request reads it. `next()` resolves with only the response's status and headers because the web server sends the body.
 
-The web server answers the health check and the files in your `client` folder before the hook runs, so `RequestLog` doesn't log them. `RequestLog` stops its timer when `next()` resolves, and `next()` resolves once the response is ready to send. If a plugin's route streams its body, the stream keeps running after your hook returns.
+The web server answers the health check and the files in your `client` folder before the hook runs, so `RequestLog` doesn't log them. `RequestLog`'s time doesn't include sending the body because `next()` resolves once the response is ready to send. If a plugin's route streams its body, the stream keeps running after your hook returns.
 
 <Callout type="transport" only="http">
 
@@ -100,7 +100,7 @@ If the call fails, `next()` rejects with its error, like a `DiscordAPIError` for
 
 ## kv calls
 
-`aroundKv` wraps each call that `core.kv`, a plugin's `this.kv`, and seedcord's rate limits make to the kv driver. `aroundKv` doesn't run when you list a collection with `entries()`. The hook gets a [`KvEvent`](ref:core/KvEvent):
+`aroundKv` wraps each call that `core.kv`, a plugin's `this.kv`, and seedcord's rate limits make to the kv driver. Listing a collection with `entries()` doesn't run `aroundKv`, but the reads and deletes that `entries()` makes for expired records do. The hook gets a [`KvEvent`](ref:core/KvEvent):
 
 - `operation` is `'read'`, `'write'`, or `'delete'`.
 - `collection` starts with who owns the records and ends with the collection's name. `core.kv.collection('profile')` gives `['app', 'profile']`, a plugin's `this.kv` gives `['plugins', 'tasks', 'job']`, and seedcord's rate limits use `['seedcord', 'rate-limit']`.
@@ -110,7 +110,7 @@ If the call fails, `next()` rejects with its error, like a `DiscordAPIError` for
 
 ## Work your plugin starts
 
-seedcord runs those hooks above around every dispatch, request, REST call, and kv call. If your plugin starts work on its own, like a job on a timer, wrap it in [`this.around()`](ref:core/Plugin.around) to run every plugin's `aroundWork` hook around it:
+seedcord runs these hooks for the calls that it makes itself. If your plugin starts work on its own, like a job on a timer, wrap it in [`this.around()`](ref:core/Plugin.around) to run every plugin's `aroundWork` hook around it:
 
 ```ts twoslash title="src/plugins/GuildSync.ts"
 import { Plugin } from '@seedcord/gateway';
@@ -132,7 +132,7 @@ export class GuildSync extends Plugin {
 }
 ```
 
-`aroundWork` hooks get a [`WorkEvent`](ref:core/WorkEvent) with `plugin` set to `'GuildSync'`, `name` set to `'guild-sync'`, and `attributes` set to `{ guilds: 3 }` for three guilds. A tracing plugin can use `name` as the span's name and `attributes` as its attributes, so pass a short name for the kind of work and the details of this run. An attribute takes a string, a number, or a boolean. Your plugin's own `aroundWork` runs around this work too. `this.around()` resolves with what `sync()` resolves with, and it rejects with the error if `sync()` throws.
+`aroundWork` hooks get a [`WorkEvent`](ref:core/WorkEvent) with `plugin` set to `GuildSync`'s attach key, `name` set to `'guild-sync'`, and `attributes` set to `{ guilds: 3 }` for three guilds. A tracing plugin can use `name` as the span's name and `attributes` as its attributes, so pass a short name for the kind of work and the details of this run. An attribute takes a string, a number, or a boolean. Your plugin's own `aroundWork` runs around this work too. `this.around()` resolves with what `sync()` resolves with, and it rejects with the error if `sync()` throws.
 
 [`@seedcord/plugin-tasks`](/plugins/tasks) runs each task's `execute()` this way, with `name` set to `'task'` and the task's `key` and `trigger` in `attributes`.
 
@@ -144,12 +144,13 @@ Call `next()` exactly once and await it before the hook returns. seedcord throws
 
 If the hook breaks before it calls `next()`, the call never runs. The code that made the call gets the error:
 
-- A request fails. The bot's own web server answers it with a 500. On an http bot, every interaction fails too, and Discord shows the user an error.
+- A request fails with a 500. On an http bot, every interaction fails too, and Discord shows the user an error.
 - A REST call or a kv call rejects with the error.
 - A task fails, and its `onError()` gets the error.
-- seedcord answers an interaction with the error card. For an event or an autocomplete, read [what a broken hook does to a dispatch](/writing-plugins/around-dispatch#when-the-hook-breaks).
 
-If the hook breaks after `next()`, the call keeps its own result, and seedcord only reports the hook's error.
+For a dispatch, read [what a broken hook does](/writing-plugins/around-dispatch#when-the-hook-breaks).
+
+If the hook breaks after `next()`, the call keeps its own result, and seedcord reports the hook's error on the `unknownException` bus event.
 
 If your hook breaks before `next()`, it fails every call that it wraps, so catch errors from your own tracing or timing code inside the hook.
 
@@ -173,4 +174,4 @@ seedcord.attach('tracing', Tracing).attach('requests', RequestLog);
 
 `tracing` is attached first, so the hook in `RequestLog` runs inside any `AsyncLocalStorage` value that the hook in `Tracing` sets. Your log sink can then call `getStore()` on that storage and add the trace id to each line that `RequestLog` writes. If several plugins have the same hook, attach the one that sets a context first. Hooks from plugins attached before it run outside its context.
 
-The hooks also nest inside each other. For example, a REST call from a handler runs inside the `AsyncLocalStorage` value that your `aroundDispatch` sets. If both hooks start a span, the REST call's span becomes a child of the dispatch's span.
+Hooks of different kinds nest too. For example, a REST call from a handler runs inside the `AsyncLocalStorage` value that your `aroundDispatch` sets. If both hooks start a span, the REST call's span becomes a child of the dispatch's span.

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Plugin } from '@seedcord/core/plugin';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
+import { Boom } from '#tests/fixtures/jobs/Boom';
 import { Tick } from '#tests/fixtures/tasks/Tick';
 import { boot, captureLogs } from '#tests/utils/host';
 
@@ -38,9 +39,9 @@ describe('Tasks under aroundWork', () => {
         ]);
     });
 
-    it('fails the run without running the task when the hook throws before next()', async () => {
+    it("fails the run and hands onError() the hook's error when the hook throws before next()", async () => {
         using _logs = captureLogs();
-        await using booted = await boot(options);
+        await using booted = await boot({ path: path.resolve(import.meta.dirname, 'fixtures/jobs') });
         const { host, tasks } = booted;
         const ran = vi.fn();
         host.bus.on('taskRan', ran);
@@ -53,9 +54,11 @@ describe('Tasks under aroundWork', () => {
             }
         );
 
-        await tasks.trigger(Tick);
+        await tasks.trigger(Boom);
 
-        expect(host.runs).toEqual([]);
-        expect(ran).toHaveBeenCalledWith(expect.objectContaining({ key: 'Tick', outcome: 'failed' }));
+        expect(host.runs).toEqual([
+            { task: 'onError', trigger: 'manual', data: expect.stringContaining('tracer exploded') as string }
+        ]);
+        expect(ran).toHaveBeenCalledWith(expect.objectContaining({ key: 'Boom', outcome: 'failed' }));
     });
 });
