@@ -116,9 +116,6 @@ import { SlashHandler, SlashRoute } from '@seedcord/gateway';
 // ---cut-start---
 import type { Otel } from '@seedcord/plugin-otel';
 declare module '@seedcord/gateway' {
-    interface SlashRegistry {
-        ban: { options: {}; cache: 'cached' };
-    }
     interface DispatchMemberValues {
         trace: ReturnType<Otel['dispatchMembers']['trace']>;
     }
