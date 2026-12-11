@@ -89,7 +89,7 @@ To wrap only the whole dispatch, check `event.phase` and pass every other phase 
 
 On `'refused'` and `'failed'`, `caught` holds the thrown value. For an event, the `'dispatch'` call reports an outcome that only covers `dispatchMembers` and the middleware. When a handler throws, its own `'handler'` call reports `'failed'`.
 
-The hook can't hide or change an error. seedcord answers the user whatever the hook does with the result. Either way, a refused or failed step stops the rest of the dispatch, but an event's other handlers keep running when one of them fails.
+The hook can't hide or change an error. seedcord still reports the error, whatever your hook does with the result. If the dispatch came from an interaction, seedcord also replies to the user. Either way, a refused or failed step stops the rest of the dispatch, but an event's other handlers keep running when one of them fails.
 
 Say you want a warning in your logs whenever a step takes longer than a second. The warning should also say how the step ended. The hook times `next()` and reads the result:
 

@@ -35,6 +35,12 @@ export class Unban extends Task<UnbanData> {
 
 `this.data` has the type `UnbanData`. Put ids in the data, like `guildId` and `userId`, and fetch what you need when the task runs. A job can run days later, so a member or a guild that you copied today could be out of date by then.
 
+<Callout type="transport" only="http">
+
+Import `Task` and `RegisterTask` from `@seedcord/plugin-tasks/http`. An http bot doesn't have `this.core.bot.client`, so `Unban` has to remove the ban through `this.core.rest`, like `await this.core.rest.delete(Routes.guildBan(guildId, userId))`.
+
+</Callout>
+
 A scheduled task doesn't use `protect`. If two jobs of `Unban` are set for the same time, both run at once.
 
 ## Scheduling a job
