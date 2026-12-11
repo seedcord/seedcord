@@ -10,7 +10,7 @@ import { traceMember } from '#src/dispatch/record';
 import { GatewayGauges, isGatewayCore } from '#src/gateway/GatewayGauges';
 import { diagLoggerOf } from '#src/log-sink/diagLoggerOf';
 import { SCOPE, SDK_LABEL } from '#src/plugin/names';
-import { isOn, PROVIDER_OPTIONS } from '#src/plugin/OtelOptions';
+import { PROVIDER_OPTIONS } from '#src/plugin/OtelOptions';
 import { currentPreloaded } from '#src/plugin/Preloaded';
 import { shutdownTimeoutMs, Signals } from '#src/plugin/Signals';
 
@@ -54,7 +54,7 @@ export abstract class OtelPlugin extends Plugin {
     readonly #preloaded = currentPreloaded();
     #running: Running | undefined;
 
-    // takes the platform here because a subclass field isn't set yet when super() needs its timeout
+    // takes the platform here because super() needs its timeout before a subclass field is set
     protected constructor(
         host: CoreBase,
         private readonly platform: Platform,
@@ -66,14 +66,14 @@ export abstract class OtelPlugin extends Plugin {
                 `${paint.sky('endpoint')} ${paint.sky(`'${options.endpoint}'`)} isn't an http or https URL. Pass one like ${paint.sky('http://localhost:4318')}`
             );
         }
-        // true is fine because the preload already starts every signal
+        // true is fine because the preload starts every signal anyway
         const configured = PROVIDER_OPTIONS.filter((key) => options[key] !== undefined && options[key] !== true);
         if (configured.length > 0 && this.#preloaded !== undefined) {
             this.rejectOptions(
                 `The plugin can't apply ${configured.map((key) => paint.sky(key)).join(', ')} because ${paint.bold('@seedcord/plugin-otel/preload')} started the providers before the bot loaded. Remove ${paint.bold('@seedcord/plugin-otel/preload')} from ${paint.sky('preload')} in ${paint.sky('seedcord.config.ts')} to pass them. To set only the collector address, use ${paint.sky('OTEL_EXPORTER_OTLP_ENDPOINT')}`
             );
         }
-        // here because a plugin attached before this one can call REST in its init()
+        // in the constructor. otherwise a plugin attached before this one could call REST before our init() runs
         this.#preloaded?.undici.skipOrigin(host.rest.options.api);
         this.#options = options;
     }
@@ -84,34 +84,34 @@ export abstract class OtelPlugin extends Plugin {
         await using stack = new AsyncDisposableStack();
         const { core } = this;
         const { api } = core.rest.options;
-        const traces = isOn(options, 'traces');
-        const metricsOn = isOn(options, 'metrics');
         const preloaded = this.#preloaded;
         let signals: Signals;
         if (preloaded === undefined) {
             signals = stack.use(await Signals.start(options, this.platform.providers));
-            if (traces || metricsOn) stack.use(this.platform.undiciSpans(api, { traces, metrics: metricsOn }));
+            if (signals.on.traces || signals.on.metrics) stack.use(this.platform.undiciSpans(api, signals.on));
         } else {
             // dispose only flushes these because seedcord dev runs the preload once per process
             signals = preloaded.signals;
             stack.defer(() => signals.flush());
         }
         signals.reportTo(diagLoggerOf(this.logger.withLabel(SDK_LABEL)));
+        // with the preload this is every signal. the constructor already rejects an option that turns one off
+        const { on } = signals;
 
         const gateway = isGatewayCore(core);
-        const meter = metricsOn ? metrics.getMeter(SCOPE) : undefined;
-        const logger = isOn(options, 'logs') ? logs.getLogger(SCOPE) : undefined;
+        const meter = on.metrics ? metrics.getMeter(SCOPE) : undefined;
+        const logger = on.logs ? logs.getLogger(SCOPE) : undefined;
         stack.use(new BusBridge(core.bus, { meter, logger }, options.userData, () => this.#flush()));
         if (meter !== undefined && gateway) stack.use(new GatewayGauges(meter, core.bot.client));
 
-        const tracer = traces ? trace.getTracer(SCOPE) : undefined;
+        const tracer = on.traces ? trace.getTracer(SCOPE) : undefined;
         const spans = tracer && new DispatchSpans(tracer, options, gateway);
         const calls = tracer || meter ? new CallSignals(tracer, meter, api) : undefined;
 
         this.#running = { stack: stack.move(), signals, spans, calls };
     }
 
-    // doesn't flush because aroundRequest flushes when the dispatch's request ends
+    // doesn't flush because aroundRequest flushes once the dispatch's request ends
     public override async aroundDispatch(event: DispatchEvent, next: Next): Promise<void> {
         await (this.#running?.spans?.around(event, next) ?? next());
     }
@@ -121,11 +121,7 @@ export abstract class OtelPlugin extends Plugin {
     }
 
     public override async aroundRequest(event: RequestEvent, next: () => Promise<RequestResponse>): Promise<void> {
-        try {
-            await this.#aroundCall((calls) => calls.request(event, next), next);
-        } finally {
-            this.#flush();
-        }
+        await this.#aroundCall((calls) => calls.request(event, next), next).finally(() => this.#flush());
     }
 
     public override async aroundKv(event: KvEvent, next: () => Promise<unknown>): Promise<void> {
@@ -133,11 +129,7 @@ export abstract class OtelPlugin extends Plugin {
     }
 
     public override async aroundWork(event: WorkEvent, next: () => Promise<unknown>): Promise<void> {
-        try {
-            await this.#aroundCall((calls) => calls.work(event, next), next);
-        } finally {
-            this.#flush();
-        }
+        await this.#aroundCall((calls) => calls.work(event, next), next).finally(() => this.#flush());
     }
 
     public override async dispose(): Promise<void> {
@@ -147,7 +139,7 @@ export abstract class OtelPlugin extends Plugin {
     }
 
     // the hooks also run before init() and after dispose(), like when a webhook log posts during shutdown.
-    // the call runs untraced then because a throw would fail it
+    // the call just runs untraced then. otherwise the plugin would throw and fail the bot's call
     async #aroundCall(record: (calls: CallSignals) => Promise<void>, next: () => Promise<unknown>): Promise<void> {
         const calls = this.#running?.calls;
         if (calls === undefined) await next();

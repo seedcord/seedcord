@@ -9,7 +9,7 @@ const NOTHING_TO_STOP: Disposable = { [Symbol.dispose]: () => undefined };
 export const edgePlatform: Platform = {
     providers: {
         metricReader: (exporter) => new FlushOnlyMetricReader({ exporter }),
-        // short because waitUntil keeps the request open until the flush ends, even when the collector is down
+        // short because waitUntil holds the request open for the whole flush, even with the collector down
         exportTimeoutMs: 2 * 1000,
         runtimeMetrics: () => NOTHING_TO_STOP
     },

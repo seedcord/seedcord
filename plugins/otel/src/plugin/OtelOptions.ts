@@ -83,7 +83,7 @@ export interface OtelOptions {
     userData?: OtelUserData;
 }
 
-// attach() rejects these with the preload because its providers are already running
+// attach() rejects these with the preload because its providers are already running by then
 export const PROVIDER_OPTIONS = [
     'endpoint',
     'sdkConfig',

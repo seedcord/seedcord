@@ -8,7 +8,7 @@ export function errorTypeOf(caught: unknown): string {
     return Error.isError(caught) ? caught.constructor.name : typeof caught;
 }
 
-// doesn't write an exception record. BusBridge writes it from the fault keys because they have the origin and user ids
+// leaves the exception record to BusBridge because it reads the origin and user ids from the fault keys
 export function markFailed(span: Span, errorType: string): void {
     span.setStatus({ code: SpanStatusCode.ERROR });
     span.setAttribute(ATTR.errorType, errorType);

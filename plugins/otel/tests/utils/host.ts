@@ -136,6 +136,6 @@ export async function edgeRequest(host: CoreBase, handler: () => void = () => un
     await requestScope.run({ waitUntil: (work) => kept.push(work) }, () =>
         discordPost(host, 'interaction', () => dispatcherFor(host)({ execute: () => Promise.resolve(handler()) }))
     );
-    // loops because a kept promise can pass more work to waitUntil before it settles
+    // loops because code that runs when a promise resolves can call waitUntil again
     while (kept.length > 0) await Promise.all(kept.splice(0));
 }

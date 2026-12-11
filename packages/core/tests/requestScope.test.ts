@@ -92,7 +92,7 @@ describe('afterRequestWork', () => {
             waitUntil(
                 setTimeout(20).then(() => {
                     order.push('rest call');
-                    // the loop exists for this call because it starts while the flush is already waiting
+                    // afterRequestWork loops because this one starts while the flush is already waiting
                     waitUntil(setTimeout(20).then(() => order.push('kv call')));
                 })
             );
@@ -101,5 +101,13 @@ describe('afterRequestWork', () => {
         await inFlight.drain(WINDOW_MS);
 
         expect(order).toEqual(['rest call', 'kv call', 'flush']);
+    });
+
+    it('still runs outside a request, like for a fault that seedcord reports after the reply', async () => {
+        const ran = Promise.withResolvers<string>();
+
+        afterRequestWork(() => Promise.resolve(ran.resolve('flush')));
+
+        await expect(ran.promise).resolves.toBe('flush');
     });
 });

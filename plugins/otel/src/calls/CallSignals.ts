@@ -97,8 +97,8 @@ export class CallSignals {
     }
 
     public async request({ request, discord }: RequestEvent, next: () => Promise<RequestResponse>): Promise<void> {
-        // the name is the method alone because a plugin route can take ids in its path.
-        // the query can hold a secret, like an OAuth callback's code
+        // just the method for the name because a plugin route can have ids in its path.
+        // the query can hold a secret like an OAuth callback's code. that's why url.query isn't here
         await this.timed({
             name: request.method,
             kind: SpanKind.SERVER,

@@ -90,7 +90,7 @@ function envTimeoutMs(env: string, fallback: number): number {
 // covers stopping the providers. the exporter's timeout already covers its own export
 const SHUTDOWN_MARGIN_MS = 1000;
 
-// takes the longest timeout because shutdown flushes every signal at once
+// uses the longest timeout because shutdown flushes every signal at once
 export function shutdownTimeoutMs(options: ProviderOptions, defaultTimeoutMs: number): number {
     const timeouts = mapValues(SIGNALS, ({ env }, signal) =>
         isOn(options, signal) ? envTimeoutMs(env, defaultTimeoutMs) : 0
@@ -163,6 +163,7 @@ export class Signals implements AsyncDisposable {
     private ownsDiag = false;
 
     private constructor(
+        public readonly on: Readonly<Record<Switch, boolean>>,
         private readonly owned: AsyncDisposableStack,
         private readonly started: readonly Started[]
     ) {}
@@ -190,14 +191,14 @@ export class Signals implements AsyncDisposable {
             if (!on[global.signal]) return undefined;
             const sdk = once(build);
             if (!global.register(global.forward(sdk))) return undefined;
-            // before build() because a build that throws would otherwise leave the forwarder registered
+            // before build(). otherwise a build that throws leaves the forwarder registered
             owned.defer(global.unregister);
             const provider = sdk();
             started.push({ signal: global.signal, provider });
             return provider;
         };
 
-        // builds the default processor only when sdkConfig doesn't pass one because nothing would shut down an unused one
+        // only builds the default processor when sdkConfig doesn't pass one. otherwise nothing shuts down the unused one
         startProvider(
             GLOBALS.traces,
             () =>
@@ -226,7 +227,7 @@ export class Signals implements AsyncDisposable {
                     ]
                 })
         );
-        // tied to the plugin's own provider because disable() leaves the callbacks on the provider.
+        // disable() leaves the callbacks on the provider. that's why the plugin disables its own set when it stops.
         // the bot's own provider gets one set for the whole process
         if (meter !== undefined) owned.use(defaults.runtimeMetrics());
         else if (on.metrics) startRuntimeMetricsOnce(defaults.runtimeMetrics);
@@ -248,7 +249,7 @@ export class Signals implements AsyncDisposable {
 
         // keeps a context manager that the bot registered
         if (on.traces && context.setGlobalContextManager(new ContextManager())) owned.defer(() => context.disable());
-        return new Signals(owned.move(), started);
+        return new Signals(on, owned.move(), started);
     }
 
     // only when this plugin started a provider. otherwise the bot's own SDK keeps its diag logger
@@ -260,7 +261,7 @@ export class Signals implements AsyncDisposable {
         this.ownsDiag = true;
     }
 
-    // doesn't reject because afterRequestWork would report the rejection as an unknownException
+    // never rejects. otherwise afterRequestWork would report the rejection as an unknownException
     public async flush(): Promise<void> {
         const flushed = await Promise.allSettled(this.started.map(({ provider }) => provider.forceFlush()));
         for (const result of flushed) {

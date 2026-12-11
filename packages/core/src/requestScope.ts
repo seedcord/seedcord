@@ -73,15 +73,18 @@ export function waitUntil(work: Promise<unknown>): void {
 // the otel plugin flushes here on Workers because a REST call can still run after the reply
 export function afterRequestWork(run: () => Promise<void>): void {
     const request = requestScope.getStore();
-    const pending = request === undefined ? new Set() : pendingOf(request);
+    if (request === undefined) {
+        run().catch(reportRejection);
+        return;
+    }
+    const pending = pendingOf(request);
     const finish = async (): Promise<void> => {
-        // awaits once first because a handler can call waitUntil() after this in the same tick.
-        // loops because a promise that settles can call waitUntil() again
+        // await before checking the size because a handler can still call waitUntil() later in this tick.
+        // it loops because code that runs when a promise settles can call it again
         do await Promise.allSettled(pending);
         while (pending.size > 0);
         await run();
     };
-    const done = finish().catch(reportRejection);
     // skips waitUntil() so a later afterRequestWork() doesn't wait on this one
-    request?.waitUntil(done);
+    request.waitUntil(finish().catch(reportRejection));
 }

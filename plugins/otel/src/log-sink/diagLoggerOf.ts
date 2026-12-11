@@ -5,17 +5,17 @@ import type { Logger } from '@seedcord/logger';
 
 let writing = false;
 
-// true during OtelLogSink.onLog for a diagnostic line because the logger calls each sink synchronously
+// OtelLogSink.onLog checks this. it only works because the logger calls each sink synchronously
 export function isWritingDiagnostic(): boolean {
     return writing;
 }
 
-// otel's verbose lines go to trace because seedcord's logger doesn't have a verbose level
 const LEVELS = {
     error: 'error',
     warn: 'warn',
     info: 'info',
     debug: 'debug',
+    // trace is verbose in seedcord's logger
     verbose: 'trace'
 } as const satisfies Record<keyof DiagLogger, keyof Logger>;
 

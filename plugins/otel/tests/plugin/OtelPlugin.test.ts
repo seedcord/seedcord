@@ -367,7 +367,7 @@ describe('a provider that fails to start', () => {
         const bound = new PeriodicExportingMetricReader({
             exporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE)
         });
-        // the plugin's meter provider throws on this reader because another provider already took it
+        // the plugin's meter provider throws on this reader because another provider already registered it
         const other = new MeterProvider({ readers: [bound] });
         await using _other = { [Symbol.asyncDispose]: () => other.shutdown() };
         using _global = { [Symbol.dispose]: () => trace.disable() };

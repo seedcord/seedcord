@@ -5,7 +5,7 @@ import { Signals } from '#src/plugin/Signals';
 import { serverPlatform } from '#src/server/serverPlatform';
 import { UndiciSpans } from '#src/undici/UndiciSpans';
 
-// the endpoints come from otel's env vars because seedcord imports this before bot.ts attaches the plugin
+// only otel's env vars can set the endpoints here because seedcord imports this before bot.ts attaches the plugin
 storePreloaded({
     signals: await Signals.start({}, serverPlatform.providers),
     // every signal is on because this file runs first and can't read attach()'s options

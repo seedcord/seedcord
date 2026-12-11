@@ -27,7 +27,7 @@ export const ATTR = {
     requestDiscord: 'seedcord.request.discord',
     workPlugin: 'seedcord.work.plugin',
     workName: 'seedcord.work.name',
-    // a work's own attributes go under here because one named plugin or name would replace the keys above
+    // otherwise a work attribute called plugin or name would replace the keys above
     workAttribute: 'seedcord.work.attr',
     // semantic-conventions exports url.template only from its incubating entry. that entry breaks in minors
     urlTemplate: 'url.template',

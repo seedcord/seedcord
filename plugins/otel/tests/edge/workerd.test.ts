@@ -41,7 +41,7 @@ describe('the edge build in workerd', () => {
         expect(exports.urls).toContain(`${COLLECTOR}/v1/traces`);
     });
 
-    // workerd doesn't have disable(). only the spy shows a call because the vitest pool patches it to return early
+    // workerd doesn't have disable(). the vitest pool patches it to return early. that's why this spies on it
     it("never calls AsyncLocalStorage.disable(), with its own context manager or another SDK's", async () => {
         const disable = vi.spyOn(AsyncLocalStorage.prototype, 'disable');
         using _disable = { [Symbol.dispose]: () => disable.mockRestore() };
