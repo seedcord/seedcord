@@ -1,7 +1,6 @@
 import { logs, metrics, trace } from '@opentelemetry/api';
 import { Plugin } from '@seedcord/core/plugin';
-import { paint, SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordError } from '@seedcord/errors/internal';
+import { paint } from '@seedcord/errors';
 import { webUrl } from '@seedcord/utils/internal/http';
 
 import { BusBridge } from '#src/bus/BusBridge';
@@ -9,10 +8,10 @@ import { CallSignals } from '#src/calls/CallSignals';
 import { DispatchSpans } from '#src/dispatch/DispatchSpans';
 import { traceMember } from '#src/dispatch/record';
 import { GatewayGauges, isGatewayCore } from '#src/gateway/GatewayGauges';
-import { SCOPE } from '#src/plugin/names';
+import { SCOPE, SDK_LABEL } from '#src/plugin/names';
 import { isOn, PROVIDER_OPTIONS } from '#src/plugin/OtelOptions';
 import { currentPreloaded } from '#src/plugin/Preloaded';
-import { Signals } from '#src/plugin/Signals';
+import { shutdownTimeoutMs, Signals } from '#src/plugin/Signals';
 
 import type { Next } from '#src/dispatch/DispatchSpans';
 import type { TraceMember } from '#src/dispatch/record';
@@ -46,7 +45,7 @@ interface Running {
     readonly calls: CallSignals | undefined;
 }
 
-function diagLoggerOf(logger: Pick<Logger, 'error' | 'warn' | 'info' | 'debug' | 'trace'>): DiagLogger {
+function diagLoggerOf(logger: Logger): DiagLogger {
     return {
         error: (message, ...args) => logger.error(message, ...args),
         warn: (message, ...args) => logger.warn(message, ...args),
@@ -62,13 +61,17 @@ export abstract class OtelPlugin extends Plugin {
         trace: (): TraceMember => traceMember
     };
 
-    protected abstract readonly platform: Platform;
-
     readonly #options: OtelOptions;
+    readonly #preloaded = currentPreloaded();
     #running: Running | undefined;
 
-    public constructor(host: CoreBase, options: OtelOptions = {}) {
-        super(host);
+    // takes the platform here because a subclass field isn't set yet when super() needs its timeout
+    protected constructor(
+        host: CoreBase,
+        private readonly platform: Platform,
+        options: OtelOptions = {}
+    ) {
+        super(host, { dispose: { timeout: shutdownTimeoutMs(platform.providers.exportTimeoutMs) } });
         if (options.endpoint !== undefined && webUrl(options.endpoint) === undefined) {
             this.rejectOptions(
                 `${paint.sky('endpoint')} ${paint.sky(`'${options.endpoint}'`)} isn't an http or https URL. Pass one like ${paint.sky('http://localhost:4318')}`
@@ -76,56 +79,52 @@ export abstract class OtelPlugin extends Plugin {
         }
         // true is fine because the preload already starts every signal
         const configured = PROVIDER_OPTIONS.filter((key) => options[key] !== undefined && options[key] !== true);
-        if (configured.length > 0 && currentPreloaded() !== undefined) {
+        if (configured.length > 0 && this.#preloaded !== undefined) {
             this.rejectOptions(
                 `The plugin can't apply ${configured.map((key) => paint.sky(key)).join(', ')} because ${paint.bold('@seedcord/plugin-otel/preload')} started the providers before the bot loaded. Remove ${paint.bold('@seedcord/plugin-otel/preload')} from ${paint.sky('preload')} in ${paint.sky('seedcord.config.ts')} to pass them. To set only the collector address, use ${paint.sky('OTEL_EXPORTER_OTLP_ENDPOINT')}`
             );
         }
+        // here because a plugin attached before this one can call REST in its init()
+        this.#preloaded?.undici.skipOrigin(host.rest.options.api);
         this.#options = options;
     }
 
-    public override init(): void {
+    public override async init(): Promise<void> {
         const options = this.#options;
-        const stack = new AsyncDisposableStack();
+        // a throw below undoes everything started before it
+        await using stack = new AsyncDisposableStack();
         const { core } = this;
         const { api } = core.rest.options;
         const traces = isOn(options, 'traces');
         const metricsOn = isOn(options, 'metrics');
-        const preloaded = currentPreloaded();
+        const preloaded = this.#preloaded;
         let signals: Signals;
         if (preloaded === undefined) {
-            signals = stack.use(Signals.start(options, this.platform.providers));
+            signals = stack.use(await Signals.start(options, this.platform.providers));
             if (traces || metricsOn) stack.use(this.platform.undiciSpans(api, { traces, metrics: metricsOn }));
         } else {
             // dispose only flushes these because seedcord dev runs the preload once per process
             signals = preloaded.signals;
             stack.defer(() => signals.flush());
-            preloaded.undici.skipOrigin(api);
         }
-        signals.reportTo(diagLoggerOf(this.logger));
+        signals.reportTo(diagLoggerOf(this.logger.withLabel(SDK_LABEL)));
 
         const gateway = isGatewayCore(core);
         const meter = metricsOn ? metrics.getMeter(SCOPE) : undefined;
         const logger = isOn(options, 'logs') ? logs.getLogger(SCOPE) : undefined;
-        stack.use(
-            new BusBridge(core.bus, { meter, logger }, options.userData, () => this.platform.flushAfterWork(signals))
-        );
+        stack.use(new BusBridge(core.bus, { meter, logger }, options.userData, () => this.#flush()));
         if (meter !== undefined && gateway) stack.use(new GatewayGauges(meter, core.bot.client));
 
         const tracer = traces ? trace.getTracer(SCOPE) : undefined;
         const spans = tracer && new DispatchSpans(tracer, options, gateway);
         const calls = tracer || meter ? new CallSignals(tracer, meter, api) : undefined;
 
-        this.#running = { stack, signals, spans, calls };
+        this.#running = { stack: stack.move(), signals, spans, calls };
     }
 
+    // doesn't flush because aroundRequest flushes when the dispatch's request ends
     public override async aroundDispatch(event: DispatchEvent, next: Next): Promise<void> {
-        const running = this.#runningOr('aroundDispatch');
-        try {
-            await (running.spans?.around(event, next) ?? next());
-        } finally {
-            if (event.phase === 'dispatch') this.#flush();
-        }
+        await (this.#running?.spans?.around(event, next) ?? next());
     }
 
     public override async aroundRest(event: RestEvent, next: () => Promise<RestResponse>): Promise<void> {
@@ -133,11 +132,6 @@ export abstract class OtelPlugin extends Plugin {
     }
 
     public override async aroundRequest(event: RequestEvent, next: () => Promise<RequestResponse>): Promise<void> {
-        // a request with Discord's signature headers gets its spans and its flush from the dispatch
-        if (event.discord !== undefined) {
-            await next();
-            return;
-        }
         try {
             await this.#aroundCall((calls) => calls.request(event, next), next);
         } finally {
@@ -158,12 +152,12 @@ export abstract class OtelPlugin extends Plugin {
     }
 
     public override async dispose(): Promise<void> {
-        const running = this.#runningOr('dispose');
+        const running = this.#running;
         this.#running = undefined;
-        await running.stack.disposeAsync();
+        await running?.stack.disposeAsync();
     }
 
-    // these hooks also run before init() and after dispose(), like for a webhook log posting during shutdown.
+    // the hooks also run before init() and after dispose(), like when a webhook log posts during shutdown.
     // the call runs untraced then because a throw would fail it
     async #aroundCall(record: (calls: CallSignals) => Promise<void>, next: () => Promise<unknown>): Promise<void> {
         const calls = this.#running?.calls;
@@ -173,12 +167,5 @@ export abstract class OtelPlugin extends Plugin {
 
     #flush(): void {
         if (this.#running !== undefined) this.platform.flushAfterWork(this.#running.signals);
-    }
-
-    #runningOr(member: string): Running {
-        if (this.#running === undefined) {
-            throw new SeedcordError(SeedcordErrorCode.PluginNotReady, [this.constructor.name, member]);
-        }
-        return this.#running;
     }
 }

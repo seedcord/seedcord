@@ -2,6 +2,9 @@ import { ATTR_ERROR_TYPE } from '@opentelemetry/semantic-conventions';
 
 export const SCOPE = '@seedcord/plugin-otel';
 
+// the label on the SDK's own log lines, like a failed export. OtelLogSink skips these
+export const SDK_LABEL = 'OpenTelemetry';
+
 export const ATTR = {
     dispatchId: 'seedcord.dispatch.id',
     route: 'seedcord.route',
@@ -21,10 +24,11 @@ export const ATTR = {
     shard: 'discord.gateway.shard',
     kvOperation: 'seedcord.kv.operation',
     kvCollection: 'seedcord.kv.collection',
+    requestDiscord: 'seedcord.request.discord',
     workPlugin: 'seedcord.work.plugin',
     workName: 'seedcord.work.name',
-    // the prefix for a work's own attributes, like seedcord.work.key
-    work: 'seedcord.work',
+    // a work's own attributes go under here because one named plugin or name would replace the keys above
+    workAttribute: 'seedcord.work.attr',
     // semantic-conventions exports url.template only from its incubating entry. that entry breaks in minors
     urlTemplate: 'url.template',
     serviceInstanceId: 'service.instance.id',

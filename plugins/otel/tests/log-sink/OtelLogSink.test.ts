@@ -43,9 +43,7 @@ describe('OtelLogSink', () => {
     it('ties the record to the span that was active when the line was logged', async () => {
         await using bot = await boot();
 
-        await bot.dispatch({
-            steps: [{ phase: 'handler', run: () => Promise.resolve(new OtelLogSink().onLog(LINE)) }]
-        });
+        await bot.dispatch({ execute: () => Promise.resolve(new OtelLogSink().onLog(LINE)) });
 
         const handler = bot.spans().find((span) => span.name === 'handler');
         expect(bot.records()[0]?.spanContext?.spanId).toBe(handler?.spanContext().spanId);

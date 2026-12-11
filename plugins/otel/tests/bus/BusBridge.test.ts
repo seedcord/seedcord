@@ -116,11 +116,7 @@ describe('exception records from the bus', () => {
         await using bot = await boot();
         const error = new TypeError('broke');
 
-        await bot.dispatch({
-            route: 'ban',
-            steps: [{ phase: 'handler', run: () => Promise.reject(error) }],
-            after: () => unknownException(bot, error)
-        });
+        const dispatch = await bot.dispatch({ route: 'ban', execute: () => Promise.reject(error) });
 
         const records = bot.records();
         expect(records).toHaveLength(1);
@@ -129,7 +125,7 @@ describe('exception records from the bus', () => {
             'exception.type': 'TypeError',
             'exception.message': 'broke',
             'seedcord.origin': 'slash:ban',
-            'seedcord.dispatch.id': 'dispatch-1'
+            'seedcord.dispatch.id': dispatch.id
         });
         expect(records[0]?.attributes['exception.stacktrace']).toContain('TypeError: broke');
         const dispatchSpan = bot.spans().find((span) => span.name === 'slash:ban');

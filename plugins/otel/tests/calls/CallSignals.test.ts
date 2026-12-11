@@ -1,15 +1,16 @@
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
+import { Plugin } from '@seedcord/core/plugin';
 import { HostPlugins } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { boot } from '#tests/utils/bot';
 
 import type { Bot } from '#tests/utils/bot';
-import type { RequestEvent } from '@seedcord/core/plugin';
+import type { WorkAttributes } from '@seedcord/core/plugin';
 
-async function answer(bot: Bot, url: string, status: number, discord?: RequestEvent['discord']): Promise<void> {
+async function answer(bot: Bot, url: string, status: number): Promise<void> {
     await bot.host[HostPlugins].around.request(
-        () => ({ request: new Request(url), discord }),
+        () => ({ request: new Request(url), discord: undefined }),
         () => Promise.resolve(new Response(null, { status }))
     );
 }
@@ -31,12 +32,21 @@ describe('web requests', () => {
         });
     });
 
-    it("doesn't give an interaction from Discord a request span because its dispatch gets one", async () => {
+    it('gives a request that looks like an interaction a span, with the dispatch under it', async () => {
         await using bot = await boot();
 
-        await answer(bot, 'https://bot.test/', 202, 'interaction');
+        await bot.host[HostPlugins].around.request(
+            () => ({ request: new Request('https://bot.test/', { method: 'POST' }), discord: 'interaction' }),
+            async () => {
+                await bot.dispatch();
+                return new Response(null, { status: 202 });
+            }
+        );
 
-        expect(bot.spans()).toEqual([]);
+        const request = bot.spans().find((span) => span.name === 'POST');
+        const dispatch = bot.spans().find((span) => span.name === 'slash:ping');
+        expect(request?.attributes['seedcord.request.discord']).toBe('interaction');
+        expect(dispatch?.parentSpanContext?.spanId).toBe(request?.spanContext().spanId);
     });
 
     it('marks a request that answers with a 5xx as an error', async () => {
@@ -71,41 +81,43 @@ describe('kv calls', () => {
     });
 });
 
+// stands in for any plugin that runs its own work, like a job on a timer, through this.around()
+class Sync extends Plugin {
+    public run(attributes: WorkAttributes, work: () => Promise<void>): Promise<void> {
+        return this.around('sync', attributes, work);
+    }
+}
+
 describe('plugin work', () => {
     it("uses the work's name for the span, with the plugin's key and the work's attributes", async () => {
         await using bot = await boot();
+        const { sync } = bot.host.attach('sync', Sync);
 
-        await bot.host[HostPlugins].around.work(
-            // attributes.plugin can't overwrite seedcord.work.plugin. otherwise the span shows the wrong plugin
-            () => ({ plugin: 'tasks', name: 'task', attributes: { key: 'daily', trigger: 'cron', plugin: 'other' } }),
-            () => Promise.resolve()
-        );
+        await sync.run({ table: 'users', plugin: 'other' }, () => Promise.resolve());
 
         expect(bot.spans().map((span) => [span.name, span.attributes])).toEqual([
             [
-                'task',
+                'sync',
                 {
-                    'seedcord.work.plugin': 'tasks',
-                    'seedcord.work.name': 'task',
-                    'seedcord.work.key': 'daily',
-                    'seedcord.work.trigger': 'cron'
+                    'seedcord.work.plugin': 'sync',
+                    'seedcord.work.name': 'sync',
+                    'seedcord.work.attr.table': 'users',
+                    'seedcord.work.attr.plugin': 'other'
                 }
             ]
         ]);
         const points = await bot.points('seedcord.work.duration');
         expect(points.map((point) => point.attributes)).toEqual([
-            { 'seedcord.work.plugin': 'tasks', 'seedcord.work.name': 'task' }
+            { 'seedcord.work.plugin': 'sync', 'seedcord.work.name': 'sync' }
         ]);
     });
 
     it("doesn't read an http status from a failed work's error", async () => {
         await using bot = await boot();
         const failure = Object.assign(new Error('upstream'), { status: 503 });
+        const { sync } = bot.host.attach('sync', Sync);
 
-        const run = bot.host[HostPlugins].around.work(
-            () => ({ plugin: 'tasks', name: 'task', attributes: {} }),
-            () => Promise.reject(failure)
-        );
+        const run = sync.run({}, () => Promise.reject(failure));
 
         await expect(run).rejects.toBe(failure);
         expect(bot.spans()[0]?.attributes).not.toHaveProperty('http.response.status_code');

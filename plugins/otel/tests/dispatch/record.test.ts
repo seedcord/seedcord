@@ -10,14 +10,9 @@ describe('record', () => {
         let returned: number | undefined;
 
         await bot.dispatch({
-            steps: [
-                {
-                    phase: 'handler',
-                    run: async () => {
-                        returned = await record('load profile', () => Promise.resolve(7));
-                    }
-                }
-            ]
+            execute: async () => {
+                returned = await record('load profile', () => Promise.resolve(7));
+            }
         });
 
         const spans = bot.spans();

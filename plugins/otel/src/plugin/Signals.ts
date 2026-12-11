@@ -10,22 +10,24 @@ import { ConsoleMetricExporter, MeterProvider } from '@opentelemetry/sdk-metrics
 import { BatchSpanProcessor, ConsoleSpanExporter, TracerProvider } from '@opentelemetry/sdk-trace';
 import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions';
 import { SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordTypeError } from '@seedcord/errors/internal';
+import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { keepDefined } from '@seedcord/utils';
 import { toBaseUrl, webUrl } from '@seedcord/utils/internal/http';
 import { Converters, Envapter } from 'envapt';
-import { mapValues } from 'es-toolkit';
+import { mapValues, once } from 'es-toolkit';
 
 import { ATTR } from '#src/plugin/names';
 import { isOn } from '#src/plugin/OtelOptions';
 
-import type { OtelSdkConfig, ProviderOptions } from '#src/plugin/OtelOptions';
-import type { DiagLogger } from '@opentelemetry/api';
+import type { ProviderOptions, Switch } from '#src/plugin/OtelOptions';
+import type {
+    DiagLogger,
+    LoggerProvider as ApiLoggerProvider,
+    MeterProvider as ApiMeterProvider,
+    TracerProvider as ApiTracerProvider
+} from '@opentelemetry/api';
 import type { Resource } from '@opentelemetry/resources';
 import type { IMetricReader, PushMetricExporter } from '@opentelemetry/sdk-metrics';
-import type { ExcludeStrict } from 'type-fest';
-
-type Signal = ExcludeStrict<keyof OtelSdkConfig, 'resource'>;
 
 export interface ProviderDefaults {
     readonly metricReader: (exporter: PushMetricExporter) => IMetricReader;
@@ -38,7 +40,7 @@ const SIGNALS = {
     traces: { env: 'TRACES', path: 'v1/traces' },
     metrics: { env: 'METRICS', path: 'v1/metrics' },
     logs: { env: 'LOGS', path: 'v1/logs' }
-} as const satisfies Record<Signal, { env: string; path: string }>;
+} as const satisfies Record<Switch, { env: string; path: string }>;
 
 function envUrl(name: string): string | undefined {
     const value = Envapter.get(name);
@@ -51,7 +53,7 @@ function envUrl(name: string): string | undefined {
     return value;
 }
 
-function endpointOf(signal: Signal, endpoint: string | undefined): string | undefined {
+function endpointOf(signal: Switch, endpoint: string | undefined): string | undefined {
     const own = envUrl(`OTEL_EXPORTER_OTLP_${SIGNALS[signal].env}_ENDPOINT`);
     if (own !== undefined) return own;
     const base = endpoint ?? envUrl('OTEL_EXPORTER_OTLP_ENDPOINT');
@@ -63,7 +65,7 @@ type ExporterConfig = Pick<
     'url' | 'headers' | 'timeoutMillis'
 >;
 
-function exporterConfig(signal: Signal, endpoint: string | undefined, defaultTimeoutMs: number): ExporterConfig | null {
+function exporterConfig(signal: Switch, endpoint: string | undefined, defaultTimeoutMs: number): ExporterConfig | null {
     const url = endpointOf(signal, endpoint);
     if (url === undefined) return null;
     const { env } = SIGNALS[signal];
@@ -85,6 +87,15 @@ function envTimeoutMs(env: string, fallback: number): number {
     return ms;
 }
 
+// covers stopping the providers. the exporter's timeout already covers its own export
+const SHUTDOWN_MARGIN_MS = 1000;
+
+// takes the longest timeout because shutdown flushes every signal at once
+export function shutdownTimeoutMs(defaultTimeoutMs: number): number {
+    const timeouts = Object.values(SIGNALS).map(({ env }) => envTimeoutMs(env, defaultTimeoutMs));
+    return Math.max(...timeouts) + SHUTDOWN_MARGIN_MS;
+}
+
 // otel's env detector only runs on node. workerd bots need these values too
 function envResource(): Resource {
     // each process or Workers isolate counts from zero. without its own id, a backend merges their counters
@@ -97,54 +108,57 @@ function envResource(): Resource {
     );
 }
 
-interface Owned {
-    readonly tracer: TracerProvider | undefined;
-    readonly meter: MeterProvider | undefined;
-    readonly runtimeMetrics: Disposable | undefined;
-    readonly logger: LoggerProvider | undefined;
-    readonly contextManager: boolean;
-}
-
-interface Startable<Provider> {
-    readonly off: boolean;
-    readonly build: () => Provider;
-    readonly register: (provider: Provider) => boolean;
+interface Started {
+    readonly signal: Switch;
+    readonly provider: { forceFlush(): Promise<void>; shutdown(): Promise<void> };
 }
 
 const RUNTIME_SLOT = Symbol.for('@seedcord/plugin-otel:runtime-metrics');
 
-// the bot's SDK registers its provider once per process. starting these on each seedcord dev restart would add a set each time
+// the bot's SDK registers its provider once per process. otherwise each seedcord dev restart would add another set of runtime metrics
 function startRuntimeMetricsOnce(start: () => Disposable): void {
     if (Reflect.has(globalThis, RUNTIME_SLOT)) return;
-    start();
-    Reflect.set(globalThis, RUNTIME_SLOT, true);
+    Reflect.set(globalThis, RUNTIME_SLOT, start());
 }
 
-// false keeps dispose from disabling a context manager that the bot registered
-function registerContextManager(): boolean {
-    const manager = new AsyncLocalStorageContextManager().enable();
-    if (context.setGlobalContextManager(manager)) return true;
-    manager.disable();
-    return false;
+interface Global<Api> {
+    readonly signal: Switch;
+    readonly register: (provider: Api) => boolean;
+    // the plugin registers this in place of its provider and builds the provider only once register succeeds
+    readonly forward: (sdk: () => Api) => Api;
+    readonly unregister: () => void;
 }
 
-// register fails when Sentry or the bot's own SDK set the global first. the plugin then uses their provider
-function startProvider<Provider extends { shutdown(): Promise<void> }>(
-    start: Startable<Provider>
-): Provider | undefined {
-    if (start.off) return undefined;
-    const provider = start.build();
-    if (start.register(provider)) return provider;
-    void provider.shutdown();
-    return undefined;
-}
+const GLOBALS = {
+    traces: {
+        signal: 'traces',
+        register: (provider: ApiTracerProvider) => trace.setGlobalTracerProvider(provider),
+        forward: (sdk) => ({ getTracer: (...args) => sdk().getTracer(...args) }),
+        unregister: () => trace.disable()
+    } satisfies Global<ApiTracerProvider>,
+    metrics: {
+        signal: 'metrics',
+        register: (provider: ApiMeterProvider) => metrics.setGlobalMeterProvider(provider),
+        forward: (sdk) => ({ getMeter: (...args) => sdk().getMeter(...args) }),
+        unregister: () => metrics.disable()
+    } satisfies Global<ApiMeterProvider>,
+    logs: {
+        signal: 'logs',
+        register: (provider: ApiLoggerProvider) => logs.setGlobalLoggerProvider(provider),
+        forward: (sdk) => ({ getLogger: (...args) => sdk().getLogger(...args) }),
+        unregister: () => logs.disable()
+    } satisfies Global<ApiLoggerProvider>
+};
 
 export class Signals implements AsyncDisposable {
     private ownsDiag = false;
 
-    private constructor(private readonly owned: Owned) {}
+    private constructor(
+        private readonly owned: AsyncDisposableStack,
+        private readonly started: readonly Started[]
+    ) {}
 
-    public static start(options: ProviderOptions, defaults: ProviderDefaults): Signals {
+    public static async start(options: ProviderOptions, defaults: ProviderDefaults): Promise<Signals> {
         const { endpoint, sdkConfig } = options;
         const on = mapValues(SIGNALS, (_, signal) => isOn(options, signal));
         // merge() keeps the bot's value for a key that both set
@@ -154,10 +168,30 @@ export class Signals implements AsyncDisposable {
             enabled ? exporterConfig(signal, endpoint, defaults.exportTimeoutMs) : null
         );
 
+        // a throw below undoes every global registered before it
+        await using owned = new AsyncDisposableStack();
+        const started: Started[] = [];
+        // runs after every unregister step. a span that starts during the flush would reach a stopping provider
+        owned.defer(() => shutDown(started));
+        // register fails when Sentry or the bot's own SDK set the global first. the plugin then uses their provider
+        const startProvider = <Api, Sdk extends Api & Started['provider']>(
+            global: Global<Api>,
+            build: () => Sdk
+        ): Sdk | undefined => {
+            if (!on[global.signal]) return undefined;
+            const sdk = once(build);
+            if (!global.register(global.forward(sdk))) return undefined;
+            // before build() because a build that throws would otherwise leave the forwarder registered
+            owned.defer(global.unregister);
+            const provider = sdk();
+            started.push({ signal: global.signal, provider });
+            return provider;
+        };
+
         // builds the default processor only when sdkConfig doesn't pass one because nothing would shut down an unused one
-        const tracer = startProvider({
-            off: !on.traces,
-            build: () =>
+        startProvider(
+            GLOBALS.traces,
+            () =>
                 new TracerProvider({
                     resource,
                     ...sdkConfig?.traces,
@@ -168,12 +202,11 @@ export class Signals implements AsyncDisposable {
                                 : new ConsoleSpanExporter()
                         })
                     ]
-                }),
-            register: (provider) => trace.setGlobalTracerProvider(provider)
-        });
-        const meter = startProvider({
-            off: !on.metrics,
-            build: () =>
+                })
+        );
+        const meter = startProvider(
+            GLOBALS.metrics,
+            () =>
                 new MeterProvider({
                     resource,
                     ...sdkConfig?.metrics,
@@ -182,17 +215,15 @@ export class Signals implements AsyncDisposable {
                             exporters.metrics ? new OTLPMetricExporter(exporters.metrics) : new ConsoleMetricExporter()
                         )
                     ]
-                }),
-            register: (provider) => metrics.setGlobalMeterProvider(provider)
-        });
+                })
+        );
         // tied to the plugin's own provider because disable() leaves the callbacks on the provider.
         // the bot's own provider gets one set for the whole process
-        let runtimeMetrics: Disposable | undefined;
-        if (meter !== undefined) runtimeMetrics = defaults.runtimeMetrics();
+        if (meter !== undefined) owned.use(defaults.runtimeMetrics());
         else if (on.metrics) startRuntimeMetricsOnce(defaults.runtimeMetrics);
-        const logger = startProvider({
-            off: !on.logs,
-            build: () =>
+        startProvider(
+            GLOBALS.logs,
+            () =>
                 new LoggerProvider({
                     resource,
                     ...sdkConfig?.logs,
@@ -203,31 +234,30 @@ export class Signals implements AsyncDisposable {
                                 : new ConsoleLogRecordExporter()
                         })
                     ]
-                }),
-            register: (provider) => logs.setGlobalLoggerProvider(provider)
-        });
+                })
+        );
 
-        const contextManager = on.traces && registerContextManager();
-        return new Signals({ tracer, meter, runtimeMetrics, logger, contextManager });
+        if (on.traces) {
+            const manager = new AsyncLocalStorageContextManager().enable();
+            // keeps a context manager that the bot registered
+            if (context.setGlobalContextManager(manager)) owned.defer(() => context.disable());
+            else manager.disable();
+        }
+        return new Signals(owned.move(), started);
     }
 
     // only when this plugin started a provider. otherwise the bot's own SDK keeps its diag logger
     public reportTo(logger: DiagLogger): void {
-        const { tracer, meter, logger: provider } = this.owned;
-        if (tracer === undefined && meter === undefined && provider === undefined) return;
+        if (this.started.length === 0) return;
         // set after registering. otherwise otel logs a duplicate registration error when the plugin reuses a provider.
         // without suppressOverrideMessage, otel warns about the override on each seedcord dev restart
         diag.setLogger(logger, { logLevel: DiagLogLevel.INFO, suppressOverrideMessage: true });
         this.ownsDiag = true;
     }
 
-    // doesn't reject because waitUntil would report the rejection as an unknownException
+    // doesn't reject because afterRequestWork would report the rejection as an unknownException
     public async flush(): Promise<void> {
-        const flushed = await Promise.allSettled([
-            this.owned.tracer?.forceFlush(),
-            this.owned.meter?.forceFlush(),
-            this.owned.logger?.forceFlush()
-        ]);
+        const flushed = await Promise.allSettled(this.started.map(({ provider }) => provider.forceFlush()));
         for (const result of flushed) {
             if (result.status === 'rejected') diag.error('export failed', result.reason);
         }
@@ -235,17 +265,25 @@ export class Signals implements AsyncDisposable {
 
     // stops only the providers this started. Sentry's or the bot's keep running
     public async [Symbol.asyncDispose](): Promise<void> {
-        const { tracer, meter, runtimeMetrics, logger, contextManager } = this.owned;
-        runtimeMetrics?.[Symbol.dispose]();
-        // unregistered first because a span that starts during the flush would reach a stopping provider
-        if (tracer !== undefined) trace.disable();
-        if (meter !== undefined) metrics.disable();
-        if (logger !== undefined) logs.disable();
-        if (contextManager) context.disable();
-
-        const stopped = await Promise.allSettled([tracer?.shutdown(), meter?.shutdown(), logger?.shutdown()]);
-        if (this.ownsDiag) diag.disable();
-        const failed = stopped.find((result) => result.status === 'rejected');
-        if (failed !== undefined) throw failed.reason;
+        try {
+            await this.owned.disposeAsync();
+        } finally {
+            if (this.ownsDiag) diag.disable();
+        }
     }
+}
+
+// the exporter's own error, like ECONNREFUSED, doesn't say which plugin or signal it came from
+async function shutDown(started: readonly Started[]): Promise<void> {
+    const stopped = await Promise.allSettled(started.map(({ provider }) => provider.shutdown()));
+    const failed = started.flatMap(({ signal }, index) => {
+        const result = stopped[index];
+        return result?.status === 'rejected' ? [{ signal, reason: result.reason as unknown }] : [];
+    });
+    const [first] = failed;
+    if (first === undefined) return;
+    const signals = failed.map(({ signal }) => signal).join(', ');
+    throw new SeedcordError(SeedcordErrorCode.PluginDisconnectFailed, [`OpenTelemetry ${signals}`], {
+        cause: first.reason
+    });
 }

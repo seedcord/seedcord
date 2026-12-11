@@ -125,6 +125,7 @@ catalogs:
   consumerLint:
     typescript: '>=5.9.3 <6.1.0'
   test:
+    '@cloudflare/vitest-plugin': ^1.10.2
     dedent: ^1.7.2
     '@testing-library/dom': ^10.4.2
     '@testing-library/jest-dom': ^8.0.0

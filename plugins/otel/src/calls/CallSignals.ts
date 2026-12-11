@@ -1,4 +1,4 @@
-import { context, SpanKind, trace } from '@opentelemetry/api';
+import { context, createContextKey, SpanKind, trace } from '@opentelemetry/api';
 import {
     ATTR_HTTP_REQUEST_METHOD,
     ATTR_HTTP_RESPONSE_STATUS_CODE,
@@ -15,7 +15,7 @@ import { ATTR, METRIC } from '#src/plugin/names';
 import { secondsHistogram, toSeconds } from '#src/plugin/secondsHistogram';
 import { templateQuery } from '#src/rest/templateQuery';
 
-import type { Attributes, Counter, Histogram, Meter, Tracer } from '@opentelemetry/api';
+import type { Attributes, Context, Counter, Histogram, Meter, Tracer } from '@opentelemetry/api';
 import type { KvEvent, RequestEvent, RequestResponse, RestEvent, RestResponse, WorkEvent } from '@seedcord/core/plugin';
 
 interface Call<Result> {
@@ -46,6 +46,13 @@ function restStatusOf(settled: PromiseSettledResult<RestResponse>): number | und
 function failureOf(settled: PromiseSettledResult<unknown>, status: number | undefined): string | undefined {
     if (settled.status === 'rejected') return errorTypeOf(settled.reason);
     return status !== undefined && status >= HttpStatus.InternalServerError ? String(status) : undefined;
+}
+
+const REQUEST_KEY = createContextKey('@seedcord/plugin-otel request');
+
+// lets a gateway dispatch nest under its request because a gateway bot gets webhook events over HTTP
+export function insideRequest(active: Context): boolean {
+    return active.getValue(REQUEST_KEY) !== undefined;
 }
 
 export class CallSignals {
@@ -88,14 +95,19 @@ export class CallSignals {
         });
     }
 
-    public async request({ request }: RequestEvent, next: () => Promise<RequestResponse>): Promise<void> {
+    public async request({ request, discord }: RequestEvent, next: () => Promise<RequestResponse>): Promise<void> {
         // the name is the method alone because a plugin route can take ids in its path.
         // the query can hold a secret, like an OAuth callback's code
         await this.timed({
             name: request.method,
             kind: SpanKind.SERVER,
-            attributes: { [ATTR_HTTP_REQUEST_METHOD]: request.method, [ATTR_URL_PATH]: new URL(request.url).pathname },
-            next,
+            // the SDK doesn't export an undefined attribute, like discord on a request that Discord didn't sign
+            attributes: {
+                [ATTR_HTTP_REQUEST_METHOD]: request.method,
+                [ATTR_URL_PATH]: new URL(request.url).pathname,
+                [ATTR.requestDiscord]: discord
+            },
+            next: () => context.with(context.active().setValue(REQUEST_KEY, true), next),
             statusOf: (settled) => (settled.status === 'fulfilled' ? settled.value.status : undefined)
         });
     }
@@ -118,8 +130,7 @@ export class CallSignals {
         await this.timed({
             name,
             kind: SpanKind.INTERNAL,
-            // spread last. otherwise a work attribute called plugin or name replaces the real one
-            attributes: { ...mapKeys(attributes, (_value, key) => `${ATTR.work}.${key}`), ...counted },
+            attributes: { ...counted, ...mapKeys(attributes, (_value, key) => `${ATTR.workAttribute}.${key}`) },
             next,
             record: (seconds) => this.instruments?.workDuration.record(seconds, counted)
         });

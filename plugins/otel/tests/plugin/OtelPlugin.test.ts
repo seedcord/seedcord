@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { stripVTControlCharacters } from 'node:util';
 
 import { logs, metrics, trace } from '@opentelemetry/api';
 import { resourceFromAttributes } from '@opentelemetry/resources';
@@ -10,16 +11,20 @@ import {
     PeriodicExportingMetricReader
 } from '@opentelemetry/sdk-metrics';
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
-import { PublishDefault, requestScope } from '@seedcord/core/internal';
+import { waitUntil } from '@seedcord/core';
+import { PublishDefault } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
+import { Logger } from '@seedcord/logger';
 import { HostPlugins } from '@seedcord/types/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
+import { OtelLogSink } from '#src/log-sink/OtelLogSink';
 import { currentPreloaded } from '#src/plugin/Preloaded';
-import { attachOtel, dispatcherFor } from '#tests/utils/bot';
+import { attachOtel } from '#tests/utils/bot';
 import { startFakeCollector } from '#tests/utils/fakeCollector';
 import { startFakeDiscord } from '#tests/utils/fakeDiscord';
+import { dispatcherFor, edgeRequest } from '#tests/utils/host';
 import { listen } from '#tests/utils/listen';
 import { withEnv } from '#tests/utils/withEnv';
 
@@ -42,7 +47,7 @@ describe('where the plugin exports', () => {
         await using collector = await startFakeCollector();
         using _env = withEnv({ OTEL_EXPORTER_OTLP_HEADERS: 'x-api-key=abc' });
         await using bot = await attachOtel({ options: { endpoint: collector.url } });
-        await using running = bot.start();
+        await using running = await bot.start();
 
         writeSignals();
         await running.stop();
@@ -55,7 +60,7 @@ describe('where the plugin exports', () => {
         await using collector = await startFakeCollector();
         using _env = withEnv({ OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: `${collector.url}/custom` });
         await using bot = await attachOtel({ options: { endpoint: collector.url } });
-        await using running = bot.start();
+        await using running = await bot.start();
 
         writeSignals();
         await running.stop();
@@ -76,12 +81,16 @@ describe('where the plugin exports', () => {
         using _env = withEnv({ OTEL_EXPORTER_OTLP_TIMEOUT: '100' });
         await using bot = await attachOtel({ options: { endpoint: url } });
         // disposing the handle would rethrow the rejection that the assertion expects
-        const running = bot.start();
+        const running = await bot.start();
 
         writeSignals();
 
         // the 10 second default would outlast the test's timeout
-        await expect(running.stop()).rejects.toThrow('Request timed out');
+        const caught = await running.stop().catch((error: unknown) => error);
+
+        if (!Error.isError(caught)) throw new TypeError('stop() resolved');
+        expect(caught).toMatchObject({ code: SeedcordErrorCode.PluginDisconnectFailed });
+        expect(String(caught.cause)).toContain('Request timed out');
     });
 });
 
@@ -95,7 +104,7 @@ describe('the resource', () => {
                 sdkConfig: { resource: resourceFromAttributes({ region: 'us' }) }
             }
         });
-        await using running = bot.start();
+        await using running = await bot.start();
 
         writeSignals();
         await running.stop();
@@ -110,18 +119,26 @@ describe('the resource', () => {
 });
 
 describe('an edge bot', () => {
-    it('exports its spans and metrics at the end of each dispatch', async () => {
+    it("exports a request's signals before the request closes", async () => {
         await using collector = await startFakeCollector();
         await using bot = await attachOtel({ runtime: 'edge', options: { endpoint: collector.url } });
-        await using _running = bot.start();
+        await using _running = await bot.start();
 
-        await dispatcherFor(bot.host)({
-            steps: [{ phase: 'handler', run: () => Promise.resolve(writeSignals()) }]
-        });
+        await edgeRequest(bot.host, writeSignals);
 
-        await vi.waitFor(() => {
-            expect(pathsOf(collector)).toEqual(expect.arrayContaining(['/v1/traces', '/v1/metrics', '/v1/logs']));
-        });
+        expect(pathsOf(collector)).toEqual(expect.arrayContaining(['/v1/traces', '/v1/metrics', '/v1/logs']));
+    });
+
+    it('exports a REST call that finishes after the reply, in the same request', async () => {
+        await using collector = await startFakeCollector();
+        await using bot = await attachOtel({ runtime: 'edge', options: { endpoint: collector.url } });
+        await using _running = await bot.start();
+
+        // waitUntil keeps the call running after the handler returns, like a reply that the handler doesn't await
+        await edgeRequest(bot.host, () => waitUntil(bot.host.rest.get(`/channels/${CHANNEL}`)));
+
+        const traces = collector.exports.filter((sent) => sent.path === '/v1/traces').map((sent) => sent.body);
+        expect(traces.join(',')).toContain('GET /channels/:id');
     });
 
     it.each([
@@ -144,7 +161,7 @@ describe('an edge bot', () => {
     ])('exports its spans at the end of each %s', async (_kind, run) => {
         await using collector = await startFakeCollector();
         await using bot = await attachOtel({ runtime: 'edge', options: { endpoint: collector.url } });
-        await using _running = bot.start();
+        await using _running = await bot.start();
 
         await run(bot.host);
 
@@ -156,7 +173,7 @@ describe('an edge bot', () => {
     it('exports an error that seedcord reports after the dispatch ended', async () => {
         await using collector = await startFakeCollector();
         await using bot = await attachOtel({ runtime: 'edge', options: { endpoint: collector.url } });
-        await using _running = bot.start();
+        await using _running = await bot.start();
 
         bot.host.bus[PublishDefault]('unhandledInteractionError', { error: new Error('late'), interactionId: '1' });
 
@@ -166,21 +183,48 @@ describe('an edge bot', () => {
     });
 });
 
+describe('a bot with its collector down', () => {
+    it('throws an error with the signals whose last export failed when it stops', async () => {
+        await using collector = await startFakeCollector(HttpStatus.BadRequest);
+        await using bot = await attachOtel({ options: { endpoint: collector.url } });
+        const running = await bot.start();
+
+        writeSignals();
+        const caught = await running.stop().catch((error: unknown) => error);
+
+        // only traces fails here because the metric and log processors just log a failed export
+        if (!Error.isError(caught)) throw new TypeError('stop() resolved');
+        expect(caught).toMatchObject({ code: SeedcordErrorCode.PluginDisconnectFailed });
+        expect(caught.cause).toBeDefined();
+        expect(stripVTControlCharacters(String(caught))).toContain('the OpenTelemetry traces connection');
+    });
+});
+
 describe('an edge bot with its collector down', () => {
     it("doesn't report the failed export as a fault", async () => {
         await using collector = await startFakeCollector(HttpStatus.BadRequest);
         await using bot = await attachOtel({ runtime: 'edge', options: { endpoint: collector.url } });
-        await using _running = bot.start();
+        await using _running = await bot.start();
         const faults: unknown[] = [];
         bot.host.bus.on('unknownException', (data) => faults.push(data.error));
-        const pending: Promise<unknown>[] = [];
 
-        await requestScope.run({ waitUntil: (work) => pending.push(work) }, () =>
-            dispatcherFor(bot.host)({ steps: [{ phase: 'handler', run: () => Promise.resolve(writeSignals()) }] })
-        );
-        await Promise.all(pending);
+        await edgeRequest(bot.host, writeSignals);
 
         expect(faults).toEqual([]);
+    });
+
+    it("doesn't send the failed export's error through OtelLogSink", async () => {
+        await using collector = await startFakeCollector(HttpStatus.BadRequest);
+        Logger.configure({ sinks: [new OtelLogSink()] });
+        using _logger = { [Symbol.dispose]: () => Logger.configure({}) };
+        await using bot = await attachOtel({ runtime: 'edge', options: { endpoint: collector.url } });
+        await using _running = await bot.start();
+
+        new Logger('Gates').warn('slow gate');
+        await edgeRequest(bot.host);
+        await edgeRequest(bot.host);
+
+        expect(collector.exports.filter((sent) => sent.path === '/v1/logs')).toHaveLength(1);
     });
 });
 
@@ -202,15 +246,24 @@ describe('a provider registered before the plugin', () => {
         await using own = ownTracer();
         const { exporter } = own;
         await using bot = await attachOtel();
-        await using running = bot.start();
+        await using running = await bot.start();
 
         await dispatcherFor(bot.host)();
         await running.stop();
         trace.getTracer('bot').startSpan('after').end();
 
         const spans = exporter.getFinishedSpans();
-        expect(spans.map((span) => span.name)).toEqual(['handler', 'slash:ping', 'after']);
-        expect(spans[0]?.parentSpanContext?.spanId).toBe(spans[1]?.spanContext().spanId);
+        expect(spans.map((span) => span.name)).toEqual([
+            'members',
+            'middleware',
+            'gates',
+            'handler',
+            'slash:ping',
+            'after'
+        ]);
+        const handler = spans.find((span) => span.name === 'handler');
+        const dispatch = spans.find((span) => span.name === 'slash:ping');
+        expect(handler?.parentSpanContext?.spanId).toBe(dispatch?.spanContext().spanId);
     });
 
     it('gets the runtime metrics on a meter provider the bot registered', async () => {
@@ -223,8 +276,11 @@ describe('a provider registered before the plugin', () => {
             [Symbol.asyncDispose]: async () => {
                 // a later file in this worker would otherwise skip its runtime metrics
                 const slot = Symbol.for('@seedcord/plugin-otel:runtime-metrics');
-                // fails if the plugin renames its key because the delete below would then miss it
-                expect(Reflect.has(globalThis, slot)).toBe(true);
+                // justified: the plugin stores the runtime instrumentation's handle in this slot
+                const runtime = Reflect.get(globalThis, slot) as Disposable | undefined;
+                // fails if the plugin renames its key because the cleanup below would then miss it
+                expect(runtime).toBeDefined();
+                runtime?.[Symbol.dispose]();
                 Reflect.deleteProperty(globalThis, slot);
                 metrics.disable();
                 await ownMeter.shutdown();
@@ -232,7 +288,7 @@ describe('a provider registered before the plugin', () => {
         };
 
         await using bot = await attachOtel({ options: { traces: false } });
-        await using _running = bot.start();
+        await using _running = await bot.start();
 
         const { resourceMetrics } = await reader.collect();
         const names = resourceMetrics.scopeMetrics.flatMap((scope) =>
@@ -252,7 +308,7 @@ describe('a provider registered before the plugin', () => {
             }
         };
         await using bot = await attachOtel({ options: { logs: false } });
-        await using _running = bot.start();
+        await using _running = await bot.start();
 
         bot.host.bus[PublishDefault]('unhandledInteractionError', { error: new Error('late'), interactionId: '1' });
 
@@ -273,7 +329,7 @@ describe('a provider registered before the plugin', () => {
             }
         };
         await using bot = await attachOtel({ options: { traces: false, metrics: false } });
-        await using _running = bot.start();
+        await using _running = await bot.start();
 
         await dispatcherFor(bot.host)();
         await bot.host.rest.get(`/channels/${CHANNEL}`);
@@ -297,12 +353,56 @@ describe('a provider registered before the plugin', () => {
         };
         await using other = await startFakeDiscord();
         await using bot = await attachOtel({ options: { metrics: false } });
-        await using _running = bot.start();
+        await using _running = await bot.start();
 
         await fetch(`${other.url}/users/${CHANNEL}`);
 
         const { resourceMetrics } = await reader.collect();
         expect(resourceMetrics.scopeMetrics).toEqual([]);
+    });
+
+    it('keeps its reader running when sdkConfig passes the same reader', async () => {
+        const reader = new PeriodicExportingMetricReader({
+            exporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE)
+        });
+        const ownMeter = new MeterProvider({ readers: [reader] });
+        metrics.setGlobalMeterProvider(ownMeter);
+        await using _ownMeter = {
+            [Symbol.asyncDispose]: async () => {
+                metrics.disable();
+                await ownMeter.shutdown();
+            }
+        };
+        await using bot = await attachOtel({
+            options: { traces: false, sdkConfig: { metrics: { readers: [reader] } } }
+        });
+
+        const running = await bot.start();
+        await running.stop();
+        metrics.getMeter('bot').createCounter('after').add(1);
+
+        const { resourceMetrics } = await reader.collect();
+        const names = resourceMetrics.scopeMetrics.flatMap((scope) =>
+            scope.metrics.map((metric) => metric.descriptor.name)
+        );
+        expect(names).toContain('after');
+    });
+});
+
+describe('a provider that fails to start', () => {
+    it('unregisters every provider that the plugin started before it', async () => {
+        const bound = new PeriodicExportingMetricReader({
+            exporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE)
+        });
+        // the plugin's meter provider throws on this reader because another provider already took it
+        const other = new MeterProvider({ readers: [bound] });
+        await using _other = { [Symbol.asyncDispose]: () => other.shutdown() };
+        using _global = { [Symbol.dispose]: () => trace.disable() };
+        await using bot = await attachOtel({ options: { sdkConfig: { metrics: { readers: [bound] } } } });
+
+        await expect(bot.start()).rejects.toThrow();
+        // registering succeeds only if the plugin left the global empty
+        expect(trace.setGlobalTracerProvider(new TracerProvider())).toBe(true);
     });
 });
 
@@ -312,17 +412,17 @@ describe('a bad address in env', () => {
         using _global = { [Symbol.dispose]: () => trace.disable() };
         await using bot = await attachOtel();
 
-        expect(() => bot.start()).toThrow(expect.objectContaining({ code: SeedcordErrorCode.ConfigInvalidEnv }));
+        await expect(bot.start()).rejects.toThrow(
+            expect.objectContaining({ code: SeedcordErrorCode.ConfigInvalidEnv })
+        );
         // registering succeeds only if the plugin left the global empty
         expect(trace.setGlobalTracerProvider(new TracerProvider())).toBe(true);
     });
 
-    it('throws ConfigInvalidEnv for a timeout that is not a whole number', async () => {
+    it('throws ConfigInvalidEnv from attach() for a timeout that is not a whole number', async () => {
         using _env = withEnv({ OTEL_EXPORTER_OTLP_TIMEOUT: 'soon' });
-        // the plugin reads the timeout only for a signal that has an endpoint
-        await using bot = await attachOtel({ options: { endpoint: 'http://localhost:4318' } });
 
-        expect(() => bot.start()).toThrow(expect.objectContaining({ code: SeedcordErrorCode.ConfigInvalidEnv }));
+        await expect(attachOtel()).rejects.toMatchObject({ code: SeedcordErrorCode.ConfigInvalidEnv });
     });
 
     it("doesn't read the address of a signal that's off", async () => {
@@ -330,7 +430,7 @@ describe('a bad address in env', () => {
         await using bot = await attachOtel({ options: { metrics: false } });
 
         // throws here if the plugin read the bad address
-        await using _running = bot.start();
+        await using _running = await bot.start();
     });
 });
 
@@ -368,7 +468,9 @@ describe('the preload entry', () => {
             code: SeedcordErrorCode.PluginOptionsRejected
         });
         await using bot = await attachOtel();
-        await using running = bot.start();
+        // like a plugin attached earlier that calls REST in its init()
+        await bot.host.rest.get(`/channels/${CHANNEL}`);
+        await using running = await bot.start();
         writeSignals();
         // the bot's REST client points at the fake Discord, an api other than the preload's default
         await bot.host.rest.get(`/channels/${CHANNEL}`);

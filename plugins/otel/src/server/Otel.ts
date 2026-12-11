@@ -1,9 +1,12 @@
 import { OtelPlugin } from '#src/plugin/OtelPlugin';
 import { serverPlatform } from '#src/server/serverPlatform';
 
+import type { OtelOptions } from '#src/plugin/OtelOptions';
+import type { CoreBase } from '@seedcord/core';
+
 /**
  * Sends your bot's traces, metrics, and logs to an OpenTelemetry backend over OTLP. Each dispatch becomes a
- * span with a child span for each step. Discord REST calls, kv calls, requests to a plugin's route, and plugin
+ * span with a child span for each step. Discord REST calls, kv calls, web requests, and plugin
  * work also get spans.
  *
  * For each signal, the plugin uses a provider if something else registered one first, like Sentry's tracer
@@ -16,5 +19,7 @@ import { serverPlatform } from '#src/server/serverPlatform';
  * ```
  */
 export class Otel extends OtelPlugin {
-    protected override readonly platform = serverPlatform;
+    public constructor(host: CoreBase, options?: OtelOptions) {
+        super(host, serverPlatform, options);
+    }
 }

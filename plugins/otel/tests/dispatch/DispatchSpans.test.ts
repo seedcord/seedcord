@@ -1,4 +1,6 @@
 import { context, SpanStatusCode, trace } from '@opentelemetry/api';
+import { InteractionKind, Silence } from '@seedcord/core';
+import { HostPlugins } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { attributesOf, boot } from '#tests/utils/bot';
@@ -7,11 +9,7 @@ describe('dispatch spans', () => {
     it('writes a span per dispatch with a child per step, all carrying the dispatch id', async () => {
         await using bot = await boot();
 
-        const dispatch = await bot.dispatch({
-            route: 'ban',
-            handler: 'Ban',
-            steps: [{ phase: 'members' }, { phase: 'gates' }, { phase: 'handler' }]
-        });
+        const dispatch = await bot.dispatch({ route: 'ban', handler: 'Ban' });
 
         const spans = bot.spans();
         const root = spans.find((span) => span.name === 'slash:ban');
@@ -21,7 +19,7 @@ describe('dispatch spans', () => {
             'discord.interaction.kind': 'slash'
         });
         const steps = spans.filter((span) => span.parentSpanContext?.spanId === root?.spanContext().spanId);
-        expect(steps.map((span) => span.name)).toEqual(['members', 'gates', 'handler']);
+        expect(steps.map((span) => span.name)).toEqual(['members', 'middleware', 'gates', 'handler']);
         expect(attributesOf(steps, 'handler')).toMatchObject({
             'seedcord.dispatch.id': dispatch.id,
             'seedcord.phase': 'handler',
@@ -32,17 +30,7 @@ describe('dispatch spans', () => {
     it('nests a span that the handler starts under its step', async () => {
         await using bot = await boot();
 
-        await bot.dispatch({
-            steps: [
-                {
-                    phase: 'handler',
-                    run: () => {
-                        trace.getTracer('bot').startSpan('lookup').end();
-                        return Promise.resolve();
-                    }
-                }
-            ]
-        });
+        await bot.dispatch({ execute: () => Promise.resolve(trace.getTracer('bot').startSpan('lookup').end()) });
 
         const spans = bot.spans();
         const handler = spans.find((span) => span.name === 'handler');
@@ -51,24 +39,32 @@ describe('dispatch spans', () => {
         );
     });
 
-    it("marks the failed step and the dispatch with ERROR and the error class, and doesn't write a record", async () => {
+    it('marks the failed step and the dispatch with ERROR and the error class', async () => {
         await using bot = await boot();
 
-        await bot.dispatch({
-            steps: [
-                {
-                    phase: 'handler',
-                    run: () => Promise.reject(new RangeError('bad index'))
-                }
-            ]
-        });
+        await bot.dispatch({ execute: () => Promise.reject(new RangeError('bad index')) });
 
         for (const name of ['slash:ping', 'handler']) {
             const span = bot.spans().find((candidate) => candidate.name === name);
             expect(span?.status.code).toBe(SpanStatusCode.ERROR);
             expect(span?.attributes['error.type']).toBe('RangeError');
         }
-        expect(bot.records()).toEqual([]);
+    });
+
+    it('records how the dispatch and each step ended in seedcord.outcome', async () => {
+        await using bot = await boot();
+
+        await bot.dispatch({ execute: () => Promise.reject(new Silence()) });
+
+        const outcomes = bot.spans().map((span) => [span.name, span.attributes['seedcord.outcome']]);
+        expect(outcomes).toEqual([
+            ['members', 'handled'],
+            ['middleware', 'handled'],
+            ['gates', 'handled'],
+            ['handler', 'refused'],
+            ['slash:ping', 'refused']
+        ]);
+        expect(bot.spans().every((span) => span.status.code !== SpanStatusCode.ERROR)).toBe(true);
     });
 
     it('nests an http dispatch under the request span and gives a gateway dispatch a new trace', async () => {
@@ -80,15 +76,49 @@ describe('dispatch spans', () => {
             request.end();
 
             const root = bot.spans().find((span) => span.name === 'slash:ping');
+            expect(root, transport).toBeDefined();
             const parent = root?.parentSpanContext?.spanId;
             expect(parent === request.spanContext().spanId, transport).toBe(transport === 'http');
         }
     });
 
+    it('nests a gateway dispatch under the request that delivered it, like a webhook event', async () => {
+        await using bot = await boot({ transport: 'gateway' });
+
+        await bot.host[HostPlugins].around.request(
+            () => ({ request: new Request('https://bot.test/', { method: 'POST' }), discord: 'webhookEvent' }),
+            async () => {
+                await bot.dispatch();
+                return new Response(null, { status: 204 });
+            }
+        );
+
+        const request = bot.spans().find((span) => span.name === 'POST');
+        const dispatch = bot.spans().find((span) => span.name === 'slash:ping');
+        expect(dispatch?.parentSpanContext?.spanId).toBe(request?.spanContext().spanId);
+    });
+
+    it('records the steps of a gateway dispatch that starts inside a skipped one', async () => {
+        await using bot = await boot({
+            transport: 'gateway',
+            options: { skip: (dispatch) => dispatch.routeId === 'slash:ping' }
+        });
+
+        await bot.dispatch({ execute: async () => void (await bot.dispatch({ route: 'nested' })) });
+
+        expect(bot.spans().map((span) => span.name)).toEqual([
+            'members',
+            'middleware',
+            'gates',
+            'handler',
+            'slash:nested'
+        ]);
+    });
+
     it('skips autocomplete by default, and skips each dispatch that skip() returns true for', async () => {
         await using bot = await boot({ options: { skip: (dispatch) => dispatch.routeId === 'slash:ping' } });
 
-        await bot.dispatch({ kind: 'autocomplete', route: 'search' });
+        await bot.dispatch({ kind: InteractionKind.Autocomplete, route: 'search' });
         await bot.dispatch();
 
         expect(bot.spans()).toEqual([]);
@@ -100,15 +130,7 @@ describe('dispatch spans', () => {
 
         await context.with(trace.setSpan(context.active(), request), () =>
             bot.dispatch({
-                steps: [
-                    {
-                        phase: 'handler',
-                        run: () => {
-                            trace.getActiveSpan()?.setAttributes({ 'ban.history': 3 });
-                            return Promise.resolve();
-                        }
-                    }
-                ]
+                execute: () => Promise.resolve(void trace.getActiveSpan()?.setAttributes({ 'ban.history': 3 }))
             })
         );
         request.end();
@@ -120,7 +142,7 @@ describe('dispatch spans', () => {
         let skipped = false;
         await using bot = await boot({ options: { skip: () => (skipped = !skipped) } });
 
-        await bot.dispatch({ steps: [{ phase: 'members' }, { phase: 'gates' }, { phase: 'handler' }] });
+        await bot.dispatch();
 
         expect(bot.spans()).toEqual([]);
     });
@@ -128,7 +150,7 @@ describe('dispatch spans', () => {
     it('traces autocomplete once you opt in', async () => {
         await using bot = await boot({ options: { autocomplete: true } });
 
-        await bot.dispatch({ kind: 'autocomplete', route: 'search' });
+        await bot.dispatch({ kind: InteractionKind.Autocomplete, route: 'search' });
 
         expect(bot.spans().map((span) => span.name)).toContain('autocomplete:search');
     });

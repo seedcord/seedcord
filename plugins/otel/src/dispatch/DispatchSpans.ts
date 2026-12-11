@@ -1,6 +1,7 @@
 import { context, ROOT_CONTEXT, trace } from '@opentelemetry/api';
 import { suppressTracing } from '@opentelemetry/core';
 
+import { insideRequest } from '#src/calls/CallSignals';
 import { errorTypeOf, markFailed } from '#src/dispatch/markFailed';
 import { ATTR } from '#src/plugin/names';
 
@@ -30,16 +31,15 @@ export class DispatchSpans {
             return;
         }
 
-        const span = this.tracer.startSpan(
-            this.nameOf(event),
-            { attributes: this.attributesOf(event) },
-            this.parentOf(event)
-        );
+        const parent = this.parentOf(event);
+        const span = this.tracer.startSpan(this.nameOf(event), { attributes: this.attributesOf(event) }, parent);
         try {
-            const result = await context.with(trace.setSpan(context.active(), span), next);
+            const result = await context.with(trace.setSpan(parent, span), next);
+            span.setAttribute(ATTR.outcome, result.outcome);
             // next() resolves with a failed handler's error. it only rejects when a hook breaks
             if (result.outcome === 'failed') markFailed(span, errorTypeOf(result.caught));
         } catch (caught) {
+            span.setAttribute(ATTR.outcome, 'failed');
             markFailed(span, errorTypeOf(caught));
             throw caught;
         } finally {
@@ -61,7 +61,8 @@ export class DispatchSpans {
     }
 
     private parentOf({ phase }: DispatchEvent): Context {
-        return phase === 'dispatch' && this.startsOwnTrace ? ROOT_CONTEXT : context.active();
+        const active = context.active();
+        return phase === 'dispatch' && this.startsOwnTrace && !insideRequest(active) ? ROOT_CONTEXT : active;
     }
 
     private attributesOf({ phase, handler, dispatch }: DispatchEvent): Attributes {

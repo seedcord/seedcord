@@ -97,6 +97,8 @@
         "type-fest": "catalog:deps"
     },
     "devDependencies": {
+        "@cloudflare/vitest-plugin": "catalog:test",
+        "@discordjs/builders": "catalog:peer",
         "@opentelemetry/api": "catalog:peer",
         "@seedcord/core": "workspace:^",
         "@seedcord/eslint-config": "workspace:^",
@@ -106,6 +108,7 @@
         "@seedcord/tsconfig": "workspace:^",
         "@seedcord/tsdown-config": "workspace:^",
         "@seedcord/vite-config": "workspace:^",
+        "discord-api-types": "catalog:deps",
         "envapt": "catalog:peer"
     },
     "peerDependencies": {

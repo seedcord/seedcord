@@ -44,8 +44,8 @@ export interface OtelOptions {
      */
     metrics?: boolean;
     /**
-     * `false` turns logs off. The plugin then doesn't start a logger provider or write exception records. An
-     * error then only shows up as an `ERROR` span. Use it with a backend that doesn't store logs.
+     * `false` turns logs off. The plugin then doesn't start a logger provider or write exception records. An error
+     * appears only as an `ERROR` span. Use it with a backend that doesn't store logs.
      *
      * @defaultValue true
      */
@@ -63,8 +63,8 @@ export interface OtelOptions {
      */
     sdkConfig?: OtelSdkConfig;
     /**
-     * Return `true` to skip the spans for a dispatch, its steps, and the REST and kv calls inside it. The plugin calls it once per dispatch.
-     * Metrics still count a skipped dispatch.
+     * Return `true` to skip the spans for a dispatch, its steps, and the REST and kv calls inside it. The plugin
+     * calls it once per dispatch. Metrics still count a skipped dispatch.
      *
      * @example
      * ```ts

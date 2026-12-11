@@ -1,4 +1,4 @@
-import { waitUntil } from '@seedcord/core';
+import { afterRequestWork } from '@seedcord/core/internal';
 
 import { FlushOnlyMetricReader } from '#src/edge/FlushOnlyMetricReader';
 
@@ -15,5 +15,5 @@ export const edgePlatform: Platform = {
     },
     // workerd's fetch doesn't use undici
     undiciSpans: () => NOTHING_TO_STOP,
-    flushAfterWork: (signals) => waitUntil(signals.flush())
+    flushAfterWork: (signals) => afterRequestWork(() => signals.flush())
 };

@@ -1,9 +1,10 @@
-import { context, SeverityNumber } from '@opentelemetry/api';
+import { context } from '@opentelemetry/api';
 import { routeIdOf } from '@seedcord/core/internal';
 import { keepDefined } from '@seedcord/utils';
 import { errorReason } from '@seedcord/utils/internal';
 
 import { errorTypeOf } from '#src/dispatch/markFailed';
+import { severityOf } from '#src/log-sink/severityOf';
 import { ATTR, METRIC } from '#src/plugin/names';
 import { secondsHistogram, toSeconds } from '#src/plugin/secondsHistogram';
 
@@ -25,7 +26,7 @@ function subscription<Key extends SubscriptionKey>(
     return { on: (bus) => bus.on(key, listener), off: (bus) => bus.off(key, listener) };
 }
 
-// passed in because the global API would still reach a provider that the bot's own SDK registered
+// passed in because the bot's own SDK can register a provider for a signal that the plugin turned off
 interface Outputs {
     readonly meter: Meter | undefined;
     readonly logger: Logger | undefined;
@@ -48,7 +49,7 @@ export class BusBridge implements Disposable {
         private readonly bus: Bus,
         { meter, logger }: Outputs,
         private readonly userData: OtelUserData | undefined,
-        // seedcord can publish a fault after the dispatch ended, past the plugin's end-of-dispatch flush
+        // seedcord can publish a fault after the request's flush ran, like a waitUntil() rejection outside a request
         private readonly afterReport: () => void
     ) {
         this.logger = logger;
@@ -87,8 +88,7 @@ export class BusBridge implements Disposable {
 
         // otel's spec deprecates span events in favor of logs
         this.logger?.emit({
-            severityNumber: SeverityNumber.ERROR,
-            severityText: 'ERROR',
+            ...severityOf('error'),
             body: errorReason(fault.error),
             exception: fault.error,
             attributes: keepDefined({

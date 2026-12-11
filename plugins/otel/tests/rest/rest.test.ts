@@ -1,5 +1,6 @@
 import { SpanStatusCode } from '@opentelemetry/api';
 import { ATTR_HTTP_RESPONSE_STATUS_CODE } from '@opentelemetry/semantic-conventions';
+import { InteractionKind } from '@seedcord/core';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { attachOtel, boot } from '#tests/utils/bot';
@@ -22,24 +23,19 @@ describe('REST spans', () => {
         await using bot = await boot();
 
         await bot.dispatch({
-            steps: [
-                {
-                    phase: 'handler',
-                    run: async () => {
-                        await bot.host.rest.get(`/channels/${CHANNEL}/messages`, {
-                            query: new URLSearchParams({ after: AFTER })
-                        });
-                        await bot.host.rest.post(`/interactions/${CHANNEL}/${TOKEN}/callback`, { body: {} });
-                        await bot.host.rest.put(`/channels/${CHANNEL}/messages/${AFTER}/reactions/%F0%9F%91%8D/@me`);
-                        await bot.host.rest.get(`/guilds/${CHANNEL}/members/search`, {
-                            query: new URLSearchParams({ query: SEARCHED, limit: '5' })
-                        });
-                        // Routes.user('@me') writes @ as %40. both forms get one name
-                        await bot.host.rest.get('/users/%40me');
-                        await bot.host.rest.get('/users/@me');
-                    }
-                }
-            ]
+            execute: async () => {
+                await bot.host.rest.get(`/channels/${CHANNEL}/messages`, {
+                    query: new URLSearchParams({ after: AFTER })
+                });
+                await bot.host.rest.post(`/interactions/${CHANNEL}/${TOKEN}/callback`, { body: {} });
+                await bot.host.rest.put(`/channels/${CHANNEL}/messages/${AFTER}/reactions/%F0%9F%91%8D/@me`);
+                await bot.host.rest.get(`/guilds/${CHANNEL}/members/search`, {
+                    query: new URLSearchParams({ query: SEARCHED, limit: '5' })
+                });
+                // Routes.user('@me') writes @ as %40. both forms get one name
+                await bot.host.rest.get('/users/%40me');
+                await bot.host.rest.get('/users/@me');
+            }
         });
 
         const spans = bot.spans();
@@ -66,8 +62,8 @@ describe('REST spans', () => {
     it("doesn't trace the REST calls inside a skipped dispatch", async () => {
         await using bot = await boot({ options: { skip: (dispatch) => dispatch.route === 'quiet' } });
 
-        await bot.dispatch({ kind: 'autocomplete', steps: [{ phase: 'handler', run: () => respond(bot) }] });
-        await bot.dispatch({ route: 'quiet', steps: [{ phase: 'handler', run: () => respond(bot) }] });
+        await bot.dispatch({ kind: InteractionKind.Autocomplete, execute: () => respond(bot) });
+        await bot.dispatch({ route: 'quiet', execute: () => respond(bot) });
 
         expect(bot.spans()).toEqual([]);
     });
@@ -130,7 +126,8 @@ describe('REST metrics', () => {
 
     it('still runs a REST call after dispose', async () => {
         await using attached = await attachOtel();
-        await attached.start().stop();
+        const running = await attached.start();
+        await running.stop();
 
         await expect(attached.host.rest.get(`/channels/${CHANNEL}`)).resolves.toBeDefined();
     });

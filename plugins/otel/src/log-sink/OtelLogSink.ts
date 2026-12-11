@@ -1,16 +1,9 @@
-import { context, logs, SeverityNumber } from '@opentelemetry/api';
+import { context, logs } from '@opentelemetry/api';
 
-import { ATTR } from '#src/plugin/names';
+import { severityOf } from '#src/log-sink/severityOf';
+import { ATTR, SDK_LABEL } from '#src/plugin/names';
 
 import type { ILogSink, LogRecord } from '@seedcord/types';
-
-const SEVERITY = {
-    error: SeverityNumber.ERROR,
-    warn: SeverityNumber.WARN,
-    info: SeverityNumber.INFO,
-    debug: SeverityNumber.DEBUG,
-    trace: SeverityNumber.TRACE
-} satisfies Record<LogRecord['level'], SeverityNumber>;
 
 /**
  * Writes each of seedcord's log lines as an OpenTelemetry log record. Add it to `sinks` in your bot's logger
@@ -35,11 +28,11 @@ export class OtelLogSink implements ILogSink<'capture'> {
     public readonly kind = 'capture';
 
     public onLog(record: LogRecord): void {
+        // a failed export logs an error here. as a record, that error would fail to export again
+        if (record.label === SDK_LABEL) return;
         logs.getLogger(record.label).emit({
             timestamp: record.timestamp,
-            severityNumber: SEVERITY[record.level],
-            // the same spelling as the plugin's exception records
-            severityText: record.level.toUpperCase(),
+            ...severityOf(record.level),
             body: record.message,
             exception: record.args?.find((arg) => Error.isError(arg)),
             attributes: { [ATTR.logChannel]: record.channel },
