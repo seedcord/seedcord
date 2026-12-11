@@ -1,5 +1,4 @@
 import { context, diag, DiagLogLevel, logs, metrics, trace } from '@opentelemetry/api';
-import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { parseKeyPairsIntoRecord } from '@opentelemetry/core';
 import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-http';
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
@@ -21,6 +20,7 @@ import { isOn } from '#src/plugin/OtelOptions';
 
 import type { ProviderOptions, Switch } from '#src/plugin/OtelOptions';
 import type {
+    ContextManager,
     DiagLogger,
     LoggerProvider as ApiLoggerProvider,
     MeterProvider as ApiMeterProvider,
@@ -33,6 +33,7 @@ export interface ProviderDefaults {
     readonly metricReader: (exporter: PushMetricExporter) => IMetricReader;
     readonly exportTimeoutMs: number;
     readonly runtimeMetrics: () => Disposable;
+    readonly contextManager: () => ContextManager;
 }
 
 // each signal's env var suffix and the path it adds to a base endpoint, from otel's exporter spec
@@ -121,13 +122,6 @@ const RUNTIME_SLOT = Symbol.for('@seedcord/plugin-otel:runtime-metrics');
 function startRuntimeMetricsOnce(start: () => Disposable): void {
     if (Reflect.has(globalThis, RUNTIME_SLOT)) return;
     Reflect.set(globalThis, RUNTIME_SLOT, start());
-}
-
-// workerd doesn't have AsyncLocalStorage.disable(). skipping it on node doesn't leak because node 24 keeps each store in an async context frame
-class ContextManager extends AsyncLocalStorageContextManager {
-    public override disable(): this {
-        return this;
-    }
 }
 
 interface Global<Api> {
@@ -247,8 +241,11 @@ export class Signals implements AsyncDisposable {
                 })
         );
 
-        // keeps a context manager that the bot registered
-        if (on.traces && context.setGlobalContextManager(new ContextManager())) owned.defer(() => context.disable());
+        // keeps a context manager that the bot registered. the plugin's own manager then doesn't need disable()
+        // because it never runs
+        if (on.traces && context.setGlobalContextManager(defaults.contextManager())) {
+            owned.defer(() => context.disable());
+        }
         return new Signals(on, owned.move(), started);
     }
 

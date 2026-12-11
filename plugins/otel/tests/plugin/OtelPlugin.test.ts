@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createServer } from 'node:http';
 import { stripVTControlCharacters } from 'node:util';
 
@@ -261,6 +262,20 @@ function ownMeter(): { readonly reader: PeriodicExportingMetricReader } & AsyncD
         }
     };
 }
+
+describe('its context manager', () => {
+    // node only frees an AsyncLocalStorage after disable() when it runs with --no-async-context-frame
+    it('disables its AsyncLocalStorage when it stops', async () => {
+        const disable = vi.spyOn(AsyncLocalStorage.prototype, 'disable');
+        using _disable = { [Symbol.dispose]: () => disable.mockRestore() };
+        await using bot = await attachOtel();
+
+        const running = await bot.start();
+        await running.stop();
+
+        expect(disable).toHaveBeenCalledOnce();
+    });
+});
 
 describe('a provider registered before the plugin', () => {
     it('gets the plugin spans and keeps running after the plugin stops', async () => {

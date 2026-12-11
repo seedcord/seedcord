@@ -85,11 +85,16 @@ describe('dispatch spans', () => {
     it('nests a gateway dispatch under the request that delivered it, like a webhook event', async () => {
         await using bot = await boot({ transport: 'gateway' });
 
-        await discordPost(bot.host, 'webhookEvent', () => bot.dispatch());
+        await discordPost(bot.host, 'webhookEvent', () =>
+            bot.dispatch({ execute: async () => void (await bot.dispatch({ route: 'nested' })) })
+        );
 
         const request = bot.spans().find((span) => span.name === 'POST');
-        const dispatch = bot.spans().find((span) => span.name === 'slash:ping');
-        expect(dispatch?.parentSpanContext?.spanId).toBe(request?.spanContext().spanId);
+        const dispatches = bot.spans().filter((span) => span.name.startsWith('slash:'));
+        expect(dispatches.map((span) => span.name)).toEqual(['slash:nested', 'slash:ping']);
+        for (const dispatch of dispatches) {
+            expect(dispatch.parentSpanContext?.spanId).toBe(request?.spanContext().spanId);
+        }
     });
 
     it('records the steps of a gateway dispatch that starts inside a skipped one', async () => {

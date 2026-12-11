@@ -37,7 +37,15 @@ export class Unban extends Task<UnbanData> {
 
 <Callout type="transport" only="http">
 
-Import `Task` and `RegisterTask` from `@seedcord/plugin-tasks/http`. An http bot doesn't have `this.core.bot.client`, so `Unban` has to remove the ban through `this.core.rest`, like `await this.core.rest.delete(Routes.guildBan(guildId, userId))`.
+Import `Task` and `RegisterTask` from `@seedcord/plugin-tasks/http`. An http bot doesn't have `this.core.bot.client`, so `Unban` has to remove the ban through `this.core.rest`:
+
+```ts plain title="src/tasks/Unban.ts"
+import { RegisterTask, Task } from '@seedcord/plugin-tasks/http';
+import { Routes } from 'discord-api-types/v10';
+
+// in execute()
+await this.core.rest.delete(Routes.guildBan(guildId, userId));
+```
 
 </Callout>
 

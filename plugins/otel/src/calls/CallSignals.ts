@@ -1,4 +1,4 @@
-import { context, createContextKey, SpanKind, trace } from '@opentelemetry/api';
+import { context, createContextKey, ROOT_CONTEXT, SpanKind, trace } from '@opentelemetry/api';
 import {
     ATTR_HTTP_REQUEST_METHOD,
     ATTR_HTTP_RESPONSE_STATUS_CODE,
@@ -22,7 +22,8 @@ interface Call<Result> {
     readonly name: string;
     readonly kind: SpanKind;
     readonly attributes: Attributes;
-    readonly next: () => Promise<Result>;
+    // gets the call's span, or undefined with traces off
+    readonly next: (span: Span | undefined) => Promise<Result>;
     // only http calls have one. a kv or work error with a status field isn't an http status
     readonly statusOf?: (settled: PromiseSettledResult<Result>) => number | undefined;
     readonly record?: (seconds: number, status: number | undefined) => void;
@@ -50,10 +51,16 @@ function failureOf(settled: PromiseSettledResult<unknown>, status: number | unde
 
 const REQUEST_KEY = createContextKey('@seedcord/plugin-otel request');
 
-// a gateway bot gets webhook events over HTTP. their dispatches nest under this span
-export function requestSpanOf(active: Context): Span | undefined {
-    // justified: only request() below sets this key, always to its span. otel's trace.getSpan() reads its key the same way
-    return active.getValue(REQUEST_KEY) as Span | undefined;
+function insideRequest(base: Context, request: Span): Context {
+    return base.setValue(REQUEST_KEY, request);
+}
+
+// a gateway bot gets webhook events over HTTP. the dispatch for each one nests under its request.
+// starts from ROOT_CONTEXT because the active one can hold a skipped dispatch's suppressTracing
+export function dispatchParentOf(active: Context): Context {
+    // justified: only insideRequest() sets this key, always to the request's span. otel's trace.getSpan() casts its own key's value to Span too
+    const request = active.getValue(REQUEST_KEY) as Span | undefined;
+    return request ? trace.setSpan(insideRequest(ROOT_CONTEXT, request), request) : ROOT_CONTEXT;
 }
 
 export class CallSignals {
@@ -108,10 +115,7 @@ export class CallSignals {
                 [ATTR_URL_PATH]: new URL(request.url).pathname,
                 [ATTR.requestDiscord]: discord
             },
-            next: () => {
-                const active = context.active();
-                return context.with(active.setValue(REQUEST_KEY, trace.getSpan(active)), next);
-            },
+            next: (span) => (span ? context.with(insideRequest(context.active(), span), next) : next()),
             statusOf: (settled) => (settled.status === 'fulfilled' ? settled.value.status : undefined)
         });
     }
@@ -144,7 +148,7 @@ export class CallSignals {
         const started = performance.now();
         const span = this.tracer?.startSpan(name, { kind, attributes });
         const [settled] = await Promise.allSettled([
-            span ? context.with(trace.setSpan(context.active(), span), next) : next()
+            span ? context.with(trace.setSpan(context.active(), span), () => next(span)) : next(undefined)
         ]);
         const status = statusOf?.(settled);
         const failure = failureOf(settled, status);

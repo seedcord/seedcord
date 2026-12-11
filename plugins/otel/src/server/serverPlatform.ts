@@ -1,3 +1,4 @@
+import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { RuntimeNodeInstrumentation } from '@opentelemetry/instrumentation-runtime-node';
 import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
@@ -13,7 +14,8 @@ export const serverPlatform: Platform = {
         exportTimeoutMs: 10 * 1000,
         runtimeMetrics: () => ({
             [Symbol.dispose]: registerInstrumentations({ instrumentations: [new RuntimeNodeInstrumentation()] })
-        })
+        }),
+        contextManager: () => new AsyncLocalStorageContextManager()
     },
     undiciSpans: (api, signals) => new UndiciSpans(api, signals),
     // the periodic reader and the batch processors export on their own timers
