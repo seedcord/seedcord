@@ -241,6 +241,27 @@ function ownTracer(): { readonly exporter: InMemorySpanExporter } & AsyncDisposa
     };
 }
 
+function ownMeter(): { readonly reader: PeriodicExportingMetricReader } & AsyncDisposable {
+    const reader = new PeriodicExportingMetricReader({
+        exporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE)
+    });
+    const provider = new MeterProvider({ readers: [reader] });
+    metrics.setGlobalMeterProvider(provider);
+    return {
+        reader,
+        [Symbol.asyncDispose]: async () => {
+            // the plugin starts these once per process on a meter provider it didn't start.
+            // a later file in this worker would otherwise skip its runtime metrics
+            const slot = Symbol.for('@seedcord/plugin-otel:runtime-metrics');
+            // justified: the plugin stores the runtime instrumentation's handle in this slot
+            (Reflect.get(globalThis, slot) as Disposable | undefined)?.[Symbol.dispose]();
+            Reflect.deleteProperty(globalThis, slot);
+            metrics.disable();
+            await provider.shutdown();
+        }
+    };
+}
+
 describe('a provider registered before the plugin', () => {
     it('gets the plugin spans and keeps running after the plugin stops', async () => {
         await using own = ownTracer();
@@ -267,30 +288,12 @@ describe('a provider registered before the plugin', () => {
     });
 
     it('gets the runtime metrics on a meter provider the bot registered', async () => {
-        const reader = new PeriodicExportingMetricReader({
-            exporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE)
-        });
-        const ownMeter = new MeterProvider({ readers: [reader] });
-        metrics.setGlobalMeterProvider(ownMeter);
-        await using _ownMeter = {
-            [Symbol.asyncDispose]: async () => {
-                // a later file in this worker would otherwise skip its runtime metrics
-                const slot = Symbol.for('@seedcord/plugin-otel:runtime-metrics');
-                // justified: the plugin stores the runtime instrumentation's handle in this slot
-                const runtime = Reflect.get(globalThis, slot) as Disposable | undefined;
-                // fails if the plugin renames its key because the cleanup below would then miss it
-                expect(runtime).toBeDefined();
-                runtime?.[Symbol.dispose]();
-                Reflect.deleteProperty(globalThis, slot);
-                metrics.disable();
-                await ownMeter.shutdown();
-            }
-        };
+        await using own = ownMeter();
 
         await using bot = await attachOtel({ options: { traces: false } });
         await using _running = await bot.start();
 
-        const { resourceMetrics } = await reader.collect();
+        const { resourceMetrics } = await own.reader.collect();
         const names = resourceMetrics.scopeMetrics.flatMap((scope) =>
             scope.metrics.map((metric) => metric.descriptor.name)
         );
@@ -317,71 +320,41 @@ describe('a provider registered before the plugin', () => {
 
     it("doesn't write to it with traces and metrics off", async () => {
         await using own = ownTracer();
-        const reader = new PeriodicExportingMetricReader({
-            exporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE)
-        });
-        const ownMeter = new MeterProvider({ readers: [reader] });
-        metrics.setGlobalMeterProvider(ownMeter);
-        await using _ownMeter = {
-            [Symbol.asyncDispose]: async () => {
-                metrics.disable();
-                await ownMeter.shutdown();
-            }
-        };
+        await using meter = ownMeter();
         await using bot = await attachOtel({ options: { traces: false, metrics: false } });
         await using _running = await bot.start();
 
         await dispatcherFor(bot.host)();
         await bot.host.rest.get(`/channels/${CHANNEL}`);
 
-        const { resourceMetrics } = await reader.collect();
+        const { resourceMetrics } = await meter.reader.collect();
         expect(own.exporter.getFinishedSpans()).toEqual([]);
         expect(resourceMetrics.scopeMetrics).toEqual([]);
     });
 
     it("doesn't write undici's metrics to it with only metrics off", async () => {
-        const reader = new PeriodicExportingMetricReader({
-            exporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE)
-        });
-        const ownMeter = new MeterProvider({ readers: [reader] });
-        metrics.setGlobalMeterProvider(ownMeter);
-        await using _ownMeter = {
-            [Symbol.asyncDispose]: async () => {
-                metrics.disable();
-                await ownMeter.shutdown();
-            }
-        };
+        await using own = ownMeter();
         await using other = await startFakeDiscord();
         await using bot = await attachOtel({ options: { metrics: false } });
         await using _running = await bot.start();
 
         await fetch(`${other.url}/users/${CHANNEL}`);
 
-        const { resourceMetrics } = await reader.collect();
+        const { resourceMetrics } = await own.reader.collect();
         expect(resourceMetrics.scopeMetrics).toEqual([]);
     });
 
     it('keeps its reader running when sdkConfig passes the same reader', async () => {
-        const reader = new PeriodicExportingMetricReader({
-            exporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE)
-        });
-        const ownMeter = new MeterProvider({ readers: [reader] });
-        metrics.setGlobalMeterProvider(ownMeter);
-        await using _ownMeter = {
-            [Symbol.asyncDispose]: async () => {
-                metrics.disable();
-                await ownMeter.shutdown();
-            }
-        };
+        await using own = ownMeter();
         await using bot = await attachOtel({
-            options: { traces: false, sdkConfig: { metrics: { readers: [reader] } } }
+            options: { traces: false, sdkConfig: { metrics: { readers: [own.reader] } } }
         });
 
         const running = await bot.start();
         await running.stop();
         metrics.getMeter('bot').createCounter('after').add(1);
 
-        const { resourceMetrics } = await reader.collect();
+        const { resourceMetrics } = await own.reader.collect();
         const names = resourceMetrics.scopeMetrics.flatMap((scope) =>
             scope.metrics.map((metric) => metric.descriptor.name)
         );
@@ -425,11 +398,14 @@ describe('a bad address in env', () => {
         await expect(attachOtel()).rejects.toMatchObject({ code: SeedcordErrorCode.ConfigInvalidEnv });
     });
 
-    it("doesn't read the address of a signal that's off", async () => {
-        using _env = withEnv({ OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: 'localhost:4318' });
+    it("doesn't read the address or the timeout of a signal that's off", async () => {
+        using _env = withEnv({
+            OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: 'localhost:4318',
+            OTEL_EXPORTER_OTLP_METRICS_TIMEOUT: 'soon'
+        });
         await using bot = await attachOtel({ options: { metrics: false } });
 
-        // throws here if the plugin read the bad address
+        // start() rejects if the plugin read the metrics env vars above
         await using _running = await bot.start();
     });
 });

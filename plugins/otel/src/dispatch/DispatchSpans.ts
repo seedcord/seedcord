@@ -1,7 +1,7 @@
 import { context, ROOT_CONTEXT, trace } from '@opentelemetry/api';
 import { suppressTracing } from '@opentelemetry/core';
 
-import { insideRequest } from '#src/calls/CallSignals';
+import { requestSpanOf } from '#src/calls/CallSignals';
 import { errorTypeOf, markFailed } from '#src/dispatch/markFailed';
 import { ATTR } from '#src/plugin/names';
 
@@ -62,7 +62,9 @@ export class DispatchSpans {
 
     private parentOf({ phase }: DispatchEvent): Context {
         const active = context.active();
-        return phase === 'dispatch' && this.startsOwnTrace && !insideRequest(active) ? ROOT_CONTEXT : active;
+        if (phase !== 'dispatch' || !this.startsOwnTrace) return active;
+        const request = requestSpanOf(active);
+        return request ? trace.setSpan(ROOT_CONTEXT, request) : ROOT_CONTEXT;
     }
 
     private attributesOf({ phase, handler, dispatch }: DispatchEvent): Attributes {

@@ -1,7 +1,8 @@
 import { context, logs } from '@opentelemetry/api';
 
+import { isWritingDiagnostic } from '#src/log-sink/diagLoggerOf';
 import { severityOf } from '#src/log-sink/severityOf';
-import { ATTR, SDK_LABEL } from '#src/plugin/names';
+import { ATTR } from '#src/plugin/names';
 
 import type { ILogSink, LogRecord } from '@seedcord/types';
 
@@ -29,7 +30,7 @@ export class OtelLogSink implements ILogSink<'capture'> {
 
     public onLog(record: LogRecord): void {
         // a failed export logs an error here. as a record, that error would fail to export again
-        if (record.label === SDK_LABEL) return;
+        if (isWritingDiagnostic()) return;
         logs.getLogger(record.label).emit({
             timestamp: record.timestamp,
             ...severityOf(record.level),

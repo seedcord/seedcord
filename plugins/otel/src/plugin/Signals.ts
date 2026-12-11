@@ -91,9 +91,11 @@ function envTimeoutMs(env: string, fallback: number): number {
 const SHUTDOWN_MARGIN_MS = 1000;
 
 // takes the longest timeout because shutdown flushes every signal at once
-export function shutdownTimeoutMs(defaultTimeoutMs: number): number {
-    const timeouts = Object.values(SIGNALS).map(({ env }) => envTimeoutMs(env, defaultTimeoutMs));
-    return Math.max(...timeouts) + SHUTDOWN_MARGIN_MS;
+export function shutdownTimeoutMs(options: ProviderOptions, defaultTimeoutMs: number): number {
+    const timeouts = mapValues(SIGNALS, ({ env }, signal) =>
+        isOn(options, signal) ? envTimeoutMs(env, defaultTimeoutMs) : 0
+    );
+    return Math.max(...Object.values(timeouts)) + SHUTDOWN_MARGIN_MS;
 }
 
 // otel's env detector only runs on node. workerd bots need these values too
@@ -119,6 +121,13 @@ const RUNTIME_SLOT = Symbol.for('@seedcord/plugin-otel:runtime-metrics');
 function startRuntimeMetricsOnce(start: () => Disposable): void {
     if (Reflect.has(globalThis, RUNTIME_SLOT)) return;
     Reflect.set(globalThis, RUNTIME_SLOT, start());
+}
+
+// workerd doesn't have AsyncLocalStorage.disable(). skipping it on node doesn't leak because node 24 keeps each store in an async context frame
+class ContextManager extends AsyncLocalStorageContextManager {
+    public override disable(): this {
+        return this;
+    }
 }
 
 interface Global<Api> {
@@ -237,12 +246,8 @@ export class Signals implements AsyncDisposable {
                 })
         );
 
-        if (on.traces) {
-            const manager = new AsyncLocalStorageContextManager().enable();
-            // keeps a context manager that the bot registered
-            if (context.setGlobalContextManager(manager)) owned.defer(() => context.disable());
-            else manager.disable();
-        }
+        // keeps a context manager that the bot registered
+        if (on.traces && context.setGlobalContextManager(new ContextManager())) owned.defer(() => context.disable());
         return new Signals(owned.move(), started);
     }
 

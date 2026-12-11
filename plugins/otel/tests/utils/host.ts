@@ -10,11 +10,13 @@ import {
 import { PluginHost } from '@seedcord/core/plugin';
 import { Logger } from '@seedcord/logger';
 import { HostPlugins, HostReader } from '@seedcord/types/internal';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { traceMember } from '#src/dispatch/record';
 
 import type { CoreBase, GateContextBase } from '@seedcord/core';
 import type { AnyInteractionReader } from '@seedcord/core/internal';
+import type { RequestEvent } from '@seedcord/core/plugin';
 
 type Transport = CoreBase['transport'];
 type Runtime = CoreBase['runtime'];
@@ -110,17 +112,29 @@ export function dispatcherFor(host: CoreBase): (spec?: DispatchSpec) => Promise<
     };
 }
 
+type DiscordPost = NonNullable<RequestEvent['discord']>;
+
+const ANSWERS = {
+    interaction: HttpStatus.Accepted,
+    webhookEvent: HttpStatus.NoContent
+} satisfies Record<DiscordPost, number>;
+
+// a dispatch in run() nests under the request span because that span only exists inside the hook
+export async function discordPost(host: CoreBase, discord: DiscordPost, run: () => Promise<unknown>): Promise<void> {
+    await host[HostPlugins].around.request(
+        () => ({ request: new Request('https://bot.test/', { method: 'POST' }), discord }),
+        async () => {
+            await run();
+            return new Response(null, { status: ANSWERS[discord] });
+        }
+    );
+}
+
 // a Worker gets each interaction as a request. workerd keeps it open until every promise passed to waitUntil settles
 export async function edgeRequest(host: CoreBase, handler: () => void = () => undefined): Promise<void> {
     const kept: Promise<unknown>[] = [];
     await requestScope.run({ waitUntil: (work) => kept.push(work) }, () =>
-        host[HostPlugins].around.request(
-            () => ({ request: new Request('https://bot.test/', { method: 'POST' }), discord: 'interaction' }),
-            async () => {
-                await dispatcherFor(host)({ execute: () => Promise.resolve(handler()) });
-                return new Response(null, { status: 202 });
-            }
-        )
+        discordPost(host, 'interaction', () => dispatcherFor(host)({ execute: () => Promise.resolve(handler()) }))
     );
     // loops because a kept promise can pass more work to waitUntil before it settles
     while (kept.length > 0) await Promise.all(kept.splice(0));

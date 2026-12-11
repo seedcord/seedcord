@@ -89,20 +89,18 @@ export async function boot({ options = {}, ...where }: BootOptions = {}): Promis
         exportIntervalMillis: READER_INTERVAL_MS
     });
 
-    const attached = await attachOtel({
-        ...where,
-        options: {
-            ...options,
-            sdkConfig: {
-                traces: { spanProcessors: [new SimpleSpanProcessor({ exporter: spanExporter })] },
-                metrics: { readers: [reader] },
-                logs: { processors: [new SimpleLogRecordProcessor({ exporter: recordExporter })] },
-                ...options.sdkConfig
-            }
-        }
-    });
+    const sdkConfig = {
+        traces: { spanProcessors: [new SimpleSpanProcessor({ exporter: spanExporter })] },
+        metrics: { readers: [reader] },
+        logs: { processors: [new SimpleLogRecordProcessor({ exporter: recordExporter })] },
+        ...options.sdkConfig
+    };
+
+    await using stack = new AsyncDisposableStack();
+    const attached = stack.use(await attachOtel({ ...where, options: { ...options, sdkConfig } }));
     const { host } = attached;
-    const running = await attached.start();
+    stack.use(await attached.start());
+    const owned = stack.move();
 
     return {
         host,
@@ -126,10 +124,7 @@ export async function boot({ options = {}, ...where }: BootOptions = {}): Promis
         publish: (key, data) => {
             host.bus[PublishDefault](key, data);
         },
-        [Symbol.asyncDispose]: async () => {
-            await running.stop();
-            await attached[Symbol.asyncDispose]();
-        }
+        [Symbol.asyncDispose]: () => owned.disposeAsync()
     };
 }
 

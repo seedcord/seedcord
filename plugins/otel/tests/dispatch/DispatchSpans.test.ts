@@ -1,9 +1,9 @@
 import { context, SpanStatusCode, trace } from '@opentelemetry/api';
 import { InteractionKind, Silence } from '@seedcord/core';
-import { HostPlugins } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { attributesOf, boot } from '#tests/utils/bot';
+import { discordPost } from '#tests/utils/host';
 
 describe('dispatch spans', () => {
     it('writes a span per dispatch with a child per step, all carrying the dispatch id', async () => {
@@ -85,13 +85,7 @@ describe('dispatch spans', () => {
     it('nests a gateway dispatch under the request that delivered it, like a webhook event', async () => {
         await using bot = await boot({ transport: 'gateway' });
 
-        await bot.host[HostPlugins].around.request(
-            () => ({ request: new Request('https://bot.test/', { method: 'POST' }), discord: 'webhookEvent' }),
-            async () => {
-                await bot.dispatch();
-                return new Response(null, { status: 204 });
-            }
-        );
+        await discordPost(bot.host, 'webhookEvent', () => bot.dispatch());
 
         const request = bot.spans().find((span) => span.name === 'POST');
         const dispatch = bot.spans().find((span) => span.name === 'slash:ping');
@@ -104,15 +98,19 @@ describe('dispatch spans', () => {
             options: { skip: (dispatch) => dispatch.routeId === 'slash:ping' }
         });
 
-        await bot.dispatch({ execute: async () => void (await bot.dispatch({ route: 'nested' })) });
+        const nestedInsideSkipped = async (): Promise<void> => {
+            await bot.dispatch({ execute: async () => void (await bot.dispatch({ route: 'nested' })) });
+        };
 
-        expect(bot.spans().map((span) => span.name)).toEqual([
-            'members',
-            'middleware',
-            'gates',
-            'handler',
-            'slash:nested'
-        ]);
+        await nestedInsideSkipped();
+        await discordPost(bot.host, 'webhookEvent', nestedInsideSkipped);
+
+        const steps = ['members', 'middleware', 'gates', 'handler', 'slash:nested'];
+        expect(bot.spans().map((span) => span.name)).toEqual([...steps, ...steps, 'POST']);
+        const [outside, inside] = bot.spans().filter((span) => span.name === 'slash:nested');
+        const request = bot.spans().find((span) => span.name === 'POST');
+        expect(outside?.parentSpanContext).toBeUndefined();
+        expect(inside?.parentSpanContext?.spanId).toBe(request?.spanContext().spanId);
     });
 
     it('skips autocomplete by default, and skips each dispatch that skip() returns true for', async () => {

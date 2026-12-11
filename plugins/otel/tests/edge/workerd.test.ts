@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 import { context, ROOT_CONTEXT } from '@opentelemetry/api';
 import { Envapter, PortableSource } from 'envapt';
 import { describe, expect, it, vi } from 'vite-plus/test';
@@ -39,7 +41,14 @@ describe('the edge build in workerd', () => {
         expect(exports.urls).toContain(`${COLLECTOR}/v1/traces`);
     });
 
-    it('starts and stops when another SDK registered a context manager first', async () => {
+    // workerd doesn't have disable(). only the spy shows a call because the vitest pool patches it to return early
+    it("never calls AsyncLocalStorage.disable(), with its own context manager or another SDK's", async () => {
+        const disable = vi.spyOn(AsyncLocalStorage.prototype, 'disable');
+        using _disable = { [Symbol.dispose]: () => disable.mockRestore() };
+
+        const alone = await startOtel();
+        await alone[Symbol.asyncDispose]();
+
         const other: ContextManager = {
             active: () => ROOT_CONTEXT,
             with: (_context, run, thisArg, ...args) => run.call(thisArg, ...args),
@@ -54,8 +63,9 @@ describe('the edge build in workerd', () => {
         context.setGlobalContextManager(other);
         using _other = { [Symbol.dispose]: () => context.disable() };
 
-        const bot = await startOtel();
+        const beside = await startOtel();
+        await beside[Symbol.asyncDispose]();
 
-        await expect(bot[Symbol.asyncDispose]()).resolves.toBeUndefined();
+        expect(disable).not.toHaveBeenCalled();
     });
 });

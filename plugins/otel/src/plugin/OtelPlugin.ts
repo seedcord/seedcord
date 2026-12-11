@@ -8,6 +8,7 @@ import { CallSignals } from '#src/calls/CallSignals';
 import { DispatchSpans } from '#src/dispatch/DispatchSpans';
 import { traceMember } from '#src/dispatch/record';
 import { GatewayGauges, isGatewayCore } from '#src/gateway/GatewayGauges';
+import { diagLoggerOf } from '#src/log-sink/diagLoggerOf';
 import { SCOPE, SDK_LABEL } from '#src/plugin/names';
 import { isOn, PROVIDER_OPTIONS } from '#src/plugin/OtelOptions';
 import { currentPreloaded } from '#src/plugin/Preloaded';
@@ -18,7 +19,6 @@ import type { TraceMember } from '#src/dispatch/record';
 import type { OtelOptions } from '#src/plugin/OtelOptions';
 import type { ProviderDefaults } from '#src/plugin/Signals';
 import type { UndiciSignals } from '#src/undici/UndiciSpans';
-import type { DiagLogger } from '@opentelemetry/api';
 import type { CoreBase } from '@seedcord/core';
 import type {
     DispatchEvent,
@@ -29,7 +29,6 @@ import type {
     RestResponse,
     WorkEvent
 } from '@seedcord/core/plugin';
-import type { Logger } from '@seedcord/logger';
 
 export interface Platform {
     readonly providers: ProviderDefaults;
@@ -43,16 +42,6 @@ interface Running {
     readonly signals: Signals;
     readonly spans: DispatchSpans | undefined;
     readonly calls: CallSignals | undefined;
-}
-
-function diagLoggerOf(logger: Logger): DiagLogger {
-    return {
-        error: (message, ...args) => logger.error(message, ...args),
-        warn: (message, ...args) => logger.warn(message, ...args),
-        info: (message, ...args) => logger.info(message, ...args),
-        debug: (message, ...args) => logger.debug(message, ...args),
-        verbose: (message, ...args) => logger.trace(message, ...args)
-    };
 }
 
 export abstract class OtelPlugin extends Plugin {
@@ -71,7 +60,7 @@ export abstract class OtelPlugin extends Plugin {
         private readonly platform: Platform,
         options: OtelOptions = {}
     ) {
-        super(host, { dispose: { timeout: shutdownTimeoutMs(platform.providers.exportTimeoutMs) } });
+        super(host, { dispose: { timeout: shutdownTimeoutMs(options, platform.providers.exportTimeoutMs) } });
         if (options.endpoint !== undefined && webUrl(options.endpoint) === undefined) {
             this.rejectOptions(
                 `${paint.sky('endpoint')} ${paint.sky(`'${options.endpoint}'`)} isn't an http or https URL. Pass one like ${paint.sky('http://localhost:4318')}`

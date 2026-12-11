@@ -15,7 +15,7 @@ import { ATTR, METRIC } from '#src/plugin/names';
 import { secondsHistogram, toSeconds } from '#src/plugin/secondsHistogram';
 import { templateQuery } from '#src/rest/templateQuery';
 
-import type { Attributes, Context, Counter, Histogram, Meter, Tracer } from '@opentelemetry/api';
+import type { Attributes, Context, Counter, Histogram, Meter, Span, Tracer } from '@opentelemetry/api';
 import type { KvEvent, RequestEvent, RequestResponse, RestEvent, RestResponse, WorkEvent } from '@seedcord/core/plugin';
 
 interface Call<Result> {
@@ -50,9 +50,10 @@ function failureOf(settled: PromiseSettledResult<unknown>, status: number | unde
 
 const REQUEST_KEY = createContextKey('@seedcord/plugin-otel request');
 
-// lets a gateway dispatch nest under its request because a gateway bot gets webhook events over HTTP
-export function insideRequest(active: Context): boolean {
-    return active.getValue(REQUEST_KEY) !== undefined;
+// a gateway bot gets webhook events over HTTP. their dispatches nest under this span
+export function requestSpanOf(active: Context): Span | undefined {
+    // justified: only request() below sets this key, always to its span. otel's trace.getSpan() reads its key the same way
+    return active.getValue(REQUEST_KEY) as Span | undefined;
 }
 
 export class CallSignals {
@@ -107,7 +108,10 @@ export class CallSignals {
                 [ATTR_URL_PATH]: new URL(request.url).pathname,
                 [ATTR.requestDiscord]: discord
             },
-            next: () => context.with(context.active().setValue(REQUEST_KEY, true), next),
+            next: () => {
+                const active = context.active();
+                return context.with(active.setValue(REQUEST_KEY, trace.getSpan(active)), next);
+            },
             statusOf: (settled) => (settled.status === 'fulfilled' ? settled.value.status : undefined)
         });
     }

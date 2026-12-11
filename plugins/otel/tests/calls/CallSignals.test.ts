@@ -4,6 +4,7 @@ import { HostPlugins } from '@seedcord/types/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { boot } from '#tests/utils/bot';
+import { discordPost } from '#tests/utils/host';
 
 import type { Bot } from '#tests/utils/bot';
 import type { WorkAttributes } from '@seedcord/core/plugin';
@@ -35,13 +36,7 @@ describe('web requests', () => {
     it('gives a request that looks like an interaction a span, with the dispatch under it', async () => {
         await using bot = await boot();
 
-        await bot.host[HostPlugins].around.request(
-            () => ({ request: new Request('https://bot.test/', { method: 'POST' }), discord: 'interaction' }),
-            async () => {
-                await bot.dispatch();
-                return new Response(null, { status: 202 });
-            }
-        );
+        await discordPost(bot.host, 'interaction', () => bot.dispatch());
 
         const request = bot.spans().find((span) => span.name === 'POST');
         const dispatch = bot.spans().find((span) => span.name === 'slash:ping');

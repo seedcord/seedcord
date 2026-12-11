@@ -19,12 +19,15 @@ describe('OtelLogSink', () => {
         await using bot = await boot();
 
         new OtelLogSink().onLog(LINE);
+        // the plugin's own diagnostics use this label. a bot's logger can pick it too
+        new OtelLogSink().onLog({ ...LINE, label: 'OpenTelemetry' });
 
-        const [record] = bot.records();
+        const [record, sameLabel] = bot.records();
         expect(record?.body).toBe('slow gate');
         expect(record?.severityNumber).toBe(SeverityNumber.WARN);
         expect(record?.instrumentationScope.name).toBe('Gates');
         expect(record?.attributes).toMatchObject({ 'seedcord.log.channel': 'gates' });
+        expect(sameLabel?.instrumentationScope.name).toBe('OpenTelemetry');
     });
 
     it('stores the first error after the message as the exception', async () => {
