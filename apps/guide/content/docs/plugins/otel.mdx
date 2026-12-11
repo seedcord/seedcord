@@ -9,7 +9,7 @@ The plugin sends all three of OpenTelemetry's signals: traces, metrics, and logs
 
 <Shell add="@seedcord/plugin-otel @opentelemetry/api" />
 
-`@opentelemetry/api` is a peer dependency because your code and the plugin have to share one copy of OpenTelemetry's global providers. You write your own spans and metrics with it, and the plugin exports them to the same backend.
+`@opentelemetry/api` is a peer dependency because your code and the plugin have to reach the same global providers through it. You write your own spans and metrics with it, and the plugin exports them to the same backend.
 
 ## Attaching the plugin
 
@@ -41,7 +41,7 @@ The plugin reads OpenTelemetry's standard variables:
 | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | the full address for traces. It takes priority over `endpoint` and the base address |
 | `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | the full address for metrics, with the same priority |
 | `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` | the full address for logs, with the same priority |
-| `OTEL_EXPORTER_OTLP_HEADERS` | headers for every export, as `key=value` pairs separated by commas |
+| `OTEL_EXPORTER_OTLP_HEADERS` | headers for every export as comma-separated `key=value` pairs |
 | `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | headers for trace exports only, added to the shared ones. `_METRICS_HEADERS` and `_LOGS_HEADERS` work the same way |
 | `OTEL_EXPORTER_OTLP_TIMEOUT` | how many ms the plugin waits for one export before it gives up. 10000 on a server and 2000 on Workers by default. `_TRACES_TIMEOUT`, `_METRICS_TIMEOUT`, and `_LOGS_TIMEOUT` set one signal's timeout |
 | `OTEL_SERVICE_NAME` | the service name your backend groups the data under |
@@ -59,7 +59,7 @@ OTEL_SERVICE_NAME=my-bot
 
 <Callout type="transport" only="edge">
 
-A Cloudflare Worker doesn't run timers between requests. So on Workers, the plugin exports through [`waitUntil`](/built-ins/wait-until) each time a traced call ends, like a dispatch or a request to a plugin's route. The default timeout is shorter there because `waitUntil` keeps the request open until the export ends.
+A Cloudflare Worker doesn't run timers between requests. So on Workers, the plugin exports through [`waitUntil`](/built-ins/wait-until) once each request or piece of plugin work ends. The default timeout is shorter there because `waitUntil` keeps the request open until the export ends.
 
 Cloudflare's own [Workers tracing](https://developers.cloudflare.com/workers/observability/traces/) records the Worker's requests and subrequests and can export them over OTLP as well. Its traces don't include seedcord's dispatch spans, metrics, or error records, so the plugin sends those itself.
 
@@ -85,7 +85,7 @@ export default defineConfig({
 
 ## Choosing what to send
 
-By default, the plugin sends a span for each dispatch except autocomplete and a span for each step inside it. Discord REST calls, kv calls, requests to a plugin's route, and plugin work get spans of their own as well. On top of the spans, the plugin sends metrics every 60 seconds on a server, and a log record for each error. Pass [options](ref:plugin-otel/OtelOptions) in the third argument to `attach()` to send less:
+By default, the plugin sends a span for each dispatch except autocomplete and a span for each step inside it. Discord REST calls, kv calls, web requests, and plugin work get spans of their own as well. It also sends a log record for each error, and metrics every 60 seconds on a server. Pass [options](ref:plugin-otel/OtelOptions) in the third argument to `attach()` to send less:
 
 ```ts twoslash title="src/bot.ts"
 import { Seedcord } from '@seedcord/gateway';
@@ -140,6 +140,7 @@ import * as Sentry from '@sentry/node';
 Sentry.init({
     dsn: 'https://your-dsn',
     enableOpenTelemetrySetup: true,
+    tracesSampleRate: 1,
     integrations: (defaults) =>
         defaults.filter(
             (integration) => integration.name !== 'NodeFetch'
@@ -147,7 +148,7 @@ Sentry.init({
 });
 ```
 
-With the `integrations` line, Sentry doesn't load its [`NodeFetch` integration](https://docs.sentry.io/platforms/javascript/guides/node/configuration/integrations/nodefetch/). That integration records each request's full URL, and a Discord [interaction callback](https://docs.discord.com/developers/interactions/receiving-and-responding) has its token in the URL. The plugin's own REST spans show `:token` in its place. To run the file before your bot, add it to [`preload`](#running-instrumentations-before-your-bot).
+Sentry records traces only when you set `tracesSampleRate`. `1` keeps every trace, so lower it once your bot gets real traffic. With the `integrations` line, Sentry doesn't load its [`NodeFetch` integration](https://docs.sentry.io/platforms/javascript/guides/node/configuration/integrations/nodefetch/). That integration records each request's full URL, and a Discord [interaction callback](https://docs.discord.com/developers/interactions/receiving-and-responding) has its token in the URL. The plugin's own REST spans show `:token` in its place. To run the file before your bot, add it to [`preload`](#running-instrumentations-before-your-bot).
 
 ## Running instrumentations before your bot
 

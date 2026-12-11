@@ -47,7 +47,12 @@ export class RequestLog extends Plugin {
 }
 ```
 
-`RequestLog` times `next()` and reads the status from the response that it resolves with. `event.request` holds the method, the url, and the headers. The headers can hold a cookie or an `Authorization` token, so leave them out of anything you send to another service. `event.discord` is `'interaction'` or `'webhookEvent'` when the request has Discord's signature headers, and `undefined` for a request to a plugin's route. The hook can't read the request body because the plugin or the engine that answers the request reads it. `next()` resolves with only the response's status and headers because the web server sends the body.
+`RequestLog` times `next()` and reads the status from the response that it resolves with. That response has only the status and the headers because the web server sends the body. The hook can't read the request body. The plugin or the engine that answers the request reads it.
+
+The hook's `event` holds the rest of what it can read:
+
+- `event.request` has the method, the url, and the headers. The headers can hold a cookie or an `Authorization` token, so leave them out of anything you send to another service.
+- `event.discord` is `'interaction'` or `'webhookEvent'` when a POST has Discord's signature headers and a body shaped like one of those, and `undefined` for any other request. seedcord sets it before it checks the signature, so a forged request can carry either value.
 
 The web server answers the health check and the files in your `client` folder before the hook runs, so `RequestLog` doesn't log them. `RequestLog`'s time doesn't include sending the body because `next()` resolves once the response is ready to send. If a plugin's route streams its body, the stream keeps running after your hook returns.
 
@@ -150,7 +155,7 @@ If the hook breaks after `next()`, the call keeps its own result, and seedcord r
 
 ### Calls from your own hook
 
-Your hooks don't run for the calls that your hook code makes. For example, if your `aroundKv` saves a count to kv on every call, that save skips your plugin's hooks, so it can't start another save. The other plugins' `aroundKv` hooks still run for it. A handler's kv calls inside `next()` run every hook as usual.
+Your hooks don't run for the calls that your hook code makes. For example, if your `aroundKv` saves a count to kv on every call, that kv call skips your plugin's hooks, so it can't start another save. The other plugins' `aroundKv` hooks still run for it. A handler's kv calls inside `next()` run every hook as usual.
 
 ### Hooks from several plugins
 

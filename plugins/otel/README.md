@@ -23,9 +23,9 @@
 
 ## About
 
-`@seedcord/plugin-otel` sends your bot's traces, metrics, and logs over OTLP, the OpenTelemetry protocol, to any backend or collector that accepts it. Each dispatch becomes a span with a child for each step, and the plugin counts dispatches, replies, REST calls, and faults.
+`@seedcord/plugin-otel` sends your bot's traces, metrics, and logs to an OpenTelemetry collector or backend over OTLP/HTTP.
 
-It works with a gateway bot, with an http bot on your own server, and with an http bot on Cloudflare Workers. On every runtime, it traces Discord REST calls, kv calls, requests to plugin routes, and plugin work. On Workers it exports each time a traced call ends, like a dispatch or a request to a plugin's route.
+Install it when you want to see how long your commands, REST calls, and kv calls take, and which ones fail. It works with a gateway bot, with an http bot on your own server, and with an http bot on Cloudflare Workers.
 
 seedcord is in beta, so a minor version can break your bot. Each release's changelog says what changed and how to update.
 
@@ -52,18 +52,7 @@ export default new Seedcord({
 }).attach('otel', Otel, { endpoint: 'http://localhost:4318' });
 ```
 
-The plugin adds `v1/traces`, `v1/metrics`, and `v1/logs` to the address. Without `endpoint`, it reads `OTEL_EXPORTER_OTLP_ENDPOINT`. With neither set, it writes each signal to the console.
-
-Inside a handler, `this.trace.record()` runs your code in a child span of the handler's step:
-
-```ts
-// pastBans is your own function
-const bans = await this.trace.record('load past bans', () => pastBans(this.user.id));
-```
-
-On a server bot, add `@seedcord/plugin-otel/preload` to `preload` in `seedcord.config.ts` to start the providers before your bot loads. An instrumentation for a library like `pg` needs them that early. With the preload, set the address in `OTEL_EXPORTER_OTLP_ENDPOINT` and attach the plugin without `endpoint` because `attach()` throws for options that change the providers.
-
-Check out the [OpenTelemetry guide](https://seedcord.org/guide/plugins/otel) to learn about the options, the spans and metrics, and how to do your own spans.
+Check out the [OpenTelemetry guide](https://seedcord.org/guide/plugins/otel) to learn about the options, the env variables, and the preload entry. The [signals page](https://seedcord.org/guide/plugins/otel-signals) lists the spans, metrics, and log records that the plugin sends, and shows how to add your own.
 
 ---
 

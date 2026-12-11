@@ -250,7 +250,7 @@ The plugin stores jobs under the key that you pass to `attach`, here `'tasks'`. 
 
 ## When a job runs twice
 
-The plugin deletes a job once its run ends. If the process dies during the run, your kv store still holds the job, and it runs again after the restart. The job also runs again if the task throws because the bot is shutting down. The same happens when the plugin can't delete the job after the run.
+The plugin deletes a job once its run ends. If the process dies during the run, your kv store still holds the job, and it runs again after the restart. The job also runs again if the task throws while the bot shuts down. The same happens when the plugin can't delete the job after the run.
 
 The plugin doesn't stop that second run, so write each scheduled task to be safe to run twice. A second run of `Unban` gets the `Unknown Ban` error from Discord, which is harmless. A task that sends a DM isn't safe. Record each DM in [`core.kv`](/built-ins) and check for it before you send.
 
