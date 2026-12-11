@@ -1,6 +1,7 @@
 import { Seedcord } from '@seedcord/gateway';
 import { I18n } from '@seedcord/plugin-i18n';
 import { Mongoose } from '@seedcord/plugin-mongoose';
+import { Otel, OtelLogSink } from '@seedcord/plugin-otel';
 import { GatewayIntentBits, Partials } from 'discord.js';
 import { Converters, Envapter } from 'envapt';
 import { Envapt } from 'envapt/legacy';
@@ -44,6 +45,9 @@ export const seedcord = new Seedcord({
             middlewares: './events/middlewares'
         }
     },
+    logger: {
+        sinks: [new OtelLogSink()]
+    },
     botColor: '#fe565a'
 })
     .attach('db', Mongoose, {
@@ -52,6 +56,7 @@ export const seedcord = new Seedcord({
         name: Vars.dbName
     })
     .attach('i18n', I18n, { path: './locales' })
-    .attach('tags', Tags);
+    .attach('tags', Tags)
+    .attach('otel', Otel);
 
 export default seedcord;

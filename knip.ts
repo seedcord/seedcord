@@ -62,6 +62,7 @@ export default {
                 '@seedcord/plugin-linked-roles',
                 '@seedcord/plugin-mongoose',
                 '@seedcord/plugin-oauth',
+                '@seedcord/plugin-otel',
                 '@seedcord/plugin-tasks',
                 '@types/better-sqlite3',
                 '@types/pg',
@@ -103,6 +104,8 @@ export default {
         'plugins/linked-roles': typeTestsOnly,
         'plugins/mongoose': typeTestsOnly,
         'plugins/oauth': typeTestsOnly,
+        // used only in vite.config.ts's workerd pre-bundle list. knip doesn't read that list
+        'plugins/otel': { ignoreDependencies: ['discord-api-types'] },
         'plugins/tasks': typeTestsAndFixtures,
         'cli/seedcord': {
             entry: [TYPE_TESTS, 'playground/**/*.{ts,tsx}', 'tests/fixtures/*/**/*.{ts,tsx,mts,js,jsx,mjs}'],

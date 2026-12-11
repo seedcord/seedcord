@@ -1,0 +1,152 @@
+import { logs, metrics, trace } from '@opentelemetry/api';
+import { Plugin } from '@seedcord/core/plugin';
+import { paint } from '@seedcord/errors';
+import { webUrl } from '@seedcord/utils/internal/http';
+
+import { BusBridge } from '#src/bus/BusBridge';
+import { CallSignals } from '#src/calls/CallSignals';
+import { DispatchSpans } from '#src/dispatch/DispatchSpans';
+import { traceMember } from '#src/dispatch/record';
+import { GatewayGauges, isGatewayCore } from '#src/gateway/GatewayGauges';
+import { diagLoggerOf } from '#src/log-sink/diagLoggerOf';
+import { SCOPE, SDK_LABEL } from '#src/plugin/names';
+import { PROVIDER_OPTIONS } from '#src/plugin/OtelOptions';
+import { currentPreloaded } from '#src/plugin/Preloaded';
+import { shutdownTimeoutMs, Signals } from '#src/plugin/Signals';
+
+import type { Next } from '#src/dispatch/DispatchSpans';
+import type { TraceMember } from '#src/dispatch/record';
+import type { OtelOptions } from '#src/plugin/OtelOptions';
+import type { ProviderDefaults } from '#src/plugin/Signals';
+import type { UndiciSignals } from '#src/undici/UndiciSpans';
+import type { CoreBase } from '@seedcord/core';
+import type {
+    DispatchEvent,
+    KvEvent,
+    RequestEvent,
+    RequestResponse,
+    RestEvent,
+    RestResponse,
+    WorkEvent
+} from '@seedcord/core/plugin';
+
+export interface Platform {
+    readonly providers: ProviderDefaults;
+    readonly undiciSpans: (api: string, signals: UndiciSignals) => Disposable;
+    // flushes on workerd because it doesn't run timers between requests
+    readonly flushAfterWork: (signals: Signals) => void;
+}
+
+interface Running {
+    readonly stack: AsyncDisposableStack;
+    readonly signals: Signals;
+    readonly spans: DispatchSpans | undefined;
+    readonly calls: CallSignals | undefined;
+}
+
+export abstract class OtelPlugin extends Plugin {
+    /** The `this.trace` member that every handler gets. */
+    public override readonly dispatchMembers = {
+        trace: (): TraceMember => traceMember
+    };
+
+    readonly #options: OtelOptions;
+    readonly #preloaded = currentPreloaded();
+    #running: Running | undefined;
+
+    // takes the platform here because super() needs its timeout before a subclass field is set
+    protected constructor(
+        host: CoreBase,
+        private readonly platform: Platform,
+        options: OtelOptions = {}
+    ) {
+        super(host, { dispose: { timeout: shutdownTimeoutMs(options, platform.providers.exportTimeoutMs) } });
+        if (options.endpoint !== undefined && webUrl(options.endpoint) === undefined) {
+            this.rejectOptions(
+                `${paint.sky('endpoint')} ${paint.sky(`'${options.endpoint}'`)} isn't an http or https URL. Pass one like ${paint.sky('http://localhost:4318')}`
+            );
+        }
+        // true is fine because the preload starts every signal anyway
+        const configured = PROVIDER_OPTIONS.filter((key) => options[key] !== undefined && options[key] !== true);
+        if (configured.length > 0 && this.#preloaded !== undefined) {
+            this.rejectOptions(
+                `The plugin can't apply ${configured.map((key) => paint.sky(key)).join(', ')} because ${paint.bold('@seedcord/plugin-otel/preload')} started the providers before the bot loaded. Remove ${paint.bold('@seedcord/plugin-otel/preload')} from ${paint.sky('preload')} in ${paint.sky('seedcord.config.ts')} to pass them. To set only the collector address, use ${paint.sky('OTEL_EXPORTER_OTLP_ENDPOINT')}`
+            );
+        }
+        // in the constructor. otherwise a plugin attached before this one could call REST before our init() runs
+        this.#preloaded?.undici.skipOrigin(host.rest.options.api);
+        this.#options = options;
+    }
+
+    public override async init(): Promise<void> {
+        const options = this.#options;
+        // a throw below undoes everything started before it
+        await using stack = new AsyncDisposableStack();
+        const { core } = this;
+        const { api } = core.rest.options;
+        const preloaded = this.#preloaded;
+        let signals: Signals;
+        if (preloaded === undefined) {
+            signals = stack.use(await Signals.start(options, this.platform.providers));
+            if (signals.on.traces || signals.on.metrics) stack.use(this.platform.undiciSpans(api, signals.on));
+        } else {
+            // dispose only flushes these because seedcord dev runs the preload once per process
+            signals = preloaded.signals;
+            stack.defer(() => signals.flush());
+        }
+        signals.reportTo(diagLoggerOf(this.logger.withLabel(SDK_LABEL)));
+        // with the preload this is every signal. the constructor already rejects an option that turns one off
+        const { on } = signals;
+
+        const gateway = isGatewayCore(core);
+        const meter = on.metrics ? metrics.getMeter(SCOPE) : undefined;
+        const logger = on.logs ? logs.getLogger(SCOPE) : undefined;
+        stack.use(new BusBridge(core.bus, { meter, logger }, options.userData, () => this.#flush()));
+        if (meter !== undefined && gateway) stack.use(new GatewayGauges(meter, core.bot.client));
+
+        const tracer = on.traces ? trace.getTracer(SCOPE) : undefined;
+        const spans = tracer && new DispatchSpans(tracer, options, gateway);
+        const calls = tracer || meter ? new CallSignals(tracer, meter, api) : undefined;
+
+        this.#running = { stack: stack.move(), signals, spans, calls };
+    }
+
+    // doesn't flush because aroundRequest flushes once the dispatch's request ends
+    public override async aroundDispatch(event: DispatchEvent, next: Next): Promise<void> {
+        await (this.#running?.spans?.around(event, next) ?? next());
+    }
+
+    public override async aroundRest(event: RestEvent, next: () => Promise<RestResponse>): Promise<void> {
+        await this.#aroundCall((calls) => calls.rest(event, next), next);
+    }
+
+    public override async aroundRequest(event: RequestEvent, next: () => Promise<RequestResponse>): Promise<void> {
+        await this.#aroundCall((calls) => calls.request(event, next), next).finally(() => this.#flush());
+    }
+
+    public override async aroundKv(event: KvEvent, next: () => Promise<unknown>): Promise<void> {
+        await this.#aroundCall((calls) => calls.kv(event, next), next);
+    }
+
+    public override async aroundWork(event: WorkEvent, next: () => Promise<unknown>): Promise<void> {
+        await this.#aroundCall((calls) => calls.work(event, next), next).finally(() => this.#flush());
+    }
+
+    public override async dispose(): Promise<void> {
+        const running = this.#running;
+        this.#running = undefined;
+        await running?.stack.disposeAsync();
+    }
+
+    // the hooks also run before init() and after dispose(), like when a webhook log posts during shutdown.
+    // the call just runs untraced then. otherwise the plugin would throw and fail the bot's call
+    async #aroundCall(record: (calls: CallSignals) => Promise<void>, next: () => Promise<unknown>): Promise<void> {
+        const calls = this.#running?.calls;
+        if (calls === undefined) await next();
+        else await record(calls);
+    }
+
+    #flush(): void {
+        if (this.#running !== undefined) this.platform.flushAfterWork(this.#running.signals);
+    }
+}

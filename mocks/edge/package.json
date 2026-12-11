@@ -26,6 +26,7 @@
         "@discordjs/builders": "catalog:peer",
         "@seedcord/http": "workspace:^",
         "@seedcord/plugin-i18n": "workspace:^",
+        "@seedcord/plugin-otel": "workspace:^",
         "discord-api-types": "catalog:deps",
         "envapt": "catalog:peer"
     },

@@ -7,7 +7,7 @@ OpenTelemetry keeps the current span in an [`AsyncLocalStorage`](https://nodejs.
 
 seedcord calls your plugin's [`aroundDispatch`](ref:core/Plugin.aroundDispatch), and the dispatch runs when your hook calls `next()`. When you call `next()` inside a store's `run()`, every step of the dispatch can read that store's value. So can every call those steps make.
 
-Use it in a plugin that sets a tracing context or times each step. That plugin can be a package you publish or a class in your bot's `src/plugins/`. To also wrap each REST call, kv call, or web request, read [Wrapping requests and calls](/writing-plugins/around-calls).
+Use it in a plugin that sets a tracing context or times each step. That plugin can be a package you publish or a class in your bot's `src/plugins/`. For OpenTelemetry, use [`@seedcord/plugin-otel`](/plugins/otel). It gives each dispatch a span and each step a child span. To also wrap each REST call, kv call, or web request, read [Wrapping requests and calls](/writing-plugins/around-calls).
 
 ## A first hook
 
@@ -44,7 +44,7 @@ For every phase except `'dispatch'`, the hook calls `next()` and returns, so eac
 The hook gets a [`DispatchEvent`](ref:core/DispatchEvent):
 
 - `phase` is the step that `next()` runs.
-- `handler` is the class name of the handler, like `'BanCommand'`. `handler` is `null` on the `dispatch`, `members`, and `middleware` calls of a gateway event because one event runs several handlers.
+- `handler` is the class name of the handler, like `'BanCommand'`. `handler` is `null` on the `dispatch`, `members`, and `middleware` calls of an event because one event runs several handlers.
 - `dispatch` is the dispatch's context, with its `id`, its `routeId` like `'slash:ban'`, and its `kind`. Its type doesn't have `set()`, so the hook can only read it. Your middleware, gates, and handler can set values on it.
 
 <Callout type="warning">
@@ -69,13 +69,7 @@ seedcord calls your hook once with `phase` set to `'dispatch'`, around everythin
 
 {/* prettier-ignore-end */}
 
-Autocomplete skips `'middleware'` and `'gates'` because Discord only takes a list of choices back from it. A gateway event runs several handlers, so it gets a `'gates'` call and a `'handler'` call for each one.
-
-<Callout type="transport" only="gateway">
-
-Only a gateway bot receives events, so on an http bot every call comes from an interaction. In an http plugin, import `Plugin`, `DispatchEvent`, and `DispatchResult` from `@seedcord/http`.
-
-</Callout>
+Autocomplete skips `'middleware'` and `'gates'` because Discord only takes a list of choices back from it. An event runs several handlers, so it gets a `'gates'` call and a `'handler'` call for each one.
 
 To wrap only the whole dispatch, check `event.phase` and pass every other phase straight to `next()`, the way `DispatchIds` does. Wrap every phase when you want to see which step took the time, like a slow gate or a slow member function. seedcord calls the hook up to five times for every interaction except autocomplete, even when your hook wraps only one phase, so keep its work small.
 
@@ -93,9 +87,9 @@ To wrap only the whole dispatch, check `event.phase` and pass every other phase 
 
 {/* prettier-ignore-end */}
 
-On `'refused'` and `'failed'`, `caught` holds the thrown value. On a gateway event, the `'dispatch'` call's outcome only covers `dispatchMembers` and the middleware. When a handler throws, its own `'handler'` call reports `'failed'`.
+On `'refused'` and `'failed'`, `caught` holds the thrown value. For an event, the `'dispatch'` call reports an outcome that only covers `dispatchMembers` and the middleware. When a handler throws, its own `'handler'` call reports `'failed'`.
 
-The hook can't hide or change an error. seedcord answers the user whatever the hook does with the result. A refused or failed step stops the rest of the dispatch, but a gateway event's other handlers keep running when one of them fails.
+The hook can't hide or change an error. seedcord still reports the error, whatever your hook does with the result. If the dispatch came from an interaction, seedcord also replies to the user. Either way, a refused or failed step stops the rest of the dispatch, but an event's other handlers keep running when one of them is refused or fails.
 
 Say you want a warning in your logs whenever a step takes longer than a second. The warning should also say how the step ended. The hook times `next()` and reads the result:
 
@@ -136,7 +130,7 @@ export class SlowLog extends Plugin {
 If your hook throws before it calls `next()`, the step doesn't run. What seedcord does next depends on the kind of dispatch:
 
 - An interaction gets the error card, and an autocomplete gets an empty list of choices. `interactionDispatched` reports `'failed'`.
-- On a gateway event, seedcord only reports the error. `eventDispatched` also reports `'failed'` unless the hook throws during one handler's call. In that case, only that handler's entry in `handlers` fails, and the other handlers still run.
+- On an event, seedcord only reports the error. `eventDispatched` also reports `'failed'` unless the hook throws during one handler's call. In that case, only that handler's entry in `handlers` fails, and the other handlers still run.
 
 ## Timing
 

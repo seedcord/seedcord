@@ -69,7 +69,7 @@
         "type-fest": "catalog:deps"
     },
     "devDependencies": {
-        "@cloudflare/vitest-plugin": "^1.10.2",
+        "@cloudflare/vitest-plugin": "catalog:test",
         "@discordjs/builders": "catalog:peer",
         "@seedcord/eslint-config": "workspace:^",
         "@seedcord/prose": "workspace:^",

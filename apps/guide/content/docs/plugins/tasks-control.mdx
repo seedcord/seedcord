@@ -160,12 +160,6 @@ export class ReportTaskFailure extends Subscriber<'taskRan'> {
 
 The plugin doesn't publish `taskRan` for a run that `protect` skipped since that run never started.
 
-<Callout type="transport">
-
-The samples on this page are for a gateway bot. On an http bot, import `SlashHandler`, `SlashRoute`, `Subscribe`, and `Subscriber` from `@seedcord/http`, and import `Task` from `@seedcord/plugin-tasks/http`.
-
-</Callout>
-
 ## Errors from these methods
 
 {/* prettier-ignore-start */}

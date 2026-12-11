@@ -9,9 +9,9 @@ The [tasks plugin](/plugins/tasks) keeps that work as a _job_: one run of a task
 
 This page assumes the plugin is attached under the key `tasks`. Handlers reach it as [`this.core.tasks`](/plugins#reading-it-from-a-handler) after you run [`seedcord codegen`](/plugins/typing).
 
-## Writing a task for jobs
+## Writing a scheduled task
 
-A task for jobs is a [`Task`](ref:plugin-tasks/Task) in your tasks folder, with [`@RegisterTask()`](ref:plugin-tasks/RegisterTask) and without a pattern. Its type argument declares the data that each job passes to it.
+A scheduled task is a [`Task`](ref:plugin-tasks/Task) in your tasks folder, with [`@RegisterTask()`](ref:plugin-tasks/RegisterTask) and without a pattern. Its type argument declares the data that each job passes to it.
 
 ```ts twoslash title="src/tasks/Unban.ts"
 import { RegisterTask, Task } from '@seedcord/plugin-tasks/gateway';
@@ -35,13 +35,21 @@ export class Unban extends Task<UnbanData> {
 
 `this.data` has the type `UnbanData`. Put ids in the data, like `guildId` and `userId`, and fetch what you need when the task runs. A job can run days later, so a member or a guild that you copied today could be out of date by then.
 
-A task for jobs doesn't use `protect`. If two jobs of `Unban` are set for the same time, both run at once.
+<Callout type="transport" only="http">
 
-<Callout type="transport">
+Import `Task` and `RegisterTask` from `@seedcord/plugin-tasks/http`. An http bot doesn't have `this.core.bot.client`, so `Unban` has to remove the ban through `this.core.rest`:
 
-The samples on this page are for a gateway bot, where `this.core` is the `Core` from `@seedcord/gateway`. On an http bot, import `Task` from `@seedcord/plugin-tasks/http`, and `this.core` is the `Core` from `@seedcord/http`. That one doesn't have `bot.client`, so call Discord's REST API through `this.core.rest`, which both have.
+```ts plain title="src/tasks/Unban.ts"
+import { RegisterTask, Task } from '@seedcord/plugin-tasks/http';
+import { Routes } from 'discord-api-types/v10';
+
+// in execute()
+await this.core.rest.delete(Routes.guildBan(guildId, userId));
+```
 
 </Callout>
+
+A scheduled task doesn't use `protect`. If two jobs of `Unban` are set for the same time, both run at once.
 
 ## Scheduling a job
 
@@ -256,9 +264,9 @@ The plugin stores jobs under the key that you pass to `attach`, here `'tasks'`. 
 
 ## When a job runs twice
 
-The plugin deletes a job once its run ends. If the process dies during the run, your kv store still holds the job, and it runs again after the restart. The same happens if the bot shuts down during the run and the task throws, and if the plugin can't delete the job after the run.
+The plugin deletes a job once its run ends. If the process dies during the run, your kv store still holds the job, and it runs again after the restart. The job also runs again if the task throws while the bot shuts down. The same happens when the plugin can't delete the job after the run.
 
-The plugin doesn't stop that second run, so write each task for jobs to be safe to run twice. A second run of `Unban` gets the `Unknown Ban` error from Discord, which is harmless. A task that sends a DM isn't safe. Record each DM in [`core.kv`](/built-ins) and check for it before you send.
+The plugin doesn't stop that second run, so write each scheduled task to be safe to run twice. A second run of `Unban` gets the `Unknown Ban` error from Discord, which is harmless. A task that sends a DM isn't safe. Record each DM in [`core.kv`](/built-ins) and check for it before you send.
 
 ### Trying again after a failure
 
@@ -351,8 +359,6 @@ export class ReleaseBan extends Task<{
 ## Sharing one kv store between processes
 
 A process reads the stored jobs when it starts, and the plugin doesn't lock a job. So if two processes of your bot use the same kv store, both run every job that was stored when they started. Give each process its own store, or attach the plugin in one process only.
-
-A rolling deploy starts the new process while the old one still has its timers. A job whose time arrives during that overlap runs in both. That's one more reason to make each task [safe to run twice](#when-a-job-runs-twice).
 
 ## Errors from schedule()
 

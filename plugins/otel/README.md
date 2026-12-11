@@ -23,16 +23,37 @@
 
 ## About
 
-OpenTelemetry traces, metrics, and logs for seedcord bots.
+`@seedcord/plugin-otel` sends your bot's traces, metrics, and logs to an OpenTelemetry collector or backend over OTLP/HTTP.
+
+Install it when you want to see how long your commands, REST calls, and kv calls take, and which ones fail. It works with a gateway bot, with an http bot on your own server, and with an http bot on Cloudflare Workers.
 
 seedcord is in beta, so a minor version can break your bot. Each release's changelog says what changed and how to update.
 
 ## Installation
 
 ```sh
-pnpm add @seedcord/plugin-otel
+pnpm add @seedcord/plugin-otel @opentelemetry/api
 ```
+
+## Usage
+
+Attach the plugin in `bot.ts` and pass your collector's address:
+
+```ts
+// src/bot.ts
+import { Seedcord } from '@seedcord/http';
+import { Otel } from '@seedcord/plugin-otel';
+
+export default new Seedcord({
+    bot: {
+        interactions: { path: './handlers' },
+        commands: { path: './commands' }
+    }
+}).attach('otel', Otel, { endpoint: 'http://localhost:4318' });
+```
+
+Check out the [OpenTelemetry guide](https://seedcord.org/guide/plugins/otel) to learn about the options, the env variables, and the preload entry. The [signals page](https://seedcord.org/guide/plugins/otel-signals) lists the spans, metrics, and log records that the plugin sends, and shows how to add your own.
 
 ---
 
-<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a></sub></p>
+<p align="center"><sub>Built by <a href="https://github.com/materwelonDhruv">@materwelonDhruv</a> & <a href="https://github.com/KTrain5169">@KTrain5169</a></sub></p>

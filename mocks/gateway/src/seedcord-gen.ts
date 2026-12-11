@@ -11,6 +11,7 @@ declare module '@seedcord/gateway' {
     interface Core {
         db: AttachedPlugin<(typeof Bot)['db']>;
         i18n: AttachedPlugin<(typeof Bot)['i18n']>;
+        otel: AttachedPlugin<(typeof Bot)['otel']>;
         tags: AttachedPlugin<(typeof Bot)['tags']>;
     }
     interface SlashRegistry {
@@ -42,6 +43,7 @@ declare module '@seedcord/gateway' {
     }
     interface DispatchMemberValues {
         t: Awaited<ReturnType<(typeof Bot)['i18n']['dispatchMembers']['t']>>;
+        trace: Awaited<ReturnType<(typeof Bot)['otel']['dispatchMembers']['trace']>>;
     }
 }
 

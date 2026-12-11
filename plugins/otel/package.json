@@ -17,6 +17,18 @@
     "bugs": "https://github.com/seedcord/seedcord/issues",
     "license": "Apache-2.0",
     "author": "Dhruv <materwelondhruv@gmail.com> (https://materwelon.dev)",
+    "maintainers": [
+        {
+            "name": "Dhruv",
+            "email": "materwelondhruv@gmail.com",
+            "url": "https://materwelon.dev"
+        },
+        {
+            "name": "KTrain",
+            "email": "npm@ktrain5369.dev",
+            "url": "https://ktrain5369.dev"
+        }
+    ],
     "repository": {
         "type": "git",
         "url": "https://github.com/seedcord/seedcord.git",
@@ -33,9 +45,19 @@
     "types": "./dist/index.d.mts",
     "exports": {
         ".": {
+            "workerd": {
+                "types": "./dist/workerd.index.d.mts",
+                "default": "./dist/workerd.index.mjs"
+            },
             "import": {
                 "types": "./dist/index.d.mts",
                 "default": "./dist/index.mjs"
+            }
+        },
+        "./preload": {
+            "import": {
+                "types": "./dist/preload.d.mts",
+                "default": "./dist/preload.mjs"
             }
         }
     },
@@ -53,14 +75,46 @@
         "test:watch": "vp test dev",
         "coverage": "vp test run --coverage"
     },
+    "dependencies": {
+        "@discordjs/rest": "catalog:deps",
+        "@opentelemetry/context-async-hooks": "^3.1.2",
+        "@opentelemetry/core": "^3.1.2",
+        "@opentelemetry/exporter-logs-otlp-http": "^0.302.0",
+        "@opentelemetry/exporter-metrics-otlp-http": "^0.302.0",
+        "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
+        "@opentelemetry/instrumentation": "^0.302.0",
+        "@opentelemetry/instrumentation-runtime-node": "^0.39.1",
+        "@opentelemetry/instrumentation-undici": "^0.36.1",
+        "@opentelemetry/resources": "^3.1.2",
+        "@opentelemetry/sdk-logs": "^3.1.2",
+        "@opentelemetry/sdk-metrics": "^3.1.2",
+        "@opentelemetry/sdk-trace": "^3.1.2",
+        "@opentelemetry/semantic-conventions": "^1.45.0",
+        "@seedcord/errors": "workspace:^",
+        "@seedcord/types": "workspace:^",
+        "@seedcord/utils": "workspace:^",
+        "es-toolkit": "catalog:deps",
+        "type-fest": "catalog:deps"
+    },
     "devDependencies": {
+        "@cloudflare/vitest-plugin": "catalog:test",
+        "@discordjs/builders": "catalog:peer",
+        "@opentelemetry/api": "catalog:peer",
+        "@seedcord/core": "workspace:^",
         "@seedcord/eslint-config": "workspace:^",
+        "@seedcord/gateway": "workspace:^",
+        "@seedcord/logger": "workspace:^",
         "@seedcord/prose": "workspace:^",
         "@seedcord/tsconfig": "workspace:^",
         "@seedcord/tsdown-config": "workspace:^",
-        "@seedcord/vite-config": "workspace:^"
+        "@seedcord/vite-config": "workspace:^",
+        "discord-api-types": "catalog:deps",
+        "envapt": "catalog:peer"
     },
     "peerDependencies": {
+        "@opentelemetry/api": "catalog:peer",
+        "@seedcord/core": "workspace:>=0.16.0-next.0",
+        "envapt": "catalog:peer",
         "typescript": "catalog:consumerTypes"
     },
     "engines": {

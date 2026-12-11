@@ -10,6 +10,7 @@ type Fits<Plugin extends { codegen(): Promise<unknown> }, Row extends Awaited<Re
 declare module '@seedcord/http' {
     interface Core {
         i18n: AttachedPlugin<(typeof Bot)['i18n']>;
+        otel: AttachedPlugin<(typeof Bot)['otel']>;
         pings: AttachedPlugin<(typeof Bot)['pings']>;
     }
     interface SlashRegistry {
@@ -30,6 +31,7 @@ declare module '@seedcord/http' {
     }
     interface DispatchMemberValues {
         t: Awaited<ReturnType<(typeof Bot)['i18n']['dispatchMembers']['t']>>;
+        trace: Awaited<ReturnType<(typeof Bot)['otel']['dispatchMembers']['trace']>>;
     }
 }
 

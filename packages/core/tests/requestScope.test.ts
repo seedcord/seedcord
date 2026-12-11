@@ -3,7 +3,7 @@ import { setTimeout } from 'node:timers/promises';
 import { captureLogs } from '@seedcord/logger/internal';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
-import { waitUntil } from '#src/requestScope';
+import { afterRequestWork, waitUntil } from '#src/requestScope';
 import { admitted } from '#tests/utils/admitted';
 import { TestPluginHost } from '#tests/utils/TestPluginHost';
 import { TestServerHost } from '#tests/utils/TestServerHost';
@@ -78,5 +78,36 @@ describe('waitUntil', () => {
         await inFlight.drain(WINDOW_MS);
 
         expect(finished).toEqual(['kept open']);
+    });
+});
+
+describe('afterRequestWork', () => {
+    it('runs once the work that waitUntil kept open settles, and keeps the request open for it', async () => {
+        const inFlight = admitted();
+        const order: string[] = [];
+
+        await inFlight.admit(() => {
+            // the flush still waits for a waitUntil() that the handler calls after afterRequestWork()
+            afterRequestWork(() => Promise.resolve(void order.push('flush')));
+            waitUntil(
+                setTimeout(20).then(() => {
+                    order.push('rest call');
+                    // afterRequestWork loops because this one starts while the flush is already waiting
+                    waitUntil(setTimeout(20).then(() => order.push('kv call')));
+                })
+            );
+            return Promise.resolve();
+        });
+        await inFlight.drain(WINDOW_MS);
+
+        expect(order).toEqual(['rest call', 'kv call', 'flush']);
+    });
+
+    it('still runs outside a request, like for a fault that seedcord reports after the reply', async () => {
+        const ran = Promise.withResolvers<string>();
+
+        afterRequestWork(() => Promise.resolve(ran.resolve('flush')));
+
+        await expect(ran.promise).resolves.toBe('flush');
     });
 });

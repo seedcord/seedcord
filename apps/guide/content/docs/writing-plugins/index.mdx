@@ -5,7 +5,7 @@ description: Add your own functionality to seedcord with a plugin, a class that 
 
 Say your bot talks to an outside service, like a metrics API or a cache, and exports its client from `bot.ts`. Without a plugin, nothing closes that client when the bot shuts down, and a handler can import it before it has connected. As a plugin, the client starts and stops with your bot, and handlers read it from [`this.core`](ref:core/CoreBase) under the key you attach it with. If nothing needs to start or stop with the bot, a plain module works too.
 
-To write a plugin, extend [`Plugin`](ref:core/Plugin) and write [`init()`](ref:core/Plugin.init). Everything else on `Plugin` is optional. The samples on this page import from `@seedcord/gateway`, and an http bot imports the same names from `@seedcord/http`.
+To write a plugin, extend [`Plugin`](ref:core/Plugin) and write [`init()`](ref:core/Plugin.init). Everything else on `Plugin` is optional.
 
 ```ts twoslash title="src/plugins/Uptime.ts"
 import { Plugin } from '@seedcord/gateway';
@@ -134,7 +134,7 @@ Every field can be null:
 
 - `guildId` and `guildLocale` are null outside a guild.
 - `channelId` is null when the interaction or event doesn't happen in a channel.
-- `userId` is null on an event without a user, and `userLocale` is null on every gateway event. An interaction always has both.
+- `userId` is null on an event without a user, and `userLocale` is null on every event. An interaction always has both.
 
 For that reason, `settings` returns the defaults when `guildId` is null.
 
@@ -189,12 +189,6 @@ Each key has to be free on every handler, so these fail:
 | a handler or middleware sets a field with the key, which would replace your value | every dispatch to it | `CoreDuplicateName` |
 
 {/* prettier-ignore-end */}
-
-<Callout type="transport">
-
-Only a gateway bot receives events, so on an http bot the functions run once per interaction.
-
-</Callout>
 
 ## Closing what init() opened
 

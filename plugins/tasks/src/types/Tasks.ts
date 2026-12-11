@@ -38,7 +38,8 @@ export interface TaskOptions<TZone extends string = string, TEvery extends strin
     timezone?: Timezone<TZone>;
     /**
      * Skips a cron or manual run before the previous run has finished, and calls `onOverrun()` for it.
-     * A scheduled task waits for the previous run to end. Skipping it would lose the job's data.
+     * With `protect` on, a job's run waits for the previous run to end because skipping it
+     * would otherwise lose the job's data.
      *
      * @defaultValue `true`
      */

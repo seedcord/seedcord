@@ -1,0 +1,241 @@
+---
+title: OpenTelemetry
+description: Send your bot's traces, metrics, and logs to an OpenTelemetry backend over OTLP, and see how long your commands, buttons, and events take.
+---
+
+[`@seedcord/plugin-otel`](ref:plugin-otel) starts the OpenTelemetry SDK for you and wraps each dispatch in a span. A dispatch is seedcord running one interaction or event through your handlers. The plugin sends what it records over HTTP in OTLP, OpenTelemetry's own format, so it works with any collector or backend that reads OTLP.
+
+The plugin sends all three of OpenTelemetry's signals: traces, metrics, and logs. A trace follows one piece of work, like a command, and each span in it times one part of that work.
+
+<Shell add="@seedcord/plugin-otel @opentelemetry/api" />
+
+`@opentelemetry/api` is a peer dependency because your code and the plugin have to reach the same global providers through it. You write your own spans and metrics with it, and the plugin exports them to the same backend.
+
+## Attaching the plugin
+
+```ts twoslash title="src/bot.ts"
+import { Seedcord } from '@seedcord/gateway';
+import { Otel } from '@seedcord/plugin-otel';
+import { GatewayIntentBits } from 'discord.js';
+
+export default new Seedcord({
+    bot: {
+        clientOptions: { intents: [GatewayIntentBits.Guilds] },
+        interactions: { path: './handlers' },
+        commands: { path: './commands' }
+    }
+}).attach('otel', Otel, { endpoint: 'http://localhost:4318' });
+```
+
+On Cloudflare Workers, the bundler picks the plugin's edge build from the same [`Otel`](ref:plugin-otel/Otel) import.
+
+The plugin adds `v1/traces`, `v1/metrics`, and `v1/logs` to [`endpoint`](ref:plugin-otel/OtelOptions.endpoint) and sends each signal to its own path. If you leave `endpoint` out, it reads the address from `OTEL_EXPORTER_OTLP_ENDPOINT`, so `attach('otel', Otel)` without a third argument works once that variable is set. If a signal doesn't get an address from `endpoint` or any of the variables below, the plugin writes that signal to the console.
+
+The plugin reads OpenTelemetry's standard variables:
+
+{/* prettier-ignore-start */}
+
+| variable | what it sets |
+| --- | --- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | the base address if you don't pass `endpoint` |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | the full address for traces. It takes priority over `endpoint` and the base address |
+| `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | the full address for metrics, with the same priority |
+| `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` | the full address for logs, with the same priority |
+| `OTEL_EXPORTER_OTLP_HEADERS` | headers for every export as comma-separated `key=value` pairs |
+| `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | headers for trace exports only, added to the shared ones. `_METRICS_HEADERS` and `_LOGS_HEADERS` work the same way |
+| `OTEL_EXPORTER_OTLP_TIMEOUT` | how many ms the plugin waits for one export before it gives up. 10000 on a server and 2000 on Workers by default. `_TRACES_TIMEOUT`, `_METRICS_TIMEOUT`, and `_LOGS_TIMEOUT` set one signal's timeout |
+| `OTEL_SERVICE_NAME` | the service name your backend groups the data under |
+| `OTEL_RESOURCE_ATTRIBUTES` | more resource attributes, like `team=ops,deployment.environment=production` |
+
+{/* prettier-ignore-end */}
+
+A resource describes what sent the data, like the service name. Set `OTEL_SERVICE_NAME` before you deploy. Without it, OpenTelemetry sets the service name to `unknown_service:` plus the process name, like `unknown_service:node`, so your backend can't separate two bots. Hosted backends usually need a key as well. Put it in the headers:
+
+```txt title=".env"
+OTEL_EXPORTER_OTLP_ENDPOINT=https://otlp.example.com
+OTEL_EXPORTER_OTLP_HEADERS=x-api-key=your-key
+OTEL_SERVICE_NAME=my-bot
+```
+
+<Callout type="transport" only="edge">
+
+A Cloudflare Worker doesn't run timers between requests. So on Workers, the plugin exports through [`waitUntil`](/built-ins/wait-until) once each request or piece of plugin work ends. The default timeout is shorter there because `waitUntil` keeps the request open until the export ends.
+
+Cloudflare's own [Workers tracing](https://developers.cloudflare.com/workers/observability/traces/) records the Worker's requests and subrequests and can export them over OTLP as well. Its traces don't include seedcord's dispatch spans, metrics, or error records, so the plugin sends those itself.
+
+A Worker only reads the variables declared in `cloudflare.config.ts`. Declare each `OTEL_*` variable you set there. Use `bindings.secret()` for a value you wouldn't commit, like an endpoint with a key, and `bindings.text()` for a plain value:
+
+```ts plain title="cloudflare.config.ts"
+import { bindings, defineConfig } from 'cf/config';
+
+export default defineConfig({
+    worker: {
+        name: 'my-bot',
+        compatibilityDate: '2026-08-04',
+        env: {
+            OTEL_EXPORTER_OTLP_ENDPOINT: bindings.secret(),
+            OTEL_EXPORTER_OTLP_HEADERS: bindings.secret(),
+            OTEL_SERVICE_NAME: bindings.text('my-bot')
+        }
+    }
+});
+```
+
+</Callout>
+
+## Choosing what to send
+
+By default, the plugin sends a span for each dispatch except autocomplete and a span for each step inside it. Discord REST calls, kv calls, web requests, and plugin work get spans of their own as well. It also sends a log record for each error, and metrics every 60 seconds on a server. Pass [options](ref:plugin-otel/OtelOptions) in the third argument to `attach()` to send less:
+
+```ts twoslash title="src/bot.ts"
+import { Seedcord } from '@seedcord/gateway';
+import { Otel } from '@seedcord/plugin-otel';
+
+declare const seedcord: Seedcord;
+// ---cut---
+seedcord.attach('otel', Otel, {
+    metrics: false,
+    autocomplete: true,
+    skip: (dispatch) => dispatch.routeId === 'slash:ping'
+});
+```
+
+Set [`metrics: false`](ref:plugin-otel/OtelOptions.metrics) to turn metrics off, or [`traces: false`](ref:plugin-otel/OtelOptions.traces) to turn traces off. The plugin sends each error as a log record. If your backend doesn't store logs, like Jaeger on its own, set [`logs: false`](ref:plugin-otel/OtelOptions.logs). Each error then appears only as an `ERROR` span.
+
+To choose which dispatches get spans, pass [`autocomplete`](ref:plugin-otel/OtelOptions.autocomplete) or [`skip`](ref:plugin-otel/OtelOptions.skip). [The signals page](/plugins/otel-signals#skipping-dispatches) explains both.
+
+## Replacing the SDK's defaults
+
+A provider is the SDK object that creates and exports one signal's data. Pass [`sdkConfig`](ref:plugin-otel/OtelSdkConfig) the settings that OpenTelemetry's own providers take, in a `traces`, `metrics`, or `logs` section, one for each provider. To keep one trace in ten, for example, install the SDK package and put a sampler in `traces`:
+
+<Shell add="@opentelemetry/sdk-trace" />
+
+```ts plain title="src/bot.ts"
+import { TraceIdRatioBasedSampler } from '@opentelemetry/sdk-trace';
+
+seedcord.attach('otel', Otel, {
+    sdkConfig: {
+        traces: { sampler: new TraceIdRatioBasedSampler(0.1) }
+    }
+});
+```
+
+With this `sampler`, the plugin replaces only the trace provider's sampler and keeps its own defaults for every key you leave out. Those defaults include the plugin's exporters, but only until you pass your own. If you pass `spanProcessors` in `traces`, `readers` in `metrics`, or `processors` in `logs`, the plugin uses your list and doesn't add its own exporter for that signal.
+
+## An SDK you already run
+
+OpenTelemetry's API holds one global provider for each signal and refuses to register a second one. That leaves three ways to set up the providers:
+
+- **Let the plugin start them.** This is the default, and `sdkConfig` and the other options apply.
+- **Start them in your own SDK.** If your SDK registers a provider before the bot starts, the plugin uses it and starts its own only for the signals that your SDK didn't register. You configure your provider in your SDK because `sdkConfig` doesn't reach it. When the bot stops, the plugin stops only the providers it started.
+- **Start them with the plugin's preload entry.** They last as long as the process, which your instrumentations need under `seedcord dev`. With the entry in place, `attach()` rejects the options that change the providers. The [preload section](#running-instrumentations-before-your-bot) has the details.
+
+Sentry starts its own OpenTelemetry providers. With [`enableOpenTelemetrySetup: true`](https://docs.sentry.io/platforms/javascript/guides/node/opentelemetry/using-opentelemetry-apis/), Sentry records the plugin's spans on the dispatch's trace. Call `Sentry.init()` in a file that runs before your bot:
+
+<Shell add="@sentry/node" />
+
+```ts plain title="src/instrument.ts"
+import * as Sentry from '@sentry/node';
+
+Sentry.init({
+    dsn: 'https://your-dsn',
+    enableOpenTelemetrySetup: true,
+    tracesSampleRate: 1,
+    integrations: (defaults) =>
+        defaults.filter(
+            (integration) => integration.name !== 'NodeFetch'
+        )
+});
+```
+
+Sentry records traces only when you set `tracesSampleRate`. `1` keeps every trace, so lower it once your bot gets real traffic. With the `integrations` line, Sentry doesn't load its [`NodeFetch` integration](https://docs.sentry.io/platforms/javascript/guides/node/configuration/integrations/nodefetch/). That integration records each request's full URL, and a Discord [interaction callback](https://docs.discord.com/developers/interactions/receiving-and-responding) has its token in the URL. The plugin's own REST spans show `:token` in its place. To run the file before your bot, add it to [`preload`](#running-instrumentations-before-your-bot).
+
+## Running instrumentations before your bot
+
+An instrumentation for a library like `pg` patches `pg` when the instrumentation starts. It has to start before your bot imports `pg`, so you register it in a file and list that file in [`preload`](/build/config#code-that-runs-before-your-bot):
+
+<Shell add="@opentelemetry/instrumentation @opentelemetry/instrumentation-pg" />
+
+```ts plain title="src/instrument.ts"
+import { registerInstrumentations } from '@opentelemetry/instrumentation';
+import { PgInstrumentation } from '@opentelemetry/instrumentation-pg';
+
+registerInstrumentations({
+    instrumentations: [new PgInstrumentation()]
+});
+```
+
+The instrumentation gets a tracer the first time it records a span and keeps that tracer. `seedcord dev` stops the plugin and attaches it again each time it restarts the bot, so the plugin's own providers stop with it. After a restart, the instrumentation's spans would go to a provider that has stopped. To give it a provider that lasts as long as the process, add the plugin's preload entry after your file:
+
+```ts twoslash title="seedcord.config.ts"
+import { defineConfig } from 'seedcord';
+
+export default defineConfig({
+    instance: './src/bot.ts',
+    preload: [
+        './src/instrument.ts',
+        '@seedcord/plugin-otel/preload'
+    ]
+});
+```
+
+The entry starts the providers before your bot file loads. When your bot attaches the plugin, the plugin uses those providers and flushes them when it stops. List your own file first because a provider from your file, like Sentry's, has to exist before the entry registers one. This only works on a server because Workers don't run `preload`.
+
+<Callout type="warning">
+
+The preload file runs before `attach()`, so it takes its addresses from the `OTEL_EXPORTER_OTLP_*` variables. With the entry in `preload`, `attach()` throws if you pass `endpoint` or `sdkConfig`, or if you set `traces`, `metrics`, or `logs` to `false`. `skip`, `autocomplete`, and `userData` still work. To pass the others, remove the entry from `preload`. Your instrumentations then get a provider that restarts with the bot.
+
+</Callout>
+
+## Trying it locally
+
+Jaeger shows traces and Prometheus stores metrics. The OpenTelemetry Collector sends traces and metrics to them and prints the log records. Save this as `otel.yml`:
+
+```yaml title="otel.yml"
+receivers:
+    otlp:
+        protocols:
+            http:
+                endpoint: 0.0.0.0:4318
+
+exporters:
+    otlp_grpc/jaeger:
+        endpoint: jaeger:4317
+        tls:
+            insecure: true
+    otlp_http/prometheus:
+        endpoint: http://prometheus:9090/api/v1/otlp
+    debug:
+        verbosity: detailed
+
+service:
+    pipelines:
+        traces:
+            receivers: [otlp]
+            exporters: [otlp_grpc/jaeger]
+        metrics:
+            receivers: [otlp]
+            exporters: [otlp_http/prometheus]
+        logs:
+            receivers: [otlp]
+            exporters: [debug]
+```
+
+With `insecure: true`, the collector talks to Jaeger without TLS, which is fine for containers on one machine. Start the containers on one network. The collector reaches Jaeger and Prometheus by their container names, so `jaeger` and `prometheus` in `otel.yml` have to match the `--name` of each container:
+
+```sh title="terminal"
+docker network create otel
+docker run -d --name jaeger --network otel -p 16686:16686 jaegertracing/jaeger
+docker run -d --name prometheus --network otel -p 9090:9090 prom/prometheus \
+    --config.file=/etc/prometheus/prometheus.yml --web.enable-otlp-receiver
+docker run -d --name collector --network otel -p 4318:4318 \
+    -v ./otel.yml:/etc/otelcol/config.yaml otel/opentelemetry-collector
+```
+
+Attach the plugin with `endpoint` set to `http://localhost:4318` and run a command. You'll find each signal in a different place:
+
+- **Traces:** Jaeger at `http://localhost:16686` shows the dispatch as one trace, with its steps, REST calls, and kv calls as child spans.
+- **Metrics:** Prometheus at `http://localhost:9090` gets them on the plugin's next export, within a minute. Prometheus turns the dots in each name into underscores and adds the unit, like `seedcord_dispatch_duration_seconds`.
+- **Logs:** run `docker logs collector` to see each log record.
+
+To see what the plugin sends and how to add your own spans and metrics, read [Spans, metrics, and logs](/plugins/otel-signals) next.
