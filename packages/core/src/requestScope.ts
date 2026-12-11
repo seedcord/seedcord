@@ -9,6 +9,15 @@ interface RequestContext {
 // InFlight.admit and the edge Seedcord.fetch run their work inside this
 export const requestScope = new AsyncLocalStorage<RequestContext>();
 
+// what waitUntil() kept open in each request, for afterRequestWork()
+const pendingWork = new WeakMap<RequestContext, Set<Promise<unknown>>>();
+
+function pendingOf(request: RequestContext): Set<Promise<unknown>> {
+    let pending = pendingWork.get(request);
+    if (pending === undefined) pendingWork.set(request, (pending = new Set()));
+    return pending;
+}
+
 function logRejection(caught: unknown): void {
     new Logger('Faults', { channel: 'errors' }).error('work passed to waitUntil() rejected', caught);
 }
@@ -52,5 +61,27 @@ export function waitUntil(work: Promise<unknown>): void {
     const settled = work.catch((caught: unknown) => {
         reportRejection(caught);
     });
-    requestScope.getStore()?.waitUntil(settled);
+    const request = requestScope.getStore();
+    if (request === undefined) return;
+    const pending = pendingOf(request);
+    pending.add(settled);
+    void settled.then(() => pending.delete(settled));
+    request.waitUntil(settled);
+}
+
+// runs `run` once every promise passed to waitUntil() in this request settles. it also keeps the request open for `run`.
+// the otel plugin flushes here on Workers because a REST call can still run after the reply
+export function afterRequestWork(run: () => Promise<void>): void {
+    const request = requestScope.getStore();
+    const pending = request === undefined ? new Set() : pendingOf(request);
+    const finish = async (): Promise<void> => {
+        // awaits once first because a handler can call waitUntil() after this in the same tick.
+        // loops because a promise that settles can call waitUntil() again
+        do await Promise.allSettled(pending);
+        while (pending.size > 0);
+        await run();
+    };
+    const done = finish().catch(reportRejection);
+    // skips waitUntil() so a later afterRequestWork() doesn't wait on this one
+    request?.waitUntil(done);
 }

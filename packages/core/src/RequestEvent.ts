@@ -5,8 +5,9 @@
 export interface RequestEvent {
     readonly request: Pick<Request, 'method' | 'url' | 'headers'>;
     /**
-     * `'interaction'` or `'webhookEvent'` when the request has Discord's signature headers. Any other request
-     * gets `undefined`. seedcord checks the signature after the hook starts.
+     * `'interaction'` or `'webhookEvent'` when a POST has Discord's signature headers and a JSON body shaped like
+     * one of those. Any other request gets `undefined`. A forged request can carry either value because seedcord
+     * checks the signature after the hook starts.
      */
     readonly discord: 'interaction' | 'webhookEvent' | undefined;
 }

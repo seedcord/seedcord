@@ -44,7 +44,7 @@ export { WebhookReceiver } from '#src/receiver/WebhookReceiver';
 export { reportWebhookFault, webhookOrigin } from '#src/receiver/webhookActors';
 export { faultActors, reportEventFault } from '#src/notices/reportEventFault';
 export { webhookEventGate } from '#gates/WebhookEventGateContextBase';
-export { requestScope } from '#src/requestScope';
+export { afterRequestWork, requestScope } from '#src/requestScope';
 export { wrapRestCalls } from '#src/rest/wrapRestCalls';
 export { HostHmr, sealAttachments } from '#src/plugin/PluginHost';
 export { addViteClient, transformPage } from '#src/hmr/transformPage';
