@@ -10,14 +10,24 @@ import { GitHubApi } from '#src/lib/GitHubApi';
 import { PUBLISHED_FLAGS, readPublished } from '#src/lib/published-packages';
 import { Workspace } from '#src/lib/Workspace';
 import { buildRelease } from '#src/release/buildRelease';
+import { ReleaseChannel } from '#src/release/ReleaseChannel';
 
 const run = promisify(execFile);
 const flags = new CliFlags('vp run release:github [options]', PUBLISHED_FLAGS);
 
-const argv = process.argv.slice(2);
-if (flags.wantsHelp(argv)) {
-    console.log(flags.help());
-} else {
+async function main(): Promise<void> {
+    const argv = process.argv.slice(2);
+    if (flags.wantsHelp(argv)) {
+        console.log(flags.help());
+        return;
+    }
+
+    const published = await readPublished(flags.parse(argv));
+    if (!published.some(({ version }) => ReleaseChannel.of(version).githubRelease)) {
+        console.log('None of the published versions gets a GitHub release.');
+        return;
+    }
+
     const { GITHUB_REPOSITORY: repo } = Envapter.getRequiredAll({ GITHUB_REPOSITORY: Converters.String });
     // github passes an empty string when the repo is missing the secret
     const token = Envapter.get('GITHUB_TOKEN');
@@ -28,7 +38,7 @@ if (flags.wantsHelp(argv)) {
     }
 
     const workspace = await Workspace.load(import.meta.dirname);
-    const { name, body, prerelease } = await buildRelease(workspace, await readPublished(flags.parse(argv)), repo);
+    const { name, body, prerelease } = await buildRelease(workspace, published, repo);
     const { stdout } = await run('git', ['rev-parse', 'HEAD'], { cwd: workspace.rootDir });
 
     await new GitHubApi(repo, token).publishRelease({
@@ -40,3 +50,5 @@ if (flags.wantsHelp(argv)) {
     });
     console.log(`Released ${name.tag}`);
 }
+
+await main();

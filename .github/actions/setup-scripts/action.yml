@@ -14,7 +14,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: ./.github/actions/setup
+    - uses: $/.github/actions/setup
       with:
         cache: ${{ inputs.cache }}
         registry-url: ${{ inputs.registry-url }}
