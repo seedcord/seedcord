@@ -19,7 +19,7 @@ await appendFile(
     env.GITHUB_OUTPUT,
     [
         `publish=${String(skipReason === undefined)}`,
-        `move-dist-tags=${String(gate.distTags.length > 0)}`,
+        `update-dist-tags=${String(gate.tags.move.length + gate.tags.remove.length > 0)}`,
         `github-release=${String(gate.githubRelease)}`,
         ''
     ].join('\n')

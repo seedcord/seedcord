@@ -4,16 +4,22 @@ import { pluralize } from '@seedcord/utils/internal';
 
 import type { NewChangeset, PreState } from '@changesets/types';
 
+interface TagChanges {
+    move: readonly string[];
+    remove: readonly string[];
+}
+
 interface AfterPublish {
-    distTags: readonly string[];
+    tags: TagChanges;
     githubRelease: boolean;
 }
 
-// next doesn't move a tag because changesets already publishes each next prerelease under the next tag
+// next doesn't move a tag because changesets already publishes each next prerelease under the next tag.
+// a stable release removes rc. otherwise rc keeps pointing at the last release candidate
 const CHANNELS = {
-    stable: { distTags: ['next'], githubRelease: true },
-    rc: { distTags: ['latest', 'next'], githubRelease: true },
-    next: { distTags: [], githubRelease: false }
+    stable: { tags: { move: ['next'], remove: ['rc'] }, githubRelease: true },
+    rc: { tags: { move: ['latest', 'next'], remove: [] }, githubRelease: true },
+    next: { tags: { move: [], remove: [] }, githubRelease: false }
 } as const satisfies Record<string, AfterPublish>;
 
 type Channel = keyof typeof CHANNELS;
@@ -42,8 +48,8 @@ export class ReleaseGate {
         return undefined;
     }
 
-    get distTags(): readonly string[] {
-        return this.afterPublish().distTags;
+    get tags(): TagChanges {
+        return this.afterPublish().tags;
     }
 
     get githubRelease(): boolean {

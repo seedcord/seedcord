@@ -12,7 +12,7 @@ description: Release seedcord's packages through changesets pre mode. Cut a prer
 - `main` is stable. Its publishes go to `latest` as a clean `X.Y.Z`.
 - seedcord is a monorepo, so one release versions and publishes every package that has a pending changeset at once, under the `@seedcord` scope (plus the unscoped `seedcord`). The `fixed` group in `.changeset/config.json` keeps the framework packages on one version, so a bump to any of them bumps all of them.
 - Publishing is CI-only. `.github/workflows/publish.yml` runs after the `checks` workflow finishes green on `main` or `next`, through a `workflow_run` trigger, then hands off to `changesets/action`, which runs `vp run release` and publishes. You version locally with `vp run cs:version`. CI never versions and never opens a release PR, and a push with changesets still pending skips the publish. A `docs-publish` job then syncs docs to R2 and calls `docs-deploy`, which renders every docs page, uploads them to R2, and deploys the docs Worker.
-- After the publish, a `dist-tags` job runs `npm dist-tag add` for every published package. A release candidate moves `latest` and `next` to the rc, and a stable publish from `main` moves `next` to the stable version. A plain `next` prerelease skips the job because changesets already published it to `next`. The job authenticates through OIDC, so every package's trusted publisher on npmjs.com needs **Allow npm dist-tag** ticked.
+- After the publish, a `dist-tags` job runs `npm dist-tag` for every published package. A release candidate moves `latest` and `next` to the rc. A stable publish from `main` moves `next` to the stable version and removes the `rc` tag from each package that has one. A plain `next` prerelease skips the job because changesets already published it to `next`. The job authenticates through OIDC, so every package's trusted publisher on npmjs.com needs **Allow npm dist-tag** ticked.
 - A stable publish and a release candidate each get one `release-YYYY.MM.DD` tag and one GitHub release from the `github-release` job, and an rc's release is marked as a prerelease. It creates them with the `RELEASE_TOKEN` repository secret, a fine-grained token of the maintainer's with Contents and Workflows read and write, so the release shows that account as its author. A plain `next` prerelease gets neither.
 - `vp run release:gate` runs the gate in `scripts/src/release/ReleaseGate.ts`. It skips the publish on any branch while a changeset is pending, and on `next` unless `.changeset/pre.json` exists and is in `pre` mode. Exiting pre mode on `next` makes the gate skip the publish, so a clean version can never reach the `next` tag. The same class reads the pre tag to pick which dist-tags move and whether a GitHub release runs, and its `CHANNELS` table holds those answers for each pre tag.
 - npm's OIDC trusted publishing is bound to `publish.yml` by its filename. Renaming the workflow breaks publishing.
@@ -98,7 +98,7 @@ git push origin main
 Then **wait for the `main` publish workflow to finish green** because CI does the actual publish.
 
 ```sh
-npm dist-tag ls seedcord             # latest now points at the clean X.Y.Z
+npm dist-tag ls seedcord             # latest and next point at the clean X.Y.Z, and rc is removed
 ```
 
 ## Flow 3, re-sync `next` after the stable release

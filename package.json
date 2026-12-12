@@ -55,7 +55,7 @@
         "release:notes": "vpx scripts/src/release/release-notes.ts",
         "release:plan": "vpx scripts/src/release/release-plan.ts",
         "release:preview": "vpx scripts/src/release/preview-release.ts",
-        "release:tags": "vpx scripts/src/release/move-dist-tags.ts",
+        "release:tags": "vpx scripts/src/release/update-dist-tags.ts",
         "deps:check": "taze major",
         "deps:bump": "taze major -w -i",
         "docs:extract": "vpx scripts/src/docs/extract-docs.ts -o ./generated --project-folder-url https://github.com/seedcord/seedcord --ref next",

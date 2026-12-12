@@ -32,12 +32,12 @@ describe('ReleaseGate', () => {
         expect(gate.skipReason('main')).toBe('2 changesets are pending. Run vp run cs:version and push the result.');
     });
 
-    it('publishes a stable release from main and moves next to it', async () => {
+    it('publishes a stable release from main, moves next to it, and removes the rc tag', async () => {
         await using dir = await mkdtempDisposable(path.join(tmpdir(), 'release-gate-'));
         const gate = await gateFor(dir.path, {});
 
         expect(gate.skipReason('main')).toBeUndefined();
-        expect(gate.distTags).toEqual(['next']);
+        expect(gate.tags).toEqual({ move: ['next'], remove: ['rc'] });
         expect(gate.githubRelease).toBe(true);
     });
 
@@ -60,7 +60,7 @@ describe('ReleaseGate', () => {
         const gate = await gateFor(dir.path, { pre: { mode: 'pre', tag: 'next' }, used: ['old'] });
 
         expect(gate.skipReason('next')).toBeUndefined();
-        expect(gate.distTags).toEqual([]);
+        expect(gate.tags).toEqual({ move: [], remove: [] });
         expect(gate.githubRelease).toBe(false);
     });
 
@@ -68,7 +68,7 @@ describe('ReleaseGate', () => {
         await using dir = await mkdtempDisposable(path.join(tmpdir(), 'release-gate-'));
         const gate = await gateFor(dir.path, { pre: { mode: 'pre', tag: 'rc' } });
 
-        expect(gate.distTags).toEqual(['latest', 'next']);
+        expect(gate.tags).toEqual({ move: ['latest', 'next'], remove: [] });
         expect(gate.githubRelease).toBe(true);
     });
 
@@ -76,7 +76,7 @@ describe('ReleaseGate', () => {
         await using dir = await mkdtempDisposable(path.join(tmpdir(), 'release-gate-'));
         const gate = await gateFor(dir.path, { pre: { mode: 'pre', tag: 'beta' } });
 
-        expect(() => gate.distTags).toThrow(
+        expect(() => gate.tags).toThrow(
             ".changeset/pre.json has the tag beta, and ReleaseGate doesn't know what to do after it publishes. Add beta to CHANNELS in scripts/src/release/ReleaseGate.ts."
         );
     });

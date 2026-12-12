@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.gate.outputs.publish }}
-      move-dist-tags: ${{ steps.gate.outputs.move-dist-tags }}
+      update-dist-tags: ${{ steps.gate.outputs.update-dist-tags }}
       github-release: ${{ steps.gate.outputs.github-release }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,7 +85,7 @@ jobs:
 
   dist-tags:
     needs: [eligibility, npm-publish]
-    if: ${{ needs.npm-publish.outputs.published == 'true' && needs.eligibility.outputs.move-dist-tags == 'true' }}
+    if: ${{ needs.npm-publish.outputs.published == 'true' && needs.eligibility.outputs.update-dist-tags == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
