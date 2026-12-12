@@ -166,14 +166,14 @@ export class GitHubApi {
             });
             return;
         }
-        if (!existing.draft && existing.target_commitish === target) return;
+        if (existing.target_commitish === target) return;
 
-        const kind = existing.draft ? 'draft release' : 'release';
         throw new Error(
-            `${tag} already has a ${kind} on ${existing.target_commitish}. Delete it, then rerun the job to release ${target}.`
+            `${tag} already has a release on ${existing.target_commitish}. Delete it, then rerun the job to release ${target}.`
         );
     }
 
+    // returns undefined for a draft because github only finds a published release by its tag
     private async releaseByTag(tag: string): Promise<Release | undefined> {
         try {
             const { data } = await this.octokit.rest.repos.getReleaseByTag({ ...this.repoRef, tag });

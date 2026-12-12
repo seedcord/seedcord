@@ -1,7 +1,9 @@
+import { isStable as isStableVersion, parse } from 'verkit';
+
 export const ORDER = ['breaking', 'stable', 'minor', 'patch'] as const;
 export type Bucket = (typeof ORDER)[number];
 
-const STABLE = /^\d+\.\d+\.\d+$/;
+const VERSION_HEADING = /^## (\S+)/;
 
 export const VERSION_START = /(?=^## )/m;
 export const SECTION_START = /(?=^### )/m;
@@ -14,11 +16,12 @@ export const HEADING: Record<Bucket, string> = {
     patch: '### 🩹 Patch'
 };
 const MAJOR_HEADING = '### 💥 Major (breaking)';
-// only a 1.0.0 or later major gets the major heading because a 0.x minor can also break things
-const MAJOR_RELEASE = /^[1-9]\d*\.0\.0(?:-|$)/;
 
 export function headingFor(bucket: Bucket, version: string): string {
-    return bucket === 'breaking' && MAJOR_RELEASE.test(version) ? MAJOR_HEADING : HEADING[bucket];
+    const { major, minor, patch } = parse(version);
+    // only a 1.0.0 or later major gets the major heading because a 0.x minor can also break things
+    const majorRelease = major > 0 && minor === 0 && patch === 0;
+    return bucket === 'breaking' && majorRelease ? MAJOR_HEADING : HEADING[bucket];
 }
 
 export const DEPENDENCIES = '#### 📦 Seedcord packages';
@@ -44,7 +47,11 @@ export const FIX_OPENER = /^(Fixed|Fix|Fixes|Fixing|fix|fixes|fixing|fixed)\b/;
 export const REQUIRED_FIX_OPENER = 'Fixed';
 
 export function isStable(version: string): boolean {
-    return STABLE.test(version);
+    return isStableVersion(version) === true;
+}
+
+export function versionOf(section: string): string | undefined {
+    return VERSION_HEADING.exec(section)?.[1];
 }
 
 export function textBeforeFirstEntry(body: string): string {

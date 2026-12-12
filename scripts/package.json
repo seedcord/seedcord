@@ -35,10 +35,10 @@
         "@seedcord/utils": "workspace:^",
         "envapt": "catalog:peer",
         "es-toolkit": "catalog:deps",
+        "verkit": "catalog:deps",
         "yaml": "catalog:deps"
     },
     "devDependencies": {
-        "@changesets/types": "^7.1.0",
         "@seedcord/eslint-config": "workspace:^",
         "@seedcord/prose": "workspace:^",
         "@seedcord/tsconfig": "workspace:^",

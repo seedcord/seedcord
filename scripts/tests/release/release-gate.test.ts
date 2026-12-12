@@ -74,9 +74,7 @@ describe('ReleaseGate', () => {
 
     it('refuses a pre tag without a channel', async () => {
         await using dir = await mkdtempDisposable(path.join(tmpdir(), 'release-gate-'));
-        const gate = await gateFor(dir.path, { pre: { mode: 'pre', tag: 'beta' } });
-
-        expect(() => gate.tags).toThrow(
+        await expect(gateFor(dir.path, { pre: { mode: 'pre', tag: 'beta' } })).rejects.toThrow(
             ".changeset/pre.json has the tag beta, and ReleaseGate doesn't know what to do after it publishes. Add beta to CHANNELS in scripts/src/release/ReleaseGate.ts."
         );
     });

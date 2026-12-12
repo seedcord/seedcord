@@ -9,7 +9,8 @@ import {
     SECTION_START,
     splitEntries,
     textBeforeFirstEntry,
-    VERSION_START
+    VERSION_START,
+    versionOf
 } from '#src/release/changelog-format';
 
 import type { Bucket } from '#src/release/changelog-format';
@@ -46,8 +47,9 @@ function regroupVersion(chunk: string): string {
 }
 
 function regroupHead(head: string): string | undefined {
+    const version = versionOf(head);
     const firstLineEnd = head.indexOf('\n');
-    if (firstLineEnd === -1) return undefined;
+    if (version === undefined || firstLineEnd === -1) return undefined;
 
     const sections = head
         .slice(firstLineEnd + 1)
@@ -83,7 +85,6 @@ function regroupHead(head: string): string | undefined {
         }
     }
 
-    const version = head.slice(0, firstLineEnd).replace('## ', '').trim();
     const blocks = ORDER.filter((bucket) => buckets.has(bucket) || (bucket === 'patch' && dependencies.size > 0)).map(
         (bucket) =>
             block(

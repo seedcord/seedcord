@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Setup workspace
-        uses: $/.github/actions/setup
+        uses: $/.github/actions/setup-scripts
         with:
           cache: false
       - id: gate
@@ -97,12 +97,10 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Setup workspace
-        uses: $/.github/actions/setup
+        uses: $/.github/actions/setup-scripts
         with:
           cache: false
           registry-url: https://registry.npmjs.org
-      - name: Install an npm that moves tags over OIDC
-        run: npm install --global npm@12.2.3
       - name: Point the tags at the published versions
         run: vp run release:tags --published "$PUBLISHED"
         env:
