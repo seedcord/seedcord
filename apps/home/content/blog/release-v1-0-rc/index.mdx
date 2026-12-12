@@ -1,0 +1,204 @@
+---
+title: 'seedcord 1.0 release candidate'
+description: seedcord 1.0 is a release candidate. Where it started, what 1.0 promises, and what's new since 0.25, like OpenTelemetry and handlers for webhook events.
+authors: [materwelonDhruv]
+created: 2026-12-12
+cover:
+    src: ./cover.webp
+    alt: A navy campaign poster. The watermelon logo sits in a round portrait above VOTE, seedcord, and 1.0 release candidate. Beside it lies an official ballot with every box ticked for 15 features, like typed slash options, permission checks, Vite hot reload, and Cloudflare Workers. The fine print reads paid for by the committee to stop rewriting the same switch statement.
+thumbnail: ./thumbnail.webp
+keywords:
+    [
+        release,
+        '1.0',
+        release candidate,
+        semver,
+        opentelemetry,
+        webhook events,
+        plugin hooks,
+        discord bot framework,
+        typescript
+    ]
+---
+
+In March 2024, I wrote this line in a Discord bot:
+
+```ts
+switch (this.interaction.customId.split('_')[0]) {
+```
+
+Every button in that bot went through it, and another `switch` handled the command names. If you've written a bot, you probably have one of these somewhere too lol.
+
+The next bot got the same switches, and so did the one after that. So in July 2025 I pulled all of it out into its own repo and called it seedcord. It hit npm a month later as `0.1.0-alpha.0`.
+
+515 days and 106 versions later, seedcord 1.0 is a release candidate. I'm so happy to finally be writing this.
+
+---
+
+## If you're new here
+
+seedcord is a TypeScript framework for Discord bots, typed end to end. That `switch` turned into this:
+
+```ts title="src/handlers/Ping.ts"
+import { SlashHandler, SlashRoute } from '@seedcord/gateway';
+
+@SlashRoute('ping')
+export class Ping extends SlashHandler<'ping'> {
+    public async execute(): Promise<void> {
+        const detailed = this.options.getBoolean('detailed'); // boolean | null
+        await this.reply(detailed ? `Pong, up for ${process.uptime()}s` : 'Pong');
+    }
+}
+```
+
+`seedcord codegen` reads your `/ping` command builder and types the handler from it. So a typo in `'detailed'` is a compile error, and so is a route that doesn't match any command.
+
+Some other things you get:
+
+- **Two transports.** `@seedcord/gateway` runs your bot on the discord.js client. `@seedcord/http` answers Discord's interactions endpoint, on your own server or on Cloudflare Workers. Handlers, checks, and the rest of the seedcord API work the same way on both. A handler gets discord.js objects on gateway and raw payloads on http.
+- **Reloads that keep you logged in.** Save a handler under `seedcord dev`, and the running bot loads it without logging in to Discord again, powered by Vite's hot module replacement.
+- **Errors you can act on.** seedcord has over 200 error codes, and each message says what went wrong, where, and usually what to do about it.
+- **Plugins.** Tasks, translations, Discord OAuth, Linked Roles, Kysely, Mongoose, and as of this release, OpenTelemetry.
+
+And a lot more, like typed custom ids, cooldowns, pagination, and a kv store. The [guide](https://seedcord.org/guide/) has all of it.
+
+---
+
+## What "release candidate" means here
+
+I've made every breaking change I wanted before 1.0. So if you've got a bot on seedcord, or you've been waiting for 1.0 before you try it, this is the one to try.
+
+If you find a bug, I fix it in another rc. A new rc could still break something if a fix really needs it, and the changelog will say so like always. Once no new bugs come in for a while™, the last rc becomes 1.0.0.
+
+---
+
+## What 1.0 promises
+
+On 0.x, any minor could break your bot. The last three had 20, 21, and 5 breaking changes. That changes with 1.0:
+
+- **Semver.** A breaking change needs a major version from now on (except the listed exceptions).
+- **One version for the framework.** `seedcord`, both transports, and the packages under them share one version number. So `seedcord` and `@seedcord/gateway` always read the same, and you never have to work out which versions go together.
+- **Error codes keep their numbers.** If your bot checks a code, it keeps working. If I rename a code, the old name stays as an alias until the next major.
+- **Your stored data stays readable.** The kv key layout, the D1 table, and the record format are frozen. If a 1.x release changes them, it still reads what you stored before.
+- **Scripts can rely on the CLI.** The `--json` output of `seedcord commands list` and `seedcord emojis list` follows semver too. So does the stdin protocol of `seedcord dev`.
+
+A minor can still add things, like new members on `Seedcord`, `Core`, `Plugin`, and the handler classes, or new error codes. If one of those clashes with a name you picked, you'll find out at compile time or at startup, and the release notes call it out. A minor can also change what `seedcord codegen` writes, so run it after every upgrade.
+
+Plugins keep their own versions and stay on 0.x for now. And seedcord 1.0 runs on discord.js 14. discord.js 15 will be seedcord 2.0.
+
+The [stability page](https://seedcord.org/guide/stability/) has everything else about this.
+
+1.0 doesn't mean seedcord is done though. There's a lot more planned, and with semver, most of it comes in 1.x minors that don't break your bot (I unfortunately have to deal with backward compatibility now, smh).
+
+---
+
+## OpenTelemetry
+
+Last time I said we were working on an OpenTelemetry plugin. Well, [here it is](https://seedcord.org/guide/plugins/otel/):
+
+```ts title="src/bot.ts"
+import { Seedcord } from '@seedcord/gateway';
+import { Otel } from '@seedcord/plugin-otel';
+
+export default new Seedcord({
+    // ...
+}).attach('otel', Otel, { endpoint: 'http://localhost:4318' });
+```
+
+That's the whole setup. Every command, button, and event gets a span, and each step inside it gets one too, like the gates and the handler. The handler's Discord REST calls, kv calls, and web requests nest under its span. The plugin sends traces, metrics, and logs over OTLP, so it works with any backend that reads OTLP.
+
+It reads the standard `OTEL_*` variables as well, so if your setup already sets `OTEL_EXPORTER_OTLP_ENDPOINT`, you can leave the third argument out. And it runs on Workers too. There it exports through `waitUntil()` once each request ends.
+
+---
+
+## Handlers for app installs and purchases
+
+Some events never come over the websocket. When someone adds your app to their account, Discord posts it to a URL that you set in the developer portal. By hand, you had to run a web server, check Discord's signature on every request, and answer within three seconds.
+
+Now it's just an event handler:
+
+```ts title="src/events/Installs.ts"
+@RegisterEvent([WebhookEvents.ApplicationAuthorized])
+export class Installs extends EventHandler<typeof WebhookEvents.ApplicationAuthorized> {
+    public execute(): void {
+        const [data, sentAt] = this.event;
+        this.logger.info(`${data.user.username} installed the app at ${sentAt.toISOString()}`);
+    }
+}
+```
+
+It works on both transports. Gateway bots get installs and removals this way, and http bots get purchases and subscription changes as well, because they don't have a websocket to get them from. To see which events reach each transport, check the table on the [webhook events page](https://seedcord.org/guide/events/webhook-events/).
+
+And you don't have to touch the portal while you develop. `seedcord dev` points your app's webhook URL at its tunnel and subscribes your app to the events you have handlers for.
+
+---
+
+## Plugin hooks around everything
+
+0.25 gave plugins `aroundDispatch()`, which runs around every interaction and event. Now a plugin can wrap the rest of what your bot does too:
+
+- [**`aroundRequest()`**](https://seedcord.org/guide/writing-plugins/around-calls/) runs around each web request that your bot answers.
+- **`aroundRest()`** runs around every Discord REST call, discord.js's own calls included.
+- **`aroundKv()`** runs around kv reads, writes, and deletes.
+- **`aroundWork()`** runs around work that a plugin starts itself, like a job on a timer. Wrap it in `this.around()`. The tasks plugin already runs each task inside it.
+
+The OpenTelemetry plugin is built on these. So if you want your own timing or your own tracing setup, you get the same hooks it uses.
+
+---
+
+## Smaller things
+
+**`core.transport` and `core.runtime`**, typed for your bot. On a gateway bot, `core.transport` is just `'gateway'`, and on an http bot `core.runtime` is `'server'` or `'edge'`, depending on where it runs.
+
+**A `rateLimited` key on the bus.** seedcord publishes it each time Discord's rate limit delays a request, and logs the wait at debug level as well.
+
+**Fewer keys in `bot.ts`.** `subscribers`, `bot.events`, `interactions.path`, and `commands.path` are all optional now. If your bot doesn't use one, leave it out.
+
+**Async listeners on `@seedcord/event-emitter`** don't need an `eslint-disable` anymore.
+
+---
+
+## Fixes
+
+- `core.url` returned your localhost address under `seedcord dev` on a gateway bot with `dev.tunnel` set, so the OAuth plugin built its links from localhost.
+- `seedcord dev` kept every stopped http bot in memory on a server, because the REST client's sweep intervals kept running.
+- `keepDefined()` still allowed `null` and `undefined` in its return type.
+
+---
+
+## Trying it
+
+New bot:
+
+```sh
+pnpm create seedcord@latest
+```
+
+Existing bot:
+
+```sh
+pnpm update --latest seedcord @seedcord/gateway # or @seedcord/http
+pnpm exec seedcord codegen
+```
+
+Update your seedcord plugins as well. Here's everything that breaks since 0.25:
+
+- `Bus` only has `on()`, `once()`, `off()`, `waitFor()`, and `publish()` now. `removeListener()`, `removeAllListeners()`, `listenerCount()`, and `eventNames()` are gone, so use `off()` to remove a listener.
+- The edge build's `Seedcord` and `Core` don't have `shutdown()` anymore, because Workers don't have a shutdown step. If you call it, your bot doesn't compile.
+- `subscribers`, `bot.events`, `interactions.path`, and `commands.path` don't take `null`. Delete `path: null`, and delete the whole key if nothing else is left in it.
+- `seedcord emojis pull --force` is `--overwrite` now.
+- `seedcord emojis list --json` writes `folder` relative to your bot's root, and `file` relative to `folder`.
+- `DispatchEvent` moved to `@seedcord/core/plugin`. Importing it from `@seedcord/gateway` or `@seedcord/http` still works.
+- Three error codes got new names. `CorePluginAroundDispatchThrew` and `CorePluginAroundDispatchNext` are `CorePluginAroundThrew` and `CorePluginAroundNext`, and `CorePluginKvOutsideAttach` is `CorePluginOutsideAttach`.
+
+The last two only matter if you write plugins. [The changelog](https://github.com/seedcord/seedcord/releases) has everything else.
+
+---
+
+## Tell me what breaks
+
+Open an issue [on GitHub](https://github.com/seedcord/seedcord/issues), or come tell me in [the Discord server](https://seedcord.org/chat). Where you got stuck helps just as much as a bug, and so does anything that feels off.
+
+Thanks to [SerenModz21](https://github.com/SerenModz21), [camdzic](https://github.com/camdzic), [KTrain5169](https://github.com/KTrain5169), [lunaradev1](https://github.com/lunaradev1), [TheDanikReal](https://github.com/TheDanikReal), and [dumbramkrishna](https://github.com/dumbramkrishna) for your contributions, and to everyone in the server who's tried something weird and told me about it.
+
+See you at 1.0!
