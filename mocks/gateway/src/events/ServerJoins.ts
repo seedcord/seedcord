@@ -1,7 +1,7 @@
 import { EventHandler, RegisterEvent, WebhookEvents } from '@seedcord/gateway';
 import { Events } from 'discord.js';
 
-type JoinEvents = typeof WebhookEvents.ApplicationAuthorized | Events.GuildCreate;
+type JoinEvents = WebhookEvents.ApplicationAuthorized | Events.GuildCreate;
 
 // adding the bot to a server sends guildCreate over the websocket and applicationAuthorized as a webhook
 @RegisterEvent([WebhookEvents.ApplicationAuthorized], [Events.GuildCreate])

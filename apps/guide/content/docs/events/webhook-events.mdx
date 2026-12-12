@@ -15,9 +15,7 @@ import {
 } from '@seedcord/gateway';
 
 @RegisterEvent([WebhookEvents.ApplicationAuthorized])
-export class Installs extends EventHandler<
-    typeof WebhookEvents.ApplicationAuthorized
-> {
+export class Installs extends EventHandler<WebhookEvents.ApplicationAuthorized> {
     public execute(): void {
         const [data, sentAt] = this.event;
 
@@ -78,7 +76,7 @@ import { Events } from 'discord.js';
     [Events.GuildCreate]
 )
 export class ServerJoins extends EventHandler<
-    typeof WebhookEvents.ApplicationAuthorized | Events.GuildCreate
+    WebhookEvents.ApplicationAuthorized | Events.GuildCreate
 > {
     public async execute(): Promise<void> {
         await this.match({

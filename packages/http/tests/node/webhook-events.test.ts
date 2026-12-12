@@ -22,7 +22,7 @@ describe('webhook events on an http server bot', () => {
     it("runs an applicationAuthorized handler with the event's data", async () => {
         const seen = Promise.withResolvers<WebhookEventPayloads['applicationAuthorized']>();
         @RegisterEvent([WebhookEvents.ApplicationAuthorized])
-        class Installs extends EventHandler<typeof WebhookEvents.ApplicationAuthorized> {
+        class Installs extends EventHandler<WebhookEvents.ApplicationAuthorized> {
             public execute(): void {
                 seen.resolve(this.event);
             }

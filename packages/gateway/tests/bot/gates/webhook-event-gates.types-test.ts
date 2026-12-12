@@ -19,7 +19,7 @@ const ReadsRawUser = defineGate('ReadsRawUser', (ctx: WebhookEventGateContext<'a
 
 @Gated(ReadsRawUser)
 @RegisterEvent([WebhookEvents.ApplicationAuthorized])
-class Installs extends EventHandler<typeof WebhookEvents.ApplicationAuthorized> {
+class Installs extends EventHandler<WebhookEvents.ApplicationAuthorized> {
     public execute(): void {
         const [data, sentAt] = this.event;
         void [data.user.id, sentAt.getTime()];
@@ -29,7 +29,7 @@ class Installs extends EventHandler<typeof WebhookEvents.ApplicationAuthorized> 
 // @ts-expect-error a discord.js event gate would read a raw user as a discord.js User
 @Gated(ReadsDjsUser)
 @RegisterEvent([WebhookEvents.ApplicationAuthorized])
-class WrongGate extends EventHandler<typeof WebhookEvents.ApplicationAuthorized> {
+class WrongGate extends EventHandler<WebhookEvents.ApplicationAuthorized> {
     public execute(): void {
         return undefined;
     }
@@ -50,7 +50,7 @@ const NeedsGuild = defineGate('NeedsGuild', (ctx: GateContextBase) => {
 
 @Gated(NeedsGuild)
 @RegisterEvent([WebhookEvents.ApplicationAuthorized], ['guildCreate'])
-class Mixed extends EventHandler<typeof WebhookEvents.ApplicationAuthorized | Events.GuildCreate> {
+class Mixed extends EventHandler<WebhookEvents.ApplicationAuthorized | Events.GuildCreate> {
     public execute(): void {
         return undefined;
     }
@@ -59,7 +59,7 @@ class Mixed extends EventHandler<typeof WebhookEvents.ApplicationAuthorized | Ev
 // @ts-expect-error the gate would read the raw user on applicationAuthorized as a discord.js User
 @Gated(ReadsDjsUser)
 @RegisterEvent([WebhookEvents.ApplicationAuthorized], ['guildCreate'])
-class MixedDjsGate extends EventHandler<typeof WebhookEvents.ApplicationAuthorized | Events.GuildCreate> {
+class MixedDjsGate extends EventHandler<WebhookEvents.ApplicationAuthorized | Events.GuildCreate> {
     public execute(): void {
         return undefined;
     }
@@ -68,7 +68,7 @@ class MixedDjsGate extends EventHandler<typeof WebhookEvents.ApplicationAuthoriz
 // @ts-expect-error the gate would read the discord.js User on guildCreate as a raw user
 @Gated(ReadsRawUser)
 @RegisterEvent([WebhookEvents.ApplicationAuthorized], ['guildCreate'])
-class MixedRawGate extends EventHandler<typeof WebhookEvents.ApplicationAuthorized | Events.GuildCreate> {
+class MixedRawGate extends EventHandler<WebhookEvents.ApplicationAuthorized | Events.GuildCreate> {
     public execute(): void {
         return undefined;
     }

@@ -39,17 +39,24 @@ The next bot got the same switches, and so did the one after that. So in July 20
 
 seedcord is a TypeScript framework for Discord bots, typed end to end. That `switch` turned into this:
 
+{/* prettier-ignore-start */}
+
 ```ts title="src/handlers/Ping.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
 
 @SlashRoute('ping')
 export class Ping extends SlashHandler<'ping'> {
     public async execute(): Promise<void> {
-        const detailed = this.options.getBoolean('detailed'); // boolean | null
-        await this.reply(detailed ? `Pong, up for ${process.uptime()}s` : 'Pong');
+        // boolean | null
+        const detailed = this.options.getBoolean('detailed');
+        await this.reply(
+            detailed ? `Pong, up for ${process.uptime()}s` : 'Pong'
+        );
     }
 }
 ```
+
+{/* prettier-ignore-end */}
 
 `seedcord codegen` reads your `/ping` command builder and types the handler from it. So a typo in `'detailed'` is a compile error, and so is a route that doesn't match any command.
 
@@ -117,19 +124,31 @@ Some events never come over the websocket. When someone adds your app to their a
 
 Now it's just an event handler:
 
+{/* prettier-ignore-start */}
+
 ```ts title="src/events/Installs.ts"
+import {
+    EventHandler,
+    RegisterEvent,
+    WebhookEvents
+} from '@seedcord/gateway';
+
 @RegisterEvent([WebhookEvents.ApplicationAuthorized])
-export class Installs extends EventHandler<typeof WebhookEvents.ApplicationAuthorized> {
+export class Installs extends EventHandler<
+    WebhookEvents.ApplicationAuthorized
+> {
     public execute(): void {
-        const [data, sentAt] = this.event;
-        this.logger.info(`${data.user.username} installed the app at ${sentAt.toISOString()}`);
+        const [data] = this.event;
+        this.logger.info(`${data.user.username} installed the app`);
     }
 }
 ```
 
+{/* prettier-ignore-end */}
+
 It works on both transports. Gateway bots get installs and removals this way, and http bots get purchases and subscription changes as well, because they don't have a websocket to get them from. To see which events reach each transport, check the table on the [webhook events page](https://seedcord.org/guide/events/webhook-events/).
 
-And you don't have to touch the portal while you develop. `seedcord dev` points your app's webhook URL at its tunnel and subscribes your app to the events you have handlers for.
+And you don't even have to touch the portal while you develop. `seedcord dev` points your app's webhook URL at its tunnel and subscribes your app to the events you have handlers for.
 
 ---
 

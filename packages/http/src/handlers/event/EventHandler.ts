@@ -16,7 +16,7 @@ import type { WebhookEventName } from '@seedcord/core';
  * @example
  * ```ts
  * \@RegisterEvent([WebhookEvents.ApplicationAuthorized])
- * class Installs extends EventHandler<typeof WebhookEvents.ApplicationAuthorized> {
+ * class Installs extends EventHandler<WebhookEvents.ApplicationAuthorized> {
  *     async execute() {
  *         const [data] = this.event;
  *         this.logger.info(`${data.user.username} added the app`);

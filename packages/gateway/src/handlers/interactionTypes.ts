@@ -15,7 +15,7 @@ const GATEWAY_WEBHOOK_EVENTS = [
     WebhookEvents.ApplicationDeauthorized
 ] as const satisfies readonly WebhookEventName[];
 
-export type GatewayWebhookEventName = (typeof GATEWAY_WEBHOOK_EVENTS)[number];
+export type GatewayWebhookEventName = `${(typeof GATEWAY_WEBHOOK_EVENTS)[number]}`;
 
 /**
  * Every event name that a gateway event handler or event middleware can take. That's each discord.js event

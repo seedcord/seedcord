@@ -13,7 +13,7 @@ import type { EventSpec } from '@seedcord/core/handlers';
  * @example
  * ```ts
  * \@RegisterEvent([WebhookEvents.EntitlementCreate], [WebhookEvents.EntitlementUpdate])
- * class Purchases extends EventHandler<typeof WebhookEvents.EntitlementCreate | typeof WebhookEvents.EntitlementUpdate> {
+ * class Purchases extends EventHandler<WebhookEvents.EntitlementCreate | WebhookEvents.EntitlementUpdate> {
  *     async execute() {
  *         await this.match({
  *             [WebhookEvents.EntitlementCreate]: (entitlement) => this.grant(entitlement),

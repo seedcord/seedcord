@@ -21,7 +21,7 @@ describe('webhook events on an edge bot', () => {
     it('runs a handler under waitUntil and skips the retry of the same body', async () => {
         const seen: string[] = [];
         @RegisterEvent([WebhookEvents.ApplicationDeauthorized])
-        class Uninstalls extends EventHandler<typeof WebhookEvents.ApplicationDeauthorized> {
+        class Uninstalls extends EventHandler<WebhookEvents.ApplicationDeauthorized> {
             public execute(): void {
                 seen.push(this.event[0].user.id);
             }

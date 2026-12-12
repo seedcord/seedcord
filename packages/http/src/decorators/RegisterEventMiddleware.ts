@@ -14,7 +14,7 @@ import type { NonEmptyTuple } from 'type-fest';
  * @example
  * ```ts
  * \@RegisterEventMiddleware({ events: [WebhookEvents.ApplicationAuthorized] })
- * class Audit extends EventMiddleware<typeof WebhookEvents.ApplicationAuthorized> {
+ * class Audit extends EventMiddleware<WebhookEvents.ApplicationAuthorized> {
  *     async execute() {
  *         this.logger.info(this.event[0].user.id);
  *     }

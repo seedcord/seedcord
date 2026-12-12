@@ -1,6 +1,6 @@
 import { EventHandler, RegisterEvent, WebhookEvents } from '@seedcord/http';
 
-type InstallEvents = typeof WebhookEvents.ApplicationAuthorized | typeof WebhookEvents.ApplicationDeauthorized;
+type InstallEvents = WebhookEvents.ApplicationAuthorized | WebhookEvents.ApplicationDeauthorized;
 
 @RegisterEvent([WebhookEvents.ApplicationAuthorized], [WebhookEvents.ApplicationDeauthorized])
 export class Installs extends EventHandler<InstallEvents> {
