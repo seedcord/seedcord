@@ -278,9 +278,9 @@ describe('scaffold', () => {
         expect(runtime).toContain('discord-api-types');
     });
 
-    it('installs the next releases when the scaffolder is a prerelease', async () => {
+    it.each(['0.6.0-next.0', '1.0.0-rc.0'])('installs the next releases when the scaffolder is %s', async (version) => {
         // version.ts reads the version once when it loads
-        vi.stubEnv('PACKAGE_VERSION', '0.6.0-next.0');
+        vi.stubEnv('PACKAGE_VERSION', version);
         vi.resetModules();
         const { scaffold: prereleaseScaffold } = await import('#scaffold/scaffold');
         const target = await scratchTarget();

@@ -16,7 +16,8 @@ const MESSAGES: Record<Violation['reason'], string> = {
     'multi-line': 'runs past one paragraph on one line',
     'block-start': 'opens as a list, a heading or a quote',
     'breaking-marker': 'spells the breaking marker as something other than **BREAKING:** opening the summary',
-    'breaking-patch': 'marks a patch as breaking, which needs a minor bump pre-1.0',
+    'breaking-patch': 'marks a patch as breaking, which needs at least a minor bump',
+    'breaking-minor': 'marks a minor as breaking on a package past 1.0, which needs a major bump',
     'too-long': 'runs past the sentence cap, two when every bump is a patch and three otherwise',
     semicolon: 'has a semicolon, which writing-voice bans in markdown',
     'fix-opener': 'opens a fix with something other than Fixed'

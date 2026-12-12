@@ -20,10 +20,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup workspace
-        uses: $/.github/actions/setup
-
-      - name: Build the packages that the script imports
-        run: vp exec turbo build --filter="@seedcord/utils..."
+        uses: $/.github/actions/setup-scripts
 
       - name: Delete the preview workers and deployments
         run: vpx scripts/src/site-preview-cleanup.ts
