@@ -7,18 +7,16 @@ import {
     isStable,
     SECTION_START,
     splitEntries,
-    VERSION_START
+    VERSION_START,
+    versionOf
 } from '#src/release/changelog-format';
 import { ChangelogSections } from '#src/release/ChangelogSections';
 
-const VERSION_HEADING = /^## (\S+)/;
 const PRERELEASE = /^(\d+\.\d+\.\d+)-/;
 const NOTE = /^---$/m;
 const DEPENDENCY_NAME = /^- `([^`]+)` \S+/gm;
 const DEPENDENCY_BUMP = /^- `[^`]+` \S+ → \S+$/gm;
 const PRERELEASE_TO = /(\d+\.\d+\.\d+)-\S+$/;
-
-const versionOf = (section: string): string | undefined => VERSION_HEADING.exec(section)?.[1];
 
 export class ChangelogFile {
     static async read(filePath: string): Promise<ChangelogFile> {

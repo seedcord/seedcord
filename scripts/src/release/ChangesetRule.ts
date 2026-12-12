@@ -1,4 +1,5 @@
 import { parseChangesetFile } from '@changesets/parse';
+import { isPrerelease, parse } from 'verkit';
 
 import { FIX_OPENER, MARKER, REQUIRED_FIX_OPENER } from '#src/release/changelog-format';
 
@@ -13,6 +14,7 @@ export interface Violation {
         | 'block-start'
         | 'breaking-marker'
         | 'breaking-patch'
+        | 'breaking-minor'
         | 'too-long'
         | 'semicolon'
         | 'fix-opener';
@@ -45,7 +47,6 @@ export class ChangesetRule {
             ...(summary.trim() === '' ? [{ file, reason: 'empty-summary' as const, detail: 'no summary' }] : []),
             ...lineViolations(file, summary),
             ...markerViolations(file, summary),
-            ...breakingPatchViolations(file, summary, patches),
             ...lengthViolations(file, summary, patches.length === releases.length),
             ...(prose(summary).includes(';') ? [{ file, reason: 'semicolon' as const, detail: ';' }] : []),
             ...openerViolations(file, summary)
@@ -57,24 +58,25 @@ export class ChangesetRule {
         releases: readonly { name: string; type: string }[],
         summary: string
     ): Violation[] {
-        const found: Violation[] = [];
+        return releases.flatMap(({ name, type }) => {
+            const reason = this.bumpProblem(name, type, summary);
+            return reason === undefined ? [] : [{ file, reason, detail: name }];
+        });
+    }
 
-        for (const { name, type } of releases) {
-            const version = this.packages.get(name);
-            if (version === undefined) {
-                found.push({ file, reason: 'unknown-package', detail: name });
-                continue;
-            }
-            if (type !== 'major') continue;
+    private bumpProblem(name: string, type: string, summary: string): Violation['reason'] | undefined {
+        const version = this.packages.get(name);
+        if (version === undefined) return 'unknown-package';
 
-            if (version.startsWith('0.')) {
-                if (!STABLE_RELEASE.test(summary)) found.push({ file, reason: 'pre-1.0-major', detail: name });
-            } else if (!summary.startsWith(LEADING_MARKER)) {
-                found.push({ file, reason: 'unmarked-major', detail: name });
-            }
-        }
+        const { major, minor, patch } = parse(version);
+        const breaking = summary.startsWith(LEADING_MARKER);
+        if (type === 'major' && major === 0) return STABLE_RELEASE.test(summary) ? undefined : 'pre-1.0-major';
+        if (type === 'major') return breaking ? undefined : 'unmarked-major';
+        if (type === 'patch') return breaking ? 'breaking-patch' : undefined;
 
-        return found;
+        // a release candidate for a new major can still break in a minor
+        const candidate = minor === 0 && patch === 0 && isPrerelease(version) === true;
+        return type === 'minor' && breaking && major > 0 && !candidate ? 'breaking-minor' : undefined;
     }
 }
 
@@ -95,13 +97,6 @@ function markerViolations(file: string, summary: string): Violation[] {
         .matchAll(MENTION)
         .map((match) => ({ file, reason: 'breaking-marker' as const, detail: match[0] }))
         .toArray();
-}
-
-// a breaking change needs at least a minor bump
-function breakingPatchViolations(file: string, summary: string, patches: readonly { name: string }[]): Violation[] {
-    if (patches.length === 0 || !summary.startsWith(LEADING_MARKER)) return [];
-
-    return [{ file, reason: 'breaking-patch', detail: patches.map((one) => one.name).join(', ') }];
 }
 
 function lengthViolations(file: string, summary: string, patchOnly: boolean): Violation[] {

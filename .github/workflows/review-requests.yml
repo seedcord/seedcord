@@ -27,7 +27,7 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
       - name: Setup workspace
-        uses: $/.github/actions/setup
+        uses: $/.github/actions/setup-scripts
       - name: Request reviewers
         run: vpx scripts/src/request-reviews.ts
         env:

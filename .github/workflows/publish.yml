@@ -21,15 +21,21 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.gate.outputs.publish }}
+      update-dist-tags: ${{ steps.gate.outputs.update-dist-tags }}
+      github-release: ${{ steps.gate.outputs.github-release }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      - id: gate
-        uses: $/.github/actions/check-eligibility
+      - name: Setup workspace
+        uses: $/.github/actions/setup-scripts
         with:
-          branch: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+          cache: false
+      - id: gate
+        run: vp run release:gate
+        env:
+          BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
 
   npm-publish:
     needs: eligibility
@@ -77,9 +83,32 @@ jobs:
           VP_GIT_HOOKS: 0
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  dist-tags:
+    needs: [eligibility, npm-publish]
+    if: ${{ needs.npm-publish.outputs.published == 'true' && needs.eligibility.outputs.update-dist-tags == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Setup workspace
+        uses: $/.github/actions/setup-scripts
+        with:
+          cache: false
+          registry-url: https://registry.npmjs.org
+      - name: Point the tags at the published versions
+        run: vp run release:tags --published "$PUBLISHED"
+        env:
+          PUBLISHED: ${{ needs.npm-publish.outputs.publishedPackages }}
+
   github-release:
-    needs: npm-publish
-    if: ${{ needs.npm-publish.outputs.published == 'true' && (github.event.workflow_run.head_branch || github.ref_name) == 'main' }}
+    needs: [eligibility, npm-publish]
+    if: ${{ needs.npm-publish.outputs.published == 'true' && needs.eligibility.outputs.github-release == 'true' }}
     cache-mode: read
     uses: $/.github/workflows/github-release.yml
     with:

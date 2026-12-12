@@ -195,6 +195,22 @@ describe('ChangesetRule breaking marker', () => {
         ]);
     });
 
+    it('flags the marker on a minor once the package is past 1.0', () => {
+        const rule = new ChangesetRule(PACKAGES);
+        const text = changeset("'@seedcord/eslint-config': minor", '**BREAKING:** Dropped the `legacy` preset.');
+
+        expect(rule.violations('minor.md', text)).toEqual([
+            { file: 'minor.md', reason: 'breaking-minor', detail: '@seedcord/eslint-config' }
+        ]);
+    });
+
+    it('accepts the marker on a minor while the package is a 1.0.0 release candidate', () => {
+        const rule = new ChangesetRule(new Map([['@seedcord/http', '1.0.0-rc.2']]));
+        const text = changeset("'@seedcord/http': minor", '**BREAKING:** Renamed `a` to `b`.');
+
+        expect(rule.violations('rc.md', text)).toEqual([]);
+    });
+
     it('flags the underscore spellings of the marker', () => {
         const rule = new ChangesetRule(PACKAGES);
 

@@ -110,3 +110,45 @@ describe('GitHubApi review requests', () => {
         expect(calls.map(({ method }) => method)).toEqual(['GET', 'GET']);
     });
 });
+
+describe('GitHubApi releases', () => {
+    const release = {
+        tag: 'release-2026.12.20',
+        target: 'abc123',
+        title: 'December 20, 2026',
+        body: 'notes',
+        prerelease: true
+    };
+    const missing = (): Response => Response.json({ message: 'Not Found' }, { status: 404 });
+
+    it("creates the release and its tag when the tag doesn't have a release yet", async () => {
+        const { calls, fetcher } = recorder(missing(), ok({}));
+
+        await new GitHubApi('owner/repo', 'token', fetcher).publishRelease(release);
+
+        expect(calls.at(-1)).toMatchObject({ url: 'https://api.github.com/repos/owner/repo/releases', method: 'POST' });
+        expect(await calls.at(-1)?.json()).toEqual({
+            tag_name: 'release-2026.12.20',
+            target_commitish: 'abc123',
+            name: 'December 20, 2026',
+            body: 'notes',
+            prerelease: true
+        });
+    });
+
+    it('passes a rerun that finds its release already published on the same commit', async () => {
+        const { calls, fetcher } = recorder(ok({ target_commitish: 'abc123' }));
+
+        await new GitHubApi('owner/repo', 'token', fetcher).publishRelease(release);
+
+        expect(calls).toHaveLength(1);
+    });
+
+    it('refuses a tag whose published release is on another commit', async () => {
+        const { fetcher } = recorder(ok({ target_commitish: 'def456' }));
+
+        await expect(new GitHubApi('owner/repo', 'token', fetcher).publishRelease(release)).rejects.toThrow(
+            'release-2026.12.20 already has a release on def456. Delete it, then rerun the job to release abc123.'
+        );
+    });
+});
