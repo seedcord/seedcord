@@ -23,7 +23,10 @@
     "dependencies": {
         "@aws-sdk/client-s3": "^3.1184.0",
         "@changesets/parse": "^1.1.0",
+        "@changesets/pre": "^3.0.1",
+        "@changesets/read": "^1.1.0",
         "@manypkg/get-packages": "^3.1.0",
+        "@octokit/request-error": "^7.1.2",
         "@octokit/rest": "^22.0.1",
         "@seedcord/brand": "workspace:^",
         "@seedcord/docs-engine": "workspace:^",
@@ -35,6 +38,7 @@
         "yaml": "catalog:deps"
     },
     "devDependencies": {
+        "@changesets/types": "^7.1.0",
         "@seedcord/eslint-config": "workspace:^",
         "@seedcord/prose": "workspace:^",
         "@seedcord/tsconfig": "workspace:^",

@@ -42,7 +42,16 @@ describe('ChangelogSections headings', () => {
             )
         );
 
-        expect(out).toContain('### 💥 Breaking\n\n- Dropped the `legacy` preset. ([#400](url))');
+        expect(out).toContain('### 💥 Major (breaking)\n\n- Dropped the `legacy` preset. ([#400](url))');
+        expect(regrouped(out)).toBe(out);
+    });
+
+    it('keeps the plain breaking heading on a minor past 1.0', () => {
+        const out = regrouped(
+            lines('## 3.1.0', '', '### Minor Changes', '', '- **BREAKING:** Renamed `a` to `b`. ([#402](url))', '')
+        );
+
+        expect(out).toContain('### 💥 Breaking\n\n- Renamed `a` to `b`. ([#402](url))');
     });
 
     it('files an unmarked major bump under stable', () => {

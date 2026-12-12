@@ -1,7 +1,7 @@
 import {
     bucketOf,
     DEPENDENCIES,
-    HEADING,
+    headingFor,
     headingOf,
     MARKER,
     NESTED_START,
@@ -83,8 +83,14 @@ function regroupHead(head: string): string | undefined {
         }
     }
 
+    const version = head.slice(0, firstLineEnd).replace('## ', '').trim();
     const blocks = ORDER.filter((bucket) => buckets.has(bucket) || (bucket === 'patch' && dependencies.size > 0)).map(
-        (bucket) => block(bucket, buckets.get(bucket) ?? [], bucket === 'patch' ? [...dependencies.values()] : [])
+        (bucket) =>
+            block(
+                headingFor(bucket, version),
+                buckets.get(bucket) ?? [],
+                bucket === 'patch' ? [...dependencies.values()] : []
+            )
     );
 
     return `${head.slice(0, firstLineEnd)}\n\n${blocks.join('\n')}\n`;
@@ -98,11 +104,11 @@ function addDependency(dependencies: Map<string, string>, entry: string, [, name
     else if (from !== undefined) dependencies.set(name, newer.replace(/ \S+ →/, ` ${from} →`));
 }
 
-function block(bucket: Bucket, entries: readonly string[], dependencies: readonly string[]): string {
+function block(heading: string, entries: readonly string[], dependencies: readonly string[]): string {
     const own = entries.length > 0 ? `${joinEntries(entries)}\n` : '';
     const nested = dependencies.length > 0 ? `${own ? '\n' : ''}${DEPENDENCIES}\n\n${dependencies.join('\n')}\n` : '';
 
-    return `${HEADING[bucket]}\n\n${own}${nested}`;
+    return `${heading}\n\n${own}${nested}`;
 }
 
 // older entries carry continuation paragraphs, and prettier puts a blank line after one

@@ -13,6 +13,7 @@ export interface Violation {
         | 'block-start'
         | 'breaking-marker'
         | 'breaking-patch'
+        | 'breaking-minor'
         | 'too-long'
         | 'semicolon'
         | 'fix-opener';
@@ -24,6 +25,8 @@ const MENTION =
     /\S*(?<![A-Za-z0-9])(?<![A-Za-z0-9][_-])BREAKING(?![A-Za-z0-9])(?![_-][A-Za-z0-9])\S*|\*\*(?!BREAKING)[Bb]reaking\S*/g;
 const LEADING_MARKER = `${MARKER} `;
 const STABLE_RELEASE = /\b1\.0\.0\b/;
+// a 0.x package, or the candidates for a new major, can still break in a minor
+const BREAKS_IN_MINOR = /^(?:0\.|\d+\.0\.0-)/;
 const BLOCK_START = /^(-|\*|\+|\d+\.|#+|>)(?=\s)/;
 const CODE_SPAN = /`[^`]*`/g;
 const LINK_TARGET = /\]\([^)]*\)/g;
@@ -46,6 +49,7 @@ export class ChangesetRule {
             ...lineViolations(file, summary),
             ...markerViolations(file, summary),
             ...breakingPatchViolations(file, summary, patches),
+            ...this.breakingMinorViolations(file, releases, summary),
             ...lengthViolations(file, summary, patches.length === releases.length),
             ...(prose(summary).includes(';') ? [{ file, reason: 'semicolon' as const, detail: ';' }] : []),
             ...openerViolations(file, summary)
@@ -75,6 +79,22 @@ export class ChangesetRule {
         }
 
         return found;
+    }
+
+    private breakingMinorViolations(
+        file: string,
+        releases: readonly { name: string; type: string }[],
+        summary: string
+    ): Violation[] {
+        if (!summary.startsWith(LEADING_MARKER)) return [];
+
+        const stable = releases.filter(({ name, type }) => {
+            const version = this.packages.get(name);
+            return type === 'minor' && version !== undefined && !BREAKS_IN_MINOR.test(version);
+        });
+        if (stable.length === 0) return [];
+
+        return [{ file, reason: 'breaking-minor', detail: stable.map((one) => one.name).join(', ') }];
     }
 }
 

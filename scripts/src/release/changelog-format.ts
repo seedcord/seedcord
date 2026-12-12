@@ -13,6 +13,13 @@ export const HEADING: Record<Bucket, string> = {
     minor: '### ✨ Minor',
     patch: '### 🩹 Patch'
 };
+const MAJOR_HEADING = '### 💥 Major (breaking)';
+// only a 1.0.0 or later major gets the major heading because a 0.x minor can also break things
+const MAJOR_RELEASE = /^[1-9]\d*\.0\.0(?:-|$)/;
+
+export function headingFor(bucket: Bucket, version: string): string {
+    return bucket === 'breaking' && MAJOR_RELEASE.test(version) ? MAJOR_HEADING : HEADING[bucket];
+}
 
 export const DEPENDENCIES = '#### 📦 Seedcord packages';
 
@@ -22,6 +29,7 @@ const BUCKET: Record<string, Bucket> = {
     'Minor Changes': 'minor',
     'Patch Changes': 'patch',
     '💥 Breaking': 'breaking',
+    '💥 Major (breaking)': 'breaking',
     '🎉 Stable': 'stable',
     '✨ Minor': 'minor',
     '🩹 Patch': 'patch'

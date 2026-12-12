@@ -2361,9 +2361,18 @@ importers:
       '@changesets/parse':
         specifier: ^1.1.0
         version: 1.1.0
+      '@changesets/pre':
+        specifier: ^3.0.1
+        version: 3.0.1
+      '@changesets/read':
+        specifier: ^1.1.0
+        version: 1.1.0
       '@manypkg/get-packages':
         specifier: ^3.1.0
         version: 3.1.0
+      '@octokit/request-error':
+        specifier: ^7.1.2
+        version: 7.1.2
       '@octokit/rest':
         specifier: ^22.0.1
         version: 22.0.1
@@ -2392,6 +2401,9 @@ importers:
         specifier: catalog:deps
         version: 2.9.1
     devDependencies:
+      '@changesets/types':
+        specifier: ^7.1.0
+        version: 7.1.0
       '@seedcord/eslint-config':
         specifier: workspace:^
         version: link:../tooling/eslint-config

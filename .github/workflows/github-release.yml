@@ -39,33 +39,8 @@ jobs:
       - name: Setup workspace
         uses: $/.github/actions/setup
 
-      - name: Build the release notes
-        id: notes
-        run: |
-          vp run release:notes --published "$PUBLISHED" --out release-body.md > names.txt
-          cat names.txt
-          for key in tag title prerelease; do
-            echo "$key=$(sed -n "s/^$key: //p" names.txt)" >> "$GITHUB_OUTPUT"
-          done
+      - name: Create the tag and the release
+        run: vp run release:github --published "$PUBLISHED"
         env:
           PUBLISHED: ${{ inputs.published }}
-
-      - name: Create the tag and the release
-        if: ${{ steps.notes.outputs.prerelease != 'true' }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::Add a RELEASE_TOKEN repository secret, a fine-grained token with Contents and Workflows read and write on this repo."
-            exit 1
-          fi
-          head=$(git rev-parse HEAD)
-          existing=$(gh release view "$TAG" --json isDraft,targetCommitish --jq '"\(.isDraft) \(.targetCommitish)"' 2> /dev/null || true)
-          if [ "$existing" = "false $head" ]; then exit 0; fi
-          if [ -n "$existing" ]; then
-            echo "::error::$TAG already exists as a release (draft and target: $existing), expected a published release on $head."
-            exit 1
-          fi
-          gh release create "$TAG" --target "$head" --title "$TITLE" --notes-file release-body.md
-        env:
-          TAG: ${{ steps.notes.outputs.tag }}
-          TITLE: ${{ steps.notes.outputs.title }}
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}

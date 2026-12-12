@@ -1,9 +1,20 @@
+import { RequestError } from '@octokit/request-error';
 import { Octokit } from '@octokit/rest';
+import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import type { RestEndpointMethodTypes } from '@octokit/rest';
 
 type PullRequest = RestEndpointMethodTypes['pulls']['get']['response']['data'];
+type Release = RestEndpointMethodTypes['repos']['getReleaseByTag']['response']['data'];
 type WorkflowRun = RestEndpointMethodTypes['actions']['listWorkflowRuns']['response']['data']['workflow_runs'][number];
+
+interface NewRelease {
+    tag: string;
+    target: string;
+    title: string;
+    body: string;
+    prerelease: boolean;
+}
 
 const PAGE_SIZE = 100;
 
@@ -139,6 +150,38 @@ export class GitHubApi {
         // github refuses to delete a deployment that is still active
         await this.octokit.rest.repos.createDeploymentStatus({ ...this.repoRef, deployment_id: id, state: 'inactive' });
         await this.octokit.rest.repos.deleteDeployment({ ...this.repoRef, deployment_id: id });
+    }
+
+    // creating the release also creates its tag on target
+    async publishRelease({ tag, target, title, body, prerelease }: NewRelease): Promise<void> {
+        const existing = await this.releaseByTag(tag);
+        if (existing === undefined) {
+            await this.octokit.rest.repos.createRelease({
+                ...this.repoRef,
+                tag_name: tag,
+                target_commitish: target,
+                name: title,
+                body,
+                prerelease
+            });
+            return;
+        }
+        if (!existing.draft && existing.target_commitish === target) return;
+
+        const kind = existing.draft ? 'draft release' : 'release';
+        throw new Error(
+            `${tag} already has a ${kind} on ${existing.target_commitish}. Delete it, then rerun the job to release ${target}.`
+        );
+    }
+
+    private async releaseByTag(tag: string): Promise<Release | undefined> {
+        try {
+            const { data } = await this.octokit.rest.repos.getReleaseByTag({ ...this.repoRef, tag });
+            return data;
+        } catch (error: unknown) {
+            if (error instanceof RequestError && error.status === HttpStatus.NotFound) return undefined;
+            throw error;
+        }
     }
 
     async removeLabel(issue: number, label: string): Promise<void> {
