@@ -1120,6 +1120,9 @@ importers:
       typescript:
         specifier: catalog:peer
         version: 6.0.3
+      verkit:
+        specifier: catalog:deps
+        version: 0.5.0
 
   cli/seedcord:
     dependencies:
