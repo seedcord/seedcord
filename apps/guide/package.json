@@ -27,7 +27,7 @@
         "@seedcord/plugin-otel": "workspace:^",
         "@seedcord/ui": "workspace:^",
         "@seedcord/utils": "workspace:^",
-        "@shikijs/twoslash": "^4.6.0",
+        "@shikijs/twoslash": "^4.6.1",
         "discord-component-embed": "workspace:^",
         "fumadocs-core": "catalog:deps",
         "fumadocs-mdx": "catalog:deps",
@@ -47,7 +47,7 @@
     },
     "devDependencies": {
         "@discordjs/builders": "catalog:peer",
-        "@keyv/sqlite": "6.1.0",
+        "@keyv/sqlite": "6.2.0",
         "@mdx-js/mdx": "catalog:deps",
         "@opentelemetry/api": "catalog:peer",
         "@seedcord/cli-prompts": "workspace:^",

@@ -117,7 +117,7 @@
         "@seedcord/vite-config": "workspace:^",
         "envapt": "catalog:peer",
         "keyv": "catalog:deps",
-        "miniflare": "5.20261129.0-beta",
+        "miniflare": "5.20261207.1",
         "unstorage": "catalog:deps",
         "unstorage-v1": "npm:unstorage@1.17.6",
         "vite": "catalog:deps"
