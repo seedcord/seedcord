@@ -64,8 +64,6 @@ export enum SeedcordErrorCode {
     CoreAccessorUnresolved = 1210,
     /** A shutdown task was added on an edge bot. Cloudflare stops an isolate without a shutdown hook. */
     CoreLifecycleUnavailable = 1211,
-    /** `emit` was called on the bus. It calls the listeners and skips every subscriber. */
-    CoreBusEmitUnavailable = 1212,
     /** A command registers to the `'config'` guilds while `commands.guilds` is empty. */
     CoreCommandGuildsEmpty = 1213,
     /** Discord refused the command deploy for one guild. */

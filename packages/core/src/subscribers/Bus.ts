@@ -1,11 +1,11 @@
 import { SeedcordErrorCode, paint } from '@seedcord/errors';
-import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
-import { TypedEventEmitter } from '@seedcord/event-emitter';
+import { SeedcordError } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
 
 import { OnceTracker } from '#src/dispatch/OnceTracker';
 import { SubscribeMetadataKey } from '#src/metadataKeys';
 import { waitUntil } from '#src/requestScope';
+import { RequestScopedEmitter } from '#src/RequestScopedEmitter';
 import { forwardRateLimits } from '#src/rest/forwardRateLimits';
 
 import { WebhookLog } from './bases/WebhookLog';
@@ -25,6 +25,7 @@ import type {
     SubscriptionKey,
     SubscriptionTuples
 } from './types/Subscriptions';
+import type { WaitForOptions } from '@seedcord/event-emitter';
 import type { EventFrequency, TypedConstructor } from '@seedcord/types';
 import type { Constructor } from 'type-fest';
 
@@ -47,20 +48,20 @@ type BusListener<KeyOfSubscribers extends SubscriptionKey> = (...args: Subscript
  * Registers and dispatches subscribers. Subscribers run on a programmatic or framework publish.
  * Accessed via `core.bus`. Do not construct it directly.
  */
-export class Bus extends TypedEventEmitter<SubscriptionTuples> {
+export class Bus {
     readonly #logger = new Logger('Subscribers', { channel: 'subscribers' });
 
     /** @internal */
     readonly [loggerSlot]: Logger = this.#logger;
+
+    readonly #listeners = new RequestScopedEmitter<SubscriptionTuples>(this.#logger);
 
     readonly #subscribersMap = new Map<SubscriptionKey, SubscriberRegistration[]>();
     readonly #onceRuns = new OnceTracker();
     // url -> each env key or @WebhookUrl function that returned it
     readonly #webhookProbes = new Map<string, string[]>();
 
-    constructor(protected core: CoreBase) {
-        super();
-    }
+    constructor(protected core: CoreBase) {}
 
     /** @internal keep this inside start(). a bad webhook url thrown outside it never resets the singleton guard */
     public [RegisterDefaults](): void {
@@ -133,7 +134,7 @@ export class Bus extends TypedEventEmitter<SubscriptionTuples> {
     }
 
     /**
-     * Publishes an event to its subscribers and native listeners.
+     * Sends `data` to every subscriber and `on()` listener of the key because both listen to the same key.
      *
      * Subscriber handlers run asynchronously and this returns before they finish.
      * Errors thrown by a subscriber or by an `on()` listener are caught and logged, never surfaced
@@ -146,84 +147,72 @@ export class Bus extends TypedEventEmitter<SubscriptionTuples> {
      *
      * @param event - The subscription key to publish
      * @param data - Payload passed to each subscriber
-     * @returns Whether the underlying emitter had native listeners for the event
      */
     public publish<KeyOfSubscribers extends PublishableKey>(
         event: KeyOfSubscribers,
         data: AllSubscriptions[KeyOfSubscribers]
-    ): boolean {
-        return this.#dispatchKey(event, data);
-    }
-
-    /**
-     * @deprecated Call {@link Bus.publish} to reach subscribers and listeners together.
-     * @throws A **SeedcordTypeError** every time, with `CoreBusEmitUnavailable`. `emit` reaches only the `on()` listeners.
-     */
-    public override emit<KeyOfSubscribers extends SubscriptionKey>(
-        event: KeyOfSubscribers,
-        ..._args: SubscriptionTuples[KeyOfSubscribers]
-    ): never {
-        throw new SeedcordTypeError(SeedcordErrorCode.CoreBusEmitUnavailable, [String(event)]);
+    ): void {
+        this.#dispatchKey(event, data);
     }
 
     /**
      * Registers a listener that runs on every publish of the key. The listener can be async. `publish`
      * catches what it throws. A Workers request and a graceful shutdown both wait until it finishes.
      */
-    public override on<KeyOfSubscribers extends SubscriptionKey>(
+    public on<KeyOfSubscribers extends SubscriptionKey>(
         event: KeyOfSubscribers,
         listener: BusListener<KeyOfSubscribers>
     ): this {
-        return super.on(event, listener);
+        this.#listeners.on(event, listener);
+        return this;
     }
 
     /** Registers a listener that runs on the next publish of the key only. It can be async, like {@link Bus.on}. */
-    public override once<KeyOfSubscribers extends SubscriptionKey>(
+    public once<KeyOfSubscribers extends SubscriptionKey>(
         event: KeyOfSubscribers,
         listener: BusListener<KeyOfSubscribers>
     ): this {
-        return super.once(event, listener);
+        this.#listeners.once(event, listener);
+        return this;
     }
 
     /** Removes a listener that {@link Bus.on} or {@link Bus.once} registered. */
-    public override off<KeyOfSubscribers extends SubscriptionKey>(
+    public off<KeyOfSubscribers extends SubscriptionKey>(
         event: KeyOfSubscribers,
         listener: BusListener<KeyOfSubscribers>
     ): this {
-        return super.off(event, listener);
+        this.#listeners.off(event, listener);
+        return this;
     }
 
-    /** Alias of {@link Bus.off}. */
-    public override removeListener<KeyOfSubscribers extends SubscriptionKey>(
+    /**
+     * Waits for the next publish of the key and resolves with its payload tuple. With a filter, it
+     * resolves on the first payload that the filter accepts.
+     *
+     * @throws A **WaitForError** as a rejection when the signal aborts or the timeout passes.
+     */
+    public waitFor<KeyOfSubscribers extends SubscriptionKey>(
         event: KeyOfSubscribers,
-        listener: BusListener<KeyOfSubscribers>
-    ): this {
-        return super.removeListener(event, listener);
+        options?: WaitForOptions<SubscriptionTuples[KeyOfSubscribers]>
+    ): Promise<SubscriptionTuples[KeyOfSubscribers]> {
+        return this.#listeners.waitFor(event, options);
     }
 
     /** @internal the framework's own publish path, keyed by a symbol no public entry exports */
     public [PublishDefault]<KeyOfSubscribers extends keyof DefaultSubscriptions>(
         event: KeyOfSubscribers,
         data: AllSubscriptions[KeyOfSubscribers]
-    ): boolean {
-        return this.#dispatchKey(event, data);
+    ): void {
+        this.#dispatchKey(event, data);
     }
 
     #dispatchKey<KeyOfSubscribers extends SubscriptionKey>(
         event: KeyOfSubscribers,
         data: AllSubscriptions[KeyOfSubscribers]
-    ): boolean {
+    ): void {
         waitUntil(this.#processSubscriber(event, data));
         // justified: a generic key can't reduce SubscriptionTuples[K], but data is this event's payload by the signature
-        return this.emitSafe(event, ...([data] as SubscriptionTuples[KeyOfSubscribers]));
-    }
-
-    protected override onListenerRun(run: Promise<void>): void {
-        waitUntil(run);
-    }
-
-    protected override onListenerError(error: unknown, event: string | symbol): void {
-        this.#logger.error(`listener for ${String(event)} threw`, error);
+        this.#listeners.deliver(event, ...([data] as SubscriptionTuples[KeyOfSubscribers]));
     }
 
     async #processSubscriber<KeyOfSubscribers extends SubscriptionKey>(

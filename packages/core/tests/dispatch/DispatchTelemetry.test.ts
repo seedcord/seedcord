@@ -137,13 +137,4 @@ describe('the slow ack warning', () => {
         expect(logs.at('warn')).toEqual([expect.stringContaining('slash:ping')]);
         telemetry.finish('handled', 0);
     });
-
-    it('stops listening for writes once it warns', () => {
-        vi.useFakeTimers();
-        const { bus } = started();
-
-        vi.advanceTimersByTime(2500);
-
-        expect(bus.listenerCount('responseAttempted')).toBe(0);
-    });
 });

@@ -230,12 +230,6 @@ If the timeout passes or the signal aborts, `waitFor` rejects with a `WaitForErr
 
 Write a subscriber by default. It gets `this.core` and `this.logger` without any setup. seedcord loads its file at startup. Nothing in your code has to register it. Each publish runs a new instance, so a field on the class doesn't keep its value between publishes. A callback registered with `on` suits code that already holds `core`, like a plugin. `waitFor` suits code that has to pause until the next publish.
 
-<Callout type="warning">
-
-Don't call `core.bus.emit`. Your editor still offers it beside `publish`, crossed out as deprecated. It throws a `SeedcordTypeError` with the code `CoreBusEmitUnavailable`. Call `publish`, which reaches your subscribers and your `on` listeners together.
-
-</Callout>
-
 ## The framework's own keys
 
 seedcord publishes its own keys onto the same bus, like `interactionDispatched` once per [dispatch](/checks#what-a-dispatch-is). You subscribe to them the same way you subscribe to `levelUp`.
