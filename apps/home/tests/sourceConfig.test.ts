@@ -12,6 +12,28 @@ describe('a fence title', () => {
     });
 });
 
+describe('smart quotes in a post', () => {
+    it('replace the straight quotes in prose and headings', async () => {
+        using post = new PostFolder();
+
+        const code = await post.compile('## What "release candidate" means\n\nIt\'s "here" now.');
+
+        expect(code).toContain('What “release candidate” means');
+        expect(code).toContain('id="what-release-candidate-means"');
+        expect(code).toContain('It’s “here” now.');
+    });
+
+    it("don't change code, dashes, or dots", async () => {
+        using post = new PostFolder();
+
+        const code = await post.compile('Run `say "hi"` -- then wait...\n\n```ts\nconst a = "b";\n```');
+
+        expect(code).toContain(String.raw`say \"hi\"`);
+        expect(code).toContain(' -- then wait...');
+        expect(code).toContain(String.raw`const a = \"b\";`);
+    });
+});
+
 describe('a heading in a post', () => {
     it.each([
         ['# one', 'h1'],

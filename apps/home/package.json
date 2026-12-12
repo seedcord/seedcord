@@ -33,6 +33,7 @@
         "next": "catalog:deps",
         "react": "catalog:react",
         "react-dom": "catalog:react",
+        "remark-smartypants": "^3.1.0",
         "takumi-js": "catalog:deps",
         "unist-util-visit": "catalog:deps",
         "zod": "catalog:deps"
