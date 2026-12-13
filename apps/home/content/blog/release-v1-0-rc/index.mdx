@@ -95,8 +95,6 @@ Plugins keep their own versions and stay on 0.x for now. And seedcord 1.0 runs o
 
 The [stability page](https://seedcord.org/guide/stability/) has everything else about this.
 
-1.0 doesn't mean seedcord is done though. There's a lot more planned, and with semver, most of it comes in 1.x minors that don't break your bot (I unfortunately have to deal with backward compatibility now, smh).
-
 ---
 
 ## OpenTelemetry
@@ -200,17 +198,21 @@ pnpm update --latest seedcord @seedcord/gateway # or @seedcord/http
 pnpm exec seedcord codegen
 ```
 
-Update your seedcord plugins as well. Here's everything that breaks since 0.25:
+Update your seedcord plugins as well. Check out the [release notes](https://github.com/seedcord/seedcord/releases) for the breaking changes if you're upgrading from 0.25.
 
-- `Bus` only has `on()`, `once()`, `off()`, `waitFor()`, and `publish()` now. `removeListener()`, `removeAllListeners()`, `listenerCount()`, and `eventNames()` are gone, so use `off()` to remove a listener.
-- The edge build's `Seedcord` and `Core` don't have `shutdown()` anymore, because Workers don't have a shutdown step. If you call it, your bot doesn't compile.
-- `subscribers`, `bot.events`, `interactions.path`, and `commands.path` don't take `null`. Delete `path: null`, and delete the whole key if nothing else is left in it.
-- `seedcord emojis pull --force` is `--overwrite` now.
-- `seedcord emojis list --json` writes `folder` relative to your bot's root, and `file` relative to `folder`.
-- `DispatchEvent` moved to `@seedcord/core/plugin`. Importing it from `@seedcord/gateway` or `@seedcord/http` still works.
-- Three error codes got new names. `CorePluginAroundDispatchThrew` and `CorePluginAroundDispatchNext` are `CorePluginAroundThrew` and `CorePluginAroundNext`, and `CorePluginKvOutsideAttach` is `CorePluginOutsideAttach`.
+---
 
-The last two only matter if you write plugins. [The changelog](https://github.com/seedcord/seedcord/releases) has everything else.
+## What's next
+
+1.0 doesn't mean seedcord is done though. There's a lot more planned, and with semver, most of it comes in 1.x minors that don't break your bot (I unfortunately have to deal with backward compatibility now, smh). Some of what's coming:
+
+- **Feature flags.** Put `@Feature('tickets')` on a command or a handler, and turn the whole feature off from config.
+- **Cron jobs on Workers.** An edge bot will run the same tasks plugin and task classes as a server bot.
+- **More first-party kv drivers**, so several copies of your bot can share one database without losing each other's updates.
+- **Discord's new components**, like overflow menus, once Discord marks them stable.
+- **A testing kit**, so you can test your handlers without connecting to Discord.
+
+We're also exploring a lighter gateway transport on `@discordjs/ws`, for gateway events without the discord.js client. And more, once we know what else you all want!
 
 ---
 
