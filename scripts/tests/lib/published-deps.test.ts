@@ -1,6 +1,10 @@
+import { mkdir, mkdtempDisposable, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vite-plus/test';
 
-import { undeclaredImports, unpassedPeers } from '#src/lib/published-deps';
+import { undeclaredImportsIn, unpassedPeers } from '#src/lib/published-deps';
 
 const core = {
     name: '@seedcord/core',
@@ -28,14 +32,23 @@ describe('unpassedPeers', () => {
     });
 });
 
-describe('undeclaredImports', () => {
+async function distWith(files: Record<string, string>): Promise<AsyncDisposable & { path: string }> {
+    const dist = await mkdtempDisposable(join(tmpdir(), 'published-deps-'));
+    for (const [file, contents] of Object.entries(files)) {
+        await mkdir(join(dist.path, file, '..'), { recursive: true });
+        await writeFile(join(dist.path, file), contents);
+    }
+    return dist;
+}
+
+describe('undeclaredImportsIn', () => {
     const manifest = {
         name: 'seedcord',
         dependencies: { '@seedcord/core': '^0.15.0' },
         peerDependencies: { vite: '^8.4.0' }
     };
 
-    it('reports a package that the types import without declaring it', () => {
+    it('reports a package that the types import without declaring it', async () => {
         const declarations = [
             'import { Except } from "type-fest";',
             'import { PluginOption } from "vite";',
@@ -49,10 +62,12 @@ describe('undeclaredImports', () => {
             'type Lazy = typeof import("ink");'
         ].join('\n');
 
-        expect(undeclaredImports(manifest, declarations)).toEqual(['type-fest', 'croner', 'ink']);
+        await using dist = await distWith({ 'index.d.mts': declarations });
+
+        expect(undeclaredImportsIn(manifest, dist.path)).toEqual(['type-fest', 'croner', 'ink']);
     });
 
-    it('skips the code samples inside doc comments', () => {
+    it('skips the code samples inside doc comments', async () => {
         const declarations = [
             '/**',
             ' * @example',
@@ -60,7 +75,18 @@ describe('undeclaredImports', () => {
             ' */',
             '// import x from "y";'
         ].join('\n');
+        await using dist = await distWith({ 'index.d.mts': declarations });
 
-        expect(undeclaredImports(manifest, declarations)).toEqual([]);
+        expect(undeclaredImportsIn(manifest, dist.path)).toEqual([]);
+    });
+
+    it('reads the built code as well as the built types', async () => {
+        await using dist = await distWith({
+            'index.d.mts': 'import { Except } from "type-fest";\n',
+            'chunks/rest.mjs': 'import { REST } from "@discordjs/rest";\n',
+            'index.mjs.map': '{"sources":["import x from \\"ink\\""]}\n'
+        });
+
+        expect(undeclaredImportsIn(manifest, dist.path).toSorted()).toEqual(['@discordjs/rest', 'type-fest']);
     });
 });

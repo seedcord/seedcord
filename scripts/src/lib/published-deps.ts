@@ -1,4 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
+import { join } from 'node:path';
 
 import { uniq } from 'es-toolkit';
 import { preProcessFile } from 'typescript';
@@ -47,9 +49,15 @@ function packageOf(specifier: string): string {
     return scope.startsWith('@') ? `${scope}/${name}` : scope;
 }
 
-export function undeclaredImports(manifest: PublishedManifest, declarations: string): string[] {
+// .js files count because the built code imports packages at runtime
+const BUILT_FILE = /\.(?:d\.[cm]?ts|[cm]?js)$/;
+
+export function undeclaredImportsIn(manifest: PublishedManifest, dist: string): string[] {
     const declared = installedWith(manifest);
-    const imported = preProcessFile(declarations).importedFiles.map(({ fileName }) => fileName);
+    const imported = readdirSync(dist, { recursive: true, encoding: 'utf8' })
+        .filter((file) => BUILT_FILE.test(file))
+        .flatMap((file) => preProcessFile(readFileSync(join(dist, file), 'utf8')).importedFiles)
+        .map(({ fileName }) => fileName);
     return uniq(imported.filter(isPackage).map(packageOf)).filter(
         (name) => name !== manifest.name && !declared.has(name)
     );

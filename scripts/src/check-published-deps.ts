@@ -1,14 +1,12 @@
 /* eslint-disable no-console -- CLI script */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-import { undeclaredImports, unpassedPeers } from '#src/lib/published-deps';
+import { undeclaredImportsIn, unpassedPeers } from '#src/lib/published-deps';
 import { Workspace } from '#src/lib/Workspace';
 
 import type { PublishedManifest } from '#src/lib/published-deps';
-
-const DECLARATION_FILE = /\.d\.[cm]?ts$/;
 
 const workspace = await Workspace.load(import.meta.dirname);
 const published = workspace.published();
@@ -25,18 +23,12 @@ for (const { dir, relativeDir, packageJson } of published) {
     if (manifest.files?.includes('dist') !== true) continue;
     const dist = path.join(dir, 'dist');
     if (!existsSync(dist)) {
-        throw new Error(`This check reads the built types in ${relativeDir}/dist. Run \`vp run build\` first.`);
+        throw new Error(`This check reads the built files in ${relativeDir}/dist. Run \`vp run build\` first.`);
     }
 
-    const files = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((file) =>
-        DECLARATION_FILE.test(file)
-    );
-    const missing = new Set(
-        files.flatMap((file) => undeclaredImports(manifest, readFileSync(path.join(dist, file), 'utf8')))
-    );
-    for (const name of missing) {
+    for (const name of undeclaredImportsIn(manifest, dist)) {
         problems.push(
-            `${packageJson.name}'s published types import ${name}. Add ${name} to its dependencies or peerDependencies.`
+            `${packageJson.name}'s published files import ${name}. Add ${name} to its dependencies or peerDependencies.`
         );
     }
 }

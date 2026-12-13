@@ -68,6 +68,14 @@
         "typescript": "catalog:peer",
         "verkit": "catalog:deps"
     },
+    "peerDependencies": {
+        "react-devtools-core": ">=6.1.2"
+    },
+    "peerDependenciesMeta": {
+        "react-devtools-core": {
+            "optional": true
+        }
+    },
     "engines": {
         "bun": ">=1.4.2",
         "node": "^24.22.1 || >=26.12.1"
