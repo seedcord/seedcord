@@ -48,14 +48,13 @@ export async function loadCodeScopes(
     const { config, modules } = project;
     const instance = await importBot(steps, project);
     const loaded = { target: config.target.kind, instancePath: config.instance, instance };
-    const { commands } = instance.config.bot;
-    const guilds = commands.guilds ?? [];
-    if (commands.path !== null) steps.detail('commands', paint.path(project.files.layout.resolve(commands.path)));
+    const { path, guilds = [] } = instance.config.bot.commands ?? {};
+    if (path !== undefined) steps.detail('commands', paint.path(project.files.layout.resolve(path)));
     if (guilds.length > 0) steps.detail('guilds', guilds.map((id) => paint.mute(id)).join(', '));
 
     const found = await steps.step(
         'scan',
-        () => new CommandScanner(modules, project.files, instance[HostPlugins]).scan(commands.path),
+        () => new CommandScanner(modules, project.files, instance[HostPlugins]).scan(path),
         (scanned) => plural(scanned?.length ?? 0, 'command')
     );
     return { ...loaded, scopes: found && scopesInCode(found, guilds) };

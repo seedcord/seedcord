@@ -10,8 +10,7 @@ console.log(`fixture:env ${Envapter.get('FIXTURE_ENV', 'unset')}`);
 
 export default new Seedcord({
     bot: {
-        interactions: { path: resolve(import.meta.dirname, './handlers') },
-        commands: { path: null }
+        interactions: { path: resolve(import.meta.dirname, './handlers') }
     },
     subscribers: { path: resolve(import.meta.dirname, './subscribers') },
     server: { port: 0 }

@@ -16,7 +16,7 @@ interface LoadedUnit {
 }
 
 interface HandlerLoaderOptions<Handler, Middleware extends AnyMiddlewareCtor, Key extends string> {
-    readonly handlersDir: string | null;
+    readonly handlersDir: string | undefined;
     readonly middlewaresDir: string | undefined;
     readonly middlewares: MiddlewareRegistry<Middleware, Key>;
     readonly host: ContributionHost;

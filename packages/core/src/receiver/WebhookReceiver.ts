@@ -52,7 +52,7 @@ export class WebhookReceiver {
 
         // safe because Discord signed the payload. Its event type sets the data's shape
         const args = [event.data, sentAtOf(event.timestamp)] as WebhookEventPayloads[typeof name];
-        this.source.deliver(name, args);
+        this.source.deliver(name, ...args);
         return noContent();
     }
 

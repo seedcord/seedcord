@@ -87,14 +87,9 @@ import { resolve } from 'node:path';
 import { Seedcord } from '@seedcord/gateway';
 import { GatewayIntentBits } from 'discord.js';
 
-const rest = {
-    interactions: { path: null },
-    commands: { path: null }
-} as const;
 // ---cut---
 export const seedcord = new Seedcord({
     bot: {
-        ...rest,
         clientOptions: {
             intents: [
                 GatewayIntentBits.Guilds,

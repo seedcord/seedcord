@@ -10,7 +10,7 @@ type UnhandledHandler = TypedConstructor<typeof InteractionHandler<Repliables>>;
  * gateway bot has, the discord.js client options and the gateway event handlers.
  */
 export interface GatewayBotConfig extends BotConfig {
-    interactions: InteractionsConfig<UnhandledHandler>;
+    interactions?: InteractionsConfig<UnhandledHandler>;
 
     /**
      * Passed directly to the discord.js `Client` constructor.

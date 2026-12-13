@@ -35,7 +35,7 @@ export class InteractionsService {
 
     private token?: BotToken;
     private built?: { readonly engine: InteractionEngine; readonly receiver: WebhookReceiver };
-    private readonly interactionsConfig: HttpConfig['bot']['interactions'];
+    private readonly interactionsConfig: NonNullable<HttpConfig['bot']['interactions']>;
     private readonly webhookEvents = new WebhookEventSource();
 
     constructor(
@@ -46,7 +46,7 @@ export class InteractionsService {
         this.rest = wrapRestCalls(host, rest);
         this.subscribers = new SubscriberLoader(host.bus, config.subscribers, host);
 
-        const { interactions } = config.bot;
+        const { interactions = {} } = config.bot;
         this.interactions = new InteractionDispatcher(host, interactions.path, interactions.middlewares);
         this.interactionsConfig = interactions;
         this.events = new EventDispatcher(new HttpEvents(host, this.webhookEvents), ADMIT_ALL);

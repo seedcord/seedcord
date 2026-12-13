@@ -48,7 +48,7 @@ type CommandClass = new () => BuilderComponent<'command'>;
 
 interface BotOptions {
     commands?: CommandClass[];
-    commandsPath?: string | null;
+    commandsFolder?: boolean;
     contributed?: CommandClass[];
     guilds?: string[];
     edge?: boolean;
@@ -83,7 +83,7 @@ function deployedFrom(command: CommandBody): APIApplicationCommand {
 
 export async function fakeProject({
     commands = [Ping, Config],
-    commandsPath = './commands',
+    commandsFolder = true,
     contributed = [],
     guilds = [],
     edge = false,
@@ -111,7 +111,7 @@ export async function fakeProject({
                 contributions: [{ key: 'extras', classes: contributed }]
             },
             rest,
-            config: { bot: { commands: { path: commandsPath, guilds } } }
+            config: { bot: { commands: { ...(commandsFolder && { path: './commands' }), guilds } } }
         }
     });
 

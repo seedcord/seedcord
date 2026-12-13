@@ -19,7 +19,7 @@ describe('EdgeDevRuntime codegen', () => {
         await using project = await edgeProject();
         const { projectDir } = project;
         await editFile(join(projectDir, 'src/bot.ts'), (text) =>
-            text.replace('commands: { path: null }', "commands: { path: './commands' }")
+            text.replace('bot: { interactions:', "bot: { commands: { path: './commands' }, interactions:")
         );
         await mkdir(join(projectDir, 'src/commands'));
         const names = join(projectDir, 'src/names.ts');
@@ -52,12 +52,10 @@ describe('EdgeDevRuntime codegen', () => {
         const { projectDir } = project;
         const discord = await fakeDiscordApi();
         await editFile(join(projectDir, 'src/bot.ts'), (text) =>
-            text
-                .replace(
-                    'bot: { interactions:',
-                    `bot: { restOptions: { api: '${discord.api}' }, commands: { path: './commands' }, interactions:`
-                )
-                .replace(', commands: { path: null }', '')
+            text.replace(
+                'bot: { interactions:',
+                `bot: { restOptions: { api: '${discord.api}' }, commands: { path: './commands' }, interactions:`
+            )
         );
         await mkdir(join(projectDir, 'src/commands'));
         const command = join(projectDir, 'src/commands/Wave.ts');

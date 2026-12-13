@@ -100,7 +100,7 @@ export class CodegenRunner {
         const scanner = new CommandScanner(modules, files, instance[HostPlugins]);
         const commands = await steps.step(
             'scan commands',
-            async () => (await scanner.scan(instance.config.bot.commands.path)) ?? [],
+            async () => (await scanner.scan(instance.config.bot.commands?.path)) ?? [],
             (found) => paint.mute(plural(found.length, 'command'))
         );
 

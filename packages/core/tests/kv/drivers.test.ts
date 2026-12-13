@@ -318,6 +318,17 @@ describe('a record that JSON cannot hold', () => {
     });
 });
 
+describe('the record that a kv collection stores', () => {
+    it('has the __seedcord marker', async () => {
+        const driver = new MemoryDriver();
+        await kvOf(driver).collection<string>('note').set('k', 'whole');
+
+        const stored = [...driver.entries('')].map(([, raw]) => JSON.parse(raw) as unknown);
+
+        expect(stored).toEqual([{ __seedcord: 1, value: 'whole' }]);
+    });
+});
+
 describe("a stored record that a kv collection can't parse", () => {
     async function storedAs(raw: string): Promise<KvCollection<string>> {
         const driver = new MemoryDriver();
@@ -343,17 +354,32 @@ describe("a stored record that a kv collection can't parse", () => {
         await expect(notes.get('k')).resolves.toBeUndefined();
     });
 
-    it.each(['null', '[]', '{"name":"other app"}', '{"value":"whole","expiresAt":"soon"}'])(
-        'throws CoreKvNotARecord and keeps the record when it reads %s',
-        async (raw) => {
-            const notes = await storedAs(raw);
-            const notARecord = { code: SeedcordErrorCode.CoreKvNotARecord };
+    it('reads a record that also has a field from a newer version', async () => {
+        const notes = await storedAs('{"__seedcord":1,"value":"whole","createdAt":1}');
 
-            await expect(notes.get('k')).rejects.toMatchObject(notARecord);
-            // a deleted record would read back as undefined
-            await expect(notes.get('k')).rejects.toMatchObject(notARecord);
-        }
-    );
+        await expect(notes.get('k')).resolves.toBe('whole');
+    });
+
+    it('reads a marked record that holds undefined and a field from a newer version', async () => {
+        const notes = await storedAs('{"__seedcord":1,"createdAt":1}');
+
+        await expect(Array.fromAsync(notes.entries())).resolves.toEqual([['k', undefined]]);
+    });
+
+    it.each([
+        'null',
+        '[]',
+        '{"name":"other app"}',
+        '{"name":"other app","expiresAt":1}',
+        '{"value":"whole","expiresAt":"soon"}'
+    ])('throws CoreKvNotARecord and keeps the record when it reads %s', async (raw) => {
+        const notes = await storedAs(raw);
+        const notARecord = { code: SeedcordErrorCode.CoreKvNotARecord };
+
+        await expect(notes.get('k')).rejects.toMatchObject(notARecord);
+        // a deleted record would read back as undefined
+        await expect(notes.get('k')).rejects.toMatchObject(notARecord);
+    });
 });
 
 describe('a driver that writes in two steps', () => {

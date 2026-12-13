@@ -19,7 +19,7 @@ export type UnhandledHandler = TypedConstructor<typeof InteractionHandler<Replia
 export type EdgeSweeperKey = 'hashSweepInterval' | 'handlerSweepInterval';
 
 interface HttpBotConfig<Options> extends BotConfig {
-    interactions: InteractionsConfig<UnhandledHandler>;
+    interactions?: InteractionsConfig<UnhandledHandler>;
 
     /**
      * Sets which mentions ping when a reply, an error card, or a notice doesn't set `allowedMentions`. seedcord

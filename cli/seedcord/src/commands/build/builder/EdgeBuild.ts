@@ -33,7 +33,6 @@ import type { CommandsInCode } from './readDiscord';
 import type { NextCommand } from './TargetBuild';
 import type { REST } from '@discordjs/rest';
 import type { BakedIds } from '@seedcord/core/internal';
-import type { CommandsConfig } from '@seedcord/types';
 import type { SeedcordInstance } from '@seedcord/types/internal';
 import type { EnvironmentOptions, Rolldown } from 'vite';
 
@@ -86,11 +85,10 @@ export class EdgeBuild extends TargetBuild {
     }
 
     public async readDiscord(instance: SeedcordInstance): Promise<BakedIds> {
-        const { commands, emojis } = instance.config.bot;
         const read = await readDiscord({
             rest: this.deps.openDiscord(instance),
-            commands: await this.commandsInCode(commands, instance),
-            emojis
+            commands: await this.commandsInCode(instance),
+            emojis: instance.config.bot.emojis
         });
 
         warnLinks(this.logger, read);
@@ -167,13 +165,11 @@ export class EdgeBuild extends TargetBuild {
         return [['deploy', 'cf deploy --prebuilt']];
     }
 
-    private async commandsInCode(
-        commands: CommandsConfig,
-        instance: SeedcordInstance
-    ): Promise<CommandsInCode | undefined> {
+    private async commandsInCode(instance: SeedcordInstance): Promise<CommandsInCode | undefined> {
+        const { path, guilds = [] } = instance.config.bot.commands ?? {};
         const scanner = new CommandScanner(this.project.modules, this.project.files, instance[HostPlugins]);
-        const found = await scanner.scan(commands.path);
-        return found && { found, configuredGuilds: commands.guilds ?? [] };
+        const found = await scanner.scan(path);
+        return found && { found, configuredGuilds: guilds };
     }
 
     private worker(): Promise<CloudflareWorker> {

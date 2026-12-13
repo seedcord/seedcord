@@ -1,7 +1,7 @@
 import type { GatewayConfig } from '#interfaces/Config';
 import type { CustomIdMatcher, ServerConfig } from '@seedcord/types';
 
-type UnhandledHandler = GatewayConfig['bot']['interactions']['unhandled'];
+type UnhandledHandler = NonNullable<GatewayConfig['bot']['interactions']>['unhandled'];
 
 interface TestConfigOverrides {
     interactions?: string;
@@ -33,17 +33,16 @@ export function testConfig(overrides: TestConfigOverrides = {}): GatewayConfig {
 
     const config: GatewayConfig = {
         bot: {
-            interactions:
-                interactions === undefined
-                    ? { path: null }
-                    : {
-                          path: interactions,
-                          ...(ignoreCustomIds && { ignoreCustomIds }),
-                          ...(unhandled && { unhandled }),
-                          ...(interactionMiddlewares && { middlewares: interactionMiddlewares })
-                      },
+            ...(interactions && {
+                interactions: {
+                    path: interactions,
+                    ...(ignoreCustomIds && { ignoreCustomIds }),
+                    ...(unhandled && { unhandled }),
+                    ...(interactionMiddlewares && { middlewares: interactionMiddlewares })
+                }
+            }),
             ...(events && { events: { path: events, ...(eventMiddlewares && { middlewares: eventMiddlewares }) } }),
-            commands: commands === undefined ? { path: null } : { path: commands },
+            ...(commands && { commands: { path: commands } }),
             clientOptions: { intents: [] }
         },
         ...(subscribers && { subscribers: { path: subscribers } }),

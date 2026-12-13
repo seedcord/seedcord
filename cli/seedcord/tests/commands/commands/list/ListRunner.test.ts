@@ -59,7 +59,7 @@ describe('ListRunner', () => {
     it('lists only the global scope for a bot without a commands folder', async () => {
         const { rest } = fakeDiscord(ON_DISCORD);
 
-        const output = await list(await fakeProject({ commandsPath: null }), rest);
+        const output = await list(await fakeProject({ commandsFolder: false }), rest);
 
         expect(output).toContain('  global  2 commands\n');
         expect(output).not.toContain('Alpha');
@@ -92,7 +92,7 @@ describe('ListRunner', () => {
     it("reads discord through the bot's own REST options", async () => {
         const discord = await fakeDiscordApi({ [Routes.currentApplication()]: { id: APP_ID }, ...ON_DISCORD });
         using _env = bindEnv({ DISCORD_BOT_TOKEN: FAKE_TOKEN });
-        const project = await fakeProject({ commandsPath: null, rest: new REST({ api: discord.api }) });
+        const project = await fakeProject({ commandsFolder: false, rest: new REST({ api: discord.api }) });
 
         await new ListRunner({ ...defaultRunnerDeps(), projectLoader: project }).read(quietSteps);
 

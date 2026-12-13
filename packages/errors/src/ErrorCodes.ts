@@ -64,8 +64,6 @@ export enum SeedcordErrorCode {
     CoreAccessorUnresolved = 1210,
     /** A shutdown task was added on an edge bot. Cloudflare stops an isolate without a shutdown hook. */
     CoreLifecycleUnavailable = 1211,
-    /** `emit` was called on the bus. It calls the listeners and skips every subscriber. */
-    CoreBusEmitUnavailable = 1212,
     /** A command registers to the `'config'` guilds while `commands.guilds` is empty. */
     CoreCommandGuildsEmpty = 1213,
     /** Discord refused the command deploy for one guild. */
@@ -381,7 +379,7 @@ export enum SeedcordErrorCode {
     CliEdgeCommandsNotDeployed = 3130,
     /** Something called the dev runtime before `start()` finished or after `stop()`. This is a bug in seedcord. */
     CliDevRuntimeNotRunning = 3131,
-    /** `seedcord commands deploy` didn't find a command because `commands.path` is `null` and the plugins don't contribute one. */
+    /** `seedcord commands deploy` didn't find a command because the bot doesn't set `commands.path` and the plugins don't contribute one. */
     CliDeployNoCommandsFolder = 3132,
     /** A command that asks first ran without `--yes`, outside a terminal or with `CI` set. */
     CliNeedsYes = 3133,

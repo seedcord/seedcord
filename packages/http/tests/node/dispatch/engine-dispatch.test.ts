@@ -101,7 +101,7 @@ describe('engine dispatch', () => {
             public override readonly contributes = handlers;
         }
         using engine = await readyEngine(noClasses(), {
-            interactions: { path: null },
+            interactions: {},
             attach: (bot) => bot.attach('moderation', Moderation)
         });
         const ctx = capturingCtx();
@@ -115,7 +115,7 @@ describe('engine dispatch', () => {
     it('runs the handler and middleware of a plugin written against @seedcord/core', async () => {
         let tags: SharedTags | undefined;
         using engine = await readyEngine(noClasses(), {
-            interactions: { path: null },
+            interactions: {},
             attach: (bot) => {
                 tags = bot.attach('tags', SharedTags).tags;
             }
@@ -135,7 +135,7 @@ describe('engine dispatch', () => {
 
     it('runs the autocomplete handler of a plugin written against @seedcord/core', async () => {
         using engine = await readyEngine(noClasses(), {
-            interactions: { path: null },
+            interactions: {},
             attach: (bot) => bot.attach('tags', SharedTags)
         });
         const payload = {

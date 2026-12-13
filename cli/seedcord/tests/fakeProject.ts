@@ -41,7 +41,7 @@ function claimedMembers(plugins: Record<string, object>): { key: string; member:
 }
 
 // what a runner reads off a bot: brand keys, commands path, plugins
-export function brandedInstance(commandsPath: string | null = null, plugins: Record<string, object> = {}): object {
+export function brandedInstance(commandsPath?: string, plugins: Record<string, object> = {}): object {
     return {
         [SeedcordBrand]: true,
         [HostContract]: HOST_CONTRACT,

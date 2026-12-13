@@ -8,6 +8,6 @@ describe('loadBot', () => {
     it('keeps the project open until the bot has loaded', async () => {
         const { instance } = await loadBot(quietSteps, await fakeProject(), '');
 
-        expect(instance.config.bot.commands.path).toBe('./commands');
+        expect(instance.config.bot.commands?.path).toBe('./commands');
     });
 });

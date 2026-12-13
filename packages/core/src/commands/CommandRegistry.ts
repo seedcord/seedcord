@@ -82,13 +82,13 @@ export class CommandRegistry implements Initializeable, HmrAware {
     private readonly lastDeploy = new LastDeploy();
     private readonly reporter = new DeployReporter(this.logger);
 
-    private readonly dir: string | null;
+    private readonly dir: string | undefined;
     private readonly configuredGuilds: readonly string[];
 
     public constructor(private readonly core: CoreBase) {
-        const { commands } = core.config.bot;
-        this.dir = commands.path;
-        this.configuredGuilds = commands.guilds ?? [];
+        const { path, guilds = [] } = core.config.bot.commands ?? {};
+        this.dir = path;
+        this.configuredGuilds = guilds;
         this.commandFiles = new FolderExports({
             dir: this.dir,
             is: isCommandClass,
@@ -182,7 +182,7 @@ export class CommandRegistry implements Initializeable, HmrAware {
     /** @internal */
     public async onHmr(event: HmrUpdateEvent): Promise<void> {
         const prompted = this.commandFiles.changedContributions();
-        const inFolder = this.dir !== null && botFolder(this.dir).holds(event.file);
+        const inFolder = this.dir !== undefined && botFolder(this.dir).holds(event.file);
         if (inFolder || this.core[HostPlugins].readsCommandFile(event.file)) {
             prompted.push(event.file);
         }

@@ -57,7 +57,7 @@ describe('FolderExports with contributions', () => {
     const unregistered = (): string[] => unregister.mock.calls.map(([unit]) => unit.name);
     const sources = (): [string, string][] => register.mock.calls.map(([unit, from]) => [unit.name, from]);
 
-    function folderOn(bot: TestPluginHost, folderDir: string | null = null): FolderExports<TestUnit> {
+    function folderOn(bot: TestPluginHost, folderDir?: string): FolderExports<TestUnit> {
         return new FolderExports<TestUnit>({
             dir: folderDir,
             is: isUnit,

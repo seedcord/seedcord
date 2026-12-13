@@ -31,7 +31,7 @@ export default defineConfig({
 });
 ```
 
-In the dev bot, attach your plugin, and pass it options if it takes any. Set every folder to `null` since the dev bot doesn't have files of its own:
+In the dev bot, attach your plugin, and pass it options if it takes any:
 
 ```ts twoslash title="dev/bot.ts"
 // ---cut-start---
@@ -47,11 +47,7 @@ import { Seedcord } from '@seedcord/gateway';
 import { Tags } from '../src/Tags';
 
 export default new Seedcord({
-    bot: {
-        clientOptions: { intents: [] },
-        interactions: { path: null },
-        commands: { path: null }
-    }
+    bot: { clientOptions: { intents: [] } }
 }).attach('tags', Tags);
 ```
 

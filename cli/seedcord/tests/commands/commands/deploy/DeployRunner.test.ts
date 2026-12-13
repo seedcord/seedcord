@@ -234,7 +234,7 @@ describe('DeployRunner', () => {
     it("throws CliDeployNoCommandsFolder before any request when the bot doesn't have a commands folder", async () => {
         const { rest, puts } = fakeDiscord();
 
-        const deploying = deploy(await fakeProject({ commandsPath: null }), rest);
+        const deploying = deploy(await fakeProject({ commandsFolder: false }), rest);
 
         await expect(deploying).rejects.toMatchObject({ code: SeedcordErrorCode.CliDeployNoCommandsFolder });
         expect(puts).toEqual([]);
@@ -243,7 +243,7 @@ describe('DeployRunner', () => {
     it("puts a plugin's commands when the bot doesn't have a commands folder", async () => {
         const { rest, puts } = fakeDiscord();
 
-        await deploy(await fakeProject({ commandsPath: null, commands: [], contributed: [Ping] }), rest);
+        await deploy(await fakeProject({ commandsFolder: false, commands: [], contributed: [Ping] }), rest);
 
         expect(puts).toEqual([{ route: Routes.applicationCommands(APP_ID), names: ['ping'] }]);
     });

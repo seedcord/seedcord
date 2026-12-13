@@ -27,8 +27,12 @@ export type AroundKv = <TResult>(
     queued: () => Promise<TResult>
 ) => Promise<TResult>;
 
+// another app's JSON under the same key better not have this field
+const RECORD_MARK = '__seedcord';
+
 // expiresAt covers backends that ignore a ttl, like unstorage's fs driver
 interface RecordJson<TValue> {
+    [RECORD_MARK]: 1;
     value: TValue;
     expiresAt?: number;
 }
@@ -50,10 +54,16 @@ type ParsedRecordJson = Partial<Except<RecordJson<unknown>, 'expiresAt'>> & {
     expiresAt?: RecordJson<unknown>['expiresAt'] | null;
 };
 
+function isUnmarkedRecord(stored: Record<string, unknown>): boolean {
+    return Object.keys(stored).every((field) => field === 'value' || field === 'expiresAt');
+}
+
 function isRecordJson(stored: unknown): stored is ParsedRecordJson {
     return (
         isPlainObject(stored) &&
-        Object.keys(stored).every((field) => field === 'value' || field === 'expiresAt') &&
+        // we let other fields pass because a newer version can add them. else adding extra
+        // fields would become breaking for older versions
+        (RECORD_MARK in stored || isUnmarkedRecord(stored)) &&
         (stored.expiresAt === undefined || stored.expiresAt === null || typeof stored.expiresAt === 'number')
     );
 }
@@ -210,7 +220,11 @@ export class KvCollection<TRecord> {
         if (ttlMs !== undefined && !Number.isFinite(ttlMs)) {
             throw new SeedcordRangeError(SeedcordErrorCode.CoreKvTtlInvalid, [key, ttlMs]);
         }
-        const record: RecordJson<TRecord> = ttlMs === undefined ? { value } : { value, expiresAt: Date.now() + ttlMs };
+        const record: RecordJson<TRecord> = {
+            [RECORD_MARK]: 1,
+            value,
+            ...(ttlMs !== undefined && { expiresAt: Date.now() + ttlMs })
+        };
         return serialized(key, record);
     }
 

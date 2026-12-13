@@ -76,7 +76,7 @@ describe('Bus Integration', () => {
         await loader.init();
         // justified: the fixture subscriber ignores the payload
         const interaction = {} as Interaction;
-        const publish = (): boolean => seedcord.bus[PublishDefault]('anyInteraction', { interaction });
+        const publish = (): void => seedcord.bus[PublishDefault]('anyInteraction', { interaction });
 
         publish();
         await vi.waitFor(() => expect(runs).toEqual(['before']));

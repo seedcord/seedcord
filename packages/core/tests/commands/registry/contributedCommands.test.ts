@@ -167,9 +167,7 @@ describe('CommandRegistry with contributed commands', () => {
 
 describe('CommandRegistry without a commands folder', () => {
     it("deploys a plugin's commands", async () => {
-        const { registry, put } = botOn(new TestPluginHost().attach('polls', contributing(PollCommand)), {
-            path: null
-        });
+        const { registry, put } = botOn(new TestPluginHost().attach('polls', contributing(PollCommand)), {});
 
         await registry.deploy(new AbortController().signal, {});
 
@@ -188,7 +186,7 @@ describe('CommandRegistry without a commands folder', () => {
             }
         }
         const host = new TestPluginHost().attach('tags', contributing(TagCommand));
-        const { registry, put } = botOn(host, { path: null, guilds: ['111'] });
+        const { registry, put } = botOn(host, { guilds: ['111'] });
 
         await registry.deploy(new AbortController().signal, {});
 
@@ -198,7 +196,7 @@ describe('CommandRegistry without a commands folder', () => {
     });
 
     it("doesn't log the loaded commands without a contributed command", async () => {
-        const { registry } = botOn(new TestPluginHost(), { path: null });
+        const { registry } = botOn(new TestPluginHost(), {});
         using logs = captureLogs();
 
         await registry.init();
@@ -208,7 +206,7 @@ describe('CommandRegistry without a commands folder', () => {
 
     it('deploys after you answer the prompt for the first command a reloaded plugin adds', async () => {
         const host = new TestPluginHost().attach('polls', contributing());
-        const { registry, put } = botOn(host, { path: null });
+        const { registry, put } = botOn(host, {});
         const cli = fakeCliChannel();
         setDevChannel(cli.channel);
         using _closed = { [Symbol.dispose]: () => setDevChannel(undefined) };
@@ -224,7 +222,7 @@ describe('CommandRegistry without a commands folder', () => {
     });
 
     it("doesn't deploy without a contributed command", async () => {
-        const { registry, put, bus } = botOn(new TestPluginHost(), { path: null });
+        const { registry, put, bus } = botOn(new TestPluginHost(), {});
         const deployed = vi.fn();
         bus.on('commandsDeployed', deployed);
 

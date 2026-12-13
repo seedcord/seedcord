@@ -66,12 +66,12 @@ export class CommandScanner {
     ) {}
 
     // undefined for a bot without a commands folder or a contributed command
-    public async scan(commandsPath: string | null): Promise<FoundCommand[] | undefined> {
+    public async scan(commandsPath: string | undefined): Promise<FoundCommand[] | undefined> {
         const found: CommandClassFile[] = [];
         const importFailures: unknown[] = [];
         // a barrel re-exports the same class object. a bot can also re-export what a plugin contributes
         const seen = new Set<unknown>();
-        if (commandsPath !== null) {
+        if (commandsPath !== undefined) {
             const folder = this.files.layout.resolve(commandsPath);
             for await (const commandClass of this.commandClasses(folder, seen, importFailures)) {
                 found.push(commandClass);

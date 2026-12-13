@@ -5,7 +5,7 @@ description: Control when a plugin starts and stops with init(), ready(), and di
 
 A plugin's setup often depends on timing. A database has to connect before the first handler reads it, a status update needs a logged-in client, and a timer should stop before the process exits. Code in a constructor runs too early for all three.
 
-seedcord calls your plugin at those points instead, through `init()`, `ready()`, and `dispose()`. Write only the ones your plugin needs.
+seedcord calls your plugin at those points instead, through `init()`, `ready()`, and `dispose()`. Write only the ones that your plugin needs.
 
 ```ts twoslash title="src/plugins/Presence.ts"
 import { Plugin } from '@seedcord/gateway';
@@ -148,8 +148,7 @@ import { GatewayIntentBits } from 'discord.js';
 const seedcord = new Seedcord({
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
-        interactions: { path: './handlers' },
-        commands: { path: null }
+        interactions: { path: './handlers' }
     },
     lifecycle: { shutdownDeadline: 5_000 }
 });

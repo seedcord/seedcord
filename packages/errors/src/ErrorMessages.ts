@@ -172,8 +172,6 @@ const messages = {
         `${paint.sky(`${accessor}.${key}`)} doesn't have a value yet. ${accessor} fills during startup, but a read at the top of a file runs before that. Read it inside a handler, or after start() resolves.`,
     [SeedcordErrorCode.CoreLifecycleUnavailable]: () =>
         `core.shutdown.addTask() does not work on an edge bot. Cloudflare doesn't run a shutdown hook when it stops an isolate, so a shutdown task would never run. To use shutdown tasks, run the bot on node with new Seedcord(config).start().`,
-    [SeedcordErrorCode.CoreBusEmitUnavailable]: (event: string) =>
-        `core.bus.emit('${event}') would reach your on() listeners but skip every Subscriber class. Call core.bus.publish('${event}', data) to run both.`,
     [SeedcordErrorCode.CoreCommandGuildsEmpty]: (commandName: string) =>
         `${paint.sky(commandName)} registers to the 'config' guilds, but commands.guilds is empty.\nList the ids under commands.guilds, or pass them to @RegisterCommand('guild', [...]).`,
     [SeedcordErrorCode.CoreCommandGuildDeployFailed]: (guildId: string, reason: string, status?: number) =>
@@ -398,7 +396,7 @@ const messages = {
     [SeedcordErrorCode.CliDevRuntimeNotRunning]: (method: string) =>
         `${paint.bold('seedcord dev')} called ${paint.bold(method)} while the dev runtime was not running. This is a bug in seedcord.`,
     [SeedcordErrorCode.CliDeployNoCommandsFolder]: (instance: string) =>
-        `${paint.path(instance)} doesn't have a command to deploy because ${paint.bold('bot.commands.path')} is ${paint.bold('null')} and none of its plugins contribute one. Point ${paint.bold('bot.commands.path')} at your commands folder.`,
+        `${paint.path(instance)} doesn't have a command to deploy because it doesn't set ${paint.bold('bot.commands.path')} and none of its plugins contribute one. Point ${paint.bold('bot.commands.path')} at your commands folder.`,
     [SeedcordErrorCode.CliNeedsYes]: (command: string, action: string) =>
         `${paint.bold(command)} asks before it ${action}, but it can only ask in a terminal with ${paint.bold('CI')} unset. Pass ${paint.bold('--yes')} to skip the question.`,
     [SeedcordErrorCode.CliNoScopeGiven]: (flags: readonly string[], note?: string) =>
