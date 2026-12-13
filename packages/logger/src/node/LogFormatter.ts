@@ -1,11 +1,10 @@
-import util from 'node:util';
-
 import { paint } from '@seedcord/errors';
 import { filterCirculars, stripAnsi } from '@seedcord/utils';
 import { pluralize } from '@seedcord/utils/internal';
 import chalk from 'chalk';
 import { format } from 'winston';
 
+import { formatMessage, specifierCount } from '#src/formatMessage';
 import { LEVEL_COLOR } from '#src/palette';
 
 import type { Logform } from 'winston';
@@ -20,8 +19,6 @@ const STACK_FRAME = /^\s+at /;
 const SPLAT = Symbol.for('splat'); // winston keeps the extra log args under this key
 // Symbol() keeps this key out of the global Symbol.for registry
 const SPECIFIER_COUNT_KEY = Symbol('seedcord:logger:specifier-count');
-// %% doesn't take an arg. ObjectConsoleSink's pattern has %% because it prints it as %.
-const FORMAT_SPECIFIERS = /%[sdifjoO]/gu;
 
 interface PrettyFormatOptions {
     padding?: number; // level column width
@@ -135,7 +132,7 @@ export class LogFormatter {
     private markFormatSpecifiers(): Logform.Format {
         return format((info) => {
             const msg = typeof info.message === 'string' ? info.message : '';
-            info[SPECIFIER_COUNT_KEY] = msg.match(FORMAT_SPECIFIERS)?.length ?? 0;
+            info[SPECIFIER_COUNT_KEY] = specifierCount(msg);
             return info;
         })();
     }
@@ -152,9 +149,7 @@ export class LogFormatter {
     // format.splat copies unused args onto the log object as fields
     private interpolate(): Logform.Format {
         return format((info) => {
-            const count = this.specifierCount(info);
-            if (count > 0 && typeof info.message === 'string')
-                info.message = util.format(info.message, ...this.getExtras(info).slice(0, count));
+            if (typeof info.message === 'string') info.message = formatMessage(info.message, this.getExtras(info)).text;
             return info;
         })();
     }

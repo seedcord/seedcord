@@ -1,46 +1,12 @@
 import { filterCirculars, stripAnsi } from '@seedcord/utils';
 import { isPlainObject } from '@seedcord/utils/internal';
 
+import { formatMessage } from '#src/formatMessage';
+
 import type { ILogSink, LogLevel, LogRecord } from '@seedcord/types';
 
-const SPECIFIER = /%[sdifjoO%]/gu;
 // LogFormatter sets the same cap. change both.
 const MEMBER_CAP = 5;
-
-function jsonish(value: unknown): string {
-    try {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- JSON.stringify returns undefined for undefined/function/symbol
-        return JSON.stringify(value) ?? String(value);
-    } catch {
-        return String(value);
-    }
-}
-
-// this reimplements the specifiers for edge runtimes because util.format is node-only
-function interpolate(message: string, args: readonly unknown[]): { text: string; rest: unknown[] } {
-    let consumed = 0;
-    const text = message.replaceAll(SPECIFIER, (spec) => {
-        if (spec === '%%') return '%';
-        if (consumed >= args.length) return spec;
-        const arg = args[consumed++];
-        switch (spec) {
-            case '%s': {
-                return typeof arg === 'string' ? arg : jsonish(arg);
-            }
-            case '%d':
-            case '%i': {
-                return String(Math.trunc(Number(arg)));
-            }
-            case '%f': {
-                return String(Number(arg));
-            }
-            default: {
-                return jsonish(arg);
-            }
-        }
-    });
-    return { text, rest: args.slice(consumed) };
-}
 
 function memberShape(member: unknown): Record<string, unknown> {
     return Error.isError(member) ? errorShape(member, true) : { message: String(member) };
@@ -71,7 +37,7 @@ export class ObjectConsoleSink implements ILogSink {
     public readonly kind = 'console';
 
     public onLog(record: LogRecord): void {
-        const { text, rest } = interpolate(record.message, record.args ?? []);
+        const { text, rest } = formatMessage(record.message, record.args ?? []);
 
         const fields: Record<string, unknown> = {};
         const extras: unknown[] = [];
