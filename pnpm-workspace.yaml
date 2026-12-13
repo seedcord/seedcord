@@ -61,7 +61,7 @@ catalogs:
     chalk: ^6.0.1
     cli-spinners: ^3.4.0
     cross-env: ^10.1.0
-    discord-api-types: ^0.38.62
+    discord-api-types: ^0.38.63
     fumadocs-core: 16.15.18
     fumadocs-mdx: 15.4.6
     handlebars: ^4.7.10
