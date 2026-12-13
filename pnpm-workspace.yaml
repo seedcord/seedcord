@@ -87,8 +87,8 @@ catalogs:
     yaml: ^2.9.1
     verkit: ^0.5.0
     es-toolkit: ^1.53.2
-    vite: npm:@voidzero-dev/vite-plus-core@8.4.0
-    vite-plus: 1.9.0
+    vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+    vite-plus: 1.10.0
     zod: ^4.6.7
   eslint:
     '@eslint-react/eslint-plugin': ^5.30.8

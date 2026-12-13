@@ -40,31 +40,30 @@ interface ScaffoldJob extends ScaffoldInput {
     readonly failures: unknown[];
 }
 
+// a peer gets the major that seedcord supports, otherwise a new major on npm fails the peer check in a new bot
 const DEV_PACKAGES = [
     '@seedcord/eslint-config',
     '@seedcord/tsconfig',
     // @seedcord/tsconfig sets types: ['node']
     '@types/node',
     // @seedcord/eslint-config takes this as a required peer
-    'eslint',
+    'eslint@10',
     // eslint reads eslint.config.ts through jiti
     'jiti',
     'prettier',
     'seedcord',
     // typescript-eslint 8 caps typescript below 6.1
     'typescript@~6.0',
-    // seedcord's peer range
-    'vite@^8.4.0'
+    'vite@8'
 ];
-// the plugin's latest tag still points at 1.x
-const EDGE_DEV_PACKAGES = ['cf@^1.0.0-rc.7', '@cloudflare/vite-plugin@^2.0.0-rc.0'];
+const EDGE_DEV_PACKAGES = ['cf', '@cloudflare/vite-plugin@2'];
 // the starters import ButtonStyle and TextInputStyle from discord-api-types
-const SHARED_PACKAGES = ['@discordjs/builders', 'discord-api-types', 'envapt'];
+const SHARED_PACKAGES = ['@discordjs/builders@1', 'discord-api-types', 'envapt@9'];
 
 const NEXT_TAGGED_PACKAGES = new Set(['seedcord', '@seedcord/gateway', '@seedcord/http']);
 
 function runtimePackages({ isGateway }: TemplateContext): string[] {
-    const transport = isGateway ? ['@seedcord/gateway', 'discord.js'] : ['@seedcord/http'];
+    const transport = isGateway ? ['@seedcord/gateway', 'discord.js@14'] : ['@seedcord/http'];
     return [...transport, ...SHARED_PACKAGES];
 }
 
