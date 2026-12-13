@@ -18,7 +18,7 @@ import type { HmrUpdateEvent } from '@seedcord/types';
 export type ContributionHost = Pick<CoreBase, typeof HostPlugins>;
 
 interface FolderExportsOptions<TUnit> {
-    /** The folder to load. Leave it out to load only what attached plugins contribute. */
+    /** The folder to load. If you don't pass one, `load()` registers only what attached plugins contribute. */
     dir?: string | undefined;
     /** Folders inside `dir` to skip, like a middlewares folder that a second `FolderExports` loads. */
     exclude?: readonly string[];
