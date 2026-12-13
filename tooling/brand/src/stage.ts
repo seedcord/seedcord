@@ -1,5 +1,5 @@
-export const STAGE = 'beta';
+export const STAGE = 'rc';
 
 export function stageNotice(affected: string): string {
-    return `seedcord is in ${STAGE}, so a minor version can break ${affected}. Each release's changelog says what changed and how to update.`;
+    return `seedcord finally has a release candidate! The framework is very stable now, though you may need to change ${affected} if we find things that need small breaking fixes. The changelog will have everything you need to safely update ${affected}.`;
 }

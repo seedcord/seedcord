@@ -30,14 +30,13 @@ export function stableLineHeads(channel: {
     ]);
 }
 
-// a 0.x minor can break like a major. 2 covers someone upgrading from the previous one
-const ZERO_MINORS_SHOWN = 2;
-
 export function servedStableVersions(channel: Parameters<typeof stableLineHeads>[0]): string[] {
     const majorHeads = Object.values(channel.latestByMajor).filter((version) => getMajor(version) > 0);
+    // keep two 0.x minors because they can break like majors. after 1.0 the picker shows only the last one
+    const zeroMinorsShown = majorHeads.length === 0 ? 2 : 1;
     const zeroMinors = stableLineHeads(channel)
         .filter((version) => getMajor(version) === 0)
-        .slice(0, ZERO_MINORS_SHOWN);
+        .slice(0, zeroMinorsShown);
     return sortVersionsDesc([...majorHeads, ...zeroMinors]);
 }
 

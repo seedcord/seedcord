@@ -25,7 +25,7 @@
 
 `create-seedcord` sets up a new seedcord bot. It asks a few questions, writes the project, and can install its dependencies and make the first git commit. You run it once when you start a new bot.
 
-seedcord is in beta, so a minor version can break your bot. Each release's changelog says what changed and how to update.
+seedcord finally has a release candidate! The framework is very stable now, though you may need to change your bot if we find things that need small breaking fixes. The changelog will have everything you need to safely update your bot.
 
 ## Usage
 

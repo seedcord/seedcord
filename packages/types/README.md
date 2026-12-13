@@ -27,7 +27,7 @@
 
 Both seedcord transports depend on it and re-export its types, so a bot imports them from its transport. Install it directly when a plugin or a tool needs seedcord's types without depending on a transport.
 
-seedcord is in beta, so a minor version can break your code. Each release's changelog says what changed and how to update.
+seedcord finally has a release candidate! The framework is very stable now, though you may need to change your code if we find things that need small breaking fixes. The changelog will have everything you need to safely update your code.
 
 ## Installation
 

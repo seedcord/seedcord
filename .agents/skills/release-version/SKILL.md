@@ -137,6 +137,12 @@ vp pm dist-tag add seedcord@X.Y.Z latest
 vp pm dist-tag ls seedcord
 ```
 
+A bad rc moves `latest` on every package it published. Point `latest` back at each package's last stable version, like `seedcord@0.25.1` or `@seedcord/core@0.15.0`, and leave `next` and `rc` on the rc. `vp pm view <pkg> versions` lists them.
+
+```sh
+vp pm dist-tag add <pkg>@<last stable> latest
+```
+
 ## Don't
 
 - Don't run `changeset pre exit` or `cs:version` on `next` to make a stable release. Graduate on `main` (Flow 2). The gate refuses a non-pre publish on `next`.

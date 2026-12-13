@@ -20,7 +20,7 @@
 
 Install it in any discord.js project. It works without a seedcord package.
 
-seedcord is in beta, so a minor version can break your lint setup. Each release's changelog says what changed and how to update.
+seedcord finally has a release candidate! The framework is very stable now, though you may need to change your lint setup if we find things that need small breaking fixes. The changelog will have everything you need to safely update your lint setup.
 
 ## Installation
 

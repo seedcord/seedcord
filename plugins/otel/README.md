@@ -27,7 +27,7 @@
 
 Install it when you want to see how long your commands, REST calls, and kv calls take, and which ones fail. It works with a gateway bot, with an http bot on your own server, and with an http bot on Cloudflare Workers.
 
-seedcord is in beta, so a minor version can break your bot. Each release's changelog says what changed and how to update.
+seedcord finally has a release candidate! The framework is very stable now, though you may need to change your bot if we find things that need small breaking fixes. The changelog will have everything you need to safely update your bot.
 
 ## Installation
 
