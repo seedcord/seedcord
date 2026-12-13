@@ -84,6 +84,22 @@ describe('FolderExports', () => {
 
             expect(registered()).toEqual(['Ping']);
         });
+
+        it.each(['load', 'scan'] as const)('%s() never imports a file under an excluded subfolder', async (method) => {
+            const excluding = new FolderExports<TestUnit>({
+                dir: unitsDir,
+                exclude: [join(unitsDir, 'middlewares')],
+                is: isUnit,
+                register,
+                unregister,
+                logger: fakeLogger().logger,
+                host
+            });
+            mkdirSync(join(unitsDir, 'middlewares'));
+            write(join('middlewares', 'Broken.mjs'), "throw new Error('typo');\n");
+
+            await expect(excluding[method]()).resolves.not.toThrow();
+        });
     });
 
     describe('scan', () => {

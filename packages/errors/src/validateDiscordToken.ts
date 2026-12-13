@@ -5,9 +5,6 @@ import { SeedcordError } from './SeedcordError';
 
 const TOKEN_SOURCE = "the bot token from your application's Bot page";
 
-const URL_SAFE = /[-_]/g;
-const STANDARD: Record<string, string> = { '-': '+', _: '/' };
-
 export interface BotToken {
     readonly value: string;
     readonly applicationId: string;
@@ -27,7 +24,7 @@ function unreadable(cause?: unknown): SeedcordError {
 
 function decode(segment: string): string {
     try {
-        return atob(segment.replaceAll(URL_SAFE, (char) => STANDARD[char] ?? char));
+        return atob(segment);
     } catch (error) {
         throw unreadable(error);
     }

@@ -102,7 +102,7 @@ export class FolderExports<TUnit> {
         this.#blockedFiles.clear();
         this.#loadedPlugins.clear();
         for await (const { fullPath, imported } of this.#folderFiles()) {
-            if (this.#holds(fullPath)) this.#register(fullPath, this.#unitsIn(imported));
+            this.#register(fullPath, this.#unitsIn(imported));
         }
         for (const attachment of this.#attachments) this.#registerContributed(attachment);
     }
@@ -122,8 +122,7 @@ export class FolderExports<TUnit> {
      */
     public async scan(): Promise<TUnit[]> {
         const units = new Set<TUnit>();
-        for await (const { fullPath, imported } of this.#folderFiles()) {
-            if (!this.#holds(fullPath)) continue;
+        for await (const { imported } of this.#folderFiles()) {
             for (const unit of this.#unitsIn(imported)) units.add(unit);
         }
 
@@ -199,7 +198,7 @@ export class FolderExports<TUnit> {
     #folderFiles(): ReturnType<typeof importFiles> | [] {
         if (this.#dir === undefined) return [];
         this.#options.logger.debug(paint.mute(this.#dir));
-        return importFiles(this.#dir);
+        return importFiles(this.#dir, { filter: ({ fullPath }) => this.#holds(fullPath) });
     }
 
     get #plugins(): PluginRegistry {
