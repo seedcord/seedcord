@@ -174,7 +174,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/turbo-cache
       - uses: $/.github/actions/setup
-      - run: vp exec turbo build --filter='seedcord^...'
+      - run: vp exec turbo build --filter='seedcord...'
       # vp pack only builds against vite-plus-core, so the CLI gets the vite that users install after the build
       - run: yq -i '.overrides["seedcord>vite"] = "npm:vite@" + .catalogs.peer.vite' pnpm-workspace.yaml
       - run: vp install --no-frozen-lockfile
