@@ -134,7 +134,7 @@ describe('emojis PullRunner', () => {
         const project = await projectWith({ 'wave.WEBP': 'mine' });
         const { rest } = fakeEmojiDiscord({ emojis: ['wave'] });
 
-        await pull(project, rest, { names: [], force: true }).done;
+        await pull(project, rest, { names: [], overwrite: true }).done;
 
         expect(await saved(project, 'wave.webp')).toBe('wave-id');
     });
@@ -145,17 +145,17 @@ describe('emojis PullRunner', () => {
         await mkdir(join(project.dir, 'emojis/seed.webp'));
         const { rest } = fakeEmojiDiscord({ emojis: ['seed'] });
 
-        const { done } = pull(project, rest, { names: [], force: true });
+        const { done } = pull(project, rest, { names: [], overwrite: true });
 
         await expect(done).rejects.toMatchObject({ code: SeedcordErrorCode.CliSomeFailed });
         expect(await saved(project, 'seed.png')).toBe('mine');
     });
 
-    it('overwrites without asking with --force', async () => {
+    it('overwrites without asking with --overwrite', async () => {
         const project = await projectWith({ 'seed.png': 'mine' });
         const { rest } = fakeEmojiDiscord({ emojis: ['seed'] });
 
-        await pull(project, rest, { names: [], force: true }).done;
+        await pull(project, rest, { names: [], overwrite: true }).done;
 
         expect(await saved(project, 'seed.webp')).toBe('seed-id');
     });

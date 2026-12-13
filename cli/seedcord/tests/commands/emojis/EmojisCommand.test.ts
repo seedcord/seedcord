@@ -268,10 +268,10 @@ describe('seedcord emojis remove and pull, off a terminal', () => {
         expect(output.stdout()).toMatch(/download +\S+ +1 downloaded\n/u);
     });
 
-    it('overwrites with pull --force', async () => {
+    it('overwrites with pull --overwrite', async () => {
         using output = captureOutput();
 
-        const ran = await run(['pull', '--force']);
+        const ran = await run(['pull', '--overwrite']);
         await ran.done;
 
         expect(output.stdout()).toContain('    ~ seed.webp wave.webp\n');

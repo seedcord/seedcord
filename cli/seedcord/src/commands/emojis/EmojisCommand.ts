@@ -142,7 +142,7 @@ export class EmojisCommand extends BaseCommand {
             .command('pull')
             .description(DESCRIPTIONS.pull)
             .argument('[names...]', 'The emojis to download. Without names, it downloads every missing one')
-            .option('--force', 'Overwrite the files your folder already has')
+            .option('--overwrite', 'Overwrite the files your folder already has')
             .option('--guild [id]', "Download a guild's emojis in place of the application's")
             .action((names, flags, command) =>
                 this.runSteps(command, PULL_STEPS, (printer) => this.pull(printer, { names, ...flags }))

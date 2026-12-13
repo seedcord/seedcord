@@ -23,7 +23,7 @@ export interface PullOptions {
     // an empty list means pull everything
     readonly names: readonly string[];
     // if it's not set, pull asks in a terminal and skips the existing files everywhere else
-    readonly force?: boolean | undefined;
+    readonly overwrite?: boolean | undefined;
     // true means pick one from the guilds that the bot is in
     readonly guild?: string | true | undefined;
 }
@@ -84,7 +84,7 @@ export class PullRunner {
         return new PullRunner({ ...defaultRunnerDeps(), fetch });
     }
 
-    public async run(presenter: PullPresenter, { names, force = false, guild }: PullOptions): Promise<void> {
+    public async run(presenter: PullPresenter, { names, overwrite = false, guild }: PullOptions): Promise<void> {
         const read = await readFolder(presenter, this.deps, process.cwd());
         const guildId = guild === true ? await presenter.pickGuild(() => readBotGuilds(read.rest)) : guild;
         if (guild === true && guildId === undefined) return;
@@ -92,13 +92,13 @@ export class PullRunner {
 
         const wanted = names.length > 0 ? diff.named(names) : diff.onDiscord();
         const inFolder = wanted.filter(({ file }) => file !== undefined).length;
-        const overwrite = force || (inFolder > 0 && (await presenter.offerOverwrite(inFolder)));
-        if (overwrite === undefined) return;
+        const overwriteFiles = overwrite || (inFolder > 0 && (await presenter.offerOverwrite(inFolder)));
+        if (overwriteFiles === undefined) return;
 
         const saves = wanted.flatMap(({ emoji, file }): Save[] => {
             const name = `${emoji.name}.webp`;
             if (!file) return [{ emoji, to: join(folder, name) }];
-            return overwrite ? [{ emoji, to: join(dirname(file.file), name), replaces: file.file }] : [];
+            return overwriteFiles ? [{ emoji, to: join(dirname(file.file), name), replaces: file.file }] : [];
         });
         const replaced = new Set(saves.map(({ replaces }) => replaces));
         assertNoClashes([

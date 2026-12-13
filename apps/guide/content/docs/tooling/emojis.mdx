@@ -35,7 +35,7 @@ export default defineConfig({
 | --- | --- | --- |
 | `push` | uploads the files that Discord is missing | `--replace`, `--yes` |
 | `list` | compares the folder with the emojis on Discord | `--check`, `--json` |
-| `pull` | downloads the emojis that the folder is missing | `--guild`, `--force` |
+| `pull` | downloads the emojis that the folder is missing | `--guild`, `--overwrite` |
 | `remove` | deletes emojis from Discord | `--delete-file`, `--yes` |
 
 {/* prettier-ignore-end */}
@@ -138,7 +138,7 @@ emojis  2 downloads
 
 Every download is a `.webp` file, animated ones included. The `~` row holds downloads that overwrite a file you have, and it only shows up when you allow that.
 
-If the folder already has some of the emojis, `pull` asks in a terminal whether to overwrite them, and the answer defaults to no. If you answer no, it downloads only the new ones. `--force` answers yes without asking. An overwrite deletes your `wave.png` and writes `wave.webp`.
+If the folder already has some of the emojis, `pull` asks in a terminal whether to overwrite them, and the answer defaults to no. If you answer no, it downloads only the new ones. With `--overwrite`, `pull` overwrites them without asking. An overwrite deletes your `wave.png` and writes `wave.webp`.
 
 `--guild` downloads a guild's emojis in place of the application's. Give it an id, or leave the id out to pick from the guilds the bot is in. Put any names before the flag. `pull --guild wave` reads `wave` as the guild's id.
 
@@ -166,7 +166,7 @@ Every subcommand works on the application that its token belongs to. The CLI [pi
 
 <Shell exec="seedcord emojis push" before="export ENV=production" />
 
-The same emoji has a different id on each application. Your code doesn't change, since each bot looks up its ids by name when it starts. An edge bot does that when you build it.
+The same emoji has a different id on each application. Your code doesn't change because each bot looks up its ids by name when it starts. An edge bot does that when you build it.
 
 ## The pickers
 
@@ -174,7 +174,7 @@ The picker in `remove` and `--replace` filters as you type. `Tab` selects the ro
 
 ## Without a terminal, or with CI set
 
-Nothing gets uploaded or deleted without `--yes` or a confirmed prompt. `pull` doesn't overwrite a file without `--force`, and `remove` keeps your files without `--delete-file`. Neither one stops a script to ask.
+Nothing gets uploaded or deleted without `--yes` or a confirmed prompt. `pull` doesn't overwrite a file without `--overwrite`, and `remove` keeps your files without `--delete-file`. Neither one stops a script to ask.
 
 {/* prettier-ignore-start */}
 
@@ -184,7 +184,7 @@ Nothing gets uploaded or deleted without `--yes` or a confirmed prompt. `pull` d
 | `push` | previews, then asks | throws `CliNeedsYes` unless you pass `--yes` |
 | `push --replace` without names | opens the picker | throws `CliPickerNeedsTerminal` |
 | `list` | prints | prints |
-| `pull` | asks before it overwrites a file | skips the files you have unless you pass `--force` |
+| `pull` | asks before it overwrites a file | skips the files you have unless you pass `--overwrite` |
 | `pull --guild` without an id | lists the bot's guilds | throws `CliPickerNeedsTerminal` |
 | `remove` without names | opens the picker | throws `CliPickerNeedsTerminal` |
 | `remove` with names | asks about the files, then confirms | throws `CliNeedsYes` unless you pass `--yes`, and keeps the files unless you pass `--delete-file` |
