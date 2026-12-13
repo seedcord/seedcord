@@ -122,7 +122,43 @@ Run seedcord emojis push to upload the 2 that are missing.
 
 If the "not uploaded" group isn't empty, `--check` throws the error that your bot throws at startup and exits `1`. Use it in CI before a deploy.
 
-`--json` prints the same three groups as JSON on stdout, under `uploaded`, `notUploaded`, and `onlyOnDiscord`, along with `application` and `folder`. The step lines go to stderr, so `seedcord emojis list --json > emojis.json` writes a file a script can parse.
+<Callout type="tip">
+
+To read the list from a script, pass `--json`. `list` then prints the three groups as JSON on stdout and its step lines on stderr, so you can save just the JSON with `seedcord emojis list --json > emojis.json`:
+
+```json title="emojis.json"
+{
+    "application": {
+        "name": "My Bot",
+        "id": "1195232619718254663"
+    },
+    "folder": "emojis",
+    "uploaded": [
+        {
+            "name": "seed",
+            "key": "Seed",
+            "file": "seed.png",
+            "mime": "image/png",
+            "id": "1311038871634395136"
+        }
+    ],
+    "notUploaded": [
+        {
+            "name": "party_parrot",
+            "key": "PartyParrot",
+            "file": "reactions/party_parrot.gif",
+            "mime": "image/gif"
+        }
+    ],
+    "onlyOnDiscord": [
+        { "name": "old_logo", "id": "1311038871634395137" }
+    ]
+}
+```
+
+`folder` starts at your bot's `root`, and each `file` starts at `folder`.
+
+</Callout>
 
 ## Download what's on Discord
 

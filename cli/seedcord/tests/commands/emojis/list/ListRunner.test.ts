@@ -1,5 +1,3 @@
-import { join } from 'node:path';
-
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { describe, expect, it } from 'vite-plus/test';
 
@@ -97,22 +95,16 @@ describe('emojis ListRunner', () => {
         await expect(list(runner, { check: true }).done).resolves.toBeUndefined();
     });
 
-    it('reads the same groups for --json', async () => {
-        const [runner, project] = await runnerWith(FILES, ['seed', 'old_logo']);
-        const folder = join(project.dir, 'emojis');
+    it('reads the same groups for --json, with the folder relative to the bot and each file relative to the folder', async () => {
+        const [runner] = await runnerWith(FILES, ['seed', 'old_logo']);
 
         expect(await runner.json(quietSteps, {})).toEqual({
             application: { id: APP_ID, name: 'seed beta' },
-            folder,
-            uploaded: [{ name: 'seed', key: 'Seed', id: 'seed-id', file: join(folder, 'seed.png'), mime: 'image/png' }],
+            folder: 'emojis',
+            uploaded: [{ name: 'seed', key: 'Seed', id: 'seed-id', file: 'seed.png', mime: 'image/png' }],
             notUploaded: [
-                {
-                    name: 'party_parrot',
-                    key: 'PartyParrot',
-                    file: join(folder, 'reactions/party_parrot.gif'),
-                    mime: 'image/gif'
-                },
-                { name: 'wave', key: 'Wave', file: join(folder, 'wave.png'), mime: 'image/png' }
+                { name: 'party_parrot', key: 'PartyParrot', file: 'reactions/party_parrot.gif', mime: 'image/gif' },
+                { name: 'wave', key: 'Wave', file: 'wave.png', mime: 'image/png' }
             ],
             onlyOnDiscord: [{ name: 'old_logo', id: 'old_logo-id' }]
         });

@@ -1,22 +1,44 @@
-import type { UploadedEmoji } from '#commands/emojis/EmojiDiff';
-import type { EmojiSession } from '#commands/emojis/EmojiSession';
+import { posixRelative } from '@seedcord/utils/internal';
+import { pick } from 'es-toolkit';
+
 import type { EmojiState } from '#commands/emojis/readEmojis';
 import type { EmojiFile } from '@seedcord/utils/internal';
 
-interface ListingJson {
-    application: EmojiSession['app'];
-    folder: string;
-    uploaded: (EmojiFile & Pick<UploadedEmoji, 'id'>)[];
-    notUploaded: EmojiFile[];
-    onlyOnDiscord: UploadedEmoji[];
+// these types list each field so a change to EmojiFile or EmojiDiff doesn't change what scripts parse
+interface ListedFile {
+    name: string;
+    key: string;
+    file: string;
+    mime: string;
 }
 
-export function listingJson({ session, folder, diff }: EmojiState): ListingJson {
+interface UploadedFile extends ListedFile {
+    id: string;
+}
+
+interface DiscordEmoji {
+    name: string;
+    id: string;
+}
+
+interface ListingJson {
+    application: DiscordEmoji;
+    folder: string;
+    uploaded: UploadedFile[];
+    notUploaded: ListedFile[];
+    onlyOnDiscord: DiscordEmoji[];
+}
+
+export function listingJson({ session, root, folder, diff }: EmojiState): ListingJson {
+    const listed = (emoji: EmojiFile): ListedFile => ({
+        ...pick(emoji, ['name', 'key', 'mime']),
+        file: posixRelative(folder, emoji.file)
+    });
     return {
-        application: session.app,
-        folder,
-        uploaded: diff.uploaded.map(({ file, emoji }) => ({ ...file, id: emoji.id })),
-        notUploaded: diff.missing,
-        onlyOnDiscord: diff.onlyOnDiscord
+        application: pick(session.app, ['name', 'id']),
+        folder: posixRelative(root, folder),
+        uploaded: diff.uploaded.map(({ file, emoji }) => ({ ...listed(file), id: emoji.id })),
+        notUploaded: diff.missing.map(listed),
+        onlyOnDiscord: diff.onlyOnDiscord.map((emoji) => pick(emoji, ['name', 'id']))
     };
 }

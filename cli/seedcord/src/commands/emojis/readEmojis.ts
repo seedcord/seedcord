@@ -16,6 +16,7 @@ export const EMOJI_STEPS = [...BOT_STEPS, 'read folder', 'read discord'] as cons
 export type EmojiStep = (typeof EMOJI_STEPS)[number];
 
 export interface EmojiFolder {
+    root: string;
     folder: string;
     target: ResolvedTarget['kind'];
     files: EmojiFile[];
@@ -40,7 +41,7 @@ export async function readFolder(
         () => readEmojiFolder(folder),
         (found) => plural(found.length, 'emoji')
     );
-    return { folder, target: config.target.kind, files, rest: openDiscord(instance) };
+    return { root: config.root, folder, target: config.target.kind, files, rest: openDiscord(instance) };
 }
 
 export async function readEmojisOnDiscord(
