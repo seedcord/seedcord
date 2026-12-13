@@ -343,6 +343,12 @@ describe("a stored record that a kv collection can't parse", () => {
         await expect(notes.get('k')).resolves.toBeUndefined();
     });
 
+    it('reads a record that also has a field from a newer version', async () => {
+        const notes = await storedAs('{"value":"whole","createdAt":1}');
+
+        await expect(notes.get('k')).resolves.toBe('whole');
+    });
+
     it.each(['null', '[]', '{"name":"other app"}', '{"value":"whole","expiresAt":"soon"}'])(
         'throws CoreKvNotARecord and keeps the record when it reads %s',
         async (raw) => {

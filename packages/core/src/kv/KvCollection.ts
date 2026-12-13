@@ -53,7 +53,9 @@ type ParsedRecordJson = Partial<Except<RecordJson<unknown>, 'expiresAt'>> & {
 function isRecordJson(stored: unknown): stored is ParsedRecordJson {
     return (
         isPlainObject(stored) &&
-        Object.keys(stored).every((field) => field === 'value' || field === 'expiresAt') &&
+        // we let other fields pass because a newer version can add them. else adding extra
+        // fields would become breaking for older versions
+        (Object.keys(stored).length === 0 || 'value' in stored || 'expiresAt' in stored) &&
         (stored.expiresAt === undefined || stored.expiresAt === null || typeof stored.expiresAt === 'number')
     );
 }
