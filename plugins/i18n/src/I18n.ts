@@ -30,6 +30,9 @@ export interface I18nOptions {
     /**
      * Picks the locale for an interaction or event, like a language that the user picked in your bot. When it
      * returns `undefined` or `null`, the plugin uses the user's Discord language, then the guild's, then `base`.
+     *
+     * The plugin calls it on every interaction, including each autocomplete request as the user types, even
+     * when the handler never calls `this.t`. Cache anything slow that it reads, like a database lookup.
      */
     readonly resolveLocale?: (origin: DispatchOrigin) => Promisable<LocaleCode | null | undefined>;
 }
