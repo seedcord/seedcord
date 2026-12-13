@@ -51,7 +51,7 @@ async function loadWorker(
         }
     );
     // the plugin passes its own isPreviewBuild() here. it doesn't export that function
-    const { result } = await loadAndParseConfig(cloudflareConfig, { isPreview: false, mode }).catch(
+    const { config } = await loadAndParseConfig(cloudflareConfig, { isPreview: false, mode }).catch(
         (error: unknown) => {
             if (!isPackageMissing(error, 'cf')) throw unreadable(cloudflareConfig, asError(error).message, error);
             const why = `${paint.path('cloudflare.config.ts')} imports ${paint.bold('cf/config')}.`;
@@ -61,11 +61,7 @@ async function loadWorker(
         }
     );
 
-    if (!result.success) {
-        const problems = result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
-        throw unreadable(cloudflareConfig, problems.join('\n'));
-    }
-    const { worker } = result.data;
+    const { worker } = config;
     if (worker === undefined) throw new SeedcordError(SeedcordErrorCode.CliEdgeNoWorker, [cloudflareConfig]);
     if (worker.entrypoint !== undefined) {
         const why = `seedcord builds the worker's entry from ${paint.bold('instance')} in your seedcord config.`;

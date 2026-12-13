@@ -8,7 +8,6 @@ const GENERATORS = 'turbo/generators/**/*.ts';
 const SITE_SOURCES = 'src/**/*.{ts,tsx,css,mdx}';
 const NEXT_ROUTES = 'src/app/**/{page,layout,route,not-found,sitemap}';
 const NEXT_ROUTES_WITH_DEV = `${NEXT_ROUTES}{,.dev}.{ts,tsx}`;
-const ESLINT_RUNTIME_DEPS = ['@typescript-eslint/parser'];
 
 const typeTestsOnly = { entry: [TYPE_TESTS] };
 const typeTestsAndFixtures = { entry: [TYPE_TESTS, 'tests/fixtures/**/*.ts'] };
@@ -117,7 +116,6 @@ export default {
         'tooling/docs-generator': { ignore: ['tests/mock/**', 'tests/mock-base/**'] },
         'tooling/eslint-config': {
             ignoreDependencies: [
-                ...ESLINT_RUNTIME_DEPS,
                 'eslint-config-prettier',
                 'eslint-plugin-security',
                 'eslint-plugin-tsdoc',
@@ -125,7 +123,6 @@ export default {
                 'es-toolkit'
             ]
         },
-        'tooling/eslint-config-base': { ignoreDependencies: ESLINT_RUNTIME_DEPS },
         'tooling/eslint-plugin': eslintPlugin,
         'tooling/eslint-plugin-discordjs': eslintPlugin,
         'tooling/prose': { entry: ['src/hook.ts', 'tests/**/*.test.ts'] },

@@ -2,6 +2,7 @@ import { mkdir, mkdtempDisposable, readdir, readFile, writeFile } from 'node:fs/
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import { satisfies } from 'verkit';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
 import { PackageManager } from '#cli/PackageManager';
@@ -59,11 +60,18 @@ const HTTP: ScaffoldAnswers = {
 
 const EDGE: ScaffoldAnswers = { ...HTTP, runtime: 'edge' };
 
-const SEEDCORD_CLI = resolve(import.meta.dirname, '../../../seedcord');
+const REPO_ROOT = resolve(import.meta.dirname, '../../../..');
 
 // pnpm swaps a catalog: range for the real one only when it publishes
-async function seedcordRange(catalogName: 'deps' | 'peer', name: string): Promise<string> {
-    const workspace = await readFile(join(SEEDCORD_CLI, '../../pnpm-workspace.yaml'), 'utf8');
+async function peerRange(owner: string, name: string): Promise<string> {
+    const manifest = await readFile(join(REPO_ROOT, owner, 'package.json'), 'utf8');
+    // justified: every owner in the table declares peerDependencies
+    const range = (JSON.parse(manifest) as { peerDependencies: Record<string, string> }).peerDependencies[name];
+    if (range === undefined) throw new Error(`${owner} doesn't take ${name} as a peer`);
+    if (!range.startsWith('catalog:')) return range;
+
+    const catalogName = range.slice('catalog:'.length);
+    const workspace = await readFile(join(REPO_ROOT, 'pnpm-workspace.yaml'), 'utf8');
     const lines = workspace.split('\n');
     const catalog = lines.slice(lines.indexOf(`  ${catalogName}:`) + 1);
     const entries = catalog.slice(
@@ -194,7 +202,6 @@ describe('scaffold', () => {
 
         const { runtime, dev } = installs(calls);
         expect(runtime).toContain('@seedcord/gateway');
-        expect(runtime).toContain('discord.js');
         expect(dev).toContain('@types/node');
     });
 
@@ -237,24 +244,23 @@ describe('scaffold', () => {
     });
 
     it.each([
-        ['deps', 'cf'],
-        ['peer', '@cloudflare/vite-plugin']
-    ] as const)('installs the range seedcord has in its %s catalog for %s', async (catalogName, name) => {
-        const target = await scratchTarget();
-        const { runner, calls } = recorder();
-
-        await scaffold({ ...baseInput(target), answers: EDGE }, runner);
-
-        expect(installs(calls).dev).toContain(`${name}@${await seedcordRange(catalogName, name)}`);
-    });
-
-    it.each([GATEWAY, HTTP, EDGE])('installs vite at the range seedcord takes as a peer', async (answers) => {
+        ['discord.js', 'packages/gateway', GATEWAY],
+        ['@discordjs/builders', 'cli/seedcord', GATEWAY],
+        ['envapt', 'cli/seedcord', HTTP],
+        ['vite', 'cli/seedcord', HTTP],
+        ['@cloudflare/vite-plugin', 'cli/seedcord', EDGE],
+        ['eslint', 'tooling/eslint-config', HTTP]
+    ] as const)('installs %s at a major that the peer range in %s allows', async (name, owner, answers) => {
         const target = await scratchTarget();
         const { runner, calls } = recorder();
 
         await scaffold({ ...baseInput(target), answers }, runner);
 
-        expect(installs(calls).dev).toContain(`vite@${await seedcordRange('peer', 'vite')}`);
+        const { runtime, dev } = installs(calls);
+        const spec = [...runtime, ...dev].find((arg) => arg.startsWith(`${name}@`)) ?? '';
+        const major = spec.slice(name.length + 1);
+        // the newest release of that major is what a bare major spec installs
+        expect(satisfies(`${major}.${Number.MAX_SAFE_INTEGER}.0`, await peerRange(owner, name)), spec).toBe(true);
     });
 
     it('pins typescript to the last major typescript-eslint supports', async () => {
