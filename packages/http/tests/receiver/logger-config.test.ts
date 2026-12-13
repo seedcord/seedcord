@@ -27,7 +27,7 @@ let sink: FakeSink;
 
 function edgeConfig(logger?: LoggerConfig): HttpEdgeConfig {
     return {
-        bot: { interactions: { path: null }, commands: { path: null } },
+        bot: {},
         ...(logger && { logger })
     };
 }

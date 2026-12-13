@@ -154,8 +154,7 @@ export const seedcord = new Seedcord({
             intents: [GatewayIntentBits.Guilds],
             allowedMentions: { parse: [] }
         },
-        interactions: { path: './handlers' },
-        commands: { path: null }
+        interactions: { path: './handlers' }
     }
 });
 ```
@@ -174,7 +173,6 @@ import { Seedcord } from '@seedcord/http';
 export default new Seedcord({
     bot: {
         interactions: { path: './handlers' },
-        commands: { path: null },
         allowedMentions: { parse: [] }
     }
 });
@@ -217,8 +215,7 @@ import { GatewayIntentBits } from 'discord.js';
 export const seedcord = new Seedcord({
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
-        interactions: { path: './handlers', ephemeral: false },
-        commands: { path: null }
+        interactions: { path: './handlers', ephemeral: false }
     }
 });
 ```

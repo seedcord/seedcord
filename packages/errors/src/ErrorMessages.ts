@@ -396,7 +396,7 @@ const messages = {
     [SeedcordErrorCode.CliDevRuntimeNotRunning]: (method: string) =>
         `${paint.bold('seedcord dev')} called ${paint.bold(method)} while the dev runtime was not running. This is a bug in seedcord.`,
     [SeedcordErrorCode.CliDeployNoCommandsFolder]: (instance: string) =>
-        `${paint.path(instance)} doesn't have a command to deploy because ${paint.bold('bot.commands.path')} is ${paint.bold('null')} and none of its plugins contribute one. Point ${paint.bold('bot.commands.path')} at your commands folder.`,
+        `${paint.path(instance)} doesn't have a command to deploy because it doesn't set ${paint.bold('bot.commands.path')} and none of its plugins contribute one. Point ${paint.bold('bot.commands.path')} at your commands folder.`,
     [SeedcordErrorCode.CliNeedsYes]: (command: string, action: string) =>
         `${paint.bold(command)} asks before it ${action}, but it can only ask in a terminal with ${paint.bold('CI')} unset. Pass ${paint.bold('--yes')} to skip the question.`,
     [SeedcordErrorCode.CliNoScopeGiven]: (flags: readonly string[], note?: string) =>

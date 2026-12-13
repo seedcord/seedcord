@@ -158,7 +158,9 @@ describe('CommandScanner', () => {
         const PollCommand = pollCommand();
         const plugins = { ...UNCHANGED, contributions: [{ key: 'polls', classes: [PollCommand] }] };
 
-        const found = await new CommandScanner(recordingLoader([]), filesAt(realPath(root.path)), plugins).scan(null);
+        const found = await new CommandScanner(recordingLoader([]), filesAt(realPath(root.path)), plugins).scan(
+            undefined
+        );
 
         expect(found?.map(({ className, sourceFile }) => [className, sourceFile])).toEqual([
             ['PollCommand', 'polls plugin']
@@ -168,7 +170,9 @@ describe('CommandScanner', () => {
     it('returns undefined without a commands folder or a contributed command', async () => {
         await using root = await mkdtempDisposable(join(tmpdir(), 'scan-nothing-'));
 
-        const found = await new CommandScanner(recordingLoader([]), filesAt(realPath(root.path)), UNCHANGED).scan(null);
+        const found = await new CommandScanner(recordingLoader([]), filesAt(realPath(root.path)), UNCHANGED).scan(
+            undefined
+        );
 
         expect(found).toBeUndefined();
     });

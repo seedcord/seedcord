@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
 import { dispatchInteraction } from '#src/dispatch/dispatchInteraction';
 import { testCore } from '#tests/helpers/core';
-import { nullPathConfig, VALID_TOKEN } from '#tests/helpers/fixtures';
+import { folderlessConfig, VALID_TOKEN } from '#tests/helpers/fixtures';
 import { resolvedSlash } from '#tests/helpers/interactions';
 
 import { slashPayload } from './harness';
@@ -26,7 +26,7 @@ Reflect.defineMetadata(GatedMetadataKey, [Cooldown('10s')], Vote);
 
 function freshCore(): { core: Core; published: SubscriptionData<'interactionDispatched'>[] } {
     Envapter.useSource(new PortableSource({}));
-    const core = testCore(nullPathConfig, VALID_TOKEN);
+    const core = testCore(folderlessConfig, VALID_TOKEN);
     const published: SubscriptionData<'interactionDispatched'>[] = [];
     core.bus.on('interactionDispatched', (payload) => published.push(payload));
     return { core, published };

@@ -79,7 +79,7 @@ function makeRunner(root: string, logger: ILogger): CodegenRunner {
 // importModule returns the branded instance for instancePath and the command module for every other path.
 function scanRunner(
     root: string,
-    commandsPath: string | null,
+    commandsPath: string,
     moduleByPath: (entryPath: string) => Record<string, unknown>,
     logger: ILogger
 ): CodegenRunner {
@@ -107,7 +107,7 @@ function asyncInstanceRunner(root: string, logger: ILogger): CodegenRunner {
 }
 
 function pluginRunner(root: string, instance: string, plugins: Record<string, object>, logger: ILogger): CodegenRunner {
-    const importModule = (): Promise<unknown> => Promise.resolve({ default: brandedInstance(null, plugins) });
+    const importModule = (): Promise<unknown> => Promise.resolve({ default: brandedInstance(undefined, plugins) });
 
     return runnerWith(configAt(root, instance), importModule, logger);
 }

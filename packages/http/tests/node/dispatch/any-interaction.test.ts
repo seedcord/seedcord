@@ -9,7 +9,7 @@ import { routesOf } from '#src/dispatch/resolve';
 import { InteractionEngine } from '#src/InteractionEngine';
 import { testCore } from '#tests/helpers/core';
 import { createSigner } from '#tests/helpers/ed25519';
-import { nullPathConfig, VALID_TOKEN } from '#tests/helpers/fixtures';
+import { folderlessConfig, VALID_TOKEN } from '#tests/helpers/fixtures';
 
 import { signedRequest, slashPayload } from './harness';
 
@@ -24,7 +24,7 @@ async function published(
     const signer = await createSigner();
     Envapter.useSource(new PortableSource({ DISCORD_BOT_TOKEN: VALID_TOKEN }));
 
-    const core = testCore(nullPathConfig, VALID_TOKEN);
+    const core = testCore(folderlessConfig, VALID_TOKEN);
     const seen: SubscriptionData<'anyInteraction'>[] = [];
     core.bus.on('anyInteraction', (data) => seen.push(data));
 

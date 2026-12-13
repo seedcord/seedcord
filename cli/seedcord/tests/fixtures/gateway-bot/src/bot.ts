@@ -7,7 +7,6 @@ export default new Seedcord({
     bot: {
         clientOptions: { intents: [] },
         interactions: { path: './handlers' },
-        commands: { path: null },
         events: { path: './events' }
     },
     server: { port: false }

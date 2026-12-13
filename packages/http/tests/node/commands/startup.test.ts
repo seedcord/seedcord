@@ -21,8 +21,11 @@ const HANDLERS_DIR = path.resolve(__dirname, '../discovery/fixtures/handlers');
 // justified: entries read through a plain record because the generated Commands map is empty in tests
 const commands = Commands as Record<string, { id: string; mention: string } | undefined>;
 
-function config(commandsPath: string | null, interactionsPath: string | null = null): HttpServerConfig {
-    return serverConfig({ interactions: { path: interactionsPath }, commands: { path: commandsPath } });
+function config(commandsPath?: string, interactionsPath?: string): HttpServerConfig {
+    return serverConfig({
+        ...(commandsPath && { commands: { path: commandsPath } }),
+        ...(interactionsPath && { interactions: { path: interactionsPath } })
+    });
 }
 
 beforeEach(async () => {
@@ -197,7 +200,7 @@ describe('command deploy during http startup', () => {
     });
 
     it("doesn't touch a command route when no commands path is configured", async () => {
-        await using host = new Seedcord(config(null));
+        await using host = new Seedcord(config());
         const { get, put } = stubRest(host);
 
         await host.start();

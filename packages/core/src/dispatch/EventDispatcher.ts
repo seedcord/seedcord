@@ -81,7 +81,7 @@ export class EventDispatcher<Lens extends HandlerLens> implements Initializeable
         };
         this.middlewares = new MiddlewareRegistry(registration);
         this.loader = new HandlerLoader({
-            handlersDir: transport.folder?.path ?? null,
+            handlersDir: transport.folder?.path,
             middlewaresDir: transport.folder?.middlewares,
             middlewares: this.middlewares,
             host: transport.core,

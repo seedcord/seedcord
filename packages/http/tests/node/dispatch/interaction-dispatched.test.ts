@@ -11,7 +11,7 @@ import { InteractionMiddleware } from '#handlers/interaction/InteractionMiddlewa
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
 import { dispatchInteraction } from '#src/dispatch/dispatchInteraction';
 import { testCore } from '#tests/helpers/core';
-import { nullPathConfig, VALID_TOKEN } from '#tests/helpers/fixtures';
+import { folderlessConfig, VALID_TOKEN } from '#tests/helpers/fixtures';
 import { resolvedSlash } from '#tests/helpers/interactions';
 
 import { slashPayload } from './harness';
@@ -136,7 +136,7 @@ const autocompletePayload = (): object => ({ ...slashPayload('search'), type: 4 
 
 async function dispatchedFor(resolved: ResolvedInteraction): Promise<SubscriptionData<'interactionDispatched'>[]> {
     Envapter.useSource(new PortableSource({}));
-    const core = testCore(nullPathConfig, VALID_TOKEN);
+    const core = testCore(folderlessConfig, VALID_TOKEN);
     const published: SubscriptionData<'interactionDispatched'>[] = [];
     core.bus.on('interactionDispatched', (payload) => published.push(payload));
 
@@ -152,7 +152,7 @@ async function dispatchedThrough(
     middleware: InteractionMiddlewareConstructor
 ): Promise<SubscriptionData<'interactionDispatched'>[]> {
     Envapter.useSource(new PortableSource({}));
-    const core = testCore(nullPathConfig, VALID_TOKEN);
+    const core = testCore(folderlessConfig, VALID_TOKEN);
     const published: SubscriptionData<'interactionDispatched'>[] = [];
     core.bus.on('interactionDispatched', (payload) => published.push(payload));
 
@@ -185,7 +185,7 @@ describe('interactionDispatched from the http dispatcher', () => {
     });
 
     it('publishes interactionDispatching with the interaction id', async () => {
-        const core = testCore(nullPathConfig, VALID_TOKEN);
+        const core = testCore(folderlessConfig, VALID_TOKEN);
         const starts: SubscriptionData<'interactionDispatching'>[] = [];
         core.bus.on('interactionDispatching', (payload) => starts.push(payload));
 
@@ -227,7 +227,7 @@ describe('interactionDispatched from the http dispatcher', () => {
 
     it('reads the actor off member.user in a guild', async () => {
         Envapter.useSource(new PortableSource({}));
-        const core = testCore(nullPathConfig, VALID_TOKEN);
+        const core = testCore(folderlessConfig, VALID_TOKEN);
         const published: SubscriptionData<'interactionDispatched'>[] = [];
         core.bus.on('interactionDispatched', (payload) => published.push(payload));
 
@@ -249,7 +249,7 @@ describe('interactionDispatched from the http dispatcher', () => {
 
     it('flags an unmatched route as a fallback and publishes one route id across both keys', async () => {
         Envapter.useSource(new PortableSource({}));
-        const core = testCore(nullPathConfig, VALID_TOKEN);
+        const core = testCore(folderlessConfig, VALID_TOKEN);
         const dispatched: SubscriptionData<'interactionDispatched'>[] = [];
         const written: SubscriptionData<'responseAttempted'>[] = [];
         core.bus.on('interactionDispatched', (payload) => dispatched.push(payload));
@@ -330,7 +330,7 @@ describe('interactionDispatched from the http dispatcher', () => {
 
     it('publishes responseAttempted from the handler own reply, carrying the route id', async () => {
         Envapter.useSource(new PortableSource({}));
-        const core = testCore(nullPathConfig, VALID_TOKEN);
+        const core = testCore(folderlessConfig, VALID_TOKEN);
         const sent: SubscriptionData<'responseAttempted'>[] = [];
         core.bus.on('responseAttempted', (payload) => sent.push(payload));
 
@@ -352,7 +352,7 @@ describe('interactionDispatched from the http dispatcher', () => {
     // the choices callback reports through its own path. it bypasses the reply surface
     it('publishes responseAttempted for an autocomplete choices response', async () => {
         Envapter.useSource(new PortableSource({}));
-        const core = testCore(nullPathConfig, VALID_TOKEN);
+        const core = testCore(folderlessConfig, VALID_TOKEN);
         const sent: SubscriptionData<'responseAttempted'>[] = [];
         core.bus.on('responseAttempted', (payload) => sent.push(payload));
 

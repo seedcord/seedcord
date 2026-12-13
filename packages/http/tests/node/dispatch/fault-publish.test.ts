@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { SlashHandler } from '#handlers/interaction/SlashHandler';
 import { dispatchInteraction } from '#src/dispatch/dispatchInteraction';
 import { testCore } from '#tests/helpers/core';
-import { nullPathConfig, VALID_TOKEN } from '#tests/helpers/fixtures';
+import { folderlessConfig, VALID_TOKEN } from '#tests/helpers/fixtures';
 import { resolvedSlash } from '#tests/helpers/interactions';
 
 import type { HandlerSlots, InteractionMiddlewareConstructor } from '#handlers/constructors';
@@ -62,7 +62,7 @@ interface Published {
 }
 
 function watched(): { core: Core; published: Published } {
-    const core = testCore(nullPathConfig, VALID_TOKEN);
+    const core = testCore(folderlessConfig, VALID_TOKEN);
     const published: Published = { handled: [], unknown: [] };
     core.bus.on('handledException', (data) => published.handled.push(data));
     core.bus.on('unknownException', (data) => published.unknown.push(data));

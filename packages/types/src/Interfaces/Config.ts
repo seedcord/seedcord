@@ -14,10 +14,10 @@ import type { LoggerConfig } from './LogSink';
  */
 export interface InteractionsConfig<Unhandled = unknown> {
     /**
-     * Path to dir containing interaction handlers. Pass `null` if the bot only runs the handlers that
-     * its plugins contribute.
+     * Path to dir containing interaction handlers. Skip it if the bot only runs the handlers that its
+     * plugins contribute.
      */
-    path: string | null;
+    path?: string;
     /**
      * Component custom ids that seedcord ignores. seedcord checks each entry against the custom id
      * that Discord sends. A `CustomId` from `@seedcord/custom-id` works as an entry.
@@ -49,10 +49,10 @@ export interface InteractionsConfig<Unhandled = unknown> {
  */
 export interface CommandsConfig {
     /**
-     * Path to dir containing commands and context menus to register. Pass `null` if the bot only
-     * deploys the commands that its plugins contribute.
+     * Path to dir containing commands and context menus to register. Skip it if the bot only deploys
+     * the commands that its plugins contribute.
      */
-    path: string | null;
+    path?: string;
     /**
      * Guilds that every `@RegisterCommand()` command deploys to. An empty list, or no key at
      * all, sends those commands to every server your bot is in.
@@ -95,8 +95,17 @@ export interface EventsConfig {
  * Discord bot configuration
  */
 export interface BotConfig {
-    interactions: InteractionsConfig;
-    commands: CommandsConfig;
+    /**
+     * Settings for your interaction handlers, like their folder and the default reply visibility. Skip
+     * it if the defaults fit and your plugins contribute every handler.
+     */
+    interactions?: InteractionsConfig;
+
+    /**
+     * Settings for your commands, like their folder and the guilds they deploy to. Skip it if your
+     * plugins contribute every command and they deploy globally.
+     */
+    commands?: CommandsConfig;
 
     /**
      * Emojis that don't have a file in your emojis folder. Each value is an emoji name loaded from your

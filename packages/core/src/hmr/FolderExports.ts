@@ -18,8 +18,8 @@ import type { HmrUpdateEvent } from '@seedcord/types';
 export type ContributionHost = Pick<CoreBase, typeof HostPlugins>;
 
 interface FolderExportsOptions<TUnit> {
-    /** The folder to load. Leave it out, or pass `null`, to load only what attached plugins contribute. */
-    dir?: string | null | undefined;
+    /** The folder to load. Leave it out to load only what attached plugins contribute. */
+    dir?: string | undefined;
     /** Folders inside `dir` to skip, like a middlewares folder that a second `FolderExports` loads. */
     exclude?: readonly string[];
     /**
@@ -45,8 +45,8 @@ export function contributedUnits<TUnit>(
 }
 
 // CommandScanner calls this too because the CLI has to deploy for a bot exactly when the bot would
-export function folderInUse(folder: string | null, unitCount: number): boolean {
-    return typeof folder === 'string' || unitCount > 0;
+export function folderInUse(folder: string | undefined, unitCount: number): boolean {
+    return folder !== undefined || unitCount > 0;
 }
 
 const displayName = (unit: unknown): string => (typeof unit === 'function' ? unit.name : 'export');
@@ -74,7 +74,7 @@ const displayName = (unit: unknown): string => (typeof unit === 'function' ? uni
  */
 export class FolderExports<TUnit> {
     readonly #options: FolderExportsOptions<TUnit>;
-    readonly #dir: string | null;
+    readonly #dir: string | undefined;
     readonly #hmrLogger: Logger;
     // no import.meta.hot.data stash needed because a leaf reload never reconstructs the singleton holding these
     readonly #fileToUnits = new Map<string, Set<TUnit>>();
@@ -85,7 +85,7 @@ export class FolderExports<TUnit> {
 
     constructor(options: FolderExportsOptions<TUnit>) {
         this.#options = options;
-        this.#dir = options.dir ?? null;
+        this.#dir = options.dir;
         this.#hmrLogger = options.logger.withChannel('hmr');
     }
 
@@ -191,13 +191,13 @@ export class FolderExports<TUnit> {
     }
 
     #holds(file: string): boolean {
-        if (this.#dir === null) return false;
+        if (this.#dir === undefined) return false;
         const { exclude = [] } = this.#options;
         return botFolder(this.#dir).holdsModule(file) && !exclude.some((skipped) => botFolder(skipped).holds(file));
     }
 
     #folderFiles(): ReturnType<typeof importFiles> | [] {
-        if (this.#dir === null) return [];
+        if (this.#dir === undefined) return [];
         this.#options.logger.debug(paint.mute(this.#dir));
         return importFiles(this.#dir);
     }

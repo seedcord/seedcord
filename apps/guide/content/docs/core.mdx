@@ -143,8 +143,7 @@ import { SqliteDialect } from 'kysely';
 const seedcord = new Seedcord({
     bot: {
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
-        interactions: { path: './handlers' },
-        commands: { path: null }
+        interactions: { path: './handlers' }
     }
 });
 // ---cut-end---

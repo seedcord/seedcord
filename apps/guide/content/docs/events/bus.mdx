@@ -175,9 +175,7 @@ import { Seedcord } from '@seedcord/gateway';
 import { GatewayIntentBits } from 'discord.js';
 
 const bot = {
-    clientOptions: { intents: [GatewayIntentBits.Guilds] },
-    interactions: { path: null },
-    commands: { path: null }
+    clientOptions: { intents: [GatewayIntentBits.Guilds] }
 } as const;
 // ---cut---
 export const seedcord = new Seedcord({

@@ -182,12 +182,10 @@ ${text}`
         const { projectDir } = project;
         const discord = await fakeDiscordApi();
         await editFile(join(projectDir, 'src/bot.ts'), (text) =>
-            text
-                .replace(
-                    'bot: { interactions:',
-                    `bot: { restOptions: { api: '${discord.api}' }, commands: { path: './commands' }, interactions:`
-                )
-                .replace(', commands: { path: null }', '')
+            text.replace(
+                'bot: { interactions:',
+                `bot: { restOptions: { api: '${discord.api}' }, commands: { path: './commands' }, interactions:`
+            )
         );
         await mkdir(join(projectDir, 'src/commands'));
         await writeFile(join(projectDir, 'src/commands/Wave.ts'), WAVE_COMMAND);

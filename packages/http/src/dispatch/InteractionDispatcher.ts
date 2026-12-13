@@ -30,7 +30,7 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
     private isInitialized = false;
     private readonly loader: HandlerLoader<HandlerConstructor, InteractionMiddlewareConstructor, MiddlewareKind>;
 
-    constructor(host: ContributionHost, handlersDir: string | null, middlewaresDir?: string) {
+    constructor(host: ContributionHost, handlersDir?: string, middlewaresDir?: string) {
         this.loader = new HandlerLoader({
             handlersDir,
             middlewaresDir,

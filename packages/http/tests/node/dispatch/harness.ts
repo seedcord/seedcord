@@ -79,10 +79,7 @@ export async function readyEngine(classes: BotClasses, options: EngineOptions = 
     Seedcord.release();
     const seedcord = new Seedcord({
         ...options.settings,
-        bot: {
-            interactions: options.interactions ?? INTERACTIONS,
-            commands: { path: null }
-        },
+        bot: { interactions: options.interactions ?? INTERACTIONS },
         subscribers: { path: `${BUILT_ROOT}/${FOLDERS.subscribers}` }
     });
     options.attach?.(seedcord);

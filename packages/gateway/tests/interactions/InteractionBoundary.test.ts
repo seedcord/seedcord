@@ -86,7 +86,7 @@ class BoundaryHost extends PluginHost<'gateway', 'server'> {
 function mockCore(
     published: Published,
     errors: Config['errors'] = {},
-    interactions: InteractionsConfig = { path: null }
+    interactions: InteractionsConfig = {}
 ): BoundaryHost & Core {
     // justified: the fixture implements only the Core surface the boundary reads.
     return new BoundaryHost(published, errors, interactions) as unknown as BoundaryHost & Core;

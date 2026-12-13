@@ -3,8 +3,8 @@ import { MessageFlags } from 'discord-api-types/v10';
 import type { InteractionsConfig, SendOpts } from '@seedcord/types';
 import type { Except } from 'type-fest';
 
-export function isEphemeralByDefault(interactions: InteractionsConfig): boolean {
-    return interactions.ephemeral ?? true;
+export function isEphemeralByDefault({ ephemeral = true }: InteractionsConfig = {}): boolean {
+    return ephemeral;
 }
 
 // IsComponentsV2 is unconditional since every framework reply is v2

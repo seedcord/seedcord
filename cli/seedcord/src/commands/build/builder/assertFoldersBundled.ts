@@ -18,11 +18,11 @@ function hasEvents(bot: BotConfig): bot is BotConfig & { events: EventsConfig } 
 }
 
 function configuredFolders({ bot, subscribers }: Config): string[] {
-    const sections: FolderSection[] = [bot.interactions, bot.commands];
-    if (subscribers) sections.push(subscribers);
+    const sections: (FolderSection | undefined)[] = [bot.interactions, bot.commands, subscribers];
     if (hasEvents(bot)) sections.push(bot.events);
 
     return sections.flatMap((section) => {
+        if (section === undefined) return [];
         const middlewares = 'middlewares' in section ? section.middlewares : undefined;
         return [section.path, middlewares].filter((folder) => typeof folder === 'string');
     });

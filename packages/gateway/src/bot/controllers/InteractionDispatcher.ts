@@ -56,7 +56,7 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
         protected core: Core,
         private readonly inFlight: InFlight
     ) {
-        const { interactions } = this.core.config.bot;
+        const { interactions = {} } = this.core.config.bot;
         // the global router would double-ack these clicks because the in-process getConfirmation() collector consumes them
         this.ignored = new IgnoredCustomIds([...(interactions.ignoreCustomIds ?? []), CONFIRM_DEF]);
 
@@ -143,7 +143,7 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
 
     private attachToClient(): void {
         this.core.bot.client.on(Events.InteractionCreate, (interaction) => {
-            // with interactions.path set to null, the bot may answer interactions with its own listener
+            // a bot without an interactions folder or a contributed handler may answer with its own listener
             if (!this.loader.inUse) return;
             void this.inFlight.admit(() => {
                 this.core.bus[PublishDefault]('anyInteraction', { interaction });
