@@ -99,12 +99,6 @@ export class Award extends SlashHandler<'award'> {
 
 `publish` returns before your subscribers finish, so code after the call can't read anything a subscriber wrote. If a subscriber or listener throws, seedcord catches the error and logs it on the `subscribers` log channel. The call to `publish` never receives it.
 
-</Callout>
-
-`publish` returns `true` if the key had at least one `on` listener. It counts those listeners _only_, so a key with three subscribers and zero listeners returns `false`.
-
-<Callout type="warning">
-
 Subscribers on the same key start at the same time, so any of them can finish first. Don't make one subscriber depend on another's result since nothing guarantees the order.
 
 </Callout>
@@ -194,7 +188,7 @@ If a class in that folder doesn't have `@Subscribe`, it still loads but never ru
 
 ## Listening without a class
 
-`core.bus` is a [`TypedEventEmitter`](ref:event-emitter/TypedEventEmitter), so a plain callback works too.
+You can also listen on `core.bus` with a plain callback. Like so:
 
 ```ts twoslash
 import type { Core } from '@seedcord/gateway';
