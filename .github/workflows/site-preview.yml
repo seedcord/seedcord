@@ -65,6 +65,9 @@ jobs:
     if: github.event_name == 'pull_request' && needs.plan.outputs.apps != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ vars.TURBO_TEAM }}
     concurrency:
       group: site-preview-build-${{ needs.plan.outputs.pr }}-${{ matrix.app }}
       cancel-in-progress: true
@@ -80,9 +83,6 @@ jobs:
 
       - name: Turbo cache
         uses: $/.github/actions/turbo-cache
-        with:
-          turbo_token: ${{ secrets.TURBO_TOKEN }}
-          turbo_team: ${{ vars.TURBO_TEAM }}
 
       - name: Setup workspace
         uses: $/.github/actions/setup
@@ -107,6 +107,9 @@ jobs:
       !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.apps != '[]' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (github.event_name == 'issue_comment' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ vars.TURBO_TEAM }}
     # actionlint:ignore-next-line cache-write-untrusted -- an issue_comment run checks out next's code only
     cache-mode: write # zizmor: ignore[cache-poisoning] same reason as the line above
     concurrency:
@@ -130,9 +133,6 @@ jobs:
 
       - name: Turbo cache
         uses: $/.github/actions/turbo-cache
-        with:
-          turbo_token: ${{ secrets.TURBO_TOKEN }}
-          turbo_team: ${{ vars.TURBO_TEAM }}
 
       - name: Setup workspace
         uses: $/.github/actions/setup

@@ -1,38 +1,12 @@
 name: Turbo cache setup
-description: Export TURBO_* env and restore .turbo cache
-inputs:
-  turbo_token:
-    description: Turborepo remote cache token
-    required: false
-  turbo_team:
-    description: Turborepo team slug
-    required: false
+description: Restore the .turbo cache when the job doesn't set TURBO_TOKEN and TURBO_TEAM in its env
 
 runs:
   using: composite
   steps:
-    - name: Export TURBO env
-      shell: bash
-      run: |
-        if [ -n "${{ inputs.turbo_token }}" ]; then
-          echo "TURBO_TOKEN=${{ inputs.turbo_token }}" >> "$GITHUB_ENV"
-        fi
-        if [ -n "${{ inputs.turbo_team }}" ]; then
-          echo "TURBO_TEAM=${{ inputs.turbo_team }}" >> "$GITHUB_ENV"
-        fi
-
-    - name: Check remote cache configuration
-      shell: bash
-      run: |
-        if [ -n "${TURBO_TOKEN:-}" ] && [ -n "${TURBO_TEAM:-}" ]; then
-          echo "Remote cache configured"
-        else
-          echo "No remote cache detected. Will rely on the actions/cache fallback."
-        fi
-
     # a fork's pull request does not get any TURBO_TOKEN
     - name: Restore turbo cache fallback
-      if: ${{ inputs.turbo_token == '' || inputs.turbo_team == '' }}
+      if: ${{ env.TURBO_TOKEN == '' || env.TURBO_TEAM == '' }}
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .turbo

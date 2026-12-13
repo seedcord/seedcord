@@ -1071,6 +1071,10 @@ importers:
         version: 4.173.1(@types/node@26.6.11)(vitest@5.1.2)
 
   cli/create-seedcord:
+    dependencies:
+      react-devtools-core:
+        specifier: '>=6.1.2'
+        version: 8.0.0
     devDependencies:
       '@seedcord/brand':
         specifier: workspace:^
@@ -1179,7 +1183,7 @@ importers:
         version: 4.2.0
       ink:
         specifier: catalog:deps
-        version: 8.0.0(@types/react@19.3.3)(react@19.3.1)
+        version: 8.0.0(@types/react@19.3.3)(react-devtools-core@8.0.0)(react@19.3.1)
       minimatch:
         specifier: ^11.0.12
         version: 11.0.12
@@ -1279,7 +1283,7 @@ importers:
         version: 7.1.1(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)
       ink-testing-library:
         specifier: ^4.0.0
-        version: 4.0.0(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1))
+        version: 4.0.0(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react-devtools-core@8.0.0)(react@19.3.1))
       typescript:
         specifier: catalog:peer
         version: 6.0.3
@@ -2494,7 +2498,7 @@ importers:
         version: 1.53.2
       ink:
         specifier: catalog:deps
-        version: 8.0.0(@types/react@19.3.3)(react@19.3.1)
+        version: 8.0.0(@types/react@19.3.3)(react-devtools-core@8.0.0)(react@19.3.1)
       package-manager-detector:
         specifier: catalog:deps
         version: 1.10.0
@@ -10623,6 +10627,9 @@ packages:
     resolution: {integrity: sha512-JIT3bEEUZTOR2YS1walNEIfH4cF/cQeZcBUFq7ldqO6lR6g0X5CBq/S8rsa9omzZcsNf8qc36jCkWpKKtncrZg==}
     engines: {node: '>=20.0.0'}
 
+  react-devtools-core@8.0.0:
+    resolution: {integrity: sha512-DGXJX+sCn2zC3ZalHoJhmZJsvP4QTpERlmCQAOgExc4Vp74ywB9ZnO8992cKw5ZcOS5u8GtpchTUPbjTiu5zaw==}
+
   react-doctor@0.9.23:
     resolution: {integrity: sha512-mKFbd0fYaiR8CS5PHyydJ//Bcs+TmdYhLVoiArdIvGNsUsG576GstUP69c7KFNMJheheZz7z2ww0byrmkizQLA==}
     engines: {node: ^20.19.0 || >=22.13.0}
@@ -11828,6 +11835,18 @@ packages:
   wrap-ansi@9.0.2:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
+
+  ws@7.5.15:
+    resolution: {integrity: sha512-BJnqpJuX9+Jc4vWQXoqKT7rjr5k5kc6PfFjtc8MeMgZGRaEBVcMwOpXqh5JIfSnm27PDlllxHggyUvB8CSMM1g==}
+    engines: {node: '>=8.3.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: ^5.0.2
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
 
   ws@8.23.1:
     resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
@@ -17775,13 +17794,13 @@ snapshots:
 
   ini@6.0.0: {}
 
-  ink-testing-library@4.0.0(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react@19.3.1)):
+  ink-testing-library@4.0.0(@types/react@19.3.3)(ink@8.0.0(@types/react@19.3.3)(react-devtools-core@8.0.0)(react@19.3.1)):
     dependencies:
-      ink: 8.0.0(@types/react@19.3.3)(react@19.3.1)
+      ink: 8.0.0(@types/react@19.3.3)(react-devtools-core@8.0.0)(react@19.3.1)
     optionalDependencies:
       '@types/react': 19.3.3
 
-  ink@8.0.0(@types/react@19.3.3)(react@19.3.1):
+  ink@8.0.0(@types/react@19.3.3)(react-devtools-core@8.0.0)(react@19.3.1):
     dependencies:
       '@alcalzone/ansi-tokenize': 0.3.1
       ansi-escapes: 7.3.0
@@ -17809,6 +17828,7 @@ snapshots:
       yoga-layout: 3.2.1
     optionalDependencies:
       '@types/react': 19.3.3
+      react-devtools-core: 8.0.0
 
   inline-style-parser@0.2.7: {}
 
@@ -19536,6 +19556,14 @@ snapshots:
 
   re2js@2.9.1: {}
 
+  react-devtools-core@8.0.0:
+    dependencies:
+      shell-quote: 1.12.0
+      ws: 7.5.15
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
   react-doctor@0.9.23(@opentelemetry/core@2.12.1(@opentelemetry/api@1.10.0))(@opentelemetry/exporter-trace-otlp-http@0.302.0(@opentelemetry/api@1.10.0))(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(vite-plus@1.10.0(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/coverage-istanbul@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.0.1)(typescript@6.0.3)(yaml@2.9.1)):
     dependencies:
       '@astrojs/compiler': 4.0.0
@@ -21055,6 +21083,8 @@ snapshots:
       ansi-styles: 6.2.3
       string-width: 7.2.0
       strip-ansi: 7.2.0
+
+  ws@7.5.15: {}
 
   ws@8.23.1: {}
 

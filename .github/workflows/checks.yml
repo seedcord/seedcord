@@ -29,6 +29,10 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+
 jobs:
   lint:
     name: Lint
@@ -39,9 +43,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/turbo-cache
-        with:
-          turbo_token: ${{ secrets.TURBO_TOKEN }}
-          turbo_team: ${{ vars.TURBO_TEAM }}
       - uses: $/.github/actions/setup
       - run: vp run check:catalog
       - run: vp run lint:changesets
@@ -59,9 +60,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/turbo-cache
-        with:
-          turbo_token: ${{ secrets.TURBO_TOKEN }}
-          turbo_team: ${{ vars.TURBO_TEAM }}
       - uses: $/.github/actions/setup
       - run: vp fmt --check
 
@@ -74,9 +72,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/turbo-cache
-        with:
-          turbo_token: ${{ secrets.TURBO_TOKEN }}
-          turbo_team: ${{ vars.TURBO_TEAM }}
       - uses: $/.github/actions/setup
       - run: vp run tc
       - run: vp run tc:root
@@ -94,9 +89,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/turbo-cache
-        with:
-          turbo_token: ${{ secrets.TURBO_TOKEN }}
-          turbo_team: ${{ vars.TURBO_TEAM }}
       - uses: $/.github/actions/setup
       - run: vp exec turbo test
 
@@ -109,9 +101,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/turbo-cache
-        with:
-          turbo_token: ${{ secrets.TURBO_TOKEN }}
-          turbo_team: ${{ vars.TURBO_TEAM }}
       - uses: $/.github/actions/setup
       - run: vp run build:all
       - run: vp run check:published-deps
@@ -126,9 +115,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/turbo-cache
-        with:
-          turbo_token: ${{ secrets.TURBO_TOKEN }}
-          turbo_team: ${{ vars.TURBO_TEAM }}
       - uses: $/.github/actions/setup
       - run: vp exec turbo build --filter='@seedcord/mock-gateway^...' --filter='@seedcord/mock-http^...' --filter='@seedcord/mock-edge^...' --filter='@seedcord/eslint-config...' --filter='@seedcord/eslint-plugin...'
       - run: vp run check:typescript-floor
@@ -163,9 +149,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/turbo-cache
-        with:
-          turbo_token: ${{ secrets.TURBO_TOKEN }}
-          turbo_team: ${{ vars.TURBO_TEAM }}
       - uses: $/.github/actions/setup
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -179,6 +162,23 @@ jobs:
         working-directory: mocks/http
       - run: vp exec turbo build --filter='seedcord^...'
       - run: vp test run tests/commands/build
+        working-directory: cli/seedcord
+
+  stock-vite:
+    name: Stock Vite
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/turbo-cache
+      - uses: $/.github/actions/setup
+      - run: vp exec turbo build --filter='seedcord^...'
+      # vp pack only builds against vite-plus-core, so the CLI gets the vite that users install after the build
+      - run: yq -i '.overrides["seedcord>vite"] = "npm:vite@" + .catalogs.peer.vite' pnpm-workspace.yaml
+      - run: vp install --no-frozen-lockfile
+      - run: vp run test:vite
         working-directory: cli/seedcord
 
   audit:
