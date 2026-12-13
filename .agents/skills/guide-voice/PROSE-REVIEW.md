@@ -93,14 +93,16 @@ finding, and a tic is a habit rather than a single sentence.
 4. A rhetorical shape standing in for the thing. Verbless fragments used as
    beats. Wordplay. Any sentence that would be shorter and clearer said plainly.
 
-   A page opening, a line under a heading, and a page ending run warmer on
-   purpose, and so does a line sitting next to a broken sample or a trap. An
+   The page talks to the reader like a person, anywhere on it. "Here's an
+   example:", "You'll see that...", "by the way", "on the other hand", an
    invitation to the next page, a look back over the tab, a question at a seam,
-   a plainly stated complaint about a real annoyance, and "we" for the reader
+   a plainly stated complaint about a real annoyance, a short honest aside like
+   "a cool little trick Discord's docs don't mention", and "we" for the reader
    and the guide together are all deliberate. Judge those on whether they sound
-   like a person explaining something they built.
+   like a person explaining something they built. Never flag one for being
+   informal.
 
-   Flag a joke, a wink, an exclamation mark, or a sentence performing
+   Flag a joke, an exclamation mark, or a sentence performing
    enthusiasm. Flag a warm line that takes three sentences to arrive, since the
    move is to flag a coming failure in a few words and hand the reader forward.
 
@@ -114,6 +116,10 @@ finding, and a tic is a habit rather than a single sentence.
 5. Written from the framework's side instead of the reader's. Naming a framework
    feature the reader has not met yet as though it means something to them.
    Answering what the framework does when the reader asked what they should do.
+   A sentence that describes how seedcord works inside and never tells the
+   reader what to do with it, like how a loader treats a class without its
+   decorator. Give the repair as the instruction or the outcome the reader
+   needs, like "Make sure to add the decorator, otherwise it'll get ignored".
 
    Read the seam under every why-paragraph. A why splits a section in two, and
    the paragraph after it has to pick the complaint up by name, through a

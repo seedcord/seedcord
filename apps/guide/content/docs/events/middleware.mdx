@@ -189,7 +189,7 @@ An `after()` that throws doesn't stop the other `after()` calls. If `B.after()` 
 
 ## Where to put middleware
 
-seedcord loads event middleware from the folder you set in `bot.events.middlewares`. If you leave the key out, seedcord skips the middleware scan. Leave it out when your bot doesn't use any event middleware.
+seedcord loads event middleware from the folder you set in `bot.events.middlewares`. You can leave the key out to make seedcord skip the middleware scan.
 
 ```ts twoslash title="src/bot.ts"
 import { resolve } from 'node:path';
@@ -217,11 +217,9 @@ export const seedcord = new Seedcord({
 });
 ```
 
-seedcord imports every file in that `./events/middlewares` folder.
-
 <Callout type="warning">
 
-If a class there doesn't have `@RegisterEventMiddleware`, it still loads but never runs, the same as an event handler without `@RegisterEvent`. The `middleware-missing-register-decorator` lint rule flags the missing decorator while you write the class.
+Make sure to add `@RegisterEventMiddleware` to every middleware class you want to run, otherwise it'll get ignored by the framework. seedcord's eslint plugin flags this as well.
 
 </Callout>
 
@@ -234,9 +232,9 @@ Middleware runs only when a handler is about to run. seedcord checks for a handl
 
 </Callout>
 
-<Callout type="transport" only="gateway">
+<Callout type="transport">
 
-`@RegisterEventMiddleware` and `EventMiddleware` ship on `@seedcord/gateway`. An http bot doesn't receive client events to run them on.
+On an http bot, event middleware runs on [webhook events](/events/webhook-events). Import `@RegisterEventMiddleware` and `EventMiddleware` from `@seedcord/http` there.
 
 </Callout>
 

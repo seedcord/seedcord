@@ -151,8 +151,7 @@ const seedcord = new Seedcord({
         interactions: { path: './handlers' },
         commands: { path: null }
     },
-    // 25s plus the 3s log flush fits inside kubernetes' 30s window
-    lifecycle: { shutdownDeadline: 25_000 }
+    lifecycle: { shutdownDeadline: 5_000 }
 });
 ```
 

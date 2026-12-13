@@ -21,14 +21,17 @@ import {
 @SlashRoute('ping')
 export class Ping extends SlashHandler<'ping'> {
     public async execute(): Promise<void> {
-        const sent = timestampFromSnowflake(this.event.id);
+        const reply = await this.reply('Pong');
+        const roundtrip =
+            timestampFromSnowflake(reply.id) -
+            timestampFromSnowflake(this.event.id);
 
-        await this.reply(`Roundtrip ${Date.now() - sent}ms.`);
+        await this.edit(`Pong, roundtrip ${roundtrip}ms.`);
     }
 }
 ```
 
-The scaffold's `/ping` measures a roundtrip this way, storing nothing. Discord stamped the id when it built the interaction, so the difference against `Date.now()` is the time in flight.
+The scaffold's `/ping` measures its roundtrip this way. Discord stamps the interaction's id when someone runs the command and the reply's id when your reply arrives, so the difference doesn't depend on your server's clock.
 
 <Callout type="warning">
 

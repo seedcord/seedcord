@@ -99,7 +99,13 @@ my-bot/
 
 <Callout type="transport" only="http">
 
-An http bot's event handlers only get [webhook events](/events/webhook-events) like an app install, so the command doesn't create a `src/events` folder or the `Event` template. Add the folder once you need one. A bot for [Cloudflare Workers](/build/workers) doesn't get a `src/index.ts` either, because Cloudflare starts the worker. It gets a `cloudflare.config.ts` instead. That file declares the keys that the worker receives. The worker doesn't get any other value.
+An http bot's event handlers only get [webhook events](/events/webhook-events), like an app install. That's why a new http project doesn't come with a `src/events` folder or the `Event` template. You can add the folder yourself once you need one.
+
+</Callout>
+
+<Callout type="transport" only="edge">
+
+A [Cloudflare Workers](/build/workers) bot doesn't get a `src/index.ts` because Cloudflare starts the worker for you. You'll get a `cloudflare.config.ts` instead. Make sure every secret and variable that your bot reads is listed under `env` in it, otherwise the worker won't receive it.
 
 </Callout>
 
@@ -150,11 +156,11 @@ export default defineConfig({
 });
 ```
 
-`instance` is the file that exports your bot, and `build.start` is the file that starts it. If you leave `build.start` out, the build exports the bot as a [package](/build/package) instead. Both paths are relative to `root`, and so is every relative folder path in `bot.ts`. A Workers bot's config doesn't set `build.start`.
+`instance` is the file that default-exports your bot, and `build.start` is the file that calls `seedcord.start()`. You can leave `build.start` out to build the bot as a publishable [package](/build/package) instead. Also, a Workers bot's config doesn't have `build.start` set. Both paths are relative to `root` by the way.
 
 ### Your bot's settings
 
-Your answers about events, color, and test servers end up in one object, the argument to `new Seedcord()`.
+Nearly all of your bot configuration simply needs to be passed as an argument to [`new Seedcord()`](ref:gateway/Seedcord). Here's an example:
 
 ```ts plain title="src/bot.ts"
 import { Seedcord } from '@seedcord/gateway';
@@ -197,8 +203,6 @@ Each `path` key is a folder that seedcord imports files from at startup. Set `pa
 The optional `guilds` key lists the servers where every command registered with [`RegisterCommand()`](ref:core/RegisterCommand) deploys. It reads `TESTING_GUILD_IDS` from `.env` through envapt, which splits the comma-separated ids into an array. An empty list sends those commands to every server your bot is in, so don't set `TESTING_GUILD_IDS` where you deploy. A command that passes `'global'` to the decorator ignores the list, and one that passes its own ids replaces it. [Commands](/commands) explains both. [Environment files](/build/env) explains how envapt picks `.env` files and reads your own keys.
 
 `botColor` is the color from your answer. `developerUsername` is who seedcord's generic error reply tells users to contact. The setup command fills it from your git user name, or "the developer" when git doesn't have one, so the sample's `'you'` stands for your name. `.attach('uptime', Uptime)` puts the plugin on `this.core.uptime`, which [the core object](/core) shows next.
-
-Build your bot with [`new Seedcord(...)`](ref:gateway/Seedcord) and make it the default export, the way this file does. `instance` in `seedcord.config.ts` points at that export.
 
 <Callout type="transport" only="http">
 
@@ -255,8 +259,10 @@ declare module '@seedcord/gateway' {
 @SlashRoute('ping')
 export class Ping extends SlashHandler<'ping'> {
     public async execute(): Promise<void> {
+        const reply = await this.reply('### Pong');
         const roundtrip =
-            Date.now() - timestampFromSnowflake(this.event.id);
+            timestampFromSnowflake(reply.id) -
+            timestampFromSnowflake(this.event.id);
         const lines = ['### Pong', `Roundtrip **${roundtrip}ms**`];
 
         if (this.options.getBoolean('detailed')) {
@@ -265,14 +271,12 @@ export class Ping extends SlashHandler<'ping'> {
             );
         }
 
-        await this.reply(lines.join('\n'));
+        await this.edit(lines.join('\n'));
     }
 }
 ```
 
-`execute()` runs when someone uses `/ping`. `'ping'` appears twice, on the decorator and on the generic, and both have to match the name that the command sets. The compiler catches a mismatch. [`this.options`](ref:gateway/SlashHandler.options) has `detailed` because `seedcord codegen` recorded it off the command file.
-
-`roundtrip` measures one way, from Discord creating the interaction to `execute()` running, so it is closer to a latency than a round trip. It comes from the interaction's id and includes any gap between your clock and Discord's. With `detailed` set, the reply adds a line like "Up since 3 minutes ago". Discord turns the `<t:...:R>` markup into a relative time.
+`execute()` runs when someone uses `/ping`. `'ping'` appears twice, on the decorator and on the generic, and both have to match the name that the command sets. The compiler catches a mismatch. [`this.options`](ref:gateway/SlashHandler.options) has `detailed` because `seedcord codegen` reads it from the command file.
 
 <Callout type="transport" only="http">
 

@@ -3,13 +3,14 @@ import { SlashHandler, SlashRoute, timestampFromSnowflake, toEpochSeconds } from
 @SlashRoute('ping')
 export class Ping extends SlashHandler<'ping'> {
     public async execute(): Promise<void> {
-        const roundtrip = Date.now() - timestampFromSnowflake(this.event.id);
+        const reply = await this.reply('### Pong');
+        const roundtrip = timestampFromSnowflake(reply.id) - timestampFromSnowflake(this.event.id);
         const lines = ['### Pong', `Roundtrip **${roundtrip}ms**`];
 
         if (this.options.getBoolean('detailed')) {
             lines.push(`Up since **<t:${toEpochSeconds(this.core.uptime.startedAt)}:R>**`);
         }
 
-        await this.reply(lines.join('\n'));
+        await this.edit(lines.join('\n'));
     }
 }

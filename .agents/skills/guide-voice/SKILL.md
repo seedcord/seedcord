@@ -9,9 +9,43 @@ A guide page teaches. Someone reads it on purpose to get a bot working, and they
 
 [`writing-voice`](../writing-voice/SKILL.md) applies here in full, and so do the Vale rules it points to. This file adds what's different on a guide page.
 
+**The guide teaches people and coding agents to use seedcord.** Every sentence tells the reader what to do, what to type, or what happens to their bot. A sentence that only describes how seedcord works inside is a note for a maintainer. Turn it into what the reader does with that fact, or cut it.
+
+**Write it like you're explaining it to someone at the keyboard next to you.** Talk to them, give one fact per sentence, tell them what to do, and stop once they have what they need. [The voice](#the-voice) below shows real rewrites. Read them before you write a page because a dry, compressed sentence can pass every rule after them and still bore the reader.
+
 **Keep a reason in the sentence with its rule.** A reason attaches at a connective, so cutting the sentence at `because` or `so` deletes it. "This rule exists because pointer methods can modify the receiver" loses half its meaning when you cut it. A guide page explains more reasons than a comment does and keeps more of these joins.
 
 **Describe seedcord as it works today.** Past tense reads as seedcord's history, as in "Finding the answer meant opening the guide". Release history like "the old build only compiled TypeScript" belongs in a changeset since new readers never had the old behavior. This rule only keeps history off the page. It doesn't force every sentence into plain present, so write each one in the form its meaning needs.
+
+---
+
+## The voice
+
+These are real rewrites from the guide. The left column passed every rule in this file and still read like a spec.
+
+<!-- vale off -->
+
+<!--prettier-ignore-start-->
+
+| Written | Rewritten |
+| --- | --- |
+| If you leave `build.start` out, the build exports the bot as a package instead. | You can leave `build.start` out to build the bot as a publishable package instead. |
+| The sample registers `open-cache` in `Configuration`, before anything connects, and `close-cache` in `Disconnect`, the phase for closing external resources. [Plugin lifecycle] has a table of every startup and shutdown phase. | The sample registers `open-cache` in `Configuration` before anything connects. `close-cache` on the other hand is in `Disconnect`, the phase for closing external resources. You can find a table of every startup and shutdown phase in the [plugin lifecycle] page. |
+| If a class there doesn't have `@RegisterEventMiddleware`, it still loads but never runs, the same as an event handler without `@RegisterEvent`. The `middleware-missing-register-decorator` lint rule flags the missing decorator while you write the class. | Make sure to add `@RegisterEventMiddleware` to every middleware class you want to run, otherwise it'll get ignored by the framework. seedcord's eslint plugin flags this as well. |
+| …you turn the intent on in two places. … If you flip only the portal switch, the text is empty. If you add only the client intent, Discord closes the connection with close code 4014. | …you need to turn the intent on in two places. … Make sure to do both, otherwise Discord closes the connection with close code 4014. |
+| With `Partials.Message` on, discord.js also emits an edit to a message it didn't cache. That edit runs the command again. | `Partials.Message` makes discord.js also emit an edit to an uncached message. That'll run the command again. |
+
+<!--prettier-ignore-end-->
+
+<!-- vale on -->
+
+What the rewrites do:
+
+- **They tell the reader what to do.** "Make sure to", "you need to", "you can … to …". The written column describes what happens and leaves the reader to work out the step.
+- **They give the outcome.** "It'll get ignored by the framework" is what the reader needs. How the loader treats the class isn't.
+- **They put one fact in each sentence.** The phase example splits four comma-joined facts into two sentences and joins them with "on the other hand".
+- **They say what an option is for**, so the reader can tell whether they want it.
+- **They sound like a person.** Contractions, "Here's an example:", "You'll see that…", and a link worded as part of the sentence ("in the plugin lifecycle page").
 
 ---
 
@@ -22,6 +56,8 @@ Three sizes of why, each in a different place.
 **Put a reason built on a mechanism next to the thing it explains,** in one or two sentences. Most reasons are this size.
 
 > Every button stores its target page in the custom id, so a click still works after your bot restarts.
+
+Give the mechanism when the reader acts on it or needs it to trust the rule. Otherwise say the outcome. "Make sure to add `@RegisterEventMiddleware`, otherwise it'll get ignored by the framework" tells the reader what they need. "It still loads but never runs, the same as an event handler without `@RegisterEvent`" walks them through the loader to reach the same point.
 
 **State what a feature is for when its heading doesn't already make that clear.** Write one or two plain sentences that state the problem as a fact, using the words a reader would search for. Open with a frame word, so the reader can tell that this page fixes it: `by hand`, `yourself`, `Without`, `With plain discord.js`, or an `if`.
 
@@ -103,11 +139,11 @@ A setup is different from a scene. A scene narrates the reader's own past, like 
 
 - **Contractions:** use them, like `doesn't`, `you'll`, and `it's`. A reader who scans past a `not` can't misread `don't`. Skip the odd ones like `mightn't've`.
 - **`you`** is the subject for anything the reader does. If a page teaches a hard idea and never uses `you`, that's the failure. A reference table runs lower, and that's fine.
-- **Mark a step that a person has to take.** Plain present tense reads as something that happens by itself, so keep it for what the code, Discord, or another system does without being asked. When nothing happens until a person acts, write `has to`, `needs to`, or an instruction. "Discord doesn't give the role back. The member claims it again" reads as if the claim follows by itself. "The member has to claim it again" means that nothing happens until the member does it. This covers anyone the page talks about: the reader, a bot's user, a server admin. Check for it when you turn a past-tense report into present tense. "The member claimed it again" was true of one test, and "the member claims it again" is a claim about every member.
+- **Mark a step that a person has to take.** Plain present tense reads as something that happens by itself, so keep it for what the code, Discord, or another system does without being asked. When nothing happens until a person acts, write `has to`, `needs to`, `make sure to`, or an instruction. For an optional step, write `you can … to …` with what it's for, as in "You can leave `build.start` out to build the bot as a publishable package". A step with a trap takes the step and then what breaks: "Make sure to do both, otherwise Discord closes the connection". "Discord doesn't give the role back. The member claims it again" reads as if the claim follows by itself. "The member has to claim it again" means that nothing happens until the member does it. This covers anyone the page talks about: the reader, a bot's user, a server admin. Check for it when you turn a past-tense report into present tense. "The member claimed it again" was true of one test, and "the member claims it again" is a claim about every member.
 - **`we`** means the reader and the guide together: "In the next section we'll add a gate." **`I`** appears only in the Start tab's Philosophy section.
 - **A question heading** is fine when the section answers that question. A heading that picks for the reader, like `Pick gateway if...`, is banned. `How to pick` covers both.
-- **Warmth** belongs at a seam, like a page opening, a line under a heading, or a page ending. It also fits next to a failure the reader is about to hit, in a few words. "Try the code in Listing 4-6. Spoiler alert: It doesn't work!" is the shape. Leave it off a reference table and off a policy page.
-- **Leave out jokes, winks, and exclamation marks,** and any sentence that performs enthusiasm. A reader who learned English second misses most humour. A plain complaint about a real annoyance reaches them.
+- **Talk like a person anywhere the page talks to the reader.** "Here's an example:", "You'll see that…", "You can find a table of every phase in the plugin lifecycle page", "by the way", and "on the other hand" all belong on a guide page. So does a short honest aside, like "It's a cool little trick Discord's docs don't mention". Leave them off a reference table and off a policy page.
+- **Leave out jokes, exclamation marks,** and any sentence that performs enthusiasm. A reader who learned English second misses most humour. A plain complaint about a real annoyance reaches them, and so does a plain aside like the one above.
 
 ---
 
@@ -124,7 +160,7 @@ A setup is different from a scene. A scene narrates the reader's own past, like 
 
 **A paragraph is an argument, so every sentence joins the one before it.** [writing-voice](../writing-voice/SKILL.md#3-one-claim-per-sentence) has the rule and the forms that a join can take. A guide page breaks it more than any other text because the voice rules and the review fixes all work one sentence at a time. Each sentence passes on its own and the page still reads as facts piled on top of each other. Sections need the same join. The first line under a heading places the section against the one before it, like "In production, you set the same things by hand."
 
-**When you cut a connector, vary the repair.** Fold one clause into the other, open the second half with the connector its relation takes (`because`, `otherwise`, `if`), use a relative clause, or end the sentence. Cutting every `, so` to a period leaves a page of stubs. Read the paragraph after each fix.
+**When you cut a connector, vary the repair.** End the sentence and open the next one with a word that points back, open the second half with the connector its relation takes (`because`, `otherwise`, `if`), or use a relative clause. Cutting every `, so` to a period leaves a page of stubs. Folding clauses together to avoid a period gives the opposite problem: one sentence carrying four facts. Two sentences joined by "on the other hand", "also", or "so" read easier than one with a comma chain. Read the paragraph after each fix.
 
 **Write a condition with `if` or `when` after the main fact.** "`ArraySource` opens the last page for a number past the end" hides the condition in a trailing phrase. "`ArraySource` opens the last page if the number is higher than the last page" reads once. Open with the condition only when the reader would misread the result without it. Opening sentence after sentence with "If X," or "When X," turns a page into a list of rules. Swap a position word like above, inside, or nested for what the code does, using the names in the sample.
 
