@@ -129,7 +129,8 @@ interface SeedcordClientConfig {
  */
 export interface SeedcordDevConfig {
     /**
-     * How `seedcord dev` exposes an http bot's interactions server. A gateway bot ignores it.
+     * How `seedcord dev` exposes your bot to Discord. An http bot gets its interactions endpoint through
+     * it. A bot with webhook event handlers on either transport also gets its webhook events URL.
      *
      * `true` opens a cloudflared quick tunnel and writes the interactions endpoint on every run
      * since the hostname changes each time. An https URL is one you already serve, through a named

@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { describe, expect, it } from 'vite-plus/test';
 
@@ -6,9 +8,12 @@ import { ListRunner } from '#commands/emojis/list/ListRunner';
 import { EMOJI_STEPS } from '#commands/emojis/readEmojis';
 import { quietSteps } from '#core/output/quietSteps';
 import { StepPrinter } from '#core/output/StepPrinter';
+import { realPath } from '#core/project/realPath';
 import { APP_ID } from '#tests/commands/commands/fakeBot';
 import { fakeEmojiDiscord, projectWith } from '#tests/commands/emojis/fakeEmojiDiscord';
 import { fakeTerminal } from '#tests/fakeTerminal';
+import { loadedConfig } from '#tests/loadedConfig';
+import { resolvedConfigOf } from '#tests/resolvedConfigOf';
 
 import type { ListOptions } from '#commands/emojis/list/ListRunner';
 import type { FakeProject } from '#tests/commands/commands/fakeBot';
@@ -95,7 +100,22 @@ describe('emojis ListRunner', () => {
         await expect(list(runner, { check: true }).done).resolves.toBeUndefined();
     });
 
-    it('reads the same groups for --json, with the folder relative to the bot and each file relative to the folder', async () => {
+    it('writes the folder relative to the config file in --json, the same as emojis.dir', async () => {
+        const project = await projectWith(FILES);
+        const { rest } = fakeEmojiDiscord({ emojis: [] });
+        const config = resolvedConfigOf(project.dir, {
+            root: realPath(join(project.dir, 'src')),
+            instance: realPath(join(project.dir, 'bot.ts'))
+        });
+        const runner = new ListRunner({
+            projectLoader: { ...project, readConfig: () => Promise.resolve(loadedConfig(config)) },
+            openDiscord: () => rest
+        });
+
+        expect(await runner.json(quietSteps, {})).toMatchObject({ folder: 'emojis' });
+    });
+
+    it('reads the same groups for --json, with each file relative to the folder', async () => {
         const [runner] = await runnerWith(FILES, ['seed', 'old_logo']);
 
         expect(await runner.json(quietSteps, {})).toEqual({
