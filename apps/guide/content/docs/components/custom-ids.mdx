@@ -3,11 +3,11 @@ title: Custom IDs
 description: Declare what a component's custom id holds with CustomId, so a click arrives with typed values and you skip parsing strings.
 ---
 
-Discord hands a component's `custom_id` back when someone clicks a button, picks from a select menu, or submits a modal. It's always a plain string, so whatever your handler reads later has to be inside it.
+Discord sends a component's `custom_id` back when someone clicks a button, picks from a select menu, or submits a modal. It's always a plain string, so whatever your handler reads later has to be inside it.
 
-Written by hand, that's a string like `ticket:184580573574955008:close:true` that you build in one file and split apart in another. Every value comes back as text, so turning `'true'` back into a boolean is your job too. The two sides use the same order only because you kept them matching by hand. Add a field to one side and the other reads the wrong piece, without an error until someone clicks.
+By hand, you'd have to build a string like `ticket:184580573574955008:close:true` in one file and split it apart in another. Every value comes back as text, so turning `'true'` back into a boolean is yet another job for you. The two sides only use the same order because you kept them in sync yourself. If you added a field to one side, the other would read the wrong piece, and you'd only find out when someone clicks.
 
-[`CustomId`](ref:custom-id/CustomId) declares what the string holds once. The component that encodes it and the handler that decodes it both read that one declaration, so a field you add reaches both sides. The `AppealId` on the button from [building components](/components) is one of these.
+In seedcord, you only have to declare what the string holds _once_ with [`CustomId`](ref:custom-id/CustomId). The component that encodes it and the handler that decodes it both read that one declaration, so a field you add shows up on both sides. The `AppealId` on the [ban card's appeal button](/components#a-row-of-buttons) is one of these.
 
 ```ts twoslash hovers title="src/components/TicketActions.ts"
 import { CustomId } from '@seedcord/gateway';
@@ -18,7 +18,7 @@ export const TicketAction = new CustomId('ticket')
     .bool('notify');
 ```
 
-`'ticket'` is the prefix, which seedcord routes a click by. Each call after it adds one field. Together those fields type the values `encode` takes and `decode` returns.
+`'ticket'` is the prefix, and seedcord routes each click by it. Each call after it adds one field. Together those fields type the values `encode` takes and `decode` returns.
 
 ```txt output
 { ownerId: '184580573574955008', action: 'close', notify: true }
@@ -28,7 +28,7 @@ export const TicketAction = new CustomId('ticket')
               ticketuFh:o_DDcBfgAB
               └──┬─┘└┬┘ └────┬───┘
                  │   │       └ the three values
-                 │   └ shape hash
+                 │   └ hash of the fields (shape)
                  └ prefix
                         │
                  decode │
@@ -42,7 +42,7 @@ Each method returns a new `CustomId` without changing the original, which is why
 
 ```ts plain
 const Broken = new CustomId('ticket');
-// the result goes nowhere and Broken keeps zero fields
+// nothing keeps the result, so Broken still doesn't have any fields
 Broken.snowflake('ownerId');
 ```
 
@@ -50,7 +50,7 @@ Broken.snowflake('ownerId');
 
 ## Minting the string
 
-`encode` takes one value per field and returns the wire string.
+`encode` takes one value per field and returns the string you pass to `setCustomId`:
 
 ```ts twoslash title="src/components/TicketActions.ts"
 import { ButtonBuilder } from '@discordjs/builders';
@@ -97,7 +97,7 @@ TicketAction.encode({ ownerId: '123', action: '
 //                                             ^|
 ```
 
-`'archive'` below isn't one of the choices, so the build stops, and a missing field like `notify` stops it too.
+`'archive'` below isn't one of the choices, so TS shows you an error right on it. You'd get the same error if you forgot a field like `notify`.
 
 ```ts twoslash
 // @errors: 2322
@@ -111,7 +111,7 @@ const TicketAction = new CustomId('ticket')
 TicketAction.encode({ ownerId: '123', action: 'archive' });
 ```
 
-The type can't check a value's range or format. `900` compiles against `int('page', 1, 50)`, and so does `'abc'` for a `snowflake`. `encode` throws on both when it runs.
+The type can't check a value's range or format. `900` compiles against `int('page', 1, 50)`, and so does `'abc'` for a `snowflake`. `encode` still throws on both when it runs, though.
 
 ### Two ids with the same fields
 
@@ -127,11 +127,11 @@ export const Accept = new CustomId('accept')
 export const Decline = new CustomId('decline', Accept.shape);
 ```
 
-Each one routes to its own handler by its prefix. `encode` on either one takes `{ challengerId, raceTo }`.
+Each one routes to its own handler by its prefix. `encode` on either one expects `{ challengerId, raceTo }`.
 
 ## The field kinds
 
-The kind you pick sets the type that your handler gets back and how many characters the value takes. Pick the narrowest kind that fits.
+The kind you pick sets the type that your handler gets back and how many characters the value uses, so you should pick the narrowest kind that fits.
 
 {/* prettier-ignore-start */}
 
@@ -148,7 +148,7 @@ The kind you pick sets the type that your handler gets back and how many charact
 
 {/* prettier-ignore-end */}
 
-`oneOf` reads its choices as literals with no `as const`, so `choice` decodes as that union.
+`oneOf` reads its choices as literals without needing `as const`, so `choice` decodes as that union.
 
 ```ts twoslash
 import { CustomId } from '@seedcord/gateway';
@@ -162,7 +162,7 @@ const { choice } = Vote.decode('...');
 //      ^?
 ```
 
-`someOf` holds any subset of its list, which suits a select menu that allows several picks.
+`someOf` holds any subset of its list. For example, a member picks roles in a select menu, and the confirm button's custom id holds them.
 
 ```ts twoslash
 import { CustomId } from '@seedcord/gateway';
@@ -183,7 +183,7 @@ The `'vip'` passed twice comes back once. `decode` returns the picks in the orde
 
 ### Fields that can be absent
 
-A `/leaderboard [role]` command takes a filter the caller can leave out, and every page button has to carry that filter either way. Every kind takes `{ nullable: true }` for a value like that, which decodes the field as `T | null`.
+A `/leaderboard [role]` command takes a filter the caller can leave out, and every page button has to carry that filter either way. For a value like that, every kind takes `{ nullable: true }`, and the field then decodes as `T | null`.
 
 ```ts twoslash
 import { CustomId } from '@seedcord/gateway';
@@ -200,7 +200,7 @@ When the caller doesn't pick a role, pass `roleId: null` to `encode`. Each butto
 
 <Callout type="warning">
 
-Marking a field nullable changes the shape, which changes the hash in the route key. Every button already on a message refuses with `StaleCustomId` on the next click. The user gets a card saying so, and [that card is yours to replace](/components/stale).
+If you mark a field nullable, the hash in the route key changes, just like with any other edit to the fields. Every button you've already sent would then be refused with `StaleCustomId` on its next click. The user gets a card saying so, and you can [replace that card](/components/stale#replacing-both-cards) with your own.
 
 </Callout>
 
@@ -221,19 +221,19 @@ notify   true                    2 possible values
                      o_DDcBfgAB    10 characters
 ```
 
-A token field sits after that number behind a separator. `str` writes its text as given, which makes it the expensive kind. Avoid it where another kind fits.
+A token field sits after that number behind a separator. `str` writes its text as given, which makes it the most expensive kind. It's best to avoid it wherever another kind fits.
 
-Once a wire runs past 100, `encode` throws `CustomIdWireTooLong`. You call `encode` while you build the component, so you get that throw before anyone can click.
+If the string runs past 100 characters, `encode` throws `CustomIdWireTooLong`. You call `encode` while you build the component, so you'll get that throw before anyone can _even click_.
 
 <Callout type="tip">
 
-Bound an integer whenever you know its range. `int('page')` writes its own token. `int('page', 0, 500)` packs into the shared number with everything else and makes a shorter wire. `oneOf`, `someOf`, and `bool` pack in the same way.
+Set bounds on an integer whenever you know its range. `int('page')` writes its own token. `int('page', 0, 500)` packs into the shared number with everything else and makes a shorter wire. `oneOf`, `someOf`, and `bool` pack in the same way.
 
 </Callout>
 
 ## Reading one back yourself
 
-A handler decodes the id for you, as [Buttons](/components/buttons) shows. Code outside a handler, like a discord.js collector, gets only the raw string, so you decode it yourself.
+A [button handler](/components/buttons) decodes the id for you. Code outside a handler, like a discord.js collector, only gets the raw string, so you'll need to decode it yourself:
 
 ```ts twoslash
 import { CustomId, decodeFor } from '@seedcord/gateway';
@@ -255,19 +255,19 @@ const Poll = new CustomId('poll').uuid('pollId');
 const { prefix, params } = decodeFor([TicketAction, Poll], wire);
 ```
 
-`owns` compares the prefix and ignores everything after it. `decode` throws on a matching prefix with an old hash, which means [the id went stale](/components/stale). It also throws on a corrupt string, or one minted by another `CustomId`.
+`owns` compares the prefix and ignores everything after it. `decode` throws if the prefix matches but the hash is old, which means [the id went stale](/components/stale). It also throws on a corrupt string, or one minted by another `CustomId`.
 
 [`decodeFor`](ref:custom-id/decodeFor) tries each id in the array against the string. It returns the `prefix` that matched with that id's own `params`, and checking `prefix` narrows `params` to match.
 
 <Callout type="warning">
 
-A custom id you write by hand compiles. `setCustomId('ticket:123')` skips the shape hash `encode` adds, so seedcord reads that prefix as `tic`. No handler matches the click. Mint every id through `encode`.
+A custom id you write by hand still compiles. `setCustomId('ticket:123')` skips the hash that `encode` adds, so seedcord would read that prefix as `tic`, and the click wouldn't match any handler. Always mint every id through `encode`.
 
 </Callout>
 
 <Callout type="warning">
 
-`CustomId` ships in `@seedcord/custom-id`, and your transport package re-exports it. Import it from `@seedcord/gateway` or `@seedcord/http`. Adding `@seedcord/custom-id` to your own dependencies can resolve a second copy. A decode failure from that copy skips the [rendered notices](/components/stale) seedcord provides.
+`CustomId` comes from `@seedcord/custom-id`, and your transport package re-exports it, so import it from `@seedcord/gateway` or `@seedcord/http`. A separate `@seedcord/custom-id` in your own dependencies can resolve to a second copy, which skips the [stale and invalid cards](/components/stale) that seedcord sends.
 
 </Callout>
 
@@ -299,6 +299,10 @@ export const seedcord = new Seedcord({
 });
 ```
 
-The router calls `owns()` on each entry with the click's custom id and skips the click if any entry returns true. `legacyIds` is a plain object with that one method, so it can match ids that seedcord didn't build. A `CustomId` like `Poll` has `owns()` too, for a collector that sends buttons built with `Poll`. To declare one in its own file, type it as [`CustomIdMatcher`](ref:types/CustomIdMatcher). A raw string fails to compile since it doesn't have `owns()`.
+The router calls `owns()` on each entry with the click's custom id and skips the click if any entry returns true. `legacyIds` is a plain object with that one method, so it can match ids that seedcord didn't build. A `CustomId` like `Poll` has `owns()` too, for a collector that sends buttons built with `Poll`. To declare one in its own file, type it as [`CustomIdMatcher`](ref:types/CustomIdMatcher). A plain string won't compile because it doesn't have `owns()`.
 
-An http bot skips the same clicks. seedcord has already acked the request by the time it skips one, so your own code has to answer through Discord's API with the interaction's token. seedcord still publishes the click to [`anyInteraction`](/events/default-keys), and a subscriber there can answer it.
+<Callout type="transport" only="http">
+
+An http bot skips the same clicks, but seedcord acks each request before the router skips it. Your own code then has to answer through Discord's API with the interaction's token. seedcord still publishes the click to [`anyInteraction`](/events/default-keys), so a subscriber there can answer it.
+
+</Callout>

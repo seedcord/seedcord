@@ -32,7 +32,7 @@ The first argument is rows of strings, and row zero becomes the header. Each col
 
 <Callout type="warning">
 
-Discord shows a message in a proportional font, so the columns don't line up. Pass `fence: true` to wrap the output in a code block.
+Discord shows a message in a proportional font, so the columns won't line up unless you pass `fence: true` to wrap the output in a code block.
 
 </Callout>
 
@@ -74,7 +74,7 @@ double            ascii
 
 <Callout type="warning">
 
-Discord doesn't render GitHub-flavored tables in a message. Use `markdown` for output headed somewhere else, a gist or a repo file. Take a box border with `fence: true` for a Discord message.
+Discord doesn't render GitHub-flavored tables in a message. Use `markdown` for output headed somewhere else, like a gist or a repo file. For a Discord message, use a box border with `fence: true`.
 
 </Callout>
 
@@ -132,8 +132,8 @@ import { renderTable } from '@seedcord/gateway';
 declare const rows: string[][];
 
 // ---cut---
-renderTable(rows, { maxWidth: 20 }); // wraps, the default
-renderTable(rows, { maxWidth: 20, overflow: 'truncate' });
+renderTable(rows, { maxWidth: 10 }); // wraps, the default
+renderTable(rows, { maxWidth: 10, overflow: 'truncate' });
 ```
 
 `wrap` breaks the cell across several lines inside its row. `truncate` cuts it and adds a trailing ellipsis, which counts toward the cap.
@@ -178,11 +178,11 @@ renderTable([
 ╰───────┴───────╯
 ```
 
-That block is the terminal render. Discord draws an emoji as an image sized to the line height, which is wider than two characters. Discord then draws that row's right border further right. Padding can't correct it since the count is in columns and the client is placing pictures.
+That block is the terminal render. Discord draws an emoji as an image sized to the line height, which is wider than two characters. Discord then draws that row's right border further right. Padding can't correct it because the count is in columns and the client is placing pictures.
 
-Put emoji in a line above or below the table. Keep the columns to text.
+That's why it's best to put emoji in a line above or below the table and keep the columns to text.
 
-Leave trimming to `maxWidth`. Your own trim counts characters differently, so the widths come out wrong.
+You should also leave trimming to `maxWidth`. A trim that you write yourself would count characters differently and get the widths wrong.
 
 ## Filling and spacing
 
@@ -217,10 +217,10 @@ const pages = renderTable(rows, { budget: 2000, fence: true });
 
 You get the array whenever the options object has a `budget` key, whatever its value. Passing `budget: undefined` still returns an array.
 
-`budget` is a target. A single row longer than the whole budget still gets a page of its own since a page smaller than one row cannot exist. With `fence` on, each page is measured with its fence included, so every page still fits.
+`budget` is a target. A single row longer than the whole budget still gets a page of its own because a page can't be smaller than one row. With `fence` on, each page is measured with its fence included, so every page still fits.
 
 <Callout type="note">
 
-This paging splits a string by length. [Pagination](/components/pagination) is the separate button-driven system for a message someone clicks through. Feed these pages into a paginator to get both.
+This paging splits a string by length. [Pagination](/components/pagination) is the separate button-driven system for a message someone clicks through. You can feed these pages into a paginator to get both.
 
 </Callout>

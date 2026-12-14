@@ -3,15 +3,15 @@ title: Create your Discord application
 description: Create the application that your bot runs as in Discord's developer portal, then get its token and add it to a server.
 ---
 
-Your bot needs an application on Discord's side before any code runs. Every step but the last happens in the [Discord Developer Portal](https://discord.com/developers/applications). Start with **New Application** in the top right.
+Before you write any code, your bot needs an application on Discord's side. You'll need to do every step on this page in the [Discord Developer Portal](https://discord.com/developers/applications), except the last one. Start by clicking **New Application** in the top right.
 
 ## Get the token
 
-Open **Bot** in the sidebar. Discord shows a token once. **Reset Token** gives you a new one.
+Open **Bot** in the sidebar. Discord shows the token only once, so copy it right away. If you lose it, click **Reset Token** to get a new one.
 
 ![The Token block on the Bot page, with a Reset Token button](/portal-token.webp)
 
-Keep the token private because anyone who holds it controls your bot. You paste it in when you [create your project](/first-bot), which stores it in `.env`.
+Make sure you keep the token private because anyone who has it controls your bot. You'll paste it in when you [create your project](/first-bot), and the setup stores it in `.env`.
 
 <Callout type="warning">
     The **Client Secret** on the **OAuth2** page is a different
@@ -20,9 +20,9 @@ Keep the token private because anyone who holds it controls your bot. You paste 
 
 ## Make a second application for production
 
-Make one application to develop against and another one that your users add. Each has its own token. Your project's `.env` holds the test application's token, and the host that runs your bot holds the production one.
+You should make one application to develop against and a second one for your users to add. Each has its own token. Put the test application's token in your project's `.env`, and set the production one on the host that runs your bot.
 
-If both use one application, your laptop and your users' bot are the same bot. On gateway, both connections receive every interaction and race to answer it. On http, `seedcord dev` points the interactions endpoint URL at your tunnel, so your users' interactions reach your laptop. Once your bot has a webhook event handler, `seedcord dev` also points the webhook events URL at your tunnel, on either transport.
+If you use one application for both, your laptop and your users' bot are the same bot. On gateway, both connections receive every interaction and race to answer it. On http, `seedcord dev` points the interactions endpoint URL at your tunnel, so your users' interactions reach your laptop. Once your bot has a webhook event handler, your laptop also receives your users' webhook events on either transport.
 
 ## Turn on the intents you need
 
@@ -31,7 +31,7 @@ If both use one application, your laptop and your users' bot are the same bot. O
     intents.
 </Callout>
 
-The **Bot** page also has **Privileged Gateway Intents** below the token. The table lists what each switch covers, and you turn on the ones your bot needs. Once your app reaches 10,000 users, Discord requires you to apply for them ([Discord's gateway docs](https://docs.discord.com/developers/events/gateway) have the details).
+The **Bot** page also has **Privileged Gateway Intents** below the token. You need to turn on the ones your bot uses. Once your app reaches 10,000 users, Discord requires you to apply for them ([Discord's gateway docs](https://docs.discord.com/developers/events/gateway) have the details).
 
 {/* prettier-ignore-start */}
 
@@ -45,7 +45,13 @@ The **Bot** page also has **Privileged Gateway Intents** below the token. The ta
 
 ![The privileged gateway intent switches on the Bot page](/portal-intents.webp)
 
-A switch here only allows an intent. Your bot also has to list the intents it uses in the `intents` option of `clientOptions` in `bot.ts`. The setup command on [the first bot page](/first-bot) fills that list in from your answers. If your code requests an intent whose switch is off in the portal, Discord closes the connection and discord.js reports `Used disallowed intents`.
+A switch here only allows an intent. Your bot also has to list the intents it uses in the `intents` option of `clientOptions` in `bot.ts`. The [setup command](/first-bot) fills that list in from your answers.
+
+<Callout type="warning">
+
+Make sure to switch on every privileged intent from `bot.ts` in the portal. Discord will close the connection otherwise, and discord.js will report `Used disallowed intents`.
+
+</Callout>
 
 ## Leave the endpoint URL empty
 
@@ -53,27 +59,27 @@ A switch here only allows an intent. Your bot also has to list the intents it us
     A gateway bot doesn't use an interactions endpoint URL.
 </Callout>
 
-**General Information** has an **Interactions Endpoint URL** field. Discord sends a signed request to a URL before it saves it ([Discord's interactions docs](https://docs.discord.com/developers/interactions/overview#configuring-an-interactions-endpoint-url) describe the check). You can't fill the field until a bot is answering. `seedcord dev` waits for your bot to answer, then writes the URL for you. Once you deploy, you enter your bot's public URL here yourself.
+**General Information** has an **Interactions Endpoint URL** field. Discord sends a signed request to a URL before it saves it ([Discord's interactions docs](https://docs.discord.com/developers/interactions/overview#configuring-an-interactions-endpoint-url) describe the check). That means the field only takes a URL where your bot is already answering. `seedcord dev` waits for your bot to answer, then writes the URL for you. After you deploy, you have to enter your bot's public URL here yourself.
 
-The **Webhooks** page has an **Endpoint** field for [webhook events](/events/webhook-events), and it works the same way. `seedcord dev` fills it in for you too.
+Discord sends [webhook events](/events/webhook-events) to the URL in the **Endpoint** field on the **Webhooks** page, and `seedcord dev` fills that one in as well.
 
-**General Information** also shows your **Public Key**. Your bot uses it to verify Discord's signature on every interaction and webhook event, but you don't copy it anywhere. A bot reads the key from Discord with your token when it starts, and `seedcord build` writes it into a [Cloudflare Worker](/build/workers#building).
+**General Information** also shows your **Public Key**. Your bot uses it to verify Discord's signature on every request that Discord posts to it, but you don't need to copy it anywhere. An http bot fetches the key from Discord with your token when it starts. A gateway bot only fetches it if it has a webhook event handler. For a [Cloudflare Worker](/build/workers#building), `seedcord build` writes the key in.
 
-If that read fails on a server or under `seedcord dev`, startup throws `CoreDiscordReadFailed`. Set `DISCORD_PUBLIC_KEY` to the key shown here so startup doesn't fetch it from Discord. A built Worker ignores that variable.
+Your bot throws `CoreDiscordReadFailed` at startup if that fetch fails on a server or under `seedcord dev`. You can set `DISCORD_PUBLIC_KEY` to the key shown here to skip the fetch. A built Worker ignores that variable.
 
 ## Add the bot to a server
 
-Commands deploy to your test servers only after the bot is installed in them. Open **Installation**.
+Commands only deploy to a test server after the bot is installed there, so open **Installation** next.
 
-Under **Installation Contexts**, turn on **Guild Install**. Guild Install puts your bot in a server, and **User Install** puts it on a person's account.
+Under **Installation Contexts**, turn on **Guild Install**. Guild Install lets people add your bot to a server, and **User Install** lets them add it to their own account.
 
 ![Installation Contexts with Guild Install ticked](/portal-install-contexts.webp)
 
-Under **Default Install Settings**, pick the permissions that your bot needs, like **Ban Members** for a `ban` command. The scopes already include `bot` and `applications.commands`. You can't remove `applications.commands`.
+Under **Default Install Settings**, pick the permissions that your bot needs, like **Ban Members** for a `ban` command. Next to the permissions, the scopes already include `bot` and `applications.commands`. Discord doesn't let you remove `applications.commands`.
 
 <Callout type="note">
 
-To add a bot to a server, you need the **Manage Server** permission there ([Discord's permissions docs](https://docs.discord.com/developers/topics/permissions)list it).
+To add a bot to a server, you need the **Manage Server** permission there ([Discord's permissions docs](https://docs.discord.com/developers/topics/permissions) list it).
 
 </Callout>
 

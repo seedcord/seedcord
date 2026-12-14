@@ -3,9 +3,9 @@ title: Gates
 description: Run checks before your handler with @Gated, so a caller who fails one gets a refusal and never reaches your code.
 ---
 
-Most handlers open with the same few checks. Is this a server? Can this person ban? If you write those checks inside `execute()`, every handler starts with its own copy of them. If you forget to copy one into a handler, that command runs for anyone.
+Most handlers open with the same few checks. Is this a server? Can this person ban? If you write those checks inside `execute()`, every handler starts with its own copy of them. If you forgot to copy one into a handler, that command would run for anyone.
 
-A gate puts that check on the class and runs before `execute()`. If it passes, your handler runs, and if it refuses, the call stops there. Attach one with [`@Gated`](ref:core/Gated), above the route decorator. The `Ban` handler below runs only for someone in a server who holds `BanMembers`.
+In seedcord, a gate puts that check on the class and runs it before `execute()`. If it passes, your handler runs, and if it refuses, the call stops there. Attach one with [`@Gated`](ref:core/Gated), above the route decorator. The `Ban` handler below runs only for someone in a server who holds `BanMembers`.
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import {
@@ -35,17 +35,21 @@ export class Ban extends SlashHandler<'ban'> {
 
 ## A gate refuses by throwing
 
-seedcord catches a gate's throw at the same boundary it catches your handler's. The user sees the same card either way. [Refusing a request](/replying/throwing) covers what each class produces.
+seedcord catches a gate's throw at the same boundary it catches your handler's, so the user sees the same [refusal card](/replying/throwing) either way.
 
-Every gate in the table below throws a [`Notice`](ref:core/Notice) except [`IgnoreBots`](ref:gateway/IgnoreBots), which throws a [`Silence`](ref:core/Silence). seedcord stops handling the message, so your bot doesn't reply.
+Every gate in the table below throws a [`Notice`](ref:core/Notice) except [`IgnoreBots`](ref:gateway/IgnoreBots) and [`MentionPrefix`](ref:gateway/MentionPrefix), which throw a [`Silence`](ref:core/Silence). seedcord stops handling the message, so your bot doesn't reply.
 
 ## Several gates on one handler
 
-`@Gated` takes one gate or several, and all of them have to pass. They run left to right, and the first one to refuse stops the rest.
+`@Gated` accepts one gate or several, and all of them have to pass. They run left to right, and the first one to refuse stops the rest.
 
-The order you pick matters once a gate does something costly, like reading a database. Put the cheap checks first, so a caller who fails one never reaches the costly gate behind it.
+<Callout type="tip">
 
-A second `@Gated` on the same class adds its gates to the list. TypeScript applies class decorators from the bottom up, so the one nearer the class runs first. One `@Gated` with every gate in it keeps the order where you can read it.
+The order you pick matters once a gate does something costly, like reading a database. It's a good idea to put the cheap checks first so a caller who fails one never reaches the costly gate behind it.
+
+</Callout>
+
+A second `@Gated` on the same class adds its gates to the list. TypeScript applies class decorators from the bottom up, so the one nearer the class runs first. It's best to keep every gate in one `@Gated` so the order reads left to right.
 
 ## The catalog gates
 
@@ -66,9 +70,11 @@ A second `@Gated` on the same class adds its gates to the list. TypeScript appli
 
 {/* prettier-ignore-end */}
 
+The [permission gates](/checks/permissions) have a few quirks of their own, like what **Administrator** does to them.
+
 <Callout type="transport" only="gateway">
 
-`Nsfw`, `IgnoreBots`, and `MentionPrefix` ship in `@seedcord/gateway` alone. `Nsfw` reads the discord.js channel object on the interaction. `IgnoreBots` and `MentionPrefix` attach to event handlers, which an http bot doesn't have.
+`Nsfw`, `IgnoreBots`, and `MentionPrefix` only exist in `@seedcord/gateway`. `Nsfw` reads the discord.js channel object on the interaction. `IgnoreBots` and `MentionPrefix` read discord.js events, and an http bot only gets webhook events.
 
 </Callout>
 
@@ -94,7 +100,7 @@ export class Mentioned extends EventHandler<Events.MessageCreate> {
 }
 ```
 
-Every gate has the context it reads, and `@Gated` checks that against the handler you put it on. `Nsfw()` reads an interaction's channel, so attaching it to the event handler below fails to compile. The error shows the gate and the handler kind.
+Every gate has the context it reads, and `@Gated` checks that against the handler you put it on. `Nsfw()` reads an interaction's channel, so your editor flags it on the event handler below, and the error includes the gate and the handler kind.
 
 ```ts twoslash
 // @errors: 1238
@@ -114,7 +120,7 @@ export class Welcome extends EventHandler<Events.MessageCreate> {
 }
 ```
 
-`Cooldown` has [a page of its own](/checks/cooldown).
+`Cooldown` takes a few more options, so check [its own page](/checks/cooldown) out.
 
 ### Who counts as an owner
 
@@ -144,7 +150,7 @@ export const seedcord = new Seedcord({
 
 ## Replacing a refusal
 
-Each refusal card uses seedcord's default wording. Replace it when your command has a next step to offer, like pointing someone at the server where it works.
+Each refusal card uses seedcord's default wording. You can replace it when your command has a next step to offer, like pointing someone at the server where it works.
 
 `OwnerOnly`, `GuildOnly`, `DmOnly`, and `Nsfw` take the same [`GateNoticeOptions`](ref:core/GateNoticeOptions). Pass a [`Notice`](ref:core/Notice) class you wrote as `notice` to make the gate throw it in place of its own.
 
@@ -181,6 +187,6 @@ class Locked extends Notice {
 OwnerOnly({ notice: Locked });
 ```
 
-A gate that can refuse for more than one reason takes a class per reason. `RequirePermissions` takes `notInGuild`, `unresolved`, and `missing`. seedcord constructs each class with that refusal's data, so `missing` gets the permission names and `Cooldown`'s `notice` gets `resetAt`, the time in milliseconds when the caller can try again. Each gate in [the catalog table](#the-catalog-gates) links to its API page, which lists every option it takes.
+A gate that can refuse for more than one reason has an option for each reason. `RequirePermissions` takes `notInGuild`, `unresolved`, and `missing`. seedcord constructs each class with that refusal's data, so `missing` gets the permission names and `Cooldown`'s `notice` gets `resetAt`, the time in milliseconds when the caller can try again. Each gate in [the catalog table](#the-catalog-gates) links to its API page, which lists every option it takes.
 
-[Permissions](/checks/permissions) takes the permission gates in turn, including what **Administrator** does to them. When none of the shipped gates fits, you can [write your own](/checks/your-own) or [combine several into one](/checks/combining).
+When none of the built-in gates fits, you can [write your own](/checks/your-own) or [combine several into one](/checks/combining).

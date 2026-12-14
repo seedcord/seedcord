@@ -3,9 +3,9 @@ title: Tuning error behavior
 description: Set what your bot does with an error through the errors block on your config, like the card that a fault shows and what it ignores.
 ---
 
-Something threw inside a handler, and whoever ran the command got seedcord's generic card. The wording on that card is yours to replace. So is the decision about which errors reach a user at all since a message someone has already deleted is nothing they can act on.
+Something threw inside a handler, and whoever ran the command got seedcord's generic card. The wording on that card is yours to replace. The decision about which errors reach a user at all is yours as well because a message that someone already deleted is nothing they can act on.
 
-You set both on the `errors` block [`Seedcord`](ref:gateway/Seedcord) takes on its config. Every key in it is optional.
+You can set both in the `errors` block of the config that you pass to [`Seedcord`](ref:gateway/Seedcord). Every key in it is optional.
 
 ```ts twoslash title="src/bot.ts"
 import { resolve } from 'node:path';
@@ -57,11 +57,11 @@ export const seedcord = new Seedcord({
 
 {/* prettier-ignore-end */}
 
-[Faults](/replying/faults) covers what `catchProcessErrors` turns off.
+`catchProcessErrors` turns off the [process listeners](/replying/faults#throws-outside-a-handler).
 
 ## Replacing the card
 
-Every unknown fault shows the same generic card, asking the user to contact the person set in `notifications.developerUsername`. Replace it when your bot needs its own wording, or an action the user can take from the card.
+Every unknown fault shows the same generic card, asking the user to contact the person set in `notifications.developerUsername`. You can replace it if your bot needs its own wording, or an action that the user can take from the card.
 
 `defaultError` takes a class that seedcord constructs with the fault's uuid and then renders. Subclass [`Notice`](ref:core/Notice) and return your own components from `render()`.
 
@@ -95,7 +95,7 @@ export class BrandedFault extends Notice {
 
 <Callout type="tip">
 
-Put a button on that card. The user can then file the fault themselves. The customId holds the uuid, so the click arrives with the code on it.
+You can put a button on that card so the user can file the fault themselves. The customId holds the uuid, so the click arrives with the code on it.
 
 ```ts twoslash title="src/handlers/ReportFault.ts"
 import { ButtonBuilder } from '@discordjs/builders';
@@ -144,19 +144,19 @@ Add the row to `BrandedCard` through `addActionRowComponents`, passing it `new R
 
 ## The two ignore lists
 
-Both ignore lists start empty, so every api code your own work throws reports as a fault. A real bug surfaces that way, like a double ack from a misplaced `defer()`. Add a code once you've confirmed it's an expected dead end for your bot. A swallowed code still writes a debug line.
+Both ignore lists start empty, so every api code your own work throws reports as a fault. That way a real bug still shows up, like a double ack from a misplaced `defer()`. You should only add a code once you've confirmed it's an expected dead end for your bot. A swallowed code still writes a debug line.
 
 Sending the fault card itself is a separate case. seedcord _always_ ignores a 10062, 40060, or 10008 that comes back from that send, whatever these lists hold. `UnknownInteraction` (10062) means the interaction expired. `InteractionHasAlreadyBeenAcknowledged` (40060) means something has already answered it. `UnknownMessage` (10008) means the message the card would edit was deleted.
 
-<Callout type="transport" only="gateway">
+<Callout type="transport">
 
-`ignoreEventApiCodes` covers the event path, which only a gateway bot has. Discord delivers dead resources on events, like a reaction on a deleted message or a member who just left. Your handler's own fetch can throw on one. Until you add the code, each throw reports once a minute per handler. `UnknownMessage` is 10008, `UnknownMember` is 10007, and `UnknownUser` is 10013.
+`ignoreEventApiCodes` covers event handlers on both transports: discord.js events on gateway and [webhook events](/events/webhook-events) on http. On gateway, Discord sends events about things that may already be deleted, like a reaction on a deleted message or a member who just left. Your handler's own fetch can throw on one. Until you add the code, each throw reports once a minute per handler. `UnknownMessage` is 10008, `UnknownMember` is 10007, and `UnknownUser` is 10013.
 
 </Callout>
 
 ## Catching a framework error
 
-When you wrap a seedcord call in `try`, branch on the error's code. The message wording can change in any release. A change to a code is always marked as breaking, so the changelog tells you when to update your check. Your transport package re-exports what you need from `@seedcord/errors`.
+When you wrap a seedcord call in `try`, branch on the error's code. The message wording can change in any release. A code's number never changes, so your check keeps working on every 1.x release. Your transport package re-exports what you need from `@seedcord/errors`.
 
 - [`SeedcordErrorCode`](ref:errors/SeedcordErrorCode), every code that the framework throws
 - [`isSeedcordError`](ref:errors/isSeedcordError), the guard below

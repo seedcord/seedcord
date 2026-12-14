@@ -3,7 +3,7 @@ title: Combining gates
 description: Combine gates with or() and and() to let a command run when any one passes, like the owner or a moderator, or to group checks you reuse.
 ---
 
-[`@Gated`](ref:core/Gated) requires every gate you list. A command that a bot owner or a moderator can run needs only one of those two checks to pass.
+[`@Gated`](ref:core/Gated) requires every gate you list. Say a command should run for the bot owner or a moderator, though. Then only one of those two checks needs to pass.
 
 [`or`](ref:core/or) combines gates into one that passes when any gate passes. [`and`](ref:core/and) combines them into one that needs every gate. You put the result on a handler like any other gate, or inside another combinator. Both take two gates or more.
 
@@ -36,7 +36,7 @@ A bot owner passes the first gate and never reaches the role check. Anyone holdi
 
 ## and, to treat several gates as one
 
-`@Gated(A(), B())` and `and(A(), B())` refuse under the same conditions. Use `and` when you want those gates as one value, usually to put it inside an `or`.
+`@Gated(A(), B())` and `and(A(), B())` refuse under the same conditions. You'll want `and` when you need those gates as one value, usually to put it inside an `or`:
 
 ```ts twoslash
 import {
@@ -53,7 +53,7 @@ const staffOrOwner = or(staff, OwnerOnly());
 //    ^?
 ```
 
-`staff` runs `GuildOnly` before `RequireRole` since gates run left to right. The first refusal stops the rest.
+`staff` runs `GuildOnly` before `RequireRole` because gates run left to right. The first refusal stops the rest.
 
 The combined gate has the names of its gates, joined with `&` for an `and` and `|` for an `or`. A combinator nested inside another gets parentheses around its name, which is why `staffOrOwner` above reads `(GuildOnly & RequireRole) | OwnerOnly`.
 
@@ -64,11 +64,11 @@ const guildOwner = and(GuildOnly(), OwnerOnly());
 //    ^?
 ```
 
-A compile error prints that name when you put the gate on a handler it doesn't fit.
+That's the name you'll see in your editor's error if you put the gate on a handler it doesn't fit.
 
 ## What each one accepts
 
-The gates decide which handlers the combined gate fits.
+Whether a combined gate fits a handler depends on the gates inside it:
 
 {/* prettier-ignore-start */}
 
@@ -79,7 +79,7 @@ The gates decide which handlers the combined gate fits.
 
 {/* prettier-ignore-end */}
 
-An `and` of an event-only gate and an interaction-only gate doesn't fit any handler since a handler can't provide both contexts. The compiler catches it at the `@Gated` line.
+An `and` of an event-only gate and an interaction-only gate doesn't fit any handler because a handler can't provide both contexts. TS shows you that error right on the `@Gated` line.
 
 ## What counts as declining
 
@@ -97,25 +97,30 @@ A gate inside an `or` declines _only_ when it throws a [`Notice`](ref:core/Notic
 
 {/* prettier-ignore-end */}
 
-Setting `report = true` on your own `Notice` to get a refusal into your logs takes that gate out of the decline path.
+<Callout type="warning">
+
+If you set `report = true` on your own `Notice` to get a refusal into your logs, the `or` would stop at that gate and never try the next one.
+
+</Callout>
 
 ## The refusal when every gate refuses
 
-`or` picks what to throw in three steps.
+`or` picks what to throw in this order:
 
 1. The `fail` option when you passed one.
 2. A list of what each gate needed when every refusal carried a `summary`.
 3. A generic refusal reading "You are not allowed to use this command."
 
-Every catalog gate that refuses with a `Notice` sets a `summary`, so an `or` built from those alone reaches step two. A `notice` you pass to a catalog gate replaces its default, summary included.
+Every catalog gate that refuses with a `Notice` sets a `summary`, except the `unresolved` refusal of `RequirePermissions`, so an `or` built from those alone reaches step two. A `notice` you pass to a catalog gate replaces its default, summary included.
 
 ```txt output
+### Cannot Proceed
 You need to meet at least one of these:
 • be the bot owner
 • hold the <@&221439658686939136> role
 ```
 
-A [gate of your own](/checks/your-own) joins that list once its `Notice` sets `summary`. If a single gate doesn't set a summary, the `or` replaces the whole list with the generic refusal since a partial list would mislead.
+A [gate of your own](/checks/your-own) joins that list once its `Notice` sets `summary`. If a single gate doesn't set a summary, the `or` replaces the whole list with the generic refusal because a partial list would mislead the caller.
 
 ## Wording it yourself
 
@@ -183,7 +188,7 @@ or(OwnerOnly(), RequireRole('221439658686939136'), {
 
 ## Two gates, at least
 
-You can pass `and` or `or` as many gates as you like past two. With one gate, either is that gate on its own, so the compiler rejects it.
+You can pass `and` or `or` as many gates as you like past two. With one gate, either is that gate on its own, so TS flags it:
 
 ```ts twoslash
 // @errors: 2555

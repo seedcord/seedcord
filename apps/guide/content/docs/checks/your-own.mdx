@@ -1,11 +1,11 @@
 ---
 title: Your own gates
-description: Write your own gate with defineGate() when the shipped ones don't fit your rule, and limit it to the handlers it fits.
+description: Write your own gate with defineGate() when the built-in ones don't fit your rule, and limit it to the handlers it fits.
 ---
 
-Some checks belong to your bot alone, like keeping a command to one channel or requiring a linked account. The shipped gates cover owners, roles, permissions, and cooldowns, so a check like that would otherwise go back to the top of every handler that needs it. [`defineGate`](ref:core/defineGate) turns that check into a gate you attach with the rest.
+Some checks belong to your bot alone, like keeping a command to one channel or requiring a linked account. The built-in gates cover owners, roles, permissions, and cooldowns. For anything else, you'd be back to copying the check into the top of every handler that needs it. [`defineGate`](ref:core/defineGate) turns that check into a gate you attach with the rest.
 
-It takes a name and a check. The check reads the context, refuses by [throwing](/replying/throwing), and passes by returning. Here's an example that keeps a command to one channel.
+It takes a name and a check. The check reads the context, refuses by [throwing](/replying/throwing), and passes by returning. Let's write one that keeps a command to one channel:
 
 ```ts twoslash hovers title="src/gates/InChannel.ts"
 import {
@@ -77,11 +77,11 @@ export class Leaderboard extends SlashHandler<'leaderboard'> {
 }
 ```
 
-The `'InChannel'` string you passed to `defineGate` appears in the compile error when you attach the gate to a handler it doesn't fit. [`and`](ref:core/and) and [`or`](ref:core/or) join the names of their gates into one.
+If you attach the gate to a handler it doesn't fit, the error in your editor includes the `'InChannel'` string you passed to `defineGate`. [`and`](ref:core/and) and [`or`](ref:core/or) join the names of their gates into one.
 
 ## What a check reads
 
-Leaving the `ctx` parameter unannotated makes it a [`GateContextBase`](ref:core/GateContextBase), which every handler on both transports provides. These are its fields.
+If you leave `ctx` unannotated, it's a [`GateContextBase`](ref:core/GateContextBase), which every handler on both transports provides. These are its fields:
 
 {/* prettier-ignore-start */}
 
@@ -101,11 +101,11 @@ Leaving the `ctx` parameter unannotated makes it a [`GateContextBase`](ref:core/
 
 A gate that reads _only_ these fields fits any handler you attach it to. `InChannel` above reads one of them, so it works on a slash command, a button, and a message event.
 
-Discord sends your bot's permissions in the invoked channel only with an interaction as its [`app_permissions`](https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-object-interaction-structure) field. To read them, annotate `ctx` with [`AppPermissionsContext`](ref:core/AppPermissionsContext) and read `ctx.appPermissions`. The gate then fits interaction handlers only.
+Discord only sends your bot's permissions for the invoked channel on an interaction, in its [`app_permissions`](https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-object-interaction-structure) field. To read them, annotate `ctx` with [`AppPermissionsContext`](ref:core/AppPermissionsContext) and read `ctx.appPermissions`. The gate then fits interaction handlers only.
 
 ## Narrowing what the gate accepts
 
-Annotating `ctx` with a narrower context changes two things. The check reads the extra fields, and [`@Gated`](ref:core/Gated) rejects the gate on any handler that doesn't have them.
+If you annotate `ctx` with a narrower context, the check can read the extra fields, and [`@Gated`](ref:core/Gated) rejects the gate on any handler that doesn't have them:
 
 ```ts twoslash hovers title="src/gates/NoAttachments.ts"
 import { defineGate, Silence } from '@seedcord/gateway';
@@ -126,7 +126,7 @@ export const NoAttachments = defineGate(
 );
 ```
 
-`ctx.payload` is typed to that one event's argument tuple, so `message` is a discord.js `Message`. Attaching this gate to any other handler fails to compile.
+`ctx.payload` is typed to that one event's argument tuple, so `message` is a discord.js `Message`. On any other handler, your editor flags this gate right away.
 
 <Callout type="tip">
 
@@ -134,7 +134,7 @@ export const NoAttachments = defineGate(
 
 </Callout>
 
-The two gateway contexts carry different fields. Narrow on `ctx.kind` before reading either set.
+The two gateway contexts carry different fields, so you'll need to narrow on `ctx.kind` before you read either set.
 
 {/* prettier-ignore-start */}
 
@@ -151,7 +151,7 @@ The two gateway contexts carry different fields. Narrow on `ctx.kind` before rea
 
 <Callout type="transport">
 
-Both transports export a type called `InteractionGateContext`. Each transport's version has its own fields. Gateway's holds live discord.js objects: a `User` that's always present, plus a `Guild` and a `GuildMember`. Each of those two can be `null`, outside a server or when the cache doesn't have it. Http's holds an `APIUser` and an `APIInteractionGuildMember`, and it doesn't carry `guild` at all. A gate reading `ctx.guild` compiles on gateway. The same gate fails to compile on http.
+Both transports export a type called `InteractionGateContext`. Each transport's version has its own fields. Gateway's holds live discord.js objects: a `User` that's always present, plus a `Guild` and a `GuildMember`. Each of those two can be `null`, outside a server or when the cache doesn't have it. Http's holds an `APIUser` and an `APIInteractionGuildMember`, and it doesn't carry `guild` at all. So a gate that reads `ctx.guild` compiles on gateway, but not on http.
 
 The gateway cache builds that discord.js `Guild`. An http bot doesn't run one. Discord sends it a partial guild carrying `id`, `features`, and `locale`, which `ctx.interaction.guild` reaches.
 
@@ -200,6 +200,6 @@ Gates run one after another, so the `await bans.has` above delays every gate beh
 
 ## What to throw
 
-If you throw a [`Notice`](ref:core/Notice), seedcord replies with what its `render()` builds. If you throw a [`Silence`](ref:core/Silence), seedcord doesn't reply, which suits an event handler. [Refusing a request](/replying/throwing) has both in full, plus what a check throwing anything else produces.
+If you throw a [`Notice`](ref:core/Notice), seedcord replies with what its `render()` builds. If you throw a [`Silence`](ref:core/Silence), seedcord doesn't reply, which suits an event handler. The user gets [the generic fault card](/replying/throwing#what-each-throw-produces) if a check throws anything else.
 
 If you plan to pass a gate to an [`or`](ref:core/or), set `summary` in your `Notice`'s constructor, as in `this.summary = 'run it in #bots'`. When every gate refuses, the `or` [lists each gate's summary](/checks/combining#the-refusal-when-every-gate-refuses). If one gate doesn't set a summary, the `or` shows a generic refusal.

@@ -3,9 +3,9 @@ title: Deployed commands
 description: Control when your bot sends its commands to Discord and which servers get them, and see why a restart waits on Discord or dev skips the deploy.
 ---
 
-Discord keeps its own copy of your commands, and your command folder is the source for it. A deploy overwrites Discord's copy.
+Discord keeps its own copy of your commands, built from your command folder, and every deploy overwrites that copy.
 
-Your bot sends one request per scope. A scope is the list of global commands, or the list of commands in one server. Discord replaces the whole scope with what arrives. If you delete a command file, Discord removes that command on the next deploy unless it was the last one in its scope. A rename does the same to the old name.
+Your bot sends one request per _scope_ (the list of global commands, or the list of commands in one server), and Discord replaces the whole scope with what it receives. If you delete a command file, Discord removes that command on the next deploy unless it was the last one in its scope. A rename does the same to the old name.
 
 ## When a deploy happens
 
@@ -21,37 +21,37 @@ Your bot sends one request per scope. A scope is the list of global commands, or
 
 {/* prettier-ignore-end */}
 
-A started bot deploys on every start, and Discord [rate-limits](https://docs.discord.com/developers/topics/rate-limits) replacing its global commands. In practice that's twice a minute, so a third restart inside that minute has to wait. The log shows how many seconds Discord makes it wait. After 75 seconds startup stops waiting and fails.
+A started bot deploys on every start, and Discord [rate-limits](https://docs.discord.com/developers/topics/rate-limits) replacing its global commands. In practice that's twice a minute, so a third restart inside that minute has to wait. The log shows how many seconds Discord makes it wait. After 75 seconds, the bot stops waiting and fails to start.
 
-The [`seedcord dev`](/tooling/dev) row depends on its [refresh prompt](/tooling/hot-reload#saving-a-command), which shows when you save a command file.
+When you save a command file during [`seedcord dev`](/tooling/dev), it asks whether to [refresh your commands](/tooling/hot-reload#saving-a-command), and `y` deploys them.
 
-A Worker never deploys its commands. It reads the command ids that `seedcord build` wrote into it. Run [`seedcord commands deploy`](/tooling/commands) before you build a Worker. The build reads the ids from Discord and stops with a list of the commands that don't have one. Building a server bot never calls Discord, though starting it does. [Workers](/build/workers) covers the Worker build.
+A Worker never deploys its commands. It reads the command ids that `seedcord build` wrote into it, so run [`seedcord commands deploy`](/tooling/commands) before you [build a Worker](/build/workers). The build reads the ids from Discord and stops with a list of the commands that don't have one. For a server bot, `seedcord build` doesn't call Discord, but starting the bot does.
 
 ## Test servers
 
-A global command takes a while to appear, and a half-built command shouldn't reach every server that your bot is in. To deploy every bare [`@RegisterCommand()`](ref:core/RegisterCommand) command to your test servers only, list them under `commands.guilds`. The command appears there right away. [Commands](/commands#one-list-of-servers-for-every-command) shows the config and the other decorator forms.
+A global command takes a while to appear, and a half-built command shouldn't reach every server that your bot is in. To deploy every bare [`@RegisterCommand()`](ref:core/RegisterCommand) command to your test servers only, list them under [`commands.guilds`](/commands#one-list-of-servers-for-every-command), and they'll appear there right away.
 
-An empty list, or no `guilds` key, deploys those commands globally. A bot from `create-seedcord` reads the list from `TESTING_GUILD_IDS` in `.env`, a comma-separated list of ids.
+If the list is empty or the `guilds` key is missing, those commands deploy globally. A bot from `create-seedcord` reads the list from `TESTING_GUILD_IDS` in `.env`, a comma-separated list of ids.
 
-Your bot has to be in every server on the list. If it isn't, the deploy fails.
+Your bot has to be in every server on the list. The deploy will fail otherwise.
 
 ### In production
 
-Run your production bot as [its own application](/discord-application#make-a-second-application-for-production). If `TESTING_GUILD_IDS` is unset where it runs, its commands deploy globally when it starts. The test servers belong to your test application, so their copies never reach your users.
+Run your production bot as [its own application](/discord-application#make-a-second-application-for-production). If `TESTING_GUILD_IDS` is unset where it runs, its commands deploy globally when it starts. The guild copies in your test servers belong to your test application, so they never reach your users.
 
 ## Deleting your last command leaves it live
 
 A bot with only guild commands has an empty global list. Sending it would wipe the global commands that another deploy put there, so a bot never sends an empty global scope.
 
-That means a deploy can't remove your _last_ global command. Your bot skips that scope, so Discord keeps the copy it has. A guild scope without commands isn't sent at start either.
+That means a deploy can't remove your _last_ global command. Discord keeps the copy it has because the bot skips that scope. A guild scope without commands isn't sent at start either.
 
 `seedcord dev` treats a guild differently. If you delete the last command file for a server and answer `y` to the refresh prompt, dev sends that server an empty list, which clears it. The global scope is the only one dev never clears.
 
-Adding another global command fixes the global scope on the next start. To empty a scope you can't refill, run `seedcord commands purge` for that scope, which [`seedcord commands`](/tooling/commands) explains.
+If you add another global command, your bot replaces the global scope when it next starts, and Discord deletes the old command. To empty a scope that you can't refill, run [`seedcord commands purge`](/tooling/commands) for that scope.
 
 ## `seedcord dev` skips a deploy when nothing changed
 
-Every dev restart would otherwise replace every scope. That uses up the rate limit on commands that haven't changed.
+Without the skip, every dev restart would replace every scope and use up the rate limit on commands that haven't changed.
 
 After each deploy, dev saves one hash per scope in `.seedcord/deployed-commands.json`, filed under your bot's application id. The hash covers the whole definition of every command in the scope. On the next deploy, dev hashes each scope again. It skips a scope when two things hold:
 
@@ -64,9 +64,9 @@ The second check reads Discord. If someone deleted or added a command there sinc
 Skipped the global commands because they match the last deploy.
 ```
 
-When the log shows that line, dev compared only names. Say you deployed other versions of the same commands from another checkout. The names match, so your dev run skips them and Discord keeps the other versions. Run `seedcord commands deploy --force` to deploy anyway, or delete `.seedcord/deployed-commands.json`.
+When the log shows that line, dev only compared the names on Discord with yours. Say you deployed other versions of the same commands from another checkout. The names match, so your dev run skips them and Discord keeps the other versions. Run `seedcord commands deploy --force` to deploy anyway, or delete `.seedcord/deployed-commands.json`.
 
-`seedcord commands deploy` writes the same file. If you deploy from the CLI, the next `seedcord dev` run skips whatever you just sent. A started bot doesn't read the file and deploys every scope that has commands.
+`seedcord commands deploy` writes the same file. The next `seedcord dev` run then skips whatever you just sent from the CLI. A started bot doesn't read the file and deploys every scope that has commands.
 
 ## When Discord refuses a deploy
 

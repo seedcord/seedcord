@@ -3,7 +3,7 @@ title: Cooldowns
 description: Stop someone spamming a command by limiting how often they can run it with Cooldown(), choose who shares a window, and keep windows across restarts.
 ---
 
-A command that calls a paid API or posts in a channel needs a limit, or one person can spam it dozens of times a minute. By hand, that's a map of last-use times in every handler that needs one, plus a reply telling the caller when to try again.
+A command that calls a paid API or posts in a channel needs a limit. Otherwise one person could spam it dozens of times a minute. Without seedcord, you'd keep a map of last-use times in every handler that needs one, plus a reply telling the caller when to try again.
 
 [`Cooldown`](ref:core/Cooldown) is that limit as a gate. It allows a set number of uses per window and refuses once they're used up, with a card that shows when the caller can try again.
 
@@ -66,7 +66,7 @@ A duration literal is digits followed by one lowercase unit.
 
 {/* prettier-ignore-end */}
 
-A literal the parser would reject fails to compile, and the compiler error shows what a duration looks like.
+If you write a literal the parser would reject, TS flags it, and the error shows what a duration looks like:
 
 ```ts twoslash
 // @errors: 2345
@@ -75,7 +75,7 @@ import { Cooldown } from '@seedcord/gateway';
 Cooldown('1.5h');
 ```
 
-An uppercase unit like `'30M'`, a string without a unit like `'30'`, and a zero like `'0s'` fail to compile too. Write `Cooldown('90m')` instead.
+An uppercase unit like `'30M'`, a string without a unit like `'30'`, and a zero like `'0s'` get flagged the same way. Write `Cooldown('90m')` instead.
 
 A duration typed as a plain `string`, like one read from an environment variable, skips that check. If it doesn't parse, `Cooldown` throws `InvalidDuration` when it's called. Inside `@Gated`, that happens as the module loads, so your bot fails to start.
 
@@ -119,9 +119,13 @@ import { Cooldown } from '@seedcord/gateway';
 Cooldown('1h', { per: 'guild' });
 ```
 
-With `per: 'guild'`, every caller outside a server shares one global window. If one person uses the command in a DM, they can use up the window for every other DM caller. Pair it with [`GuildOnly`](ref:core/GuildOnly) when your command should only run in a server anyway.
+<Callout type="warning">
 
-If two handlers use the same settings, they still get separate windows since the key includes the route. If one handler has two `Cooldown` calls with different settings, their windows are separate too.
+With `per: 'guild'`, every caller outside a server shares one global window. If one person uses the command in a DM, they can use up the window for every other DM caller. You should pair it with [`GuildOnly`](ref:core/GuildOnly) when your command should only run in a server anyway.
+
+</Callout>
+
+If two handlers use the same settings, they still get separate windows because the key includes the route. If one handler has two `Cooldown` calls with different settings, their windows are separate too.
 
 ### Replacing the refusal
 
@@ -134,19 +138,13 @@ import {
     toEpochSeconds
 } from '@seedcord/gateway';
 
-import type { EpochMs, ReplyResponse } from '@seedcord/gateway';
-
-declare const components: ReplyResponse['components'];
+import type { EpochMs } from '@seedcord/gateway';
 
 class SlowDown extends Notice {
     public constructor(resetAt: EpochMs) {
         super(
             `Slow down. Try again <t:${toEpochSeconds(resetAt)}:R>.`
         );
-    }
-
-    public override render(): ReplyResponse {
-        return { components };
     }
 }
 
@@ -182,7 +180,7 @@ export class Feed extends SlashHandler<'feed'> {
 
 <Callout type="note">
 
-If two requests for the same key arrive at the same moment, both can find room in the window before either records its use. `Cooldown` then refuses the one that exceeds `limit` in its commit, through [`ctx.core.rateLimiter.charge`](ref:types/IRateLimiter.charge), which records a use only when the window still has room. Put `Cooldown` before your other [effect gates](/checks/effect-gates) because seedcord doesn't undo a commit that has already run.
+When two requests for the same key arrive at once, `Cooldown` can still refuse one of them in its commit. It's best to put `Cooldown` before your other [effect gates](/checks/effect-gates) because seedcord doesn't undo a commit that has already run.
 
 If several copies of your bot share one database, a tight burst across copies can exceed `limit`. A `kv` driver that implements [`KvVersionedDriver`](ref:types/KvVersionedDriver), like [`D1Driver`](ref:core/D1Driver), stops that.
 

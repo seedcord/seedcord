@@ -5,13 +5,13 @@ description: Take over a paginator's whole message with render() when the defaul
 
 By default a paginator sends one container with your items as lines and a row of nav buttons under them. A page with a header, a thumbnail per entry, or the buttons somewhere else needs more.
 
-`render` takes that job. It replaces the page seedcord would have built, nav row included. seedcord sends exactly what you return.
+That's what `render` is for. It replaces the page that seedcord would have built, nav row included, and seedcord sends exactly what you return.
 
 The function receives two arguments. `view` is the [`PageView`](ref:core/PageView) the source returned, holding this page's items. `controls` is a [`PaginatorControls`](ref:core/PaginatorControls), which builds nav buttons that point at the right page.
 
 ## A page without buttons on it
 
-Start with a `render` that ignores `controls` and returns a string.
+Let's start with a `render` that ignores `controls` and returns a string:
 
 ```ts twoslash hovers title="src/handlers/Feed.ts"
 import {
@@ -54,9 +54,9 @@ export class FeedList extends SlashHandler<'feed'> {
 }
 ```
 
-If you run that, you get one line of text and no button to reach page two. `FeedNav` is wired correctly. It never runs because the message doesn't have a button with its route. Everything below puts the buttons back.
+If you run that, you'll get one line of text and no button to reach page two. `FeedNav` is wired correctly, but it never runs because the message doesn't have a button with its route. We'll put the buttons back in a moment.
 
-A string is one of three shapes `render` can return.
+A string is one of three things `render` can return:
 
 {/* prettier-ignore-start */}
 
@@ -70,7 +70,7 @@ A string is one of three shapes `render` can return.
 
 ## Putting the buttons back
 
-[`controls.row()`](ref:core/PaginatorControls.row) returns a finished action row. List the keys you want in the order you want them on screen.
+[`controls.row()`](ref:core/PaginatorControls.row) returns a finished action row. List the keys you want in the order you want them on screen:
 
 ```ts twoslash title="src/components/FeedCard.ts"
 import { BuilderComponent } from '@seedcord/gateway';
@@ -104,7 +104,7 @@ export class FeedCard extends BuilderComponent<'container'> {
 }
 ```
 
-Now `render` takes both arguments and hands the card back.
+Now `render` takes both arguments and returns the card:
 
 ```ts twoslash
 import { CursorSource, Paginator } from '@seedcord/gateway';
@@ -141,7 +141,7 @@ export const Feed = new Paginator({
 });
 ```
 
-The `controls.row('prev', 'indicator', 'next')` call inside `FeedCard` builds each button with its target page already set, and disables it at the ends of the list. **Prev** on page one comes back greyed out with nothing left for you to wire.
+The `controls.row('prev', 'indicator', 'next')` call inside `FeedCard` builds each button with its target page already set, and disables it at the ends of the list. **Prev** on page one comes back greyed out, and you don't have to wire anything for it.
 
 ### The control keys
 
@@ -157,15 +157,15 @@ controls.row('
 //            ^|
 ```
 
-The indicator is a disabled button showing the page text, `Page 2 of 4` when the source counted and `Page 2` when it couldn't. A cursor source never counts, so `last` can't point at a page and `controls` always disables it there. `first` still works since page zero doesn't need a total. The fence above skips both and keeps three keys, the same row seedcord's default draws for a cursor source.
+The indicator is a disabled button showing the page text, `Page 2 of 4` when the source counted and `Page 2` when it couldn't. A cursor source never counts, so `last` can't point at a page and `controls` always disables it there. `first` still works because page zero doesn't need a total. The row in `FeedCard` skips both and keeps three keys, the same row that seedcord's default draws for a cursor source.
 
 An [`ArraySource`](ref:gateway/ArraySource) has its total, so a row there can take every key.
 
-`row()` throws on an empty list, on more than five keys, and on the same key twice. Two copies of one control get the same custom id, which Discord rejects.
+`row()` throws on an empty list, on more than five keys, and on the same key twice. Two copies of one control would get the same custom id, which Discord rejects.
 
 ### One button at a time
 
-`row()` builds every button with its default label and color. [`controls.button()`](ref:core/PaginatorControls.button) returns them one at a time so you can pass cosmetics.
+`row()` builds every button with its default label and color. [`controls.button()`](ref:core/PaginatorControls.button) returns them one at a time so you can change how each one looks:
 
 ```ts twoslash
 import { BuilderComponent } from '@seedcord/gateway';
@@ -209,10 +209,10 @@ An emoji with no `label` gives an icon-only button, which is what `prev` and `ne
 
 <Callout type="warning">
 
-Only change how the buttons look, like their label or emoji. Each button's custom id holds the page it opens, so don't change it with `setCustomId`. `setStyle` with `ButtonStyle.Link` or `ButtonStyle.Premium` makes the reply fail because Discord doesn't allow a custom id on either style.
+Only change how the buttons look, like their label or emoji. Each button's custom id holds the page it opens, so don't change it with `setCustomId`.
 
 </Callout>
 
-If your own header prints the total, check `view.totalPages` first since a cursor source leaves it `undefined`. [Sources](/components/pagination-sources) lists every field on a `PageView`.
+If your own header prints the total, check `view.totalPages` first because a cursor source leaves it `undefined`. You can read any other [field on the `PageView`](/components/pagination-sources#the-page-that-a-source-returns) the same way.
 
-[Paging it yourself](/components/pagination-headless) is the last step. It uses the page math without the paginator.
+If you'd rather skip the paginator and only keep its page math, you can [page it yourself](/components/pagination-headless).

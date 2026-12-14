@@ -5,7 +5,7 @@ description: Run a task once at a later time with its own data, like an unban a 
 
 Some work has to happen later, like lifting a ban a day after `/tempban`. With `setTimeout`, that unban would be a timer in your bot's memory, and a restart before it ran would lose it.
 
-The [tasks plugin](/plugins/tasks) keeps that work as a _job_: one run of a task at a later time, with some data. [`schedule()`](ref:plugin-tasks/Tasks.schedule) writes the job to your [kv store](/built-ins) first, and then sets a timer. If your kv store keeps its records on disk or in a database, the job is still there after a restart. The job [waits under `seedcord dev`](/plugins/tasks#tasks-in-development).
+The [tasks plugin](/plugins/tasks) keeps that work as a _job_: one run of a task at a later time, with some data. [`schedule()`](ref:plugin-tasks/Tasks.schedule) writes the job to your [kv store](/built-ins) first, and then sets a timer. If your kv store keeps its records on disk or in a database, the job is still there after a restart. Under `seedcord dev`, though, jobs [don't run on their own](/plugins/tasks#tasks-in-development).
 
 This page assumes the plugin is attached under the key `tasks`. Handlers reach it as [`this.core.tasks`](/plugins#reading-it-from-a-handler) after you run [`seedcord codegen`](/plugins/typing).
 
@@ -49,11 +49,17 @@ await this.core.rest.delete(Routes.guildBan(guildId, userId));
 
 </Callout>
 
-A scheduled task doesn't use `protect`. If two jobs of `Unban` are set for the same time, both run at once.
+A task without a pattern doesn't use `protect`. If two jobs of `Unban` are set for the same time, both run at once.
+
+<Callout type="tip">
+
+You can schedule a cron job too, as long as it doesn't declare data. `schedule(Digest, { in: '2h' })` runs `Digest` once more in two hours, on top of its pattern. A cron job keeps `protect`, so if its last run hasn't finished, the scheduled run waits for it.
+
+</Callout>
 
 ## Scheduling a job
 
-`schedule()` takes the task's class and a time. Pass `in` with a duration like `'1d'`, or `at` with a `Date` or a timestamp in milliseconds. If the time has already passed, the job runs right away.
+`schedule()` accepts the task's class and a time. Pass `in` with a duration like `'1d'`, or `at` with a `Date` or a timestamp in milliseconds. If the time has already passed, the job runs right away.
 
 ```ts twoslash title="src/handlers/TempBan.ts"
 // ---cut-start---
@@ -97,16 +103,16 @@ export class TempBan extends SlashHandler<'tempban'> {
         const key = `${guildId}:${userId}`;
 
         const earlier = await unbanJobs.get(key);
-        if (earlier !== undefined) {
-            await this.core.tasks.cancel(earlier);
-        }
-
         const job = await this.core.tasks.schedule(Unban, {
             //  ^?
             in: '1d',
             data: { guildId, userId }
         });
         await unbanJobs.set(key, job.id);
+
+        if (earlier !== undefined) {
+            await this.core.tasks.cancel(earlier);
+        }
 
         await guild.bans.create(userId);
         await this.reply('Banned for a day.');
@@ -116,19 +122,19 @@ export class TempBan extends SlashHandler<'tempban'> {
 
 `TempBan` does three things, in this order:
 
-1. If the member already has an unban waiting from an earlier `/tempban`, it cancels that job. Otherwise the old job would unban them early.
-2. It schedules the new unban and stores the job's `id` in the `unban-job` collection so that `/unban` can cancel it later. The key holds the server's id and the member's id because one member can be banned in two servers that use your bot.
+1. It schedules the new unban and stores the job's `id` in the `unban-job` collection so that `/unban` can cancel it later. The key holds the server's id and the member's id because one member can be banned in two servers that use your bot.
+2. If the member already had an unban waiting from an earlier `/tempban`, it cancels that job. Otherwise the old job would unban them early.
 3. It bans the member.
 
-Since the ban comes last, nobody gets banned if `schedule()` throws. If the ban fails instead, the unban still runs a day later. Discord rejects that unban with [`Unknown Ban`](https://discord.com/developers/docs/topics/opcodes-and-status-codes#json-json-error-codes) (10026), so the run fails and doesn't change anything.
+If `schedule()` throws, nothing has changed yet. Nobody gets banned, and an earlier unban still runs.
 
 `job` is a [`ScheduledJob`](ref:plugin-tasks/ScheduledJob) with the job's `id`, its task's `key`, and its `at` time as a `Date`. It doesn't hold the job's data, so you can't look up a member's job from [`jobs()`](ref:plugin-tasks/Tasks.jobs). That's why `TempBan` stores the id itself.
 
 `schedule()` resolves once your kv store holds the job, so always await it. TypeScript checks the call for you:
 
-- [`ValidDuration`](ref:utils/ValidDuration) checks `in`: a whole number above 0 followed by `ms`, `s`, `m`, `h`, or `d`. `'1.5h'` fails to compile.
-- `data` has to match the type on `Unban`. If you leave out `userId`, it fails to compile.
-- If the task doesn't declare data, passing `data` fails to compile.
+- [`ValidDuration`](ref:utils/ValidDuration) checks `in`: a whole number above 0 followed by `ms`, `s`, `m`, `h`, or `d`. `'1.5h'` gets a red squiggle.
+- `data` has to match the type on `Unban`. If you leave out `userId`, your editor flags it.
+- If the task doesn't declare data, TS flags any `data` you pass.
 
 ## Cancelling a job
 
@@ -173,9 +179,7 @@ export class LiftBan extends SlashHandler<'unban'> {
 }
 ```
 
-`LiftBan` reads the id that `TempBan` stored and passes it to [`cancel()`](ref:plugin-tasks/Tasks.cancel). `cancel()` deletes the job and resolves to `true`. It resolves to `false` if the id doesn't match a job, or if the job's run has already started.
-
-`jobs()` returns an array with a `ScheduledJob` for each job that's waiting in this process.
+In `LiftBan`, you read the id that `TempBan` stored and pass it to [`cancel()`](ref:plugin-tasks/Tasks.cancel). `cancel()` deletes the job and resolves to `true`. It resolves to `false` if the id doesn't match a job, or if the job's run has already started.
 
 ## What job data can hold
 
@@ -194,9 +198,9 @@ export class Remind extends Task<{ text: string; sentAt: Date }> {
 }
 ```
 
-You pass `sentAt` as a `Date`, but the plugin stores it as an ISO string. `Remind` builds a `Date` from that string again before using it.
+You pass `sentAt` as a `Date`, but the plugin stores it as an ISO string. So in `Remind`, you have to build a `Date` from that string again before you use it.
 
-JSON can't store a `Map`, a `Set`, a function, or a `bigint`. If `data` holds one, the `schedule()` call fails to compile.
+JSON can't store values like a `Map`, a `Set`, a function, or a `bigint`. If `data` holds one, TS flags the `schedule()` call.
 
 ```ts twoslash
 // @errors: 2322
@@ -220,7 +224,7 @@ await tasks.schedule(Tally, {
 
 ## Keeping jobs through a restart
 
-Without a driver, your kv store keeps its records in memory, so your jobs are lost when the bot restarts. The plugin logs a warning the first time you schedule a job that way. To keep jobs, set `kv` on your `Seedcord` config.
+Without a driver, your kv store keeps its records in memory, so your jobs are lost when the bot restarts. To keep jobs, set `kv` on your `Seedcord` config.
 
 ```ts twoslash title="src/bot.ts"
 import KeyvSqlite from '@keyv/sqlite';
@@ -264,13 +268,13 @@ The plugin stores jobs under the key that you pass to `attach`, here `'tasks'`. 
 
 ## When a job runs twice
 
-The plugin deletes a job once its run ends. If the process dies during the run, your kv store still holds the job, and it runs again after the restart. The job also runs again if the task throws while the bot shuts down. The same happens when the plugin can't delete the job after the run.
+The plugin deletes a job once its run ends. If the process dies during the run, or shutdown stops the run before it finishes, your kv store still holds the job, and it runs again after the restart.
 
-The plugin doesn't stop that second run, so write each scheduled task to be safe to run twice. A second run of `Unban` gets the `Unknown Ban` error from Discord, which is harmless. A task that sends a DM isn't safe. Record each DM in [`core.kv`](/built-ins) and check for it before you send.
+The plugin doesn't stop that second run, so write each scheduled task to be safe to run twice. A second run of `Unban` gets the [`Unknown Ban`](https://discord.com/developers/docs/topics/opcodes-and-status-codes#json-json-error-codes) error from Discord, which is harmless. A task that sends a DM isn't safe. Record each DM in [`core.kv`](/built-ins) and check for it before you send.
 
 ### Trying again after a failure
 
-If `execute()` throws, the plugin logs the error and doesn't run that job again. To try again, schedule a new job from [`onError()`](ref:plugin-tasks/Task.onError). Count the attempts in `data` so that the retries stop after a few.
+If `execute()` throws, the plugin logs the error and doesn't run that job again. To try again, schedule a new job from [`onError()`](ref:plugin-tasks/Task.onError). Count the attempts in `data` so that the retries stop after `MAX_ATTEMPTS`.
 
 ```ts twoslash title="src/tasks/Unban.ts"
 import { RegisterTask, Task } from '@seedcord/plugin-tasks/gateway';
@@ -324,9 +328,7 @@ function isUnknownBan(error: Error): boolean {
 }
 ```
 
-With `attempt` in the data, `TempBan` has to pass `attempt: 1` too. The job runs at most three times, and `onError()` stops early on `Unknown Ban` since that error means the member isn't banned anymore. `onError()` also stores the new job's `id` in `unban-job`, so `/unban` can cancel the retry.
-
-If the bot shuts down during a run, the plugin skips `onError()`. The job is still in your kv store and runs after the restart, so you don't need a retry for it.
+With `attempt` in the data, `TempBan` has to pass `attempt: 1` too. The job runs at most three times, and `onError()` stops early on `Unknown Ban` because that error means the member isn't banned anymore. `onError()` also stores the new job's `id` in `unban-job`, so `/unban` can cancel the retry.
 
 ## Renaming a task
 
@@ -334,7 +336,7 @@ The plugin finds the task for a stored job by its key, and the key is the class 
 
 <Callout type="warning">
 
-If you rename `Unban` while jobs are waiting, no task has their key anymore. The plugin logs a warning and leaves those jobs in your kv store, and they don't run. Pass the old name as `key` to keep them working.
+If you rename `Unban` while jobs are waiting, no task has their key anymore. The plugin logs a warning and leaves those jobs in your kv store, so they don't run. Pass the old name as `key` to keep them working.
 
 </Callout>
 
@@ -358,7 +360,7 @@ export class ReleaseBan extends Task<{
 
 ## Sharing one kv store between processes
 
-A process reads the stored jobs when it starts, and the plugin doesn't lock a job. So if two processes of your bot use the same kv store, both run every job that was stored when they started. Give each process its own store, or attach the plugin in one process only.
+A process reads the stored jobs when it starts, and the plugin doesn't lock a job. So if two processes of your bot use the same kv store, both can run the same job. Give each process its own store, or attach the plugin in one process only.
 
 ## Errors from schedule()
 
@@ -367,7 +369,6 @@ A process reads the stored jobs when it starts, and the plugin doesn't lock a jo
 | error | when |
 | --- | --- |
 | `InvalidDuration` | `in` is a `string` that isn't a duration |
-| `PluginTasksDurationTooLong` | the time that `in` gives falls after the year 275760, the last date a `Date` can hold |
 | `PluginTasksInvalidOption` | `at` is an invalid `Date` or `NaN` |
 | `PluginTasksAtTooEarly` | `at` is a number before the year 2000, including `0` and negative numbers |
 | `PluginTasksNotLoaded` | the plugin didn't load the class from its `path` |

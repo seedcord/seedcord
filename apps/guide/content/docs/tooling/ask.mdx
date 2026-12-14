@@ -3,13 +3,13 @@ title: Searching the guide
 description: Search the guide from your terminal with seedcord ask, using a question, a pasted error, or an error code, and get the matching sections as links or text.
 ---
 
-`seedcord ask` searches the guide from your terminal. Use it to look up an error you just hit, or to check whether seedcord already ships something before you write it yourself. A coding agent can run it too.
+`seedcord ask` searches the guide from your terminal. Use it to look up an error you just hit, or to check whether seedcord already includes something before you write it yourself. A coding agent can run it too. It doesn't need a project, so you can run it through `pnpm dlx` before your bot exists.
 
 It runs the search behind the **Related** results in the guide's search dialog. That search matches by meaning, so your question doesn't have to use the guide's words.
 
 <Shell exec="seedcord ask how do i stop someone spamming a command" />
 
-The answer lists each matching page with its matching sections, and a link to each section. Before your bot exists, you can run it outside a project through `pnpm dlx`.
+The answer lists each matching page with its matching sections, and a link to each section.
 
 <Callout type="warning">
 
@@ -43,7 +43,7 @@ A seedcord error starts with its code in brackets, like `[3116]`. The guide's pa
 
 {/* prettier-ignore-end */}
 
-The answer starts with `3116 is CliDependencyMissing`. Inside a longer question, the command doesn't read a bare four-digit number as an error code since it could be a port, year, or something else entirely. If that number is also an error code, the answer adds a command like `seedcord ask "error 3116"` that looks up the code.
+The answer starts with `3116 is CliDependencyMissing`. Inside a longer question, the command doesn't read a bare four-digit number as an error code since it could be a port or a year. If that number is also an error code, the answer adds a command like `seedcord ask "error 3116"` that looks up the code.
 
 ## Running it from a script or an agent
 

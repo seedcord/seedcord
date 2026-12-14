@@ -3,13 +3,13 @@ title: Commands
 description: Create your first slash command from two files, one that declares it to Discord and one that answers it when someone runs it.
 ---
 
-Slash commands are the way Discord gives people to reach your bot, and they run without a privileged intent. Discord needs your command's shape before anyone can run one, and when someone does, the interaction it sends back includes that command's name. Uploading a shape and routing a name are different jobs.
+Slash commands are the main way people reach your bot in Discord, and they don't _even_ need a privileged intent. Before anyone can run a command, your bot has to send Discord its name, description, and options. When someone runs it, Discord sends back an interaction with the command's name in it, and seedcord uses that name to find your handler. Those are two different jobs, so each one gets its own file.
 
-Each of those gets a file. A command file declares what Discord shows people. A handler file runs when someone uses it.
+The command file declares what Discord shows people, and the handler file runs when someone uses the command.
 
 ## The command file
 
-This `/ban` command takes a user and an optional reason.
+We'll start with a `/ban` command that takes a user and an optional reason.
 
 ```ts twoslash title="src/commands/Ban.ts"
 import {
@@ -38,13 +38,11 @@ export class Ban extends BuilderComponent<'command'> {
 }
 ```
 
-`'command'` picks which discord.js builder you get. TypeScript reads it from the generic and the constructor takes it at runtime.
+`'command'` picks which discord.js builder you get. It shows up twice. TypeScript reads it from the generic, and the constructor needs it at runtime.
 
-`this.instance` is that builder. Every builder method you already know works on it.
+`this.instance` is that builder, so every builder method you already know works on it.
 
-[`BuilderComponent`](ref:core/BuilderComponent) calls `setContexts` with `Guild`, so your command only shows up in servers.
-
-`setContexts` replaces the whole list every time it runs, so pass `Guild` again alongside whatever you are adding. `BotDM` covers DMs with your bot and `PrivateChannel` covers group DMs.
+[`BuilderComponent`](ref:core/BuilderComponent) calls `setContexts` with `Guild`, which means your command only shows up in servers. To allow DMs as well, call `setContexts` yourself. It replaces the whole list each time, so make sure you pass `Guild` again alongside what you're adding. `BotDM` covers DMs with your bot, and `PrivateChannel` covers group DMs.
 
 ```ts plain
 this.instance.setContexts(
@@ -53,17 +51,21 @@ this.instance.setContexts(
 );
 ```
 
-Put the file under the `commands` path that your `bot.ts` declares. seedcord imports every file under that path at startup and sends the commands to Discord.
+You need to put the command file under the `commands` path from your `bot.ts` because seedcord imports every file there at startup and sends the commands to Discord.
 
 ## Global or one server
 
-The `/ban` sample passes `'global'` to show that form. A bare `@RegisterCommand()`, which a scaffolded bot uses, follows [`commands.guilds`](#one-list-of-servers-for-every-command) instead.
+The `/ban` sample passes `'global'` to show that form. A bare `@RegisterCommand()` (what a scaffolded bot uses) follows [`commands.guilds`](#one-list-of-servers-for-every-command) instead.
 
 `'global'` puts the command in every server your bot is in. A global command takes a while to show up, and Discord doesn't publish how long that takes.
 
-For one server, pass `'guild'` with the ids. The command appears there right away.
+To put the command in one server, pass `'guild'` with the ids. It appears there right away:
 
-That speed is why you point your test application at test servers. With the decorator bare, [`commands.guilds`](#one-list-of-servers-for-every-command) picks the servers for each environment. Pass `'guild'` with ids only for a command that belongs in those servers in production too, like an admin command for your own server.
+```ts plain
+@RegisterCommand('guild', ['613425648685547541'])
+```
+
+Because a guild command appears right away, you should point your test application at test servers. If you leave the decorator bare, [`commands.guilds`](#one-list-of-servers-for-every-command) picks the servers for each environment. Only pass `'guild'` with ids for a command that belongs in those servers in production too, like an admin command for your own server. TypeScript rejects [`@RegisterCommand('guild')`](ref:core/RegisterCommand) without the ids.
 
 <Callout type="warning">
 
@@ -71,17 +73,11 @@ If you change a command's decorator from `'guild'` to `'global'`, Discord keeps 
 
 </Callout>
 
-```ts plain
-@RegisterCommand('guild', ['613425648685547541'])
-```
-
-`'guild'` needs its ids. [`@RegisterCommand('guild')`](ref:core/RegisterCommand) on its own doesn't match any overload, so TypeScript rejects it before you run anything. A JavaScript caller reaching the same line throws `DecoratorCommandGuildWithoutGuilds` at startup.
-
 ### One list of servers for every command
 
-You paste the same ids into every command file. Eighty commands means eighty copies of one array, and a new server would mean editing all of them.
+Without a shared list, you'd have to paste the same ids into every command file. Eighty commands would mean eighty copies of one array, and adding a server would mean editing all of them.
 
-`commands.guilds` holds the list once to save you that effort.
+With `commands.guilds`, you write the list once.
 
 ```ts twoslash title="src/bot.ts"
 import { Seedcord } from '@seedcord/gateway';
@@ -107,19 +103,19 @@ A command decorated with [`@RegisterCommand()`](ref:core/RegisterCommand) deploy
 @RegisterCommand()
 ```
 
-When `guilds` is unset or empty, those same commands deploy globally. Your command files don't change. Leave `TESTING_GUILD_IDS` unset where your production bot runs, as [In production](/commands/deployed#in-production) shows.
+If `guilds` is unset or empty, those same commands deploy globally without any change to your command files. A scaffolded bot fills `commands.guilds` from `TESTING_GUILD_IDS` in `.env`, so you should leave that variable unset [where your production bot runs](/commands/deployed#in-production).
 
-When you pass a scope yourself, seedcord skips the list. `'global'` keeps the command global. `'guild'` with ids sends it to those servers. Add `'config'` to that array to send the command to the configured servers as well.
+When you pass a scope yourself, seedcord skips the list. `'global'` keeps the command global, and `'guild'` with ids sends it to those servers. You can add `'config'` to that array to also send the command to the servers in `commands.guilds`.
 
 ```ts plain
 @RegisterCommand('guild', ['config', '613425648685547541'])
 ```
 
-`'config'` there stands for every id under `commands.guilds`, so seedcord registers this command in those servers and in `613425648685547541`. If `commands.guilds` is empty, the same line throws `CoreCommandGuildsEmpty` at startup, and the message points to your command class.
+`'config'` there stands for every id under `commands.guilds`, so seedcord registers this command in those servers and in `613425648685547541`. seedcord throws `CoreCommandGuildsEmpty` at startup if `commands.guilds` is empty. The error message points to your command class.
 
 ## Codegen
 
-`seedcord codegen` imports every command file, constructs each command it finds, calls `toJSON()` on the builder, and writes `src/seedcord-gen.ts`.
+`seedcord codegen` builds every command you declared and writes their types to `src/seedcord-gen.ts`.
 
 ```ts title="src/seedcord-gen.ts" output
 declare module '@seedcord/gateway' {
@@ -135,13 +131,13 @@ declare module '@seedcord/gateway' {
 }
 ```
 
-Commit that file. The next codegen run overwrites whatever you put there by hand, and a checkout without it fails `tc` on every handler.
+Make sure to commit that file because the typecheck (`tc`) needs it to, well, check the types. It's best to not edit this as seedcord will overwrite it the next time codegen finds a change.
 
-[`SlashRegistry`](ref:core/SlashRegistry) ships empty, so `keyof SlashRegistry` is `never` until codegen fills it in. A handler can't declare its route before that.
+[`SlashRegistry`](ref:core/SlashRegistry) starts out empty, so `keyof SlashRegistry` is `never` until codegen fills it in. A handler can't declare its route before that.
 
 <Callout type="tip">
 
-A stale generated file doesn't break anything at runtime since nothing there reads these types. Run your project's `tc` script to catch it.
+A stale generated file doesn't break anything at runtime because nothing at runtime reads these types. Your project's `tc` script catches it.
 
 You can turn on [`dev.hmr.typecheck`](/build/config#every-key) to run `tsc --watch` next to the bot during `seedcord dev`, at the cost of a second node process.
 
@@ -160,11 +156,11 @@ export default defineConfig({
 
 </Callout>
 
-Outside `seedcord dev`, run `seedcord codegen` after you add a command or change its options. Dev runs codegen every time the bot starts and when you answer `y` to the refresh prompt.
+`seedcord dev` runs codegen every time the bot starts and when you answer `y` to the refresh prompt. If you don't use `seedcord dev`, run `seedcord codegen` yourself after you add a command or change its options.
 
 ## The handler file
 
-Now the code that runs when someone uses `/ban`.
+Now let's write the code that runs when someone uses `/ban`:
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -184,27 +180,27 @@ export class Ban extends SlashHandler<'ban'> {
 }
 ```
 
-`'ban'` appears twice, on the decorator and on the generic, and both take the command's own name. A mismatch is a compile error.
+`'ban'` appears twice (on the decorator and on the generic), and both take the command's own name. TS will show you red squiggles if they don't match.
 
 The two do different jobs. The decorator registers the route at startup, and the generic types `this.options` from what the command declared. Writing the name in both keeps `extends` a plain class name, so go-to-definition opens `SlashHandler` itself.
 
-`target` was required on the command so it doesn't need a null check. `reason` was optional, so it can be null.
+`target` is required on the command, so it's _always_ there and you can skip the null check entirely. `reason` is optional though, and that one can still be `null`.
 
-Put this handler's file under the `interactions` path, the folder seedcord scans for handlers.
+Put this handler's file under the `interactions` path (the folder seedcord scans for handlers). Otherwise seedcord won't find it, and the command would end up getting the default reply.
 
 ## A command without a handler
 
-seedcord warns at startup about any route with nothing to answer it. The error says which route.
+At startup, seedcord warns about every command route that doesn't have a handler and tells you which one:
 
 ```txt output
 Slash route ban doesn't have a registered @SlashRoute handler.
 ```
 
-The command still reaches Discord. Anyone who runs it gets `This doesn't do anything right now.`
+The command still reaches Discord, and anyone who runs it gets "This doesn't do anything right now."
 
 <Callout type="tip">
 
-To send something else, pass your own [`InteractionHandler`](ref:gateway/InteractionHandler) class as `interactions.unhandled`. It answers every command, button, menu, and modal that doesn't have a handler. You can do whatever you'd do in a regular handler inside it.
+To change that reply, pass your own [`InteractionHandler`](ref:gateway/InteractionHandler) class as `interactions.unhandled`. It answers every command, button, menu, and modal that doesn't have a handler. Inside it, you can reply the same way a regular handler does.
 
 ```ts twoslash title="src/bot.ts"
 import {
@@ -233,9 +229,9 @@ export const seedcord = new Seedcord({
 
 ## When a command's constructor throws
 
-Codegen constructs every command it finds. An error thrown in a constructor stops the run, and it'll tell you which class and which file.
+Codegen constructs every command it finds. If a constructor throws, codegen stops with an error that says which class and which file:
 
 ```txt output
-Roster threw while codegen constructed it. Fix its constructor in
+Roster threw while seedcord constructed it. Fix its constructor in
 src/commands/Roster.ts. Cannot read properties of undefined (reading 'guildId')
 ```

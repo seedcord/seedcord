@@ -3,9 +3,9 @@ title: Components
 description: Build the components that your bot sends, like buttons, rows, and containers, as classes over the discord.js builders, with your bot color and emojis by name.
 ---
 
-A line of text needs only `this.reply('Banned.')`. A container with a heading, a body, and a row of buttons under it needs a discord.js builder. You put that builder in a class.
+A line of text needs only `this.reply('Banned.')`. A container with a heading, a body, and a row of buttons under it needs a discord.js builder, and in seedcord you put that builder in a class.
 
-Subclass [`BuilderComponent`](ref:core/BuilderComponent), name the builder you want in the generic and in the `super()` call, and build the thing in the constructor.
+Let's build a ban card. Subclass [`BuilderComponent`](ref:core/BuilderComponent), put the builder you want in the generic and in the `super()` call, and build the card in the constructor:
 
 ```ts twoslash title="src/components/BanCard.ts"
 import { BuilderComponent } from '@seedcord/gateway';
@@ -22,15 +22,13 @@ export class BanCard extends BuilderComponent<'container'> {
 }
 ```
 
-`'container'` appears twice up there, once in the generic and once in the `super()` call. The `super()` argument picks which builder gets constructed. The generic types `this.instance` as that builder. `ContainerBuilder` doesn't have `setTitle`, so calling it will stop the build.
+`'container'` appears twice in the sample because the `super()` argument picks which builder seedcord constructs, and the generic gives `this.instance` that builder's type. TS will show you red squiggles if they don't match.
 
-Write the two the same. The compiler rejects a mismatch.
+`name` and `reason` arrive through the constructor, so one `BanCard` covers every ban card your bot sends. Your ban handler passes its own values, and the next handler that needs a card just imports the same file.
 
-`name` and `reason` arrive through the constructor, so one `BanCard` covers every ban card your bot sends. Your ban handler passes its own values. The next handler that needs one imports the same file.
+To reword the card, you only change one line in `BanCard.ts`, and _every_ handler that sends one gets the new wording.
 
-To reword the card, you change one line in `BanCard.ts`. Every handler that sends one gets the new wording.
-
-`this.instance` is protected, so your handler reads `.component` to get the builder out.
+`this.instance` is protected, so your handler has to read `.component` to get the builder out:
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -55,7 +53,7 @@ export class Ban extends SlashHandler<'ban'> {
 
 `card.component` there is the live builder, so a setter you call on it does change the message. Nothing stops you.
 
-Make that call in the constructor anyway. `this.instance` is protected to keep a ban card's whole description in one file. A call from your handler splits that description across two. Then, if you go to `BanCard.ts`, you no longer see the complete card.
+You should still make that call in the constructor. seedcord keeps `this.instance` protected so you can read a ban card's whole description in one file. If your handler calls a setter too, that description would end up split across two files, and `BanCard.ts` would no longer show the complete card.
 
 Reading `.component` also applies your [bot color](#your-bot-color). The color resolves on that first read, so the component gets whatever `botColor` holds at that moment, even if you built it earlier.
 
@@ -63,7 +61,7 @@ Reading `.component` also applies your [bot color](#your-bot-color). The color r
 
 seedcord imports your commands, handlers, events, and subscribers from the paths you set in your bot config. Your own code imports a component directly, so your config never mentions that folder. Make one anyway, at `src/components`, and think in building blocks.
 
-A container is a building block, and so is a text display, a row of buttons, a modal, or a row of inputs. So is a menu builder that creates its values dynamically or adds items conditionally. Each one is a `BuilderComponent` subclass in that folder. Your handlers import the ones they send.
+A container is a building block, and so is a text display, a row of buttons, a modal, or a row of inputs. So is a menu builder that creates its values dynamically or adds items conditionally. Each one is a `BuilderComponent` or `RowComponent` subclass in that folder. Your handlers import the ones they send.
 
 For example, you put a `BanCard` and a `BanActions` row of buttons in that folder, and your `Ban` handler imports both.
 
@@ -81,7 +79,7 @@ src/
 
 ## A row of buttons
 
-`ActionRowBuilder` is generic over the components inside it, so a row you build by hand writes the child builder into the type every time. [`RowComponent`](ref:core/RowComponent) takes a key and does that for you, typing `this.instance` to whatever the row holds. A row holds buttons or one select menu.
+`ActionRowBuilder` is generic over the components inside it, so without seedcord you'd have to write the child builder into the type every time. [`RowComponent`](ref:core/RowComponent) takes a key and does that for you, typing `this.instance` to whatever the row holds. A row holds buttons or one select menu.
 
 ```ts twoslash title="src/components/BanActions.ts"
 import { ButtonBuilder } from '@discordjs/builders';
@@ -104,17 +102,17 @@ export class BanActions extends RowComponent<'button'> {
 }
 ```
 
-`AppealId` sits outside the class, exported. The button encodes a `userId` into it. Discord hands that same string back when someone clicks, and your handler imports `AppealId` to decode it.
+`AppealId` sits outside the class, exported. The button encodes a `userId` into it. Discord sends that same string back when someone clicks, and your handler imports `AppealId` to decode it.
 
-Keep that declaration in the file with the component that encodes it. Both sides read the field names off one [`CustomId`](ref:custom-id/CustomId), so a rename cannot reach one and miss the other.
+Keep that declaration in the file with the component that encodes it. Both sides read the field names off one [`CustomId`](ref:custom-id/CustomId), so a rename can't reach one and miss the other.
 
 `addActionRowComponents` puts a row inside a container, which is how a card and its buttons reach Discord as one message.
 
 <Callout type="warning">
 
-Import every builder from `@discordjs/builders`. discord.js re-exports its own CJS copy of each one, so the two copies are always different classes. Nesting one inside the other is where that shows because `instanceof` returns false and `toJSON` misbehaves.
+Make sure you are importing every builder from `@discordjs/builders`. discord.js re-exports its own CJS copy of each one, so the two copies are always different classes. That shows up when you nest one inside the other: `instanceof` returns false and `toJSON` misbehaves.
 
-The `@seedcord/no-djs-builder-import` lint rule flags every runtime import of a builder from `discord.js`. A type-only import is erased before runtime so that one is safe.
+The `@seedcord/no-djs-builder-import` lint rule flags every runtime import of a builder from `discord.js`. A type-only import is erased before runtime, so that one is fine.
 
 </Callout>
 
@@ -139,9 +137,9 @@ Both the generic and the `super()` call take one of these keys.
 
 ## Your bot color
 
-Every embed and container your bot sends takes a color. Setting it on each builder leaves every new component one more place to forget it.
+Every embed and container your bot sends has a color. Setting it on each builder yourself would mean one more thing to forget on every new component.
 
-`botColor` takes one value for the whole bot.
+With `botColor`, you can just set it _once_ for the whole bot:
 
 ```ts twoslash title="src/bot.ts"
 import { resolve } from 'node:path';
@@ -165,9 +163,9 @@ export const seedcord = new Seedcord({
 });
 ```
 
-Reading `.component` applies it. An embed takes it as its color, and a container takes it as its accent. Every other builder is unaffected since nothing else has one.
+Reading `.component` on a `BuilderComponent` applies it. An embed gets it as its color, and a container uses it as its accent. Every other builder is unaffected because nothing else has one.
 
-Set your own in the constructor, with `setColor` on an embed or `setAccentColor` on a container. The check only fills an empty color without overwriting yours.
+You can still set your own in the constructor, with `setColor` on an embed or `setAccentColor` on a container. seedcord only fills in an empty color, so it never overwrites yours.
 
 ```ts twoslash title="src/components/MaintenanceEmbed.ts"
 import { BuilderComponent } from '@seedcord/gateway';
@@ -191,11 +189,11 @@ Your color might only be known after the bot exists because it comes from a sett
 
 ## Emojis by name
 
-Discord takes a custom emoji in a message as `<:streak_flame:1872389747982323426>`. By hand, you'd copy each of those out of the client into a constants file and keep that file in sync yourself.
+Discord expects a custom emoji in a message as `<:streak_flame:1872389747982323426>`. By hand, you'd copy each of those out of the client into a constants file and keep that file in sync yourself.
 
 A re-upload gives the emoji a new id, so every copy of the old one points at nothing. A rename leaves the name in your code out of step with the one in Discord. Some emojis come from your app and some from one guild, and each of those is its own lookup.
 
-seedcord does those lookups for you once while the bot starts. Put your images in an `emojis` folder beside `seedcord.config.ts`. Once they're uploaded, you read each one by its file name.
+seedcord does those lookups for you once while the bot starts. Put your images in an `emojis` folder beside `seedcord.config.ts`. Once they're uploaded, you can read each one by a key made from its file name.
 
 ```txt
 emojis/
@@ -208,7 +206,7 @@ emojis/
 
 Run [`seedcord emojis push`](/tooling/emojis) to upload them to your application. A file's name is the emoji's name on Discord. Its key in your code is that name in PascalCase, so `confirm.png` gets `Emojis.Confirm` and `party_parrot.gif` gets `Emojis.PartyParrot`. A key that starts with a digit needs brackets, like `Emojis['1Up']` for `1up.png`. A subfolder's name isn't part of either one. The folder is `./emojis` unless [`emojis.dir`](/tooling/emojis#before-you-run-it) moves it.
 
-Some emojis can't come from a file, like one that belongs to a guild. Give those a key in `bot.emojis`. `seedcord emojis` doesn't upload these since it only reads the folder.
+Some emojis can't come from a file, like one that belongs to a guild. Give those a key in `bot.emojis`. `seedcord emojis` doesn't upload these because it only reads the folder.
 
 ```ts twoslash title="src/bot.ts"
 import { resolve } from 'node:path';
@@ -288,11 +286,11 @@ class ConfirmRow extends RowComponent<'button'> {
 }
 ```
 
-seedcord stops startup when a name won't resolve, and the error lists every failure at once. For a file you haven't uploaded yet, it tells you to run `seedcord emojis push`. An edge bot gets its ids at build time, so there `seedcord build` fails with the same error. [Workers](/build/workers) has the order. `Emojis` throws when you read a key before startup fills it.
+seedcord stops startup when a name won't resolve, and the error lists every failure at once. For a file you haven't uploaded yet, it tells you to run `seedcord emojis push`. An edge bot gets its ids at [build time](/build/workers), so there `seedcord build` fails with the same error. `Emojis` throws when you read a key before startup fills it.
 
 <Callout type="transport" only="gateway">
 
-A `[name, guildId]` emoji needs the `Guilds` intent since seedcord reads that guild's emoji list off the discord.js client cache. Without it startup reports the guild as unavailable. On http the same tuple resolves over one REST call to that guild's emoji route.
+A `[name, guildId]` emoji needs the `Guilds` intent because seedcord reads that guild's emoji list off the discord.js client cache. Without it startup reports the guild as unavailable. On http the same tuple resolves over one REST call to that guild's emoji route.
 
 </Callout>
 
@@ -306,8 +304,51 @@ On gateway, each one is a [`GatewayEmoji`](ref:gateway/GatewayEmoji). In the exa
 
 If you'd rather write a component in React, `renderFirstPaint` from [`@dressed/react`](https://www.npmjs.com/package/@dressed/react) turns JSX into the JSON that Discord's API takes, and seedcord's reply methods accept that JSON. `renderFirstPaint` needs version `2.1.0` or newer. seedcord doesn't maintain the package or test against it. Its own docs cover the setup.
 
+```tsx plain title="src/handlers/Streak.tsx"
+import {
+    ActionRow,
+    Button,
+    Container,
+    renderFirstPaint,
+    TextDisplay
+} from '@dressed/react';
+import {
+    CustomId,
+    Emojis,
+    SlashHandler,
+    SlashRoute
+} from '@seedcord/gateway';
+
+import type { APIMessageTopLevelComponent } from 'discord-api-types/v10';
+
+const ClaimId = new CustomId('claim-streak').snowflake('userId');
+
+@SlashRoute('streak')
+export class Streak extends SlashHandler<'streak'> {
+    public async execute(): Promise<void> {
+        const claim = ClaimId.encode({ userId: this.user.id });
+        const components = renderFirstPaint(
+            <Container accent_color={0x57f287}>
+                <TextDisplay>{`${Emojis.Streak} 12 days`}</TextDisplay>
+                <ActionRow>
+                    <Button
+                        custom_id={claim}
+                        emoji={Emojis.Confirm}
+                        label="Claim reward"
+                    />
+                </ActionRow>
+            </Container>
+        ) as APIMessageTopLevelComponent[];
+
+        await this.reply({ components });
+    }
+}
+```
+
+`renderFirstPaint` types its result as every kind of component, so you have to cast it to `APIMessageTopLevelComponent[]` before you pass it to `reply()`. Inside that JSX, the emojis work the same as in a builder. `Emojis.Streak` turns into `<:name:id>` inside the text, and the button's `emoji` accepts `Emojis.Confirm` as it is.
+
 Three things differ from a `BuilderComponent`:
 
 - **On Workers, keep renders out of the files that `bot.ts` imports.** Those files load at global scope, where Cloudflare blocks random values, and the renderer generates random ids. Handler files can render while they load.
 - **Set the color yourself.** `botColor` only applies when you read `.component`, so pass `accent_color` on each `Container`.
-- **Answer clicks with a [button handler](/components/buttons).** Set the button's `custom_id` with `encode()` from a [`CustomId`](ref:custom-id/CustomId) since the handler's route only matches those. `onClick` requires dressed's own callback handler, which seedcord doesn't run, so leave that out.
+- **Handle interactions with seedcord's [component handlers](/components/buttons).** Set each component's `custom_id` with `encode()` from a [`CustomId`](ref:custom-id/CustomId) because a handler's route only matches those. `onClick` on a dressed `Button` requires dressed's own callback handler, which seedcord doesn't run, so leave that out.

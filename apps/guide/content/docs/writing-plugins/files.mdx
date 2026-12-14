@@ -3,15 +3,15 @@ title: Loading a bot's files
 description: Load a folder of the bot's classes or data files from a plugin with importFiles and readFiles, in dev, in tests, and in a built bot.
 ---
 
-Say your plugin takes a folder, like `./games` or `./tags`, and loads what's in it. With plain `fs`, a relative path starts at the working directory, which differs between `seedcord dev`, a built bot, and a test. A built bot ships `dist`, and the source folder isn't in it.
+Say your plugin takes a folder, like `./games` or `./tags`, and loads what's in it. With plain `fs`, a relative path starts at the working directory, which differs between `seedcord dev`, a built bot, and a test. A built bot only has `dist`, and the source folder isn't in it.
 
 [`importFiles`](ref:utils/importFiles) and [`readFiles`](ref:utils/readFiles) start every relative path at `root`, whichever file calls them. `root` is the folder that holds your bot's code, set in `seedcord.config.ts`. If the bot is built, both read the build output.
 
-Both are exported from `@seedcord/gateway` and `@seedcord/http`. `@seedcord/core` doesn't export them, so on the `@seedcord/core/plugin` base, import them from `@seedcord/utils` and add it to your plugin's `dependencies`. [Publishing](/writing-plugins/publishing#a-minimal-package) shows that package.json.
+Both are exported from `@seedcord/gateway` and `@seedcord/http`. `@seedcord/core` doesn't export them, so on the `@seedcord/core/plugin` base, import them from `@seedcord/utils` and add it to your plugin's [`dependencies`](/writing-plugins/publishing#a-minimal-package).
 
 ## Importing code with importFiles
 
-`importFiles` yields one module at a time. It loads `.ts`, `.tsx`, `.mts`, `.js`, `.jsx`, and `.mjs` files, sorted by path, and skips type declarations, dotfiles, dot-folders, and `node_modules`.
+`importFiles` yields one module at a time. It loads `.ts`, `.tsx`, `.mts`, `.js`, `.jsx`, and `.mjs` files, sorted by path, and skips type declarations, dotfiles, dot-folders, `node_modules`, the build output, the logs folder, and project files like `package.json`.
 
 ```ts twoslash title="src/plugins/Arcade.ts"
 import { importFiles, Plugin } from '@seedcord/gateway';
@@ -45,7 +45,7 @@ export class Arcade extends Plugin {
 
 Each item also has `fullPath`, the absolute path, and `pathInDir`, the path inside the folder you passed. `relativePath` is the path to show in logs. A `break` stops the loop before the next import.
 
-Both functions take an optional `filter` as a second argument. It gets those three paths for each file, and a file it returns `false` for is never imported or read. A plugin can also [reload the folder when a file in it changes under `seedcord dev`](/writing-plugins/hot-reload).
+Both functions take an optional second argument, `{ filter }`. `filter` gets an object with `fullPath`, `relativePath`, and `pathInDir` for each file. If it returns `false`, that file is never imported or read. A plugin can also [reload the folder when a file in it changes under `seedcord dev`](/writing-plugins/hot-reload).
 
 ## Reading data with readFiles
 
@@ -81,7 +81,7 @@ export class Tags extends Plugin {
 
 `bytes` is a `Buffer`, so `Tags` turns it into text before parsing.
 
-A built bot ships non-code files only from folders that [`files` in `seedcord.config.ts`](/build/data-files) lists. If the folder isn't in that list, `readFiles` throws `CoreDirectoryNotListed`, in dev and in a built bot. In your README, tell the bot's author to list the folder in `files` and pass the same path to your plugin.
+A built bot only copies non-code files from folders that [`files` in `seedcord.config.ts`](/build/data-files) lists. If the folder isn't in that list, `readFiles` throws `CoreDirectoryNotListed`, in dev and in a built bot. In your README, tell the bot's author to list the folder in `files` and pass the same path to your plugin.
 
 ```ts twoslash title="seedcord.config.ts"
 import { defineConfig } from 'seedcord';
@@ -101,6 +101,5 @@ Call your option `path` and document it as relative to `root`, the way the `path
 
 - Outside the seedcord CLI and a built bot, a relative path throws `CoreDirectoryRootUnknown` because the process doesn't have a `root`. In a test or a `tsx` script, pass an absolute path, like `resolve(import.meta.dirname, './tags')`.
 - If the folder is missing, both throw `CorePathUnreadable`, or `CoreDirectoryNotBuilt` in a built bot.
-- Under the CLI and in a built bot, `importFiles` throws `CorePathOutsideRoot` for a folder outside `root`, and both throw `CoreDirectorySkipped` for one inside a dot-folder or `node_modules`. `readFiles` takes any folder listed in `files`, and a listed folder can sit beside `root`, inside the folder that holds `seedcord.config.ts`.
 
-`readFiles` can't read a folder inside your plugin's own package because a listed folder has to be inside the bot's project and `node_modules` is skipped. Import that data from your plugin's code, so your plugin's build includes it.
+Neither function can load a folder inside your plugin's own package because both skip `node_modules`. Import that code or data from your plugin's own files, so your plugin's build includes it.

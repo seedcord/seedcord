@@ -3,9 +3,9 @@ title: Options
 description: Declare options on a slash command and read them back through getters typed from what you declared, with required ones never null.
 ---
 
-With plain discord.js, `getString('query')` returns `string | null` even when you registered the option as required unless you pass `true` again every time you read it. A misspelled name compiles fine, then returns null for whoever runs the command.
+With plain discord.js, `getString('query')` returns `string | null` even when you registered the option as required. To get a `string`, you'd have to pass `true` again every time you read it. And a misspelled name compiles just fine, meaning you only find out when it returns `null` for whoever runs the command.
 
-Both of those come from the same gap, where nothing connects your declaration to the getter that reads it. Every option you declare becomes a getter on [`this.options`](ref:gateway/SlashHandler.options), typed from what you declared.
+Both come from the same gap: nothing connects your declaration to the getter that reads it. In seedcord on the other hand, every option you declare becomes a getter on [`this.options`](ref:gateway/SlashHandler.options), typed from what you declared.
 
 ```ts twoslash title="src/commands/Maintenance.ts"
 import {
@@ -45,7 +45,7 @@ export class Maintenance extends BuilderComponent<'command'> {
 }
 ```
 
-The handler reads `notify`, `target`, and `reason` back by name.
+Now we'll read `notify`, `target`, and `reason` back by name in the handler:
 
 ```ts twoslash hovers title="src/handlers/Maintenance.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -63,13 +63,13 @@ export class Maintenance extends SlashHandler<'maintenance'> {
 }
 ```
 
-Run `seedcord codegen` after you add or change an option. The handler keeps the old shape until you run it.
+Make sure to run `seedcord codegen` after you add or change an option. Otherwise the handler will keep the old types.
 
 ## The kinds
 
-Each getter only accepts options this command declared for its own kind. A typo is a compile error.
+Each getter only accepts the options of its own kind (string, user, channel, and so on) that this command declared, so your editor catches a typo right away.
 
-`maintenance` declares a user, a channel, and a string. That gives it four getters since a user option answers both `getUser` and `getMember`.
+`maintenance` declares a user, a channel, and a string. That gives it four getters because a user option works with both `getUser` and `getMember`.
 
 ```ts twoslash
 // @noErrors
@@ -86,7 +86,7 @@ class Maintenance extends SlashHandler<'maintenance'> {
 }
 ```
 
-Each one then offers that command's options of its own kind. `maintenance` declared one string, so `getString` lists `reason`.
+Each getter offers that command's options of its own kind. `maintenance` declared one string, so `getString` lists `reason`.
 
 ```ts twoslash
 // @noErrors
@@ -105,9 +105,9 @@ class Maintenance extends SlashHandler<'maintenance'> {
 
 ## Required options are never null
 
-`notify` and `target` use `setRequired(true)`, so they arrive as values. `reason` is left optional and arrives as `string | null` instead. Discord rejects the command before your handler runs when a required option is missing.
+`notify` and `target` use `setRequired(true)`, so they're _never_ `null` and you can use them right away. `reason` is left optional and arrives as `string | null` instead. When a required option is missing, Discord rejects the command before your handler runs.
 
-Mark an option required when your handler can't do anything sensible without it. Discord then turns the caller away at the picker, where they can still fix it, so your handler reads the value without a guard. The table below pairs each `add...Option` method with the getter that reads it.
+You should mark an option required when your handler can't do anything sensible without it. Discord then turns the caller away at the picker, where they can still fix it, and your handler reads the value without a guard.
 
 ```ts twoslash
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -124,6 +124,8 @@ class Maintenance extends SlashHandler<'maintenance'> {
     }
 }
 ```
+
+Each `add...Option` method pairs with the getter that reads it:
 
 {/* prettier-ignore-start */}
 
@@ -145,19 +147,19 @@ class Maintenance extends SlashHandler<'maintenance'> {
 
 <Callout type="transport">
 
-The last six return live discord.js objects on gateway and raw `discord-api-types` payloads on http. Every one of them has `id` on both transports. The exception is an http `getMember` payload, which holds the guild fields alone since Discord sends that person's user object once under `resolved.users`.
+The last six return live discord.js objects on gateway and raw `discord-api-types` payloads on http. Every one of them has `id` on both transports. The exception is an http `getMember` payload, which holds the guild fields alone because Discord sends that person's user object once under `resolved.users`.
 
 `getUser` has `username`, and `getMentionable` has it when someone picked a user. A role has `name`, a channel has `name`, and an attachment has `filename`.
 
 </Callout>
 
-`getMember` returns `null` even for a required user option since the person picked may have left the server.
+`getMember` returns `null` even for a required user option because the person who was picked may have left the server.
 
-Those are the option getters. On gateway the rest of the discord.js resolver is on `this.event.options`.
+On gateway, you'll find the rest of the discord.js resolver on `this.event.options`.
 
 ## Choices
 
-Adding choices narrows the return to those values.
+If you add choices, the getter only returns those values.
 
 ```ts twoslash title="src/commands/Probe.ts"
 import {
@@ -204,7 +206,7 @@ class Probe extends SlashHandler<'probe'> {
 
 ## Channel types
 
-`addChannelTypes` narrows `getChannel` to the types you listed. `target` above allows text and announcement channels, so `send` is there to call.
+`addChannelTypes` narrows `getChannel` to the types you listed. In the `maintenance` command, `target` allows text and announcement channels, so `send` is available.
 
 ```ts twoslash
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -226,7 +228,7 @@ Threads are the one pair you cannot split. Asking for `PublicThread` _alone_ giv
 
 ## When a getter is missing
 
-A getter only exists when the command declares an option of that kind. `maintenance` doesn't declare an integer option, so `this.options.getInteger` does not exist there.
+A getter only exists when the command declares an option of that kind. `maintenance` doesn't declare an integer option, so `this.options.getInteger` doesn't exist there.
 
 ```ts twoslash
 // @errors: 2339
@@ -242,4 +244,4 @@ class Maintenance extends SlashHandler<'maintenance'> {
 }
 ```
 
-Seeing this error on a getter you believe you declared means codegen hasn't run since. Run it to update the types.
+If this error shows up on a getter that you did declare, codegen hasn't run after you added the option. Run it to update the types.

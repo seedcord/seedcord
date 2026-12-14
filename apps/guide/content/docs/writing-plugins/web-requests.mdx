@@ -5,7 +5,7 @@ description: Serve web pages from your bot and answer web requests like webhooks
 
 A status page or a dashboard for your bot needs a frontend, the HTML and scripts that a browser loads. It also needs routes that send the frontend the bot's data. Without a way to serve both from the bot, you'd host the frontend on its own site and run a second web server for a route or two.
 
-Your bot serves both. Each Vite `index.html` in a `client/` folder beside `seedcord.config.ts` is a page, and a plugin answers the routes that the page fetches.
+In seedcord, your bot serves both. Each Vite `index.html` in a `client/` folder beside `seedcord.config.ts` is a page, and a plugin answers the routes that the page fetches.
 
 ## A first page
 
@@ -78,15 +78,15 @@ export class Uptime extends Plugin {
 }
 ```
 
-seedcord doesn't route requests for you, so you have to check the path in each plugin's `fetch()`. `Uptime` does that with a [`URLPattern`](https://developer.mozilla.org/en-US/docs/Web/API/URLPattern), which Node, Bun, and Workers all have built in. It answers `/api/uptime` and returns `undefined` for every other path, which passes the request on to the next step.
+seedcord doesn't route requests for you, so you have to check the path in each plugin's `fetch()`. In `Uptime`, you do that with a [`URLPattern`](https://developer.mozilla.org/en-US/docs/Web/API/URLPattern), which Node, Bun, and Workers all have built in. It answers `/api/uptime` and returns `undefined` for every other path, which passes the request on to the next step.
 
 To put the route on your bot, attach `Uptime` in `bot.ts` with `attach('uptime', Uptime)` like [any other plugin](/plugins).
 
-You can also answer other requests in `fetch()`, like a webhook that GitHub posts, or return HTML that your plugin builds.
+You can also answer other requests in `fetch()`, like a webhook that GitHub posts.
 
 <Callout type="tip">
 
-If the HTML itself has to change with each request, have your plugin's `fetch()` build it and return it. [Hot reload](/tooling/hot-reload#pages-in-your-browser) covers what `seedcord dev` adds to that HTML.
+If the HTML itself has to change with each request, have your plugin's `fetch()` build it and return it. To see what `seedcord dev` adds to that HTML, check out [hot reload](/tooling/hot-reload#pages-in-your-browser).
 
 </Callout>
 
@@ -114,7 +114,7 @@ seedcord tries these steps in order, and the first one to return a `Response` an
 
 The bot answers with a built page or a `public/` file before any plugin runs, so keep your routes off those paths.
 
-On an http bot, the interactions engine runs your command and component handlers. It answers every interaction from Discord before your plugins run, whatever path your interactions endpoint URL uses. Webhook events skip your plugins the same way on both transports. That way a slow `fetch()` never uses up Discord's three seconds. A gateway bot without a webhook event handler passes webhook events on to your `fetch()` like any other request.
+On an http bot, the interactions engine runs your command and component handlers. It answers every interaction from Discord before your plugins run, whatever path your interactions endpoint URL uses, so a slow `fetch()` can't use up Discord's three seconds. On both transports, your webhook event handlers also answer webhook events before your plugins run. A gateway bot without a webhook event handler passes them on to your `fetch()` like any other request.
 
 ### Check the path before you await
 
@@ -183,19 +183,19 @@ A path that starts with a slash replaces the whole path of `core.url`, so write 
 
 ### Where requests arrive
 
-A bot on Node or Bun serves web requests on its [web server](/build/server#the-web-server), which listens on port 3000 unless the bot sets `server.port`. If you [embed the bot in your own server](/build/embed), it gets only the paths that you pass to `bot.fetch()`.
+A bot on Node or Bun serves web requests on its [web server](/build/server#the-web-server), which listens on port 3000 unless the bot sets `server.port`.
 
-Set up whatever your `fetch()` reads in `init()` because every `init()` finishes before the first request reaches `fetch()`. A `ready()` can still be running when a request arrives, and so can an `init()` that you moved to the Ready phase. [The lifecycle page](/plugins/lifecycle#where-each-one-runs) has the full order.
+Set up whatever your `fetch()` reads in `init()` because every `init()` in its default phase finishes before the first request reaches `fetch()`. A `ready()` can still be running when a request arrives, and so can an `init()` that you [moved to the Ready phase](/plugins/lifecycle#moving-a-method-to-another-phase).
 
 <Callout type="transport" only="edge">
 
-Once a plugin has `fetch()`, the first request that reaches the Worker starts the bot so the plugin can answer it. Cloudflare runs your Worker in isolates, and each one runs its own copy of the bot. A crawler's request starts the bot too. Without a plugin that has `fetch()`, the Worker answers anything besides a POST with a 404 before the bot starts.
+Once a plugin has `fetch()`, the first request that reaches the Worker starts the bot so the plugin can answer it. Cloudflare runs your Worker in isolates, and each one runs its own copy of the bot.
 
 </Callout>
 
 ## Live updates
 
-Say a page shows how many times `/ping` has run. Without a way for the bot to send the new count, the page would fetch `/api/pings` every second and get the same answer most of the time. [Server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) let the bot send it instead. The browser opens one request. Your plugin has to keep it open and write a line to it each time the count changes.
+Take a page that shows how many times `/ping` has run. Without a way for the bot to send the new count, the page would fetch `/api/pings` every second and get the same answer most of the time. [Server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) let the bot send it instead. The browser opens one request. Your plugin has to keep it open and write a line to it each time the count changes.
 
 ```ts twoslash title="src/plugins/PingCounter.ts"
 import { Plugin, ShutdownPhase } from '@seedcord/gateway';
@@ -271,7 +271,7 @@ With `dispose: { phase: ShutdownPhase.Unbind }` in the constructor, `dispose()` 
 
 <Callout type="transport" only="edge">
 
-On Workers, your `/ping` handler can't write to the page's stream. It runs in one request, and the page's stream belongs to another. [Cloudflare stops a request](https://developers.cloudflare.com/workers/observability/errors/) from writing to a stream that a different request opened. Each isolate also keeps its own count. Have the page fetch `/api/pings` on a timer, and answer it with the count:
+On Workers, your `/ping` handler can't write to the page's stream. It runs in one request, but the page's stream belongs to another. [Cloudflare stops a request](https://developers.cloudflare.com/workers/observability/errors/) from writing to a stream that a different request opened. Each isolate also keeps its own count. Have the page fetch `/api/pings` on a timer, and answer it with the count:
 
 ```ts plain
 public override fetch(request: Request): Response | undefined {
@@ -306,7 +306,7 @@ With `react()` in the list, saving a component under `seedcord dev` updates it i
 
 <Callout type="tip">
 
-You can add any other Vite plugin for browser code to the same list, like `@tailwindcss/vite` for Tailwind. The plugins in `vitePlugins` run on your pages and on your bot's code, under `seedcord dev` and in a build. seedcord serves your pages from `/`, so it stops with `CliViteBaseUnsupported` if a plugin sets Vite's `base`.
+You can add any other Vite plugin for browser code to the same list, like `@tailwindcss/vite` for Tailwind. The plugins in `vitePlugins` run on your pages and on your bot's code, under `seedcord dev` and in a build.
 
 </Callout>
 
@@ -327,11 +327,11 @@ Your bot's tsconfig only includes `src/`, so `tsc` never checks the files in `cl
 }
 ```
 
-`"DOM"` in `lib` types `document`, and `vite/client` types imports that Vite handles, like a `.css` file. Run `tsc --noEmit -p client` as well as your bot's own type check. Only `client/` gets the DOM types, so `document` in your bot's code is still an error.
+`"DOM"` in `lib` types `document`, and `vite/client` types imports that Vite handles, like a `.css` file. Remember to run `tsc --noEmit -p client` next to your bot's own type check. Only `client/` gets the DOM types, so `document` in your bot's code is still an error.
 
 ## Under seedcord dev
 
-`seedcord dev` serves your pages on the same address as your bot, through Vite. If you save a file that a page imports, the open tab updates. If you save your bot's code, every open tab reloads once the bot has loaded the change, so the page shows the new data. [Hot reload](/tooling/hot-reload) lists which of your bot's files need a restart.
+`seedcord dev` serves your pages on the same address as your bot, through Vite. If you save a file that a page imports, the open tab updates. If you save your bot's code, every open tab reloads once the bot has loaded the change, so the page shows the new data. That only works for the files that the bot can reload in place though. A few, like `seedcord.config.ts`, [need a restart](/tooling/hot-reload#files-that-need-a-restart) before the page shows the change.
 
 If you add your first page while `seedcord dev` runs, the terminal shows the **Restart required** card. Press `r` to restart the bot and serve the page.
 
@@ -348,29 +348,25 @@ In dev, a browser can load any file in `client/`. A build only writes the pages 
 <Tabs>
 <Tab label="Node and Bun">
 
-The build writes the pages to `client/` inside your `outDir`, and the bot serves them from its [web server](/build/server#the-web-server) before any plugin route. The bot redirects a request for `/uptime` or `/uptime/index.html` to `/uptime/` with a 307. The bot sends files under `/assets/` with a header that lets browsers cache them for a year. A new build gives a changed file a new name, so a visitor never keeps an old one.
-
-The build also writes each module under `root` to the same path in `outDir`. If `root` has a `client/` folder of bot code, building your pages would delete those modules, so seedcord stops with `CliBuildClientFolderTaken`.
+The build writes the pages to `client/` inside your `outDir`, and the bot serves them from its [web server](/build/server#the-web-server) before any plugin route. The bot sends files under `/assets/` with a header that lets browsers cache them for a year. A new build gives a changed file a new name, so a visitor never keeps an old one.
 
 </Tab>
 <Tab label="Workers">
 
-The build writes the pages as Cloudflare's [static assets](https://developers.cloudflare.com/workers/static-assets/), which Cloudflare serves before your Worker runs. seedcord writes a `_headers` file with a one-year cache rule for the files under `/assets/`. If you put your own `_headers` file in `public/`, seedcord keeps yours and doesn't write one, so copy the one-year rule for `/assets/*` into it.
+The build writes the pages as Cloudflare's [static assets](https://developers.cloudflare.com/workers/static-assets/), which Cloudflare serves before your Worker runs. seedcord writes a `_headers` file with a one-year cache rule for the files under `/assets/`.
 
 </Tab>
 </Tabs>
 
 <Callout type="transport" only="edge">
 
-Cloudflare [checks for a matching asset](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/) before it runs your Worker. If you have a page at `/`, like `client/index.html`, Cloudflare answers a POST to `/` with a 405 itself, and Discord's interactions never reach your bot. Set your bot's Interactions Endpoint URL in the Developer Portal to a path like `/interactions` on your bot's address. `seedcord dev` sets its own path, so only your deployed bot needs this.
+Cloudflare [checks for a matching asset](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/) before it runs your Worker. If you have a page at `/`, like `client/index.html`, Discord's POST to `/` can match that asset and never reach your bot. Set your bot's Interactions Endpoint URL in the Developer Portal to a path like `/interactions` on your bot's address. `seedcord dev` sets its own path, so only your deployed bot needs this.
 
 </Callout>
 
 ## The public folder
 
 Put a file that a browser asks for by name, like `robots.txt` or a favicon, in a `public/` folder beside `seedcord.config.ts`. The bot serves those files unchanged at the same path, so `public/robots.txt` is the file at `/robots.txt`. A bot on Node or Bun serves `public/` once it has a page, and a bot on Workers always deploys it.
-
-Keep your own files out of `public/assets/`, and don't put a page in `client/assets/`. seedcord sends everything under `/assets/` with a one-year cache header, so visitors would keep an old copy of a file you replace there. If you have a page and break either rule, seedcord stops with `CliAssetsPathTaken`.
 
 ## Another folder for your pages
 
@@ -386,5 +382,3 @@ export default defineConfig({
     client: { dir: './web' }
 });
 ```
-
-Keep `./web` inside the folder that holds `seedcord.config.ts`. Keep `root` (`./src` here) out of `./web` too because a browser can load every file in `./web`. If you break either rule, seedcord stops with `CliClientDirUnusable`. The build still writes the pages to `client/` inside your `outDir`.

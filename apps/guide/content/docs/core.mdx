@@ -3,7 +3,7 @@ title: The core object
 description: Read your config and your plugins from any handler through this.core, and run work while your bot starts and stops.
 ---
 
-Your `/ping` handler already reads `this.core.uptime`. Other handlers read your own config, a database, or the rate limiter that a cooldown charges. You read all of it from `this.core`, one object that seedcord builds while your bot starts.
+Your `/ping` handler already reads `this.core.uptime`. A handler can also read your own config, a database, or the rate limiter behind a cooldown. All of it comes from `this.core`, one object that seedcord builds while your bot starts.
 
 ```ts twoslash title="src/handlers/Ping.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -21,9 +21,9 @@ export class Ping extends SlashHandler<'ping'> {
 }
 ```
 
-`this.core.config` is the object you passed to `new Seedcord()`. The type under the `ownerIds` line marks it optional, which is why the sample guards it with `owners?.length`. [`OwnerOnly`](ref:core/OwnerOnly) reads the same key.
+`this.core.config` is the object you passed to `new Seedcord()`. `ownerIds` is optional (check the type under that line), so the sample has to guard it with `owners?.length`. The [`OwnerOnly`](ref:core/OwnerOnly) gate reads the same key.
 
-Other code reaches the same object. A _gate_ is a check that runs before a handler, and it reads the object as `ctx.core`. A _subscriber_ listens for your own events and reads `this.core` like a handler does. A plugin reads `this.core` the same way.
+Gates, plugins, and subscribers read the same object. In a _gate_ (a check that runs before a handler), read it as `ctx.core`. In a plugin or a _subscriber_ (a class that listens for your own events), read `this.core` the same way a handler does.
 
 ## What it holds
 
@@ -44,13 +44,13 @@ Other code reaches the same object. A _gate_ is a check that runs before a handl
 
 {/* prettier-ignore-end */}
 
-[`CoreBase`](ref:core/CoreBase) is the part both transports share. Each one adds its own members to it. You'll see that your plugin attachments show up as keys on it inside your handlers and other places.
+[`CoreBase`](ref:core/CoreBase) is the part both transports share. Each transport adds its own members to it, and attaching a plugin adds one more key.
 
 ## Running work while your bot starts and stops
 
-Suppose your bot uses a cache of its own. It has to open before the first command runs and close when the bot stops. Without seedcord, you listen for `SIGTERM` yourself to close it.
+Suppose your bot uses a cache of its own. It has to open before the first command runs and close when the bot stops. Without seedcord, you'd have to listen for `SIGTERM` yourself to close it.
 
-You write a function that opens the cache and another that closes it. You register them with [`startup.addTask`](ref:core/CoordinatedStartup.addTask) and [`shutdown.addTask`](ref:core/CoordinatedShutdown.addTask), each in a _phase_, which is a stage of startup or shutdown. seedcord runs the phases in order. If the cache needs options of its own or its own log channel, write a [plugin](/plugins/) instead. A plugin starts and stops in these same phases.
+With seedcord, all you need to write is a function that opens the cache and another that closes it. Then register them with [`startup.addTask`](ref:core/CoordinatedStartup.addTask) and [`shutdown.addTask`](ref:core/CoordinatedShutdown.addTask), each in a _phase_ (a stage of startup or shutdown that seedcord runs in order). If the cache needs its own options or its own log channel, you should write a [plugin](/plugins/) instead. A plugin starts and stops in these same phases.
 
 ```ts twoslash title="src/bot.ts"
 import {
@@ -88,23 +88,27 @@ seedcord.shutdown.addTask(
 export default seedcord;
 ```
 
-Each call takes the phase, a name for the logs, the function to run, and an optional timeout in milliseconds. A startup task gets 10000 unless you pass a timeout. A shutdown task gets 5000.
+Each call takes the phase, a name for the logs, the function to run, and an optional timeout in milliseconds. A startup task gets 10 seconds unless you pass a timeout, and a shutdown task gets 5.
 
-Add every task before the bot starts because `addTask` throws `LifecycleTaskChangeRejected` once startup is running or finished. The sample does it at the top level of `bot.ts`.
+<Callout type="warning">
 
-A startup task's function receives an `AbortSignal`, and the sample passes it to `openCache`. Pass it to any request the task makes because it aborts if the task times out or startup stops. A shutdown task gets a signal too, and it aborts if that task times out.
+Make sure to add every startup task before the bot starts. Once startup is running or finished, `startup.addTask` throws `LifecycleTaskChangeRejected`. That's why the sample adds them at the top level of `bot.ts`.
+
+</Callout>
+
+A startup task's function receives an `AbortSignal`, and the sample passes it to `openCache`. You should pass it to any request the task makes because seedcord aborts the signal if the task times out or startup stops. A shutdown task gets a signal as well, and seedcord aborts that one if the task times out.
 
 Pick the phase by what must already be ready when your task runs. The sample registers `open-cache` in `Configuration` before anything connects. `close-cache` on the other hand is in `Disconnect`, the phase for closing external resources. You can find a table of every startup and shutdown phase in the [plugin lifecycle](/plugins/lifecycle) page.
 
 Tasks in the same phase run at the same time, including seedcord's own tasks. The next phase starts once all of them have finished. If one task needs another task's result, put the task that needs it in a later phase.
 
-If a startup task throws, startup fails and no later phase runs. If a shutdown task fails, the phases after it still run.
+If a startup task throws, the bot doesn't start and no later phase runs. Shutdown is different. A failed shutdown task doesn't stop the phases after it.
 
-All the shutdown phases share one deadline of 25000 milliseconds, and after them seedcord waits three more seconds to flush the logs. To finish before your platform stops the process, set `lifecycle.shutdownDeadline` lower in the object you pass to `new Seedcord()`.
+All the shutdown phases share one deadline of 25 seconds, and after them seedcord waits three more seconds to flush the logs. Lower `lifecycle.shutdownDeadline` in the object you pass to `new Seedcord()` if your platform stops the process sooner than that.
 
 <Callout type="transport" only="gateway">
 
-`core.applicationId` comes from the discord.js client, so it resolves during the Login phase. If you read it in a `Configuration` task, it throws. Read it in a handler or in a `Ready` task. `core.rest` also gets its token only at Login.
+`core.applicationId` comes from the discord.js client, so it's only set during the Login phase. If you read it in a `Configuration` task, it throws. Read it in a handler or in a `Ready` task. `core.rest` also gets its token only at Login.
 
 </Callout>
 
@@ -118,9 +122,9 @@ On [Cloudflare Workers](/build/workers), startup tasks run on [the first request
 
 ## One bot per process
 
-A process runs one `Seedcord`. If you construct a second before the first has shut down, the constructor throws `CoreSingletonViolation`. Import the instance that you already have, like the one that `src/bot.ts` exports, or run the second bot in its own process.
+You can only run one `Seedcord` per process. If you construct a second before the first has shut down, the constructor throws `CoreSingletonViolation`. Import the instance that you already have, like the one that `src/bot.ts` exports, or run the second bot in its own process.
 
-A script that starts a bot for one job can shut it down with `await using`, which runs the shutdown when the block ends. You can construct a new `Seedcord` after that. This only works on a server since an edge bot doesn't have a shutdown.
+For a script that starts a bot for one job, `await using` shuts the bot down when the block ends. After that, you can construct a new `Seedcord`. `await using` only works on a server because an edge bot doesn't have a shutdown.
 
 ```ts plain
 await using bot = await new Seedcord(config).start();
@@ -128,9 +132,9 @@ await using bot = await new Seedcord(config).start();
 
 ## Attach a plugin to the core
 
-If you construct a plugin yourself, you pass it down through imports and order its setup by hand. Attaching it puts it on the core, so every handler already reads it from `this.core`.
+If you constructed a plugin yourself, you'd end up passing it down through imports and ordering its setup by hand. When you attach it, seedcord puts it on the core, so every handler can read it from `this.core`.
 
-[`attach()`](ref:gateway/Seedcord.attach) takes a key, a plugin class, and the options that plugin's constructor expects. The key becomes a property on the same object your handlers read.
+[`attach()`](ref:gateway/Seedcord.attach) takes a key, a plugin class, and the options that plugin's constructor expects. The key becomes a property on the same object that your handlers read.
 
 ```ts twoslash
 import { Seedcord } from '@seedcord/gateway';
@@ -158,6 +162,6 @@ export default seedcord.attach('db', Kysely, {
 });
 ```
 
-`attach()` sets the property at runtime. The type that makes `this.core.db` compile in a handler is defined in `seedcord-gen.ts`. `seedcord codegen` writes that file, and `seedcord dev` rewrites it each time the bot starts. Both `path` values are relative to `root` in `seedcord.config.ts`, like the folders in `bot.ts`.
+`attach()` sets the property at runtime, and `seedcord-gen.ts` holds the type that `this.core.db` has in your handlers. `seedcord codegen` writes that file, and `seedcord dev` rewrites it each time the bot starts. Both `path` values are relative to `root` in `seedcord.config.ts`, like the folders in `bot.ts`.
 
-The scaffold's `bot.ts` attaches its `Uptime` plugin with `.attach('uptime', Uptime)`, so the `ping` handler can read `this.core.uptime`.
+The scaffold's `bot.ts` uses `attach()` the same way for its `Uptime` plugin, so the `ping` handler can read `this.core.uptime`.

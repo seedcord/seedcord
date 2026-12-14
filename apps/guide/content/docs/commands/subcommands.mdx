@@ -1,13 +1,13 @@
 ---
 title: Subcommands and groups
-description: Put related slash commands under one name with subcommands and groups, and see the route each branch gets.
+description: Put related slash commands under one name with subcommands and groups, and see the route each subcommand gets.
 ---
 
-Discord lists your commands flat, so five related ones take five slots in the picker and five names you have to keep distinct. Subcommands gather them under one name.
+Discord shows every command as its own entry in the picker, so five related ones take five entries and five names you have to keep apart. With subcommands, all five share _one_ name.
 
 Use them when the commands share a subject, the way `role add` and `role remove` both act on roles. If someone would go looking for a command by name, leave it at the top level.
 
-A subcommand is its own [`BuilderComponent`](ref:core/BuilderComponent), attached to the parent command.
+Let's build `/role add`. A subcommand is its own [`BuilderComponent`](ref:core/BuilderComponent), attached to the parent command.
 
 ```ts twoslash title="src/commands/Role.ts"
 import {
@@ -50,11 +50,11 @@ export class Role extends BuilderComponent<'command'> {
 }
 ```
 
-You put [`@RegisterCommand`](ref:core/RegisterCommand) on the parent _alone_ because the parent is what you send to Discord. Your subcommand classes are plain builders, and you can keep them in the same file.
+Put [`@RegisterCommand`](ref:core/RegisterCommand) on the parent _alone_ because the parent is what you send to Discord. Your subcommand classes aren't decorated, and you can keep them in the same file.
 
 ## The route
 
-Discord shows this as `/role add`. seedcord flattens it to the route string `role/add`. You write that string on both the decorator and the generic, so a mismatch is a compile error.
+Discord shows the `Role` command's `add` subcommand as `/role add`, and seedcord joins the two names into the route `role/add`. Write that route on both the decorator and the generic, the same as for any command.
 
 ```ts twoslash hovers title="src/handlers/AddRole.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -72,11 +72,11 @@ export class AddRole extends SlashHandler<'role/add'> {
 }
 ```
 
-Options belong to the branch that declares them, so `member` and `role` are on `role/add` alone.
+Options belong to the subcommand that declares them, so `member` and `role` are on `role/add` alone.
 
 ## The parent stops being a route
 
-Adding a subcommand removes the parent's own route since nobody can invoke `/role` by itself once it has branches. A handler for `'role'` stops compiling.
+Once a command has subcommands, nobody can run `/role` by itself, so the parent loses its own route. A handler for `'role'` stops compiling.
 
 ```ts twoslash
 // @errors: 2344
@@ -89,7 +89,7 @@ class Role extends SlashHandler<'role'> {
 
 ## Groups add the middle segment
 
-A group holds subcommands, and you attach it to the parent the same way.
+A group holds subcommands. Attach it to the parent with `addSubcommandGroup`.
 
 ```ts twoslash title="src/commands/Settings.ts"
 import {
@@ -134,4 +134,4 @@ export class Settings extends BuilderComponent<'command'> {
 
 Discord shows that as `/settings notifications enable`, and the route is `settings/notifications/enable`.
 
-A path is three segments deep at most because Discord only accepts a group inside a command or subcommands inside a group.
+A route has three segments at most. Discord accepts subcommands inside a command or a group, and a group only inside a command.

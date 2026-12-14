@@ -19,11 +19,11 @@ hi.ts
 
 <Callout type="warning">
 
-The plugin treats every code file directly in `path` as a translation file, like `.ts` or `.js`. A helper file there fails with `PluginI18nNotALocale`, so keep your other code somewhere else.
+The plugin treats every code file directly in `path` as a translation file, like `.ts` or `.js`. If you put a helper file there, the plugin throws `PluginI18nNotALocale`, so keep your other code somewhere else.
 
 </Callout>
 
-Translation files are TypeScript so that TypeScript can check every key against your commands. The default export has to be a [`commandTranslations`](ref:plugin-i18n/commandTranslations) call. Anything else throws `PluginI18nNotTranslations`.
+Translation files are TypeScript so that TypeScript can check every key against your commands. The default export has to be a [`commandTranslations`](ref:plugin-i18n/commandTranslations) call. If it's anything else, the plugin throws `PluginI18nNotTranslations`.
 
 ```ts twoslash hovers title="src/locales/hi.ts"
 import { commandTranslations } from '@seedcord/plugin-i18n';
@@ -93,7 +93,7 @@ The keys under `slash`, `options`, `subcommands`, and the two menu sections are 
 
 {/* prettier-ignore-start */}
 
-| key | takes |
+| key | accepts |
 | --- | --- |
 | a command under `slash` | `name`, `description`, `options`, and `subcommands` |
 | an option under `options` | `name`, `description`, and `choices` |
@@ -102,13 +102,13 @@ The keys under `slash`, `options`, `subcommands`, and the two menu sections are 
 
 {/* prettier-ignore-end */}
 
-The keys of `choices` are the choice values, like `newest`, because your code gets the same value back in every language. A number value is written as a string, like `'5'`.
+The keys of `choices` are the choice values, like `newest`, because your code gets the same value back in every language. Write a number value as a string, like `'5'`.
 
 Every field is optional. If you leave a field out, Discord shows the text from your code, so `settings` in the sample keeps its English description.
 
 ### The keys come from your commands
 
-[`seedcord codegen`](/plugins/typing) writes your commands, their options and choices, and your context menus into `seedcord-gen.ts`. `commandTranslations` gets its types from that file, so run codegen after you add or rename a command. Then your editor shows what each key can be, like the values of a choice:
+[`seedcord codegen`](/plugins/typing) writes your commands, their options and choices, and your context menus into `seedcord-gen.ts`. `commandTranslations` gets its types from that file, so remember to run codegen after you add or rename a command. Then your editor shows what each key can be, like the values of a choice:
 
 ```ts twoslash
 // @noErrors
@@ -136,7 +136,7 @@ export default commandTranslations({
 //                                         ^|
 ```
 
-If you rename a command or an option and run codegen, every translation file that still uses the old name fails to compile:
+If you rename a command or an option and run codegen, TS flags every translation file that still uses the old name:
 
 ```ts twoslash
 // @errors: 2353
@@ -168,23 +168,13 @@ export default commandTranslations({
 });
 ```
 
-`order` isn't an option of `inventory`, so TypeScript reports it. If you haven't run codegen since the rename, TypeScript misses it. The plugin still finds it before the deploy and throws `PluginI18nUnknownCommand`.
+`order` isn't an option of `inventory`, so TypeScript reports it. If you haven't run codegen after the rename, TypeScript can't catch the old name. The plugin still finds it before the deploy and throws `PluginI18nUnknownCommand`.
 
 ## When the plugin applies them
 
-The plugin adds the translations every time seedcord reads your commands:
+The plugin adds the translations every time seedcord reads your commands, like when a bot deploys them on startup or you run [`seedcord commands deploy`](/tooling/commands#deploy-your-commands). A broken translation file stops each of these. In `seedcord dev`, saving a translation file shows the same refresh prompt as saving a command file.
 
-- when a bot starts and deploys its commands, which includes a Workers bot under `seedcord dev`
-- when you answer `y` to the **Refresh commands?** prompt in `seedcord dev`
-- in [`seedcord commands deploy`](/tooling/commands#deploy-your-commands) and `seedcord commands list`
-- in `seedcord build` for [Cloudflare Workers](/build/workers)
-- in `seedcord codegen`, which only checks the files
-
-A broken translation file stops each of these. Saving a translation file in `seedcord dev` shows the same refresh prompt as saving a command file.
-
-A deployed Worker never deploys its own commands. To send new translations to Discord for a Worker, run `seedcord commands deploy` before you build.
-
-A new translation changes the command in Discord, so the next deploy sends that command even if its file didn't change. seedcord only [skips a scope](/commands/deployed#seedcord-dev-skips-a-deploy-when-nothing-changed), like the global commands or one server's commands, when nothing in it changed.
+A deployed Worker never deploys its own commands, though. To send new translations to Discord for a Worker, run `seedcord commands deploy` before you build.
 
 ## What Discord accepts
 
@@ -194,7 +184,7 @@ Discord rejects a whole deploy if one translation breaks its [naming rules](http
 
 | field | Discord accepts |
 | --- | --- |
-| a slash command, subcommand, or option `name` | 1 to 32 characters of letters, numbers, `-`, `_`, or `'`, without spaces. Letters have to be lowercase in a script that has case. Hindi's script doesn't have case |
+| a slash command, subcommand, or option `name` | 1 to 32 characters of letters, numbers, `-`, `_`, or `'`, without spaces. In a script with uppercase and lowercase letters, use lowercase. Hindi's script has neither |
 | a `description` | 1 to 100 characters |
 | a choice's name | 1 to 100 characters |
 | a `userMenus` or `messageMenus` name | 1 to 32 characters. Capitals and spaces are fine |

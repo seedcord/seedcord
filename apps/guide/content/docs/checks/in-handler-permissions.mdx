@@ -3,9 +3,9 @@ title: Permissions in a handler
 description: Check permissions inside a handler with assertPermissions() and the gateway helpers, for a member, a role, or your own bot.
 ---
 
-A permission gate checks the caller and your bot before `execute()` starts. `/ban @someone` needs the target checked too. You get the target from the options inside `execute()` after every gate has run. By hand, that check means comparing bitfields and writing a refusal message that lists what's missing.
+A permission gate checks the caller and your bot before `execute()` starts. `/ban @someone` needs the target checked too. You get the target from the options inside `execute()` after every gate has run. By hand, you'd have to compare bitfields and write a refusal message that lists what's missing.
 
-The helpers on this page do that comparison inside your handler and throw the same refusal card a gate would. [`assertPermissions`](ref:core/assertPermissions) runs on both transports. [`checkPermissions`](ref:gateway/checkPermissions) and [`checkBotPermissions`](ref:gateway/checkBotPermissions) take discord.js objects, so they are gateway only.
+The helpers on this page do that comparison inside your handler and throw the same refusal card a gate would. [`assertPermissions`](ref:core/assertPermissions) runs on both transports. [`checkPermissions`](ref:gateway/checkPermissions) and [`checkBotPermissions`](ref:gateway/checkBotPermissions) take discord.js objects, so they only work on gateway.
 
 ## Asserting a bitfield
 
@@ -23,7 +23,7 @@ The helpers on this page do that comparison inside your handler and throw the sa
 
 {/* prettier-ignore-end */}
 
-You compute `permissions` yourself, so `assertPermissions` works on either transport. Here `/maintenance` checks that the person it is about to notify can see the channel.
+You compute `permissions` yourself, so `assertPermissions` works on either transport. Let's say `/maintenance` needs to check that the person it's about to notify can see the channel:
 
 ```ts twoslash title="src/handlers/Maintenance.ts"
 import {
@@ -67,7 +67,7 @@ If the notified member can't see the channel, the default refusal card starts wi
 
 The card shows `subject` exactly as you pass it. To show a mention there, pass `<@id>` for a member or `<@&id>` for a role.
 
-`getMember` can return `null` even for a required user option. It reads the member from the interaction Discord sends. Discord doesn't send the member in two cases.
+`getMember` can return `null` even for a required user option. It reads the member from the interaction Discord sends. Discord doesn't send the member in two cases:
 
 - The command ran in a direct message.
 - The chosen user isn't a member of the server.
@@ -93,7 +93,7 @@ Both shapes carry the target's permissions, so `assertPermissions` works on eith
 
 `inverse: true` flips the check. It throws when the subject holds any bit in `scope`, and returns otherwise.
 
-Use it when the target must not hold a permission. `banMember` checks the target before it bans them.
+That's useful when the target must not hold a permission. `banMember` checks the target before it bans them:
 
 ```ts twoslash
 import { assertPermissions } from '@seedcord/gateway';
@@ -124,9 +124,7 @@ The **Administrator** rule from [permissions](/checks/permissions) applies here 
 
 ## Replacing the refusal card
 
-The default card lists which permissions are missing. When your command needs its own wording, like "You can't ban a moderator", pass a `Notice` class you wrote as `notice`. It replaces the refusal with or without `inverse: true`. seedcord constructs it with `subject` and the permission names: the missing ones, or the held ones under `inverse: true`.
-
-[Refusing a request](/replying/throwing) shows how to write one.
+The default card lists which permissions are missing. When your command needs its own wording, like "You can't ban a moderator", pass a [`Notice` class you wrote](/replying/throwing#writing-a-notice) as `notice`. It replaces the refusal with or without `inverse: true`. seedcord constructs it with `subject` and the permission names: the missing ones, or the held ones under `inverse: true`.
 
 ```ts twoslash
 import { assertPermissions } from '@seedcord/gateway';
@@ -183,7 +181,7 @@ checkPermissions({
 
 ## Checking your own bot
 
-A gate checks your bot's permissions in the channel where the command ran. If your handler posts in a different channel, check that channel. [`checkBotPermissions`](ref:gateway/checkBotPermissions) runs the same check on your bot's member. It doesn't take `for`, and its `in` is required: the guild for your bot's base set, or a channel or thread.
+A gate checks your bot's permissions in the channel where the command ran. If your handler posts in a different channel, you'll need to check that channel too. [`checkBotPermissions`](ref:gateway/checkBotPermissions) runs the same check on your bot's member. It doesn't take `for`, and its `in` is required: the guild for your bot's base set, or a channel or thread.
 
 ```ts twoslash
 import { checkBotPermissions } from '@seedcord/gateway';
@@ -205,4 +203,4 @@ checkBotPermissions({
 
 If your bot's own member isn't in the member cache, `checkBotPermissions` throws `CoreBotMemberMissing`. The error says how to keep it there.
 
-Your bot can pass a check for **Manage Roles** and still fail on role position. Discord rejects a role that your bot assigns if that role is at or above the bot's highest role. [Changing roles](/checks/changing-roles) covers that check.
+Your bot can pass a check for **Manage Roles** and still fail on role position. Discord rejects a role that your bot assigns if that role is at or above the bot's highest role, so you'll want to [check the role's position](/checks/changing-roles) as well.

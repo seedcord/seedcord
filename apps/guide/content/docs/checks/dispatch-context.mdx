@@ -3,7 +3,7 @@ title: The dispatch context
 description: Pass values from a middleware to the handler, gates, and fault card of the same dispatch through the typed dispatch context.
 ---
 
-A middleware often computes something the rest of the [dispatch](/checks#what-a-dispatch-is) needs, like the caller's account row or their language. Without somewhere to put it, every handler and gate would load that row again. The dispatch context is where you put that value.
+A middleware often computes something the rest of the [dispatch](/checks#what-a-dispatch-is) needs, like the caller's account row or their language. Without somewhere to put it, every handler and gate would load that row again. In seedcord, you can put that value in the dispatch context.
 
 Each interaction gets one _bag_ of values, which your code reads and writes through `this.dispatch`. The handler, its middleware, its gates, and any card seedcord renders for that interaction all share the same bag.
 
@@ -30,7 +30,7 @@ TypeScript augments only a module the file already imports. If you leave that fi
 
 ## Writing a value
 
-Fill the bag from a middleware, which runs first on every dispatch.
+You'll usually fill the bag from a middleware because middleware runs before every gate and your handler's `execute()`:
 
 ```ts twoslash title="src/handlers/middlewares/Actor.ts"
 import {
@@ -78,7 +78,7 @@ export class Whoami extends SlashHandler<'whoami'> {
 }
 ```
 
-Your editor offers the keys `DispatchState` declares.
+Your editor offers the keys that `DispatchState` declares:
 
 ```ts twoslash
 // @noErrors
@@ -102,7 +102,7 @@ export class Whoami extends SlashHandler<'whoami'> {
 }
 ```
 
-If the value is `undefined`, `require` throws a `SeedcordError` with the code `DispatchStateMissing`, and its message includes the key you asked for. That covers a key nothing wrote, and a key written as `undefined`. A `null` value comes back as is. Usually the middleware that writes the key never registered, or its `{ kinds }` filter skipped this interaction.
+If the value is `undefined`, `require` throws a `SeedcordError` with the code `DispatchStateMissing`, and its message includes the key you asked for. That covers a key nothing wrote, and a key written as `undefined`. A `null` value comes back as is. Usually the middleware that writes the key never registered, or its `{ kinds }` filter skipped this interaction. For a value that's genuinely optional, read it with `get` instead.
 
 Everything `this.dispatch` holds:
 
@@ -124,11 +124,9 @@ Everything `this.dispatch` holds:
 
 The next dispatch of the same route gets a new `id`. The [bus events](/events/default-keys) a dispatch publishes carry its `id` as `dispatchId`. Put `id` in your own log lines to tie a handler's logs to its middleware's.
 
-Use `get` where the value is genuinely optional.
-
 ### Reading it from a gate
 
-A gate's context has the same bag. `KnownActor` below refuses on something a middleware computed.
+A gate's context has the same bag. `KnownActor` below refuses on something a middleware computed:
 
 ```ts twoslash title="src/gates/KnownActor.ts"
 import { defineGate, Silence } from '@seedcord/gateway';
@@ -146,7 +144,7 @@ export const KnownActor = defineGate('KnownActor', (ctx) => {
 });
 ```
 
-[`GateContextBase`](ref:core/GateContextBase) declares the bag, so any gate that reads it fits any handler on either transport. Its [other fields](/checks/your-own) carry the caller's ids and permission bits.
+[`GateContextBase`](ref:core/GateContextBase) declares the bag, so any gate that reads it fits any handler on either transport. Its [other fields](/checks/your-own#what-a-check-reads) carry the caller's ids and permission bits.
 
 <Callout type="warning">
 
@@ -199,7 +197,7 @@ export class TranslatedNotice extends Notice {
 }
 ```
 
-Once you point `errors.defaultError` at it, every unknown fault replies through `TranslatedNotice`.
+Once you set `errors.defaultError` to `TranslatedNotice`, seedcord replies with it for every unknown fault.
 
 ```ts twoslash title="src/bot.ts"
 import { resolve } from 'node:path';
@@ -232,4 +230,8 @@ export const seedcord = new Seedcord({
 });
 ```
 
-On gateway, an event gets a bag too, shared by every handler registered for it. [Event middleware](/events/middleware#passing-a-value-along) covers how that bag fills.
+<Callout type="transport" only="gateway">
+
+An event gets a bag too, shared by every handler registered for it, and [event middleware](/events/middleware#passing-a-value-along) fills it.
+
+</Callout>

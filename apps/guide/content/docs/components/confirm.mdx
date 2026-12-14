@@ -3,9 +3,9 @@ title: Confirmation prompts
 description: Ask a user to confirm before something destructive runs with getConfirmation(), which sends the prompt and waits for the click.
 ---
 
-A ban or a wipe should ask before it runs. Written by hand, that's a message with two buttons, a collector that ignores everyone but the caller, a timeout, and a cleanup of the prompt once someone answers.
+A ban or a wipe should ask before it runs. If you wrote that yourself, you'd need a message with two buttons, a collector that ignores everyone but the caller, a timeout, and a cleanup of the prompt once someone answers. That's a lot of code for a yes or no.
 
-[`getConfirmation`](ref:gateway/getConfirmation) does all of that in one `await`. It sends a prompt with **Confirm** and **Cancel** buttons and resolves to `true` only when the person who ran the command clicks confirm. A cancel click and a timeout both resolve to `false`.
+[`getConfirmation`](ref:gateway/getConfirmation) does all of that in _one_ `await`. It sends a prompt with **Confirm** and **Cancel** buttons and resolves to `true` only when the person who ran the command clicks confirm. A cancel click and a timeout both resolve to `false`.
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import {
@@ -30,7 +30,7 @@ export class Ban extends SlashHandler<'ban'> {
 }
 ```
 
-Pass `this` as the first argument. The prompt uses your handler's own reply surface. That surface picks reply, edit, or follow-up from the interaction's current state.
+Pass `this` as the first argument. seedcord then sends the prompt through your handler's own [`send()`](/replying/more-messages#send-picks-the-method-for-you), which picks reply, edit, or follow-up from the interaction's current state.
 
 seedcord ignores a click from anyone else, whether the prompt is ephemeral or public. Nothing answers that click, so Discord shows the other person its own failure message.
 
@@ -40,7 +40,7 @@ seedcord ignores a click from anyone else, whether the prompt is ephemeral or pu
 
 | option | default | what it does |
 | --- | --- | --- |
-| `ephemeral` | [your bot's default](/replying#make-replies-public-by-default) | shows the prompt to the invoking user alone |
+| `ephemeral` | [your bot's default](/replying#make-replies-public-by-default) | only shows the prompt to the person who ran the command |
 | `timeoutMs` | `30_000` | how long to wait before resolving `false` |
 | `confirmLabel` | `'Confirm'` | the confirm button's text |
 | `cancelLabel` | `'Cancel'` | the cancel button's text |
@@ -55,7 +55,7 @@ Only the string form takes the label and style options.
 
 ## Replacing the prompt
 
-seedcord deletes the prompt once someone answers or the wait runs out. If it vanishes with nothing in its place, your caller never learns what happened. Set one of the three outcome options to replace the prompt with your reply.
+seedcord deletes the prompt once someone answers or the wait runs out. If it just disappeared, the person who ran the command would never find out what happened. That's why you should set one of the three outcome options to replace the prompt with your own reply:
 
 ```ts twoslash
 import type { ContainerBuilder } from '@discordjs/builders';
@@ -93,13 +93,13 @@ class Ban extends SlashHandler<'ban'> {
 }
 ```
 
-Each one takes a reply or a function returning one. The fence above passes both shapes, a function to `onConfirm` and a plain reply to `onTimeout`. seedcord calls the function after the click, so it reads whatever is true by then.
+Each one takes a reply or a function that returns one. The sample above passes both, a function to `onConfirm` and a plain reply to `onTimeout`. seedcord calls the function after the click, so it reads whatever is true by then.
 
-Without an outcome option, send the result with a fresh [`this.followUp()`](ref:gateway/SlashHandler.followUp) since a deleted prompt can't be edited.
+If you don't set an outcome option, you'll need to send the result with a fresh [`this.followUp()`](ref:gateway/SlashHandler.followUp) because seedcord has already deleted the prompt.
 
 ## Building the prompt yourself
 
-The string form draws one line of text above **Confirm** and **Cancel**. For more than one line, like an image or a summary of what's about to change, use the second form. You pass a function, and seedcord hands it the two button ids. Put them on your own buttons and return the whole reply.
+The string form draws one line of text above **Confirm** and **Cancel**. For more than one line, like an image or a summary of what's about to change, use the second form. You pass a function, and seedcord calls it with the two button ids. Put them on your own buttons and return the whole reply:
 
 ```ts twoslash
 import { ButtonBuilder } from '@discordjs/builders';
@@ -141,13 +141,19 @@ class AddRole extends SlashHandler<'role/add'> {
 }
 ```
 
-seedcord's router skips those two ids, so only the prompt's collector gets the click. Use `ids.confirm` and `ids.cancel` as is since a button carrying any other id never reaches the collector.
+seedcord's router skips those two ids, so only the prompt's collector gets the click.
 
-Calling `getConfirmation` from a [`ModalHandler`](ref:gateway/ModalHandler) fails to compile since its first parameter accepts every handler kind except a modal one.
+<Callout type="warning">
+
+Make sure you're using `ids.confirm` and `ids.cancel` as they are. A button with any other id would never reach the collector.
+
+</Callout>
+
+If you call `getConfirmation` from a [`ModalHandler`](ref:gateway/ModalHandler), it won't compile because its first parameter takes every handler kind except a modal one.
 
 <Callout type="transport" only="gateway">
 
-`getConfirmation` ships in `@seedcord/gateway` alone. It holds a collector in the running process. An http bot answers each interaction as its own request, with nothing kept between them.
+`getConfirmation` only exists in `@seedcord/gateway` because it holds a collector in the running process. An http bot answers each interaction as its own request, and nothing is kept between them. On http, use a [routed button](#when-a-prompt-is-the-wrong-tool) for the confirmation instead.
 
 </Callout>
 
@@ -155,4 +161,4 @@ Calling `getConfirmation` from a [`ModalHandler`](ref:gateway/ModalHandler) fail
 
 The collector runs inside your bot's process. A restart ends every open prompt, so a later click gets Discord's own failure message.
 
-Use a prompt for a decision someone makes in seconds. `timeoutMs` defaults to 30 seconds. Put an approval a moderator might answer hours later on a routed button with a [custom id](/components/custom-ids), which still works after a restart.
+A prompt fits a decision someone makes in seconds, which is why `timeoutMs` defaults to 30 seconds. For an approval that a moderator might answer hours later, a routed button with a [custom id](/components/custom-ids) is the better fit. A routed button still works after a restart.

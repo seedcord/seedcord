@@ -25,7 +25,10 @@ const isPlaceholder = (value: unknown): value is PlaceholderClass =>
     value.prototype instanceof Placeholder;
 
 export class Tags extends Plugin {
-    private readonly placeholders = new Map<string, Placeholder>();
+    private readonly placeholders = new Map<
+        PlaceholderClass,
+        Placeholder
+    >();
     private readonly placeholderFiles: FolderExports<PlaceholderClass>;
 
     public constructor(
@@ -36,15 +39,8 @@ export class Tags extends Plugin {
         this.placeholderFiles = new FolderExports({
             dir: options.placeholders,
             is: isPlaceholder,
-            register: (P) => {
-                const placeholder = new P();
-                this.placeholders.set(
-                    placeholder.name,
-                    placeholder
-                );
-            },
-            unregister: (P) =>
-                this.placeholders.delete(new P().name),
+            register: (P) => this.placeholders.set(P, new P()),
+            unregister: (P) => this.placeholders.delete(P),
             logger: this.logger,
             host: this.core
         });
@@ -80,4 +76,4 @@ To let these classes call [`Plugin.of(this)`](ref:core/Plugin.of), give `Placeho
 
 </Callout>
 
-[Reloading in dev](/writing-plugins/hot-reload#reloading-files-the-plugin-loaded) covers `register`, `unregister`, and `handle()`.
+To see how `register`, `unregister`, and `handle()` work under `seedcord dev`, check out [reloading in dev](/writing-plugins/hot-reload#reloading-files-the-plugin-loaded).

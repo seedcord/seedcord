@@ -33,6 +33,13 @@ a file and line for every finding.
 
 Nine checks.
 
+Before you report anything as missing, picture a reader who builds what this
+page's samples build. Report it only if that reader would hit it. A rare
+option, an error for a setup nothing on the page leads to, and a corner case
+that the error message already explains all belong in the TSDoc and the error
+text, so leave them out of the report. A wrong claim is always reported,
+however rare its case.
+
 1. The argument this page is responsible for.
 
    This page is responsible for the argument about: <write the argument, or "none">

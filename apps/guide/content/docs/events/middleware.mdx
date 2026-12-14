@@ -3,9 +3,9 @@ title: Event middleware
 description: Run code before and after your event handlers with event middleware, or stop an event before it reaches them.
 ---
 
-Suppose three handlers respond to `messageCreate`, and none of them should answer a muted member. Each handler would repeat the same mute lookup. If you add a fourth handler and forget the lookup, it answers anyway.
+Suppose three handlers respond to `messageCreate`, and none of them should answer a muted member. Each handler would repeat the same mute lookup. If you added a fourth handler and forgot the lookup, it would answer anyway.
 
-An event middleware runs that check once before every handler registered for the event. If the middleware throws, none of those handlers run.
+In seedcord, an event middleware runs that check once before every handler registered for the event. If the middleware throws, none of those handlers run.
 
 ```ts twoslash title="src/events/middlewares/SkipMuted.ts"
 import {
@@ -33,19 +33,19 @@ export class SkipMuted extends EventMiddleware<Events.MessageCreate> {
 }
 ```
 
-[`@RegisterEventMiddleware`](ref:gateway/RegisterEventMiddleware) takes one options object. Interactions have [their own middleware](/checks/middleware), registered with [`@RegisterInteractionMiddleware`](ref:core/RegisterInteractionMiddleware), which filters on `{ kinds }`.
+[`@RegisterEventMiddleware`](ref:gateway/RegisterEventMiddleware) accepts one options object. Interactions have [their own middleware](/checks/middleware), registered with [`@RegisterInteractionMiddleware`](ref:core/RegisterInteractionMiddleware), which filters on `{ kinds }`.
 
 ## Stopping the event
 
-Any throw stops the event. What happens next depends on the class you throw. `SkipMuted` throws a [`Silence`](ref:core/Silence), which ends the event without reporting anything. seedcord logs its reason, `'author is muted'`, as a debug line on the `errors` log channel. To turn that line off, set `errors.logSilences` to `false`. If you throw a `Silence` without a reason, seedcord doesn't log anything. Anything else is reported the same way as a handler's [throw](/replying/throwing).
+Any throw stops the event. What happens next depends on the class you throw. `SkipMuted` throws a [`Silence`](ref:core/Silence), which ends the event without reporting anything. seedcord logs its reason, `'author is muted'`, as a debug line on the `errors` log channel. To turn that line off, set `errors.logSilences` to `false`. If you throw a `Silence` without a reason, seedcord doesn't log anything. Like a `Silence`, a `Notice` with `report` false ends the event quietly, just without the debug line. Any other throw is reported the same way as a handler's [throw](/replying/throwing).
 
-That stops one [event dispatch](/events#several-handlers-for-one-event). The next message runs every middleware again from the start.
+A throw only stops that one [event dispatch](/events#several-handlers-for-one-event). The next message after it runs every middleware again from the start.
 
 ## Which events it runs for
 
-You write the events twice, once in `{ events }` and once in the generic on [`EventMiddleware`](ref:gateway/EventMiddleware). If the two differ, the decorator line fails to compile. `SkipMuted` lists one event, so [`this.event`](ref:gateway/EventMiddleware.event) is that event's payload.
+You have to write the events twice, once in `{ events }` and once in the generic on [`EventMiddleware`](ref:gateway/EventMiddleware). TS underlines the decorator line if the two differ. `SkipMuted` lists one event, so [`this.event`](ref:gateway/EventMiddleware.event) is that event's payload.
 
-With several events, the payload could be any of them, so `this.event` is `never`. [`this.route`](ref:gateway/EventMiddleware.route) returns the current event's name, which is enough for work that doesn't read the payload, like counting.
+With several events, the payload could be any of them, so `this.event` is `never`. [`this.route`](ref:gateway/EventMiddleware.route) returns the current event's name, which is enough for work that doesn't read the payload. Our bot should also count how many messages people send and how many they delete. Let's add a second middleware for that:
 
 ```ts twoslash title="src/events/middlewares/CountMessages.ts"
 import {
@@ -69,7 +69,7 @@ export class CountMessages extends EventMiddleware<
 }
 ```
 
-`name` is `Events.MessageCreate | Events.MessageDelete`. Without `{ events }`, the middleware runs on every event your handlers registered. Leave the generic off as well because the generic needs `{ events }` to compile.
+`name` is `Events.MessageCreate | Events.MessageDelete`. Without `{ events }`, the middleware runs on every event your handlers registered. Make sure you leave the generic off as well because it needs `{ events }` to compile. A third middleware on our bot logs every event that comes through:
 
 ```ts twoslash title="src/events/middlewares/Trace.ts"
 import {
@@ -89,13 +89,17 @@ export class Trace extends EventMiddleware {
 
 ## Order
 
-`priority` takes any finite number, including negative ones. The middleware with the lower number runs first. If you leave `priority` out, the middleware gets `0`. That puts `SkipMuted` first at `0`, then `CountMessages` at `1`, then `Trace` at `2`. All three run before seedcord builds the first handler. [The event dispatch order](/events#several-handlers-for-one-event) has the rest of the sequence.
+`priority` can be any finite number, including negative ones. The middleware with the lower number runs first. If you leave `priority` out, the middleware gets `0`. That puts `SkipMuted` first at `0`, then `CountMessages` at `1`, then `Trace` at `2`. All three run before seedcord builds the first handler in [the event dispatch](/events#several-handlers-for-one-event).
+
+<Callout type="warning">
 
 If two middleware share a number, they run in the order seedcord loaded their files. That order can change when you add, rename, or move a middleware file, so give anything order-dependent its own number.
 
+</Callout>
+
 ## Passing a value along
 
-A middleware often looks up something every handler needs, like the server's language. Without somewhere to put it, each handler would look it up again.
+The same bot's message handlers also reply in the server's language. Without somewhere to put that language, each handler would look it up again.
 
 Each event dispatch gets one _bag_ of values, which your code reads and writes through `this.dispatch`. The middleware and every handler for that event share it. `Locale` writes the language once. Each handler reads it back.
 
@@ -126,52 +130,53 @@ export class Locale extends EventMiddleware<Events.MessageCreate> {
 }
 ```
 
-You declare the key and read it back the same way you do on [an interaction dispatch](/checks/dispatch-context). An interaction's bag has one handler reading it. An event's bag is shared by every handler registered for that event. On an event, `routeId` reads `event:<name>`. The bag lasts until every handler for that event has finished and every middleware's `after()` has run. The next event dispatch gets a new, empty bag.
+You'll need to declare the key and read it back the same way you do on [an interaction dispatch](/checks/dispatch-context). An interaction's bag has one handler reading it. An event's bag is shared by every handler registered for that event. On an event, `routeId` reads `event:<name>`. The bag lasts until every handler for that event has finished and every middleware's `after()` has run. The next event dispatch gets a new, empty bag.
 
 ## After the event
 
-A middleware that opens something in `execute()`, like a timer or a lock, needs a place to close it once the handlers are done. That place is `after()`, an optional method seedcord calls when the event finishes.
+Two of those message handlers might write to the same channel's data, and they shouldn't run over each other. A middleware can take a lock for the channel in `execute()`, but it needs a place to release it once the handlers are done. That place is `after()`, an optional method seedcord calls when the event finishes.
 
 A middleware gets its `after()` call as long as its own `execute()` started, even if that `execute()` threw. Say middleware `A` runs before middleware `B`.
 
 - If both ran, `B.after()` runs first, then `A.after()`.
 - If `A` threw, only `A.after()` runs. `B` never started, so it doesn't get one.
 
-```ts twoslash hovers title="src/events/middlewares/Timing.ts"
+```ts twoslash hovers title="src/events/middlewares/ChannelLock.ts"
 import {
     EventMiddleware,
     RegisterEventMiddleware
 } from '@seedcord/gateway';
+import { Events } from 'discord.js';
 
 import type { EventDispatchResult } from '@seedcord/gateway';
-// ---cut---
-@RegisterEventMiddleware()
-export class Timing extends EventMiddleware {
-    private startedAt = 0;
+// ---cut-start---
+
+declare const locks: {
+    acquire(key: string): Promise<{ release(): Promise<void> }>;
+};
+// ---cut-end---
+
+@RegisterEventMiddleware({ events: [Events.MessageCreate] })
+export class ChannelLock extends EventMiddleware<Events.MessageCreate> {
+    private lock?: { release(): Promise<void> };
 
     public async execute(): Promise<void> {
-        this.startedAt = performance.now();
-        await Promise.resolve();
+        const [message] = this.event;
+        this.lock = await locks.acquire(message.channelId);
     }
 
     public override async after(
         result: EventDispatchResult
     ): Promise<void> {
-        const elapsed = Math.round(
-            performance.now() - this.startedAt
-        );
-
-        this.logger.debug(
-            `${this.route}: ${result.handlers.length} in ${elapsed}ms`
-        );
-        await Promise.resolve();
+        await this.lock?.release();
+        this.logger.debug(`${result.handlers.length} handlers ran`);
     }
 }
 ```
 
-The base class declares `after()`, so `Timing` marks its version `override`. Without `override`, it's a compile error under TypeScript's `noImplicitOverride`.
+The base class declares `after()`, so `ChannelLock` marks its version `override`. Without `override`, TypeScript's `noImplicitOverride` flags the method.
 
-`after()` receives an [`EventDispatchResult`](ref:core/EventDispatchResult) that reports how the event ended. The `Timing` sample logs how many handlers ran, from `result.handlers`.
+`after()` receives an [`EventDispatchResult`](ref:core/EventDispatchResult) that reports how the event ended. `ChannelLock` releases the lock, then logs how many handlers ran from `result.handlers`.
 
 {/* prettier-ignore-start */}
 

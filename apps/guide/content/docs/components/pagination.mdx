@@ -3,9 +3,9 @@ title: Pagination
 description: Split a long list into pages with Paginator, and let users move between them with buttons that still work after a restart.
 ---
 
-A list longer than one message needs a Next button, and that button has to know which page comes next. If you keep the page number in memory, every button stops working the next time your bot restarts. If you write it into the id by hand, the bounds checks and disabled buttons are yours to write too.
+A list longer than one message needs a Next button, and that button's custom id has to say which page comes next. If you kept the page number in memory, every button would stop working the next time your bot restarts. If you wrote it into the id by hand, you'd have to write the bounds checks and disabled buttons yourself as well.
 
-A [`Paginator`](ref:gateway/Paginator) sends one page of a list and routes the clicks on its nav buttons. Every button holds its target page inside the custom id, so a click still works after your bot restarts. It disables **Prev** on page one and **Next** on the last page.
+A [`Paginator`](ref:gateway/Paginator) sends one page of a list and builds the nav buttons under it. Every button holds its target page inside the custom id, so a click still works after your bot restarts. It disables **Prev** on page one and **Next** on the last page.
 
 ```ts twoslash hovers title="src/handlers/Roles.ts"
 import {
@@ -36,11 +36,11 @@ export class RolesList extends SlashHandler<'roles'> {
 }
 ```
 
-`prefix` sets the route that every nav button has, the same way a [`CustomId`](ref:custom-id/CustomId) prefix sets one. A click routes by its prefix alone, so pick a name nothing else in your bot uses.
+`prefix` sets the route that every nav button has, the same way a [`CustomId`](ref:custom-id/CustomId) prefix sets one. A click routes by its prefix alone, so pick a name that nothing else in your bot uses.
 
-The paginator builds its own nav handler and puts it on [`Roles.Handler`](ref:gateway/Paginator.Handler). Extend that with an empty body, hand `Roles.cursor` to [`@ButtonRoute`](ref:core/ButtonRoute), and export it from wherever seedcord scans your handlers. Clicks don't route until that class exists.
+The paginator builds its own nav handler and puts it on [`Roles.Handler`](ref:gateway/Paginator.Handler). Extend that with an empty body, pass `Roles.cursor` to [`@ButtonRoute`](ref:core/ButtonRoute), and export it from wherever seedcord scans your handlers. Clicks don't route until that class exists.
 
-[`start()`](ref:gateway/Paginator.start) sends the first page through your handler's reply surface, which picks reply, edit, or follow-up from the interaction's current state.
+[`start()`](ref:gateway/Paginator.start) sends the first page through your handler's [`send()`](/replying/more-messages#send-picks-the-method-for-you), which picks reply, edit, or follow-up from the interaction's current state.
 
 The first page is page 0, so `Roles.start(this, 3)` opens the fourth page. If the number is higher than the last page, `ArraySource` opens the last page.
 
@@ -50,19 +50,19 @@ The first page is page 0, so `Roles.start(this, 3)` opens the fourth page. If th
 
 </Callout>
 
-[`page()`](ref:gateway/Paginator.page) builds the same message and hands it back without sending. Its page number is required, as in `Roles.page(this, 0)`. You can pass the result to `this.reply()` or `this.followUp()` as is since seedcord's reply methods add the Components V2 flag. If you send it another way, like discord.js's `channel.send()` or your own REST call, add `flags: MessageFlags.IsComponentsV2`.
+[`page()`](ref:gateway/Paginator.page) builds the same message and returns it without sending it. Its page number is required, as in `Roles.page(this, 0)`. You can pass the result to `this.reply()` or `this.followUp()` as is because seedcord's reply methods add the Components V2 flag for you. If you send it another way, like discord.js's `channel.send()` or your own REST call, you'll need to add `flags: MessageFlags.IsComponentsV2`.
 
 ## Where the items come from
 
-[`ArraySource`](ref:gateway/ArraySource) takes a loader and a page size. Every click runs the loader again, then slices out the page that its button targets. It loads everything, so the page count is exact. That gives the nav row a working **Last** button, and the indicator reads `Page 2 of 4`. The cost is a full read of the list on every click, which [Sources](/components/pagination-sources) avoids by fetching one page at a time.
+[`ArraySource`](ref:gateway/ArraySource) takes a loader and a page size. Every click runs the loader again, then slices out the page that its button targets. It loads everything, so the page count is exact. That gives the nav row a working **Last** button, and the indicator reads `Page 2 of 4`. Loading everything means the loader reads the whole list on every click, though. A [source that fetches one page at a time](/components/pagination-sources) avoids that.
 
-Your loader can return a promise. If it calls a database or an API, cache the result inside it.
+Your loader can return a promise. If it calls a database or an API, you should cache the result inside it.
 
 `perPage` defaults to 10.
 
 <Callout type="transport">
 
-The loader receives a [`PageContext`](ref:gateway/PageContext), which has `guild: Guild | null` on gateway and `guildId: string | null` on http. Reading `ctx.guild` fails to compile there. Fetch the guild through `ctx.core.rest` where your loader reads guild data.
+The loader receives a [`PageContext`](ref:gateway/PageContext), which has `guild: Guild | null` on gateway and `guildId: string | null` on http. Reading `ctx.guild` won't compile there, so fetch the guild through `ctx.core.rest` when your loader needs guild data.
 
 </Callout>
 
@@ -75,12 +75,14 @@ The loader receives a [`PageContext`](ref:gateway/PageContext), which has `guild
 | `prefix` | the route prefix on every nav button |
 | `source` | where one page of items comes from |
 | `renderItem` | turns one item into a line, `String(item)` by default, ignored once `render` is set |
-| `render` | replaces the whole page, covered in [Custom rendering](/components/pagination-render) |
+| `render` | replaces the whole page with [your own rendering](/components/pagination-render) |
 | `ephemeral` | whether the first page is ephemeral, [your bot's default](/replying#make-replies-public-by-default) when you don't pass it |
 
 {/* prettier-ignore-end */}
 
-Every nav click edits the message `start()` sent. One `ephemeral` covers the whole run. Only the person who ran the command sees an ephemeral list, so each person browses their own copy. If you set `ephemeral: false`, or leave it out on a bot whose [default is public](/replying#make-replies-public-by-default), the list is public. Anyone who can see the message can click a nav button, and the click changes the page for everyone. To keep the list public and let only one person click, [page it yourself](/components/pagination-headless) with their id in the custom id. Then compare it to `this.user.id` as [Who can click a button](/components/buttons#who-can-click-a-button) shows.
+Every nav click edits the message that `start()` sent, and one `ephemeral` covers the whole run. Only the person who ran the command sees an ephemeral list, so each person browses their own copy.
+
+If you set `ephemeral: false`, or leave it out on a bot whose [default is public](/replying#make-replies-public-by-default), the list is public. Anyone who can see the message can then click a nav button, and the click changes the page for _everyone_. To keep the list public but let only one person click, you'll need to [page it yourself](/components/pagination-headless) with their id in the custom id. Then compare it to `this.user.id`, [like the ticket's close button does](/components/buttons#who-can-click-a-button).
 
 ## Rendering each item
 
@@ -117,12 +119,16 @@ export const Reports = new Paginator({
 });
 ```
 
-Return `ReportRow` whole since seedcord reads `.component` from it.
+<Callout type="warning">
+
+Make sure you return the `ReportRow` itself, without `.component`, because seedcord reads `.component` from it.
+
+</Callout>
 
 One page can mix both forms. Each `ReportRow` breaks the run of text lines and renders as its own block, in the same order as your items.
 
-Three more pages continue from here. Each one hands you a job seedcord was doing.
+On the next three pages, you take over one of the jobs that seedcord was doing for you:
 
-- [Sources](/components/pagination-sources) pages a list too large to load whole, and writes a source of its own.
+- [Sources](/components/pagination-sources) pages a list too large to load whole, and shows how to write your own source.
 - [Custom rendering](/components/pagination-render) replaces the message, nav buttons included.
 - [Paging it yourself](/components/pagination-headless) uses the page math without the paginator.

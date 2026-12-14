@@ -3,13 +3,13 @@ title: Adding commands and handlers
 description: List your plugin's commands, handlers, and other classes in its contributes field, so every bot that attaches the plugin loads them.
 ---
 
-A bot loads its commands, handlers, and subscribers from its own folders. Your plugin can ship classes like these by listing them in its [`contributes`](ref:core/Plugin.contributes) field. seedcord then loads them in every bot that [attaches](ref:core/PluginHost.attach) the plugin.
+A bot loads its commands, handlers, and subscribers from its own folders. Your plugin can add classes like these by listing them in its [`contributes`](ref:core/Plugin.contributes) field. seedcord then loads them in every bot that [attaches](ref:core/PluginHost.attach) the plugin.
 
 The list can hold any class. The bot loads the kinds that seedcord defines, like commands and middleware. Other plugins load their own kinds, like a task for the [tasks plugin](/plugins/tasks). Your plugin can [define a kind of its own](/writing-plugins/collecting) as well.
 
 ## Listing the classes
 
-This page builds a tags plugin. Server staff save a snippet of text under a name, and anyone can post it with `/tag`. The command is the same kind of file a bot keeps in its `commands` folder, and [Commands](/commands) shows how to write one.
+Say you're writing a tags plugin. Server staff save a snippet of text under a name, and anyone can post it with `/tag`. The command is the same kind of file a bot keeps in its `commands` folder, and [Commands](/commands) shows how to write one.
 
 ```ts twoslash title="src/TagCommand.ts"
 import {
@@ -128,12 +128,12 @@ Set `contributes` in a field, like `Tags` does, or in the constructor. Don't fil
 
 - **Bots on either transport** load a command with [`@RegisterCommand`](ref:core/RegisterCommand), a subscriber with [`@Subscribe`](ref:core/Subscribe), and any interaction handler (with a route decorator like [`@SlashRoute`](ref:core/SlashRoute)) or middleware (with [`@RegisterInteractionMiddleware`](ref:core/RegisterInteractionMiddleware)) that extends a base from `@seedcord/core/handlers`.
 - **Bots on that transport only** load an interaction handler or middleware that extends a base from `@seedcord/gateway` or `@seedcord/http`.
-- **Gateway bots** load an event handler with [`@RegisterEvent`](ref:gateway/RegisterEvent) and event middleware with [`@RegisterEventMiddleware`](ref:gateway/RegisterEventMiddleware).
+- **Event handlers** with [`@RegisterEvent`](ref:gateway/RegisterEvent) and event middleware with [`@RegisterEventMiddleware`](ref:gateway/RegisterEventMiddleware) load on the transport their package belongs to: `@seedcord/gateway` for discord.js events, and `@seedcord/http` for webhook events.
 - **Bots with a collecting plugin attached** load the classes it collects, like a [tag placeholder](/writing-plugins/collecting).
 
 <Callout type="transport">
 
-`Plugin`, `SlashHandler`, `AutocompleteHandler`, and `InteractionMiddleware` exist in both `@seedcord/gateway` and `@seedcord/http`. `@RegisterEvent` checks each event name against the transport's list of events. Only gateway has that list because only a gateway bot receives events.
+`Plugin`, `SlashHandler`, `AutocompleteHandler`, and `InteractionMiddleware` exist in both `@seedcord/gateway` and `@seedcord/http`, and each one only loads on its own transport. `@RegisterEvent` also exists in both, and it checks each event name against its own transport's list: discord.js events on gateway, and webhook events on http.
 
 </Callout>
 
@@ -141,7 +141,7 @@ So seedcord never routes an http interaction to `TagHandler` from `@seedcord/gat
 
 ## Handlers for both transports
 
-You can ship one handler class for both transports from a plugin built on `@seedcord/core/plugin`. Extend the base from `@seedcord/core/handlers` in place of the one in `@seedcord/gateway` or `@seedcord/http`:
+You can write one handler class for both transports from a plugin built on `@seedcord/core/plugin`. Extend the base from `@seedcord/core/handlers` in place of the one in `@seedcord/gateway` or `@seedcord/http`:
 
 ```ts twoslash title="src/TagHandler.ts"
 import { SlashRoute } from '@seedcord/core';
@@ -235,15 +235,15 @@ export class TagHandler extends SlashHandler<'tag'> {
 
 `tags` is the `Tags` instance on the bot that `this.core` refers to. Call `Plugin.of<Tags>(this)` the same way in `TagAutocomplete`. Import `Tags` with `import type`. You already import `TagHandler` in `Tags.ts`, so a value import of `Tags` in `TagHandler.ts` makes a cycle that `import-x/no-cycle` reports in a seedcord project. `Tags.of(this)` returns the same instance, but it needs that value import.
 
-`<Tags>` sets what `of()` returns, and TypeScript checks that `this` matches a class in the `contributes` of `Tags` and has a public `core`. So only a contributed class with a public `core` can call `of()`. Handlers, middleware, subscribers, tasks, and services have one. A command class doesn't. [`SlashHandler<'tag'>`](ref:gateway/SlashHandler) only compiles once codegen writes a `tag` entry, which needs a [dev bot in your package](/writing-plugins/dev-bot).
+`<Tags>` sets what `of()` returns, and TypeScript checks that `this` matches a class in the `contributes` of `Tags` and has a public `core`. So only a contributed class with a public `core` can call `of()`. Handlers, middleware, subscribers, tasks, and services have one. A command class doesn't. On a handler, TS also flags [`SlashHandler<'tag'>`](ref:gateway/SlashHandler) until codegen writes a `tag` entry, which needs a [dev bot in your package](/writing-plugins/dev-bot).
 
 <Callout type="warning">
 
-If you annotate `contributes`, build the type from the classes themselves, like the `typeof CLASSES` in the [constructor option sample](#letting-a-bot-turn-a-class-off). With a broad annotation like `(new () => unknown)[]`, the list's type doesn't include the classes, so every `Plugin.of<Tags>(this)` call fails to compile.
+If you annotate `contributes`, build the type from the classes themselves, like the `typeof CLASSES` in the [constructor option sample](#letting-a-bot-turn-a-class-off). With a broad annotation like `(new () => unknown)[]`, the list's type doesn't include the classes, so every `Plugin.of<Tags>(this)` call gets a red squiggle.
 
 </Callout>
 
-The `Plugin.of<Tags>` type check matches by shape, so a class still compiles if it's missing from `contributes` but has the same members. `of()` throws `CorePluginOfNotContributed` for it at run time.
+`of()` throws `CorePluginOfNotContributed` for a class that isn't in `contributes`, and `CorePluginOfOtherPlugin` if you call `Tags.of(this)` from a class that a different plugin contributed.
 
 Call `of()` each time you need the plugin. After you [save the plugin](/writing-plugins/hot-reload#saving-the-plugins-own-source) under `seedcord dev`, a new instance replaces it. `of()` returns the new one, but if your handler stored the old one in a field, that field still holds it.
 
@@ -253,15 +253,9 @@ You don't know which servers a bot sends its commands to, so leave `@RegisterCom
 
 If you pass `'global'`, seedcord deploys the command to every server, even while the bot's author tests on a few. `@RegisterCommand('guild', ids)` takes server ids, and you can't know them for someone else's bot.
 
-<Callout type="warning">
-
-If you add `'config'` to those ids, seedcord keeps the bot's `commands.guilds` too, but it throws `CoreCommandGuildsEmpty` on a bot whose list is empty. Leave the decorator bare to follow the bot's list on every bot.
-
-</Callout>
-
 ## Middleware order and clashes
 
-seedcord puts your middleware and the bot's middleware in one chain, sorted by [`priority`](/checks/middleware#order). The lower number runs first, and a middleware without a `priority` gets `0`. Your middleware runs on every interaction of the `kinds` it lists, or of every kind if it doesn't list any, including the interactions that the bot's handlers answer. If your middleware and one of the bot's middleware share a number, the bot's runs first because seedcord loads the bot's folder before any plugin.
+seedcord puts your middleware and the bot's middleware in one chain, sorted by [`priority`](/checks/middleware#order). The lower number runs first, and a middleware without a `priority` gets `0`. Your middleware runs on every interaction of the `kinds` it lists, including the interactions that the bot's handlers answer. Without `kinds`, it runs on every kind that can reply. If your middleware and one of the bot's middleware share a number, the bot's runs first because seedcord loads the bot's folder before any plugin.
 
 You have to list each middleware's priority in your README because the bot's author needs it. If their middleware reads something yours sets, they have to give theirs a higher number.
 
@@ -281,7 +275,7 @@ A second copy of your plugin would add the same classes again, so `attach()` ref
 
 ## Letting a bot turn a class off
 
-seedcord loads every class in `contributes`. A bot also can't rename a contributed command since seedcord builds the route and the handler's types from that name. If a bot might not want a class, take a constructor option and build the list from it. Say staff save tags with a `/tag-save` command, and a bot that gets its tags some other way doesn't need it:
+seedcord loads every class in `contributes`. If a bot might not want a class, take a constructor option and build the list from it. Suppose staff save tags with a `/tag-save` command, and a bot that gets its tags some other way doesn't need it:
 
 ```ts twoslash title="src/Tags.ts"
 import { Plugin } from '@seedcord/gateway';
@@ -317,7 +311,7 @@ export class Tags extends Plugin {
 }
 ```
 
-If the bot attaches `Tags` with `saving: false`, it never loads `SaveTagCommand`. TypeScript still checks `Plugin.of<Tags>()` against every class because the field's type is `typeof CLASSES`. After you save the plugin under `seedcord dev`, seedcord builds it again with the same arguments, so the option still applies.
+If the bot attaches `Tags` with `saving: false`, it never loads `SaveTagCommand`. TypeScript still checks `Plugin.of<Tags>()` against every class because the field's type is `typeof CLASSES`.
 
 ## When a class doesn't load
 

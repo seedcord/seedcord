@@ -3,7 +3,7 @@ title: Permissions
 description: Check the caller's permissions, your bot's permissions, or the caller's role before a handler runs, and reword each refusal.
 ---
 
-A kick command can fail two ways. The caller might not be allowed to kick, or your bot might not be. If you check by hand, the first is a permissions lookup at the top of every handler. For the second, Discord returns a Missing Permissions error after your handler has already replied or started work.
+A kick command can fail two ways. The caller might not be allowed to kick, or your bot might not be. By hand, the first would mean a permissions lookup at the top of every handler. For the second, Discord would return a Missing Permissions error after your handler has already replied or started work.
 
 [`RequirePermissions`](ref:core/RequirePermissions) checks the caller and [`RequireBotPermissions`](ref:core/RequireBotPermissions) checks your bot, both before `execute()` runs. [`RequireRole`](ref:core/RequireRole) checks one role by id.
 
@@ -43,7 +43,11 @@ RequirePermissions([
 ]);
 ```
 
+<Callout type="transport" only="http">
+
 An http bot doesn't depend on discord.js, so the same bits come from `discord-api-types/v10` there. The values are identical.
+
+</Callout>
 
 ## Administrator passes everything
 
@@ -51,7 +55,7 @@ Discord grants every permission to **Administrator**, so both permission gates p
 
 <Callout type="warning">
 
-You hold **Administrator** on your own test server as the owner or through a role. Both permission gates pass there, so you cannot tell a broken one from a working one. Test with a second account that doesn't have an admin role.
+You hold **Administrator** on your own test server as the owner or through a role. Both permission gates pass there, so you can't tell a broken one from a working one. So test with a second account that doesn't have an admin role.
 
 </Callout>
 
@@ -96,7 +100,7 @@ RequirePermissions([PermissionFlagsBits.BanMembers], {
 
 </Callout>
 
-Putting a guild-scoped gate on an http handler fails at the decorator line.
+If you put a guild-scoped gate on an http handler, TS shows the error right on the decorator line:
 
 ```ts twoslash
 // @errors: 1238
@@ -129,11 +133,11 @@ An interaction payload has both channel sets. A gateway event doesn't have eithe
 | on an event, `in: 'channel'` | what happens |
 | --- | --- |
 | `RequirePermissions` | reads the caller's role-derived set, the same value `'guild'` reads. Channel overwrites go uncounted |
-| `RequireBotPermissions` | doesn't compile since it reads `app_permissions` and an event never has it |
+| `RequireBotPermissions` | won't compile because it reads `app_permissions`, which an event never has |
 
 {/* prettier-ignore-end */}
 
-Use `in: 'guild'` on an event handler. On the caller side it reads the same set `'channel'` would there, and on the bot side it's the only scope that compiles.
+That's why you should use `in: 'guild'` on an event handler. On the caller side it reads the same set `'channel'` would there, and on the bot side it's the only scope that compiles.
 
 ```ts twoslash
 import { RequireBotPermissions } from '@seedcord/gateway';
@@ -146,7 +150,7 @@ RequireBotPermissions([PermissionFlagsBits.ManageMessages], {
 
 ## Requiring a role
 
-[`RequireRole`](ref:core/RequireRole) takes one role id and reads the caller's roles. Roles are server-wide, so it does not take a scope option.
+[`RequireRole`](ref:core/RequireRole) takes one role id and reads the caller's roles. Roles are server-wide, so it doesn't take a scope option.
 
 ```ts twoslash
 import {
@@ -170,7 +174,7 @@ Combine several with [`or`](ref:core/or) when holding any one of the roles is en
 
 ## Replacing each refusal
 
-Each of these gates refuses for more than one reason. It takes one option per reason, and each option takes a `Notice` class you wrote, the same as the `notice` option in [Gates](/checks/gates). seedcord constructs the class with the arguments in the last column.
+Each of these gates refuses for more than one reason. It takes one option per reason, and each option takes a `Notice` class you wrote, the same as [a gate's `notice` option](/checks/gates#replacing-a-refusal). seedcord constructs the class with the arguments in the last column.
 
 {/* prettier-ignore-start */}
 
@@ -209,4 +213,4 @@ RequireRole('221439658686939136', { missingRole: SubscribersOnly });
 
 Without the option, a gate uses the default card. The permission gates list every missing bit on it by name, and `RequireRole` mentions the role.
 
-A check these gates don't cover, like whether the caller linked an account, is [a gate you write yourself](/checks/your-own).
+For a check that these gates don't cover, like whether the caller linked an account, you can [write a gate yourself](/checks/your-own).

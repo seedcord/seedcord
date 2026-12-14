@@ -47,13 +47,17 @@ export class PauseDigest extends SlashHandler<'pause-digest'> {
 }
 ```
 
-`pause()` takes the `Digest` class, which `PauseDigest` imports from the task's file. `resume()`, `trigger()`, and `nextRun()` take the class the same way.
+`pause()` accepts the `Digest` class, which you import from the task's file. `resume()`, `trigger()`, and `nextRun()` work the same way.
 
 A paused task doesn't run at its [matches](/plugins/tasks#writing-a-pattern), the times that its pattern picks. Call `resume()` to start it again. It runs at its next match and skips the ones that it missed.
 
-A pause lasts until the process stops. After a restart, the task follows the [`paused` option](/plugins/tasks#task-options) on its `@RegisterTask`. To keep a task paused through a restart, store a flag in [`core.kv`](/built-ins), and return early from `execute()` while it's set.
+<Callout type="warning">
 
-If you save the task's file during `seedcord dev`, the plugin keeps the task paused or resumed, the way you left it.
+`pause()` only stops the task's pattern. A [job](/plugins/tasks-scheduling) you scheduled for `Digest` still runs while it's paused, and so does `trigger()`. To stop a job, call [`cancel()`](/plugins/tasks-scheduling#cancelling-a-job) on it.
+
+</Callout>
+
+A pause lasts until the process stops. After a restart, the task follows the [`paused` option](/plugins/tasks#task-options) on its `@RegisterTask`. To keep a task paused through a restart, you'll need to store a flag in [`core.kv`](/built-ins) and return early from `execute()` while it's set.
 
 ## Showing when a task runs next
 
@@ -100,7 +104,7 @@ export class DigestNext extends SlashHandler<'digest-next'> {
 }
 ```
 
-`DigestNext` puts the time in a [Discord timestamp](https://discord.com/developers/docs/reference#message-formatting-timestamp-styles), so Discord shows it to each member in their own timezone. It divides by 1000 because [Discord reads timestamps in seconds](/replying/formatting#discord-timestamps-take-seconds).
+In `DigestNext`, you put the time in a [Discord timestamp](https://discord.com/developers/docs/reference#message-formatting-timestamp-styles), so Discord shows it to each member in their own timezone. You have to divide by 1000 because [Discord reads timestamps in seconds](/replying/formatting#discord-timestamps-take-seconds).
 
 ## Running a task now
 
@@ -130,7 +134,7 @@ If the task has [`protect`](/plugins/tasks#when-a-run-takes-too-long) on and it'
 
 ## Reporting failed runs
 
-After each run that starts, the plugin publishes the `taskRan` event on the [bus](/events/bus). One subscriber can report the failed runs of every task, for example to Sentry. Use [`onError()`](ref:plugin-tasks/Task.onError) for cleanup that belongs to one task since it runs on that task and can read `this.data`.
+After each run that starts, the plugin publishes the `taskRan` event on the [bus](/events/bus). One subscriber can report the failed runs of every task, for example to Sentry. Use [`onError()`](ref:plugin-tasks/Task.onError) for cleanup that belongs to one task because it runs on that task and can read `this.data`.
 
 ```ts twoslash title="src/subscribers/ReportTaskFailure.ts"
 import { Subscribe, Subscriber } from '@seedcord/gateway';
@@ -153,12 +157,10 @@ export class ReportTaskFailure extends Subscriber<'taskRan'> {
 `run.outcome` is one of three values:
 
 - `'finished'` if `execute()` returned.
-- `'failed'` if it threw. Only then does `run` have `error`, which is why `ReportTaskFailure` checks `outcome` first.
+- `'failed'` if it threw. `run` only has `error` for this outcome, which is why `ReportTaskFailure` checks `outcome` first.
 - `'interrupted'` if it threw after shutdown aborted `this.signal`.
 
 `run` also has the task's `key`, the run's `trigger`, and `durationMs`. `jobId` is the job's id when a [job](/plugins/tasks-scheduling) started the run, and `null` otherwise.
-
-The plugin doesn't publish `taskRan` for a run that `protect` skipped since that run never started.
 
 ## Errors from these methods
 
@@ -172,6 +174,4 @@ The plugin doesn't publish `taskRan` for a run that `protect` skipped since that
 
 {/* prettier-ignore-end */}
 
-`pause()`, `resume()`, `nextRun()`, and `trigger()` don't pass data to the task. So they only take a task that doesn't declare data, and passing one that does fails to compile.
-
-To run a task once at a later time instead, read [Scheduling jobs](/plugins/tasks-scheduling).
+`pause()`, `resume()`, `nextRun()`, and `trigger()` don't pass data to the task. So they only accept a task that doesn't declare data, and TS flags one that does.

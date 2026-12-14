@@ -119,7 +119,7 @@ finding, and a tic is a habit rather than a single sentence.
    A sentence that describes how seedcord works inside and never tells the
    reader what to do with it, like how a loader treats a class without its
    decorator. Give the repair as the instruction or the outcome the reader
-   needs, like "Make sure to add the decorator, otherwise it'll get ignored".
+   needs, like "Make sure to add the decorator otherwise it'll get ignored".
 
    Read the seam under every why-paragraph. A why splits a section in two, and
    the paragraph after it has to pick the complaint up by name, through a
@@ -208,6 +208,10 @@ finding, and a tic is a habit rather than a single sentence.
     if the claim follows, where nothing happens until the member acts. Report
     it and give the repair with `has to` or `needs to`.
 
+    A bare `you'll` with a verb is the same miss. "You'll do every step in
+    the portal" reads as a prediction about the reader, where the page means
+    a step they take. Report it and give the repair with `you'll need to`.
+
 11. A rule with the reason left out. The page tells the reader to do something a
     certain way and never says what goes wrong otherwise. A recommendation
     hedged into "it's recommended to" or "that is rarely necessary" with no
@@ -289,6 +293,11 @@ Then six counted passes, numbered 15 through 20.
     leaves out, TypeScript reports an error". Two instructions in a row are a
     different shape and keep their `and`.
 
+    Report a plain-present verb after `otherwise`, as in "otherwise Discord
+    closes the connection". It only happens if the reader skips the step, so
+    the repair is `will` or `would`: "otherwise Discord will close the
+    connection".
+
     Report a verb that words a limit as a permission. "Discord also allows one
     select menu per row" reads as an extra feature, where the fact is that a
     menu takes the whole row.
@@ -326,6 +335,12 @@ Then six counted passes, numbered 15 through 20.
     different jobs can need the same words and the repeat is the cheapest part
     of either one. Report it as a finding only where both instances do the same
     job, and then say which one to cut whole.
+
+    Then read the stock phrases the guide-voice skill gives as examples, like
+    "Here's an example:", "make sure to", "you'll see that", and "on the other
+    hand", across every page you were given. Report any one that opens or
+    carries the same job more than once on a page, or on most of your pages,
+    and give a different wording for each repeat.
 
 A count tells you which shape to look at. It never sets the bar for reporting
 one instance of it. That holds for every count above. Where a sentence is wrong
@@ -429,7 +444,12 @@ time, or does the reader write the code that does it?
 reader is the one who writes that call. "A handler builds the same component
 with new InventoryCard(this.t)" fails the same way. "The plugin calls
 resolveLocale before every handler runs" passes because the plugin's own code
-makes that call.
+makes that call. A class that the sample defines passes only when the
+sentence says what that class does while the bot runs, like "`SyncStatus` throws
+when the fetch rejects". When the sentence explains how the sample is written,
+the reader is the one doing it. "`Streak` casts it to
+`APIMessageTopLevelComponent[]` before passing it to `reply()`" fails, because
+the reader has to write that cast: "you have to cast it to…".
 
 Report every failure, rewritten with `you` as the subject, as in "you call
 this.t('items', { count })" or "in a handler, you build the same component".
@@ -449,6 +469,30 @@ Then check every link whose text is filler, like "here's a sample", "read more",
 "see this", or "click here". That text says nothing about where the link goes.
 Report each one with a rewrite that puts the link on the thing the sentence is
 about, as in "Add the folder to files" with files linked.
+
+Then a pass numbered 25, on whether each piece earns its place. Go through the
+page in order and write one line for every paragraph, callout, list item, and
+table row: keep, trim, or cut, with the reason. A page with no cuts and no trims
+is possible, but the list still has to show every line, so the author can see
+the pass ran.
+
+The test for each one is a reader who builds what this page's samples build.
+Would that reader ever hit the case it covers? What would they lose if it were
+gone? Cut it when they would never hit it, or when the error message or the
+editor already tells them the same thing at the moment they hit it. Trim it to
+the one line they need when they would hit it rarely. Three real cuts:
+
+- A note on which Bun addons crash. Most readers never load a native addon, and
+  the crash names the addon.
+- A warning against typing the `dispatchMembers` field. No sample types it, so
+  nothing on the page leads the reader into that mistake.
+- An error-table row for attaching one plugin twice with different `codegen()`
+  results. The error message gives both keys and the field.
+
+Never cut a step the reader has to take, a trap that the page's own samples lead
+into, an error the reader will meet by following the page, or the page's
+argument for why the framework has its shape. A trim keeps the fact and drops
+the detail around it. It never drops the fact.
 
 Return only a list. For each finding give the exact sentence, the pattern's name
 as written above, and the repair. Write out the pattern's name. A rule number

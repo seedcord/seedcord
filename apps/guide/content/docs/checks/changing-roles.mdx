@@ -3,21 +3,21 @@ title: Changing roles
 description: Check that your bot can assign a role with hasPermsToAssign(), then build and write a member's new role list with mergeRoles().
 ---
 
-Your bot holds **Manage Roles**, but `roles.add` still fails. Holding the permission isn't enough because Discord also checks role position. A bot can change only the roles below its own highest role. Discord rejects a write to a role at or above it. Without a check first, you only find out from the error Discord returns.
+Your bot holds **Manage Roles**, but `roles.add` still fails. Holding the permission isn't enough because Discord also checks role position. A bot can change only the roles below its own highest role. Discord rejects a write to a role at or above it. Without a check first, you'd only find out from the error that Discord returns.
 
-[`hasPermsToAssign`](ref:gateway/hasPermsToAssign) checks role position and two other rules before the write. If one fails, it refuses with a card the caller can read. [`mergeRoles`](ref:core/mergeRoles) returns the list to write.
+[`hasPermsToAssign`](ref:gateway/hasPermsToAssign) checks role position and two other rules before your bot writes anything. If one fails, it refuses with a card the caller can read. [`mergeRoles`](ref:core/mergeRoles) returns the list to write.
 
 ## Checking before you write
 
 `hasPermsToAssign` refuses in these cases, checked in order. The first case that matches throws a [`Notice`](ref:core/Notice).
 
-1. The target role is at or above the bot's highest role.
+1. The target role is at or above your bot's own role, the managed role that Discord created when the bot joined.
 2. The target role is managed.
 3. The bot lacks **Manage Roles**.
 
 A managed role belongs to an integration. Every bot's own role and the Nitro booster role have `managed` set to `true`. So does any role a linked service hands out, like a Twitch subscriber tier. Discord assigns those roles itself, so nobody else can assign one.
 
-You pass the role you're about to assign.
+You pass the role you're about to assign:
 
 ```ts twoslash
 import { hasPermsToAssign } from '@seedcord/gateway';
@@ -31,7 +31,7 @@ declare const role: Role;
 hasPermsToAssign({ role });
 ```
 
-To compare positions, `hasPermsToAssign` reads your bot's own role from the guild's role cache. If the cache doesn't have it, the call throws a `SeedcordError` with the code `CoreBotRoleMissing`. If the member cache doesn't have your bot's member, the **Manage Roles** check throws `CoreBotMemberMissing`.
+To compare positions, `hasPermsToAssign` reads your bot's own role from the guild's role cache. If you gave your bot a higher role by hand, the check still compares against its own role, so it can refuse a role that Discord would allow. If the cache doesn't have that role, or your bot doesn't have one in that server, the call throws a `SeedcordError` with the code `CoreBotRoleMissing`. The **Manage Roles** check throws `CoreBotMemberMissing` the same way when the member cache doesn't have your bot's member.
 
 <Callout type="transport" only="gateway">
 
@@ -72,11 +72,11 @@ hasPermsToAssign({ role, higher: TooHigh });
 
 ## Building the list
 
-discord.js has `member.roles.add()` and `member.roles.remove()`. Each call sends its own request. Swapping a trial role for a staff role that way takes two requests. Between them, the member holds both roles, or neither.
+discord.js has `member.roles.add()` and `member.roles.remove()`. Each call sends its own request. If you swapped a trial role for a staff role that way, it would take two requests, and between them the member would hold both roles, or neither.
 
-To make every change in one request, set the member's whole role list at once. That list holds every role they keep since Discord removes any role you leave out. Building it by hand means copying the held ids, pushing one, filtering one out, and removing duplicates.
+To make every change in one request, set the member's whole role list at once. That list holds every role they keep because Discord removes any role you leave out. Building it yourself would mean copying the held ids, pushing one, filtering one out, and removing duplicates.
 
-`mergeRoles` does that in one call. You pass it the ids that a member holds, the ids to add, and the ids to remove. It returns the merged list without duplicates. If an id is in both the add list and the remove list, `mergeRoles` removes it.
+With `mergeRoles`, that's just one call. You pass it the ids that a member holds, the ids to add, and the ids to remove. It returns the merged list without duplicates. If an id is in both the add list and the remove list, `mergeRoles` removes it.
 
 ```ts twoslash title="src/handlers/AddRole.ts"
 import {
@@ -107,7 +107,7 @@ export class AddRole extends SlashHandler<'role/add'> {
 }
 ```
 
-`AddRole` passes one id to add and an empty removal list. To swap a trial role for a staff role, fill both lists in the same call.
+In `AddRole`, you pass one id to add and an empty removal list. To swap a trial role for a staff role, fill both lists in the same call.
 
 ```ts plain
 member.roles.set(mergeRoles(ids, [staff], [trial]));
@@ -115,7 +115,7 @@ member.roles.set(mergeRoles(ids, [staff], [trial]));
 
 ## Writing it back
 
-`mergeRoles` only returns the list. You write it yourself. The call differs by transport.
+`mergeRoles` only returns the list, so you'll need to write it back yourself. The call differs by transport.
 
 <Callout type="transport">
 

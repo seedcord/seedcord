@@ -35,17 +35,17 @@ export class MemberLog extends EventHandler<
 }
 ```
 
-You write the events twice. `MemberLog` passes `@RegisterEvent` one tuple for each event, then lists the same two events as a union in the `EventHandler` generic. If the decorator and the generic list different events, the class fails to compile. Both cases call the same private `post`, so you write the posting code once.
+Here too, you need to write the events twice. In `MemberLog`, you pass `@RegisterEvent` one tuple for each event, then list the same two events as a union in the `EventHandler` generic. Your editor flags the class if the decorator and the generic list different events. Both `match` cases call the same private `post`, so you don't need a second file that imports a shared helper.
 
 <Callout type="warning">
 
-[`this.event`](ref:gateway/EventHandler.event) is `never` on a handler registered for several events since the payload depends on the event's name. Read the payload through `this.match` there. [`this.route`](ref:gateway/EventHandler.route) holds the event's name, for work that doesn't read the payload.
+[`this.event`](ref:gateway/EventHandler.event) is `never` on a handler registered for several events because the payload depends on the event's name. You'll need to read the payload through `this.match` there. [`this.route`](ref:gateway/EventHandler.route) holds the event's name, for work that doesn't read the payload.
 
 </Callout>
 
 ## What a case receives
 
-A case takes that event's own payload, spread into parameters. That's one member for `guildMemberAdd` and two for `guildMemberUpdate`, under the names discord.js uses.
+A case gets that event's own payload, spread into parameters. That's one member for `guildMemberAdd` and two for `guildMemberUpdate`, under the names discord.js uses.
 
 ```ts twoslash
 import { EventHandler, RegisterEvent } from '@seedcord/gateway';
@@ -75,7 +75,7 @@ class MemberLog extends EventHandler<
 
 ## Every case is required
 
-Without `match`, you'd branch with a `switch` on the event name. Then you add a third event to the decorator and forget its case. When Discord sends that event, the `switch` skips every case and the handler returns without an error. `match` checks the cases against the union, so a missing case fails to compile.
+Without `match`, you'd branch with a `switch` on the event name. Say you then added a third event to the decorator and forgot its case. When Discord sent that event, the `switch` would skip every case, and the handler would return without an error. In seedcord, `match` checks the cases against the union, so TS shows you a missing case right away:
 
 ```ts twoslash
 // @errors: 2345
@@ -100,7 +100,7 @@ export class MemberLog extends EventHandler<
 }
 ```
 
-The second line of that error says which case is missing, here `[Events.GuildMemberUpdate]`. If you write a case for an event that the generic doesn't list, that fails to compile too.
+The second line of that error says which case is missing, here `[Events.GuildMemberUpdate]`. You'd get the same kind of error if you wrote a case for an event that isn't in the generic.
 
 ## Cases return values
 
