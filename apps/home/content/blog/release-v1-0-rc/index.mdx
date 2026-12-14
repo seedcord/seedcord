@@ -114,6 +114,8 @@ That's the whole setup. Every command, button, and event gets a span, and each s
 
 It reads the standard `OTEL_*` variables as well, so if your setup already sets `OTEL_EXPORTER_OTLP_ENDPOINT`, you can leave the third argument out. And it runs on Workers too. There it exports through `waitUntil()` once each request ends.
 
+Huge thanks to [KTrain5169](https://github.com/KTrain5169) for his help with this plugin.
+
 ---
 
 ## Handlers for app installs and purchases
@@ -175,14 +177,6 @@ The OpenTelemetry plugin is built on these. So if you want your own timing or yo
 
 ---
 
-## Fixes
-
-- `core.url` returned your localhost address under `seedcord dev` on a gateway bot with `dev.tunnel` set, so the OAuth plugin built its links from localhost.
-- `seedcord dev` kept every stopped http bot in memory on a server, because the REST client's sweep intervals kept running.
-- `keepDefined()` still allowed `null` and `undefined` in its return type.
-
----
-
 ## Trying it
 
 New bot:
@@ -194,11 +188,15 @@ pnpm create seedcord@latest
 Existing bot:
 
 ```sh
-pnpm update --latest seedcord @seedcord/gateway # or @seedcord/http
+pnpm up --latest "@seedcord/*" seedcord
 pnpm exec seedcord codegen
 ```
 
-Update your seedcord plugins as well. Check out the [release notes](https://github.com/seedcord/seedcord/releases) for the breaking changes if you're upgrading from 0.25.
+pnpm only installs a release once it's a day old, so if you're reading this on release day, give it until tomorrow.
+
+The rc needs `vite` 8.4.2 or later, and an edge bot needs `@cloudflare/vite-plugin` 2.0.1 or later, so bump those if yours are older.
+
+Check out the [release notes](https://github.com/seedcord/seedcord/releases) for the breaking changes if you're upgrading from 0.25.
 
 ---
 

@@ -5,7 +5,20 @@
         { "repo": "seedcord/seedcord", "maintainers": ["materwelonDhruv"] }
     ],
     "commit": false,
-    "fixed": [],
+    "fixed": [
+        [
+            "seedcord",
+            "@seedcord/core",
+            "@seedcord/gateway",
+            "@seedcord/http",
+            "@seedcord/errors",
+            "@seedcord/event-emitter",
+            "@seedcord/logger",
+            "@seedcord/types",
+            "@seedcord/utils",
+            "@seedcord/custom-id"
+        ]
+    ],
     "linked": [],
     "access": "public",
     "baseBranch": "main",
