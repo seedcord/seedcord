@@ -38,15 +38,14 @@ async function main(): Promise<void> {
     }
 
     const workspace = await Workspace.load(import.meta.dirname);
-    const { name, body, prerelease } = await buildRelease(workspace, published, repo);
+    const { name, body } = await buildRelease(workspace, published, repo);
     const { stdout } = await run('git', ['rev-parse', 'HEAD'], { cwd: workspace.rootDir });
 
     await new GitHubApi(repo, token).publishRelease({
         tag: name.tag,
         target: stdout.trim(),
         title: name.title,
-        body,
-        prerelease
+        body
     });
     console.log(`Released ${name.tag}`);
 }

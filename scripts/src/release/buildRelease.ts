@@ -1,4 +1,3 @@
-import { isStable } from '#src/release/changelog-format';
 import { resolvePackages } from '#src/release/release-packages';
 import { ReleaseEntries } from '#src/release/ReleaseEntries';
 import { ReleaseName } from '#src/release/ReleaseName';
@@ -11,7 +10,6 @@ import type { Workspace } from '#src/lib/Workspace';
 export interface BuiltRelease {
     name: ReleaseName;
     body: string;
-    prerelease: boolean;
 }
 
 export async function buildRelease(
@@ -32,5 +30,5 @@ export async function buildRelease(
         entries: new ReleaseEntries(published)
     });
 
-    return { name, body: notes.body(), prerelease: !published.every((pkg) => isStable(pkg.version)) };
+    return { name, body: notes.body() };
 }
