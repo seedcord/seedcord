@@ -1,6 +1,6 @@
 import { isStable as isStableVersion, parse } from 'verkit';
 
-export const ORDER = ['breaking', 'stable', 'minor', 'patch'] as const;
+export const ORDER = ['stable', 'breaking', 'minor', 'patch'] as const;
 export type Bucket = (typeof ORDER)[number];
 
 const VERSION_HEADING = /^## (\S+)/;

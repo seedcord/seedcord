@@ -54,13 +54,25 @@ describe('ChangelogSections headings', () => {
         expect(out).toContain('### 💥 Breaking\n\n- Renamed `a` to `b`. ([#402](url))');
     });
 
-    it('files an unmarked major bump under stable', () => {
+    it('files an unmarked major bump under stable, above the breaking changes', () => {
         const out = regrouped(
-            lines('## 1.0.0', '', '### Major Changes', '', '- Now stable at 1.0.0. ([#401](url))', '')
+            lines(
+                '## 1.0.0',
+                '',
+                '### Major Changes',
+                '',
+                '- Now stable at 1.0.0. ([#401](url))',
+                '',
+                '### Minor Changes',
+                '',
+                '- **BREAKING:** Dropped the `legacy` preset. ([#400](url))',
+                ''
+            )
         );
 
-        expect(out).toContain('### 🎉 Stable\n\n- Now stable at 1.0.0. ([#401](url))');
-        expect(out).not.toContain('Breaking');
+        expect(out).toContain(
+            '### 🎉 Stable\n\n- Now stable at 1.0.0. ([#401](url))\n\n### 💥 Major (breaking)\n\n- Dropped the `legacy` preset.'
+        );
     });
 
     it("doesn't change a file without sections", () => {

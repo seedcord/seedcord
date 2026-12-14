@@ -22,7 +22,7 @@ interface NotesConfig {
     entries: ReleaseEntries;
 }
 
-const KINDS = ['💥', '🎉', '✨', '🐛', '🔧'] as const;
+const KINDS = ['🎉', '💥', '✨', '🐛', '🔧'] as const;
 type Kind = (typeof KINDS)[number];
 
 interface Change {
