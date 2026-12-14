@@ -1,5 +1,31 @@
 # @seedcord/http
 
+## 1.0.0-rc.0
+
+### 💥 Major (breaking)
+
+- `subscribers`, `bot.interactions`, `bot.commands`, and a gateway bot's `bot.events` are now optional, and none of them takes `path: null` anymore. Delete `path: null`, and delete the whole key when nothing else is left in it. ([#500](https://github.com/seedcord/seedcord/pull/500))
+
+### ✨ Minor
+
+- Added `core.transport` and `core.runtime`, typed for your bot. On a gateway bot, `core.transport` is `'gateway'` and `core.runtime` is `'server'`. On an http bot, `core.transport` is `'http'` and `core.runtime` is `'server'` or `'edge'`, depending on where it runs. ([`4d75d66`](https://github.com/seedcord/seedcord/commit/4d75d66cec7d9e0638706aeec5f0cf9454ebbe8e))
+- An http bot now runs event handlers for the webhook events that Discord posts to it, like an app install or a purchase. Set `bot.events` and register a handler with `@RegisterEvent([WebhookEvents.ApplicationAuthorized])`. ([#501](https://github.com/seedcord/seedcord/pull/501))
+- Added the event types for the `aroundRequest`, `aroundRest`, `aroundKv`, and `aroundWork` plugin hooks, like `RestEvent` and `WorkEvent`, so a plugin can import them from its transport package. ([#502](https://github.com/seedcord/seedcord/pull/502))
+
+### 🩹 Patch
+
+- Fixed `seedcord dev` keeping every stopped http bot in memory on a server. The REST client's sweep intervals kept running after shutdown, and they held the old bot until the process exited. ([`677e507`](https://github.com/seedcord/seedcord/commit/677e507cd52735f0019fe31c0f3cae47db6b1198))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/core` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/event-emitter` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/logger` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/types` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/custom-id` 0.25.1 → 1.0.0-rc.0
+
 ## 0.15.0
 
 ### 💥 Breaking

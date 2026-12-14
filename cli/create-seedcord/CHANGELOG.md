@@ -1,5 +1,14 @@
 # create-seedcord
 
+## 0.8.1-rc.0
+
+### 🩹 Patch
+
+- New projects no longer start with `subscribers: { path: null }` in `bot.ts`. ([#500](https://github.com/seedcord/seedcord/pull/500))
+- A new bot now installs each package that seedcord takes as a peer, like `discord.js` and `vite`, at the major that seedcord supports. ([#463](https://github.com/seedcord/seedcord/pull/463))
+- Fixed the `/ping` command that a new project starts with. It reported a one-way time as its roundtrip, and now measures from the interaction to its reply. ([`b283cfe`](https://github.com/seedcord/seedcord/commit/b283cfe2f21f11cdfcf4842bbc34e18823271f9a))
+- Fixed a bug where a release candidate of `create-seedcord` installed the stable seedcord packages into a new project. It now installs from the `next` tag, the same as a `-next` prerelease. ([#503](https://github.com/seedcord/seedcord/pull/503))
+
 ## 0.8.0
 
 ### ✨ Minor

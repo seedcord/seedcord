@@ -1,5 +1,17 @@
 # @seedcord/plugin-mongoose
 
+## 0.9.1-rc.0
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/core` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/logger` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/types` 0.25.1 → 1.0.0-rc.0
+
 ## 0.9.0
 
 ### ✨ Minor

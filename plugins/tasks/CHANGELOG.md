@@ -1,5 +1,22 @@
 # @seedcord/plugin-tasks
 
+## 0.3.0-rc.0
+
+### ✨ Minor
+
+- Each task's `execute()` now runs inside every attached plugin's `aroundWork` hook, so a tracing plugin can wrap a task run. ([#502](https://github.com/seedcord/seedcord/pull/502))
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/core` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/gateway` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/http` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/logger` 0.25.1 → 1.0.0-rc.0
+
 ## 0.2.1
 
 ### 🩹 Patch

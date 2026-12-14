@@ -1,5 +1,17 @@
 # @seedcord/logger
 
+## 1.0.0-rc.0
+
+### 🩹 Patch
+
+- Fixed an edge bot that formatted log messages differently from a node bot, like `%d` cutting `3.7` down to `3` or `%o` printing an object as JSON. An edge bot now formats every message through node's `util.format`, the same as a node bot. ([`5dabacf`](https://github.com/seedcord/seedcord/commit/5dabacf13dda49beb1daebb016307ecbdacc5c65))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/types` 0.25.1 → 1.0.0-rc.0
+
 ## 0.8.0
 
 ### 💥 Breaking

@@ -1,5 +1,17 @@
 # @seedcord/utils
 
+## 1.0.0-rc.0
+
+### 🩹 Patch
+
+- Fixed the return type of `keepDefined()`, which still allowed `null` and `undefined` in each value it returns. ([`6e8d144`](https://github.com/seedcord/seedcord/commit/6e8d14470743632b7924ca295f4d20812920d0fd))
+- `@seedcord/core`, `@seedcord/http`, `seedcord`, and the OAuth and Linked Roles plugins import more internals from here. ([`60cc94f`](https://github.com/seedcord/seedcord/commit/60cc94f80437b47c19c4f9ecb58d4b50d4e5c195))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/types` 0.25.1 → 1.0.0-rc.0
+
 ## 0.10.1
 
 ### 🩹 Patch

@@ -1,5 +1,15 @@
 # @seedcord/mock-edge
 
+## 0.0.7-rc.0
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/http` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/plugin-otel` 0.0.1 → 0.1.0-rc.0
+- `@seedcord/plugin-i18n` 0.1.2 → 0.1.3-rc.0
+
 ## 0.0.6
 
 ### 🩹 Patch

@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/cli-templates",
-    "version": "0.0.3",
+    "version": "0.0.4-rc.0",
     "private": true,
     "description": "Reads and renders the Handlebars templates seedcord make writes files from",
     "repository": {

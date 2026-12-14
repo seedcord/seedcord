@@ -53,7 +53,7 @@
 
 ## 3.0.0
 
-### 💥 Breaking
+### 💥 Major (breaking)
 
 - Requires Node 24.22.1+ on 24.x or Node 26.12.1+ for the October 2026 security fixes. ([`cc7930b`](https://github.com/seedcord/seedcord/commit/cc7930b810b17be66cff49c6cd793b199ef752a3))
 
@@ -141,7 +141,7 @@
 
 ## 2.0.0
 
-### 💥 Breaking
+### 💥 Major (breaking)
 
 - Prettier no longer runs as an ESLint rule. Run `prettier --check` beside `eslint`. ([#290](https://github.com/seedcord/seedcord/pull/290))
 - `registerImportPlugin` takes `'all' | 'fast' | 'off'` in place of a boolean. `'fast'` skips `no-cycle` and `no-deprecated`. `IMPORT_RULES` is no longer exported. ([#290](https://github.com/seedcord/seedcord/pull/290))

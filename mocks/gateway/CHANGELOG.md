@@ -1,5 +1,16 @@
 # @seedcord/mock-gateway
 
+## 0.2.41-rc.0
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/gateway` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/plugin-otel` 0.0.1 → 0.1.0-rc.0
+- `@seedcord/plugin-i18n` 0.1.2 → 0.1.3-rc.0
+- `@seedcord/plugin-mongoose` 0.9.0 → 0.9.1-rc.0
+
 ## 0.2.40
 
 ### 🩹 Patch
