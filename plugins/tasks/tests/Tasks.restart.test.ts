@@ -1,0 +1,159 @@
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import { MemoryDriver } from '@seedcord/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+
+import { Spaced } from '#tests/fixtures/every/Spaced';
+import { Idle } from '#tests/fixtures/tasks/Idle';
+import { Tick } from '#tests/fixtures/tasks/Tick';
+import { FakeDriver, boot, start } from '#tests/utils/host';
+import { tempFolder } from '#tests/utils/tempFolder';
+
+import type { TasksOptions } from '#src/types/Tasks';
+
+const fixtures = path.resolve(import.meta.dirname, 'fixtures');
+const taskFolder = path.join(fixtures, 'tasks');
+const crons: TasksOptions = { path: taskFolder };
+
+const every: TasksOptions = { path: path.join(fixtures, 'every'), timezone: 'UTC' };
+const SECOND_MS = 1000;
+
+describe('Cron jobs after a restart', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2030-01-15T12:00:00Z'));
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('keeps both pause and resume across a restart', async () => {
+        using driver = new FakeDriver();
+        {
+            await using first = await start(crons, driver);
+            first.tasks.pause(Tick);
+            first.tasks.resume(Idle);
+        }
+
+        await using restarted = await start(crons, driver);
+        await vi.advanceTimersByTimeAsync(SECOND_MS);
+        expect(restarted.host.runs.filter(({ task }) => task === 'Tick')).toHaveLength(0);
+        expect(restarted.host.runs.filter(({ task }) => task === 'Idle')).toHaveLength(1);
+    });
+
+    it('uses the decorator again with a fresh memory driver', async () => {
+        {
+            using driver = new MemoryDriver();
+            await using first = await start(crons, driver);
+            await vi.advanceTimersByTimeAsync(SECOND_MS);
+            first.tasks.pause(Tick);
+        }
+        using fresh = new MemoryDriver();
+        await using restarted = await start(crons, fresh);
+        expect(restarted.tasks.crons().find(({ key }) => key === 'Tick')?.previousRun).toBeNull();
+        await vi.advanceTimersByTimeAsync(SECOND_MS);
+        expect(restarted.host.runs.filter(({ task }) => task === 'Tick')).toHaveLength(1);
+    });
+
+    it('keeps a missing task paused until its pattern changes', async () => {
+        using driver = new FakeDriver();
+        {
+            await using first = await start(crons, driver);
+            await vi.advanceTimersByTimeAsync(SECOND_MS);
+            first.tasks.pause(Tick);
+        }
+        {
+            await using _withoutTick = await boot({ path: path.join(fixtures, 'jobs') }, driver);
+        }
+        {
+            await using back = await start(crons, driver);
+            expect(back.tasks.nextRun(Tick)).toBeNull();
+        }
+
+        await using folder = await tempFolder('changed-pattern');
+        await writeFile(
+            path.join(folder.path, 'Changed.ts'),
+            [
+                "import { RegisterTask } from '#src/decorators/RegisterTask';",
+                "import { Task } from '#src/Task';",
+                "@RegisterTask('*/5 * * * * *', { key: 'Tick' })",
+                'export class Changed extends Task {',
+                '    public async execute(): Promise<void> {}',
+                '}'
+            ].join('\n')
+        );
+        {
+            await using changed = await start({ path: folder.path }, driver);
+            expect(changed.tasks.crons()).toMatchObject([{ active: true, previousRun: null }]);
+        }
+        await using original = await start(crons, driver);
+        expect(original.tasks.nextRun(Tick)).toEqual(new Date(Date.now() + SECOND_MS));
+    });
+
+    it('keeps the last run and stops at the limit across restarts', async () => {
+        using driver = new FakeDriver();
+        const options = { path: path.join(fixtures, 'limited') };
+        {
+            await using _first = await start(options, driver);
+            await vi.advanceTimersByTimeAsync(SECOND_MS);
+        }
+        {
+            await using restarted = await start(options, driver);
+            expect(restarted.tasks.crons()[0]?.previousRun).toEqual(new Date());
+            await vi.advanceTimersByTimeAsync(3 * SECOND_MS);
+            expect(restarted.host.runs.filter(({ task }) => task === 'Capped')).toHaveLength(1);
+        }
+        await using exhausted = await start(options, driver);
+        expect(exhausted.tasks.crons()[0]?.nextRun).toBeNull();
+        await vi.advanceTimersByTimeAsync(SECOND_MS);
+        expect(exhausted.host.runs).toEqual([]);
+    });
+
+    it('runs at the next match if the interval ends while the bot logs in', async () => {
+        using driver = new FakeDriver();
+        {
+            await using _first = await start(every, driver);
+            await vi.advanceTimersByTimeAsync(SECOND_MS);
+        }
+        await using restarted = await boot(every, driver);
+        await vi.advanceTimersByTimeAsync(95 * SECOND_MS);
+        restarted.tasks.ready();
+        await vi.advanceTimersByTimeAsync(SECOND_MS);
+        expect(restarted.host.runs).toHaveLength(1);
+    });
+
+    it('keeps the next match when the bot restarts right after resume', async () => {
+        using driver = new FakeDriver();
+        const lastRun = new Date(Date.now() + SECOND_MS);
+        {
+            await using first = await start(every, driver);
+            await vi.advanceTimersByTimeAsync(SECOND_MS);
+            first.tasks.pause(Spaced);
+            await vi.advanceTimersByTimeAsync(15 * SECOND_MS);
+            first.tasks.resume(Spaced);
+        }
+
+        await using restarted = await start(every, driver);
+        expect(restarted.tasks.crons()[0]?.previousRun).toEqual(lastRun);
+        await vi.advanceTimersByTimeAsync(SECOND_MS);
+        expect(restarted.host.runs).toHaveLength(1);
+        expect(restarted.tasks.nextRun(Spaced)).toEqual(new Date(Date.now() + 90 * SECOND_MS));
+    });
+
+    it('counts the rest of the interval from the last run after a restart', async () => {
+        using driver = new FakeDriver();
+        {
+            await using _first = await start(every, driver);
+            await vi.advanceTimersByTimeAsync(SECOND_MS);
+        }
+        await vi.advanceTimersByTimeAsync(45 * SECOND_MS);
+        await using restarted = await start(every, driver);
+        expect(restarted.tasks.nextRun(Spaced)).toEqual(new Date(Date.now() + 45 * SECOND_MS));
+        await vi.advanceTimersByTimeAsync(44 * SECOND_MS);
+        expect(restarted.host.runs).toEqual([]);
+        await vi.advanceTimersByTimeAsync(SECOND_MS);
+        expect(restarted.host.runs.filter(({ task }) => task === 'Spaced')).toHaveLength(1);
+    });
+});
