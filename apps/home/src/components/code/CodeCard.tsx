@@ -1,4 +1,4 @@
-import { cn, CopyButton } from '@seedcord/ui';
+import { cn, CopyButton, tw } from '@seedcord/ui';
 import { highlightToHtml } from '@seedcord/ui/shiki';
 
 import type { HighlightLanguage } from '@seedcord/ui/shiki';
@@ -51,7 +51,8 @@ export async function CodeCard({
         <figure
             className={cn(
                 'code-card min-w-0 overflow-hidden rounded-sm bg-(--seed-dark)',
-                scrolls && 'flex flex-col',
+                scrolls &&
+                    tw`relative flex flex-col after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-24 after:bg-linear-to-t after:from-(--seed-dark) after:from-15%`,
                 className
             )}
         >

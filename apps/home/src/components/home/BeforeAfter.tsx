@@ -1,4 +1,4 @@
-import { cn, PosterSection, SECTION_HEADING, tw } from '@seedcord/ui';
+import { cn, PosterSection, SECTION_HEADING } from '@seedcord/ui';
 
 import { CodeCard } from '#components/code/CodeCard';
 import { afterSeedcord, beforeRawDjs } from '#lib/code/samples';
@@ -13,8 +13,6 @@ const GONE = [
     { what: 'No try/catch', why: 'A throw replies to the user, logs, and reports.' }
 ] as const;
 
-const FADE = tw`after:pointer-events-none after:absolute after:inset-x-0.75 after:bottom-0.75 after:h-24 after:bg-linear-to-t after:from-(--seed-dark) after:from-15% max-lg:after:right-3.25`;
-
 export function BeforeAfter(): ReactNode {
     return (
         <PosterSection ground="rind">
@@ -25,7 +23,7 @@ export function BeforeAfter(): ReactNode {
             </h2>
             <div className={cn('mt-10 grid gap-6 lg:grid-cols-2')}>
                 {/* on desktop the seedcord card sets the row's height, and this one scrolls inside it */}
-                <div className={cn('relative min-w-0 max-lg:h-96', FADE)}>
+                <div className={cn('relative min-w-0 max-lg:h-96')}>
                     <CodeCard
                         code={beforeRawDjs}
                         filename="discord.js"
