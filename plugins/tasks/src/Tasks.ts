@@ -15,6 +15,7 @@ import { ScheduledJobs } from './ScheduledJobs';
 import { TaskRegistry } from './TaskRegistry';
 import { TaskRunner } from './TaskRunner';
 
+import type { CronRecord } from './CronJob';
 import type { NoDataTaskClass, ScheduledTaskClass, TaskClass } from './decorators/RegisterTask';
 import type { JobRecord } from './ScheduledJobs';
 import type { CronSlot, LoadedTask } from './TaskRegistry';
@@ -29,7 +30,7 @@ type DataOf<TTask> = TTask extends abstract new (context: TaskContext<infer TDat
  * Runs the task classes in a folder. A task with a cron pattern runs on that schedule. Any task can
  * also run once at a later time through {@link Tasks.schedule}.
  *
- * The plugin stores scheduled tasks in the bot's `config.kv`, under its attach key. With a driver that
+ * The plugin stores cron state and scheduled tasks in the bot's `config.kv`, under its attach key. With a driver that
  * keeps its records, a pending job is still there after a restart. A job whose time passed while the
  * bot was down runs as soon as the bot starts. If you rename the attach key, the plugin doesn't
  * read or delete the jobs stored under the old one.
@@ -68,7 +69,13 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
         this.#path = options.path;
         this.#heldInDev = getDevChannel() !== undefined && !(options.runInDev ?? false);
         this.#runner = new TaskRunner(this.core, this.logger, this.around.bind(this));
-        this.#cronTasks = new CronTasks(this.#registry, this.#runner, options.timezone, this.#heldInDev);
+        this.#cronTasks = new CronTasks(
+            this.#registry,
+            this.#runner,
+            this.kv.collection<CronRecord>('cron'),
+            options.timezone,
+            this.#heldInDev
+        );
         this.#scheduled = new ScheduledJobs(
             this.kv.collection<JobRecord>('job'),
             this.#runner,
@@ -104,6 +111,7 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
      */
     public override async init(): Promise<void> {
         await this.#reloader.load();
+        await this.#cronTasks.restore();
         await this.#scheduled.restore();
 
         const tasks = this.#registry.size;
@@ -137,6 +145,7 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
     /** @internal For use in dev mode */
     public override async onHmr(event: HmrUpdateEvent): Promise<void> {
         await this.#reloader.handle(event);
+        await this.#cronTasks.restore();
     }
 
     /**
@@ -209,8 +218,9 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
 
     /**
      * Stops a cron job's schedule until {@link Tasks.resume}. Scheduled tasks and `trigger()` still
-     * run the task. The task is still paused after `seedcord dev` reloads it. After a restart, it
-     * follows its `paused` option again.
+     * run the task. The plugin keeps the task paused when `seedcord dev` reloads it. With a `kv` driver that
+     * keeps data, the plugin also restores the pause after a restart with the same task key and pattern.
+     * With the default memory driver, the task starts from its `paused` option again.
      *
      * @throws A **SeedcordError** with `PluginTasksNotLoaded` when the plugin did not load `Task`.
      * @throws A **SeedcordTypeError** with `PluginTasksKeyTaken` when a different class loaded under `Task`'s key.
@@ -222,7 +232,8 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
 
     /**
      * Starts a cron job that `pause()`, the `paused` option, or `seedcord dev` stopped. It runs at its next match
-     * and skips the ones it missed.
+     * and skips the ones it missed. With a `kv` driver that keeps data, the task runs on its pattern after a
+     * restart with the same task key and pattern. `seedcord dev` still holds tasks on startup unless you set `runInDev`.
      *
      * @throws A **SeedcordError** with `PluginTasksNotLoaded` when the plugin did not load `Task`.
      * @throws A **SeedcordTypeError** with `PluginTasksKeyTaken` when a different class loaded under `Task`'s key.
@@ -292,7 +303,6 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
         };
 
         slot.load(loaded, meta.kind === 'cron' ? this.#cronTasks.build(loaded, meta) : undefined);
-        this.#cronTasks.sync(slot);
     }
 
     #unregister(Task: TaskClass): void {

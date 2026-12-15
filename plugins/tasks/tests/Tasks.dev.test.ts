@@ -72,6 +72,19 @@ describe('Tasks under seedcord dev', () => {
         expect(host.runs).toContainEqual({ task: 'Quiet', trigger: 'cron', data: undefined });
     });
 
+    it('holds a task again when dev restarts after resume', async () => {
+        using driver = new FakeDriver();
+        {
+            await using first = await start(dev, driver);
+            first.tasks.resume(Quiet);
+        }
+        await using restarted = await start(dev, driver);
+        expect(restarted.tasks.nextRun(Quiet)).toBeNull();
+        await restarted.tasks.onHmr({ file: path.join(dev.path, 'Quiet.ts'), type: 'update' });
+        await vi.advanceTimersByTimeAsync(SECOND_MS);
+        expect(restarted.host.runs).toEqual([]);
+    });
+
     it('counts the cron jobs and stored jobs it holds', async () => {
         using driver = new FakeDriver();
         {

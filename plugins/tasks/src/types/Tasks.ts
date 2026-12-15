@@ -51,13 +51,14 @@ export interface TaskOptions<TZone extends string = string, TEvery extends strin
      * @defaultValue `false`
      */
     paused?: boolean;
-    /** Stops the task after this many runs. */
+    /** Stops the task after this many runs. A persistent `kv` driver keeps the count across restarts. */
     maxRuns?: number;
     /**
      * The shortest gap between two runs as a duration in whole seconds like `'90s'` or `'5m'`. The task
      * still only runs at times that the pattern matches. For example, `'* * 9-17 * * 1-5'` with
-     * `every: '90s'` runs every 90 seconds during those hours. After `resume()`, the task runs at its
-     * next match, and the gap counts from there.
+     * `every: '90s'` runs every 90 seconds during those hours. With a persistent `kv` driver, time
+     * offline counts toward the gap. After `resume()`, the task runs at its next match and the gap
+     * counts from there.
      */
     every?: ValidDuration<TEvery>;
     /**
@@ -123,6 +124,10 @@ export interface CronStatus {
     active: boolean;
     busy: boolean;
     nextRun: Date | null;
+    /**
+     * When the pattern last started a run, or `null` before its first run. With a `kv` driver that keeps
+     * data, this can be a run from before the bot restarted.
+     */
     previousRun: Date | null;
 }
 

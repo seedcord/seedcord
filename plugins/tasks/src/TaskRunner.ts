@@ -68,7 +68,7 @@ export class TaskRunner {
 
     public async stop(): Promise<void> {
         this.shutdown.abort();
-        await Promise.allSettled(this.running);
+        while (this.running.size > 0) await Promise.allSettled(this.running);
     }
 
     private stopping(): boolean {

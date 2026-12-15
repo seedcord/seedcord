@@ -57,7 +57,7 @@ A paused task doesn't run at its [matches](/plugins/tasks#writing-a-pattern), th
 
 </Callout>
 
-A pause lasts until the process stops. After a restart, the task follows the [`paused` option](/plugins/tasks#task-options) on its `@RegisterTask`. To keep a task paused through a restart, you'll need to store a flag in [`core.kv`](/built-ins) and return early from `execute()` while it's set.
+With the default memory driver, the task starts from its [`paused` option](/plugins/tasks#task-options) after a restart. To keep the last call to `pause()` or `resume()`, [use a kv driver that keeps its data](/plugins/tasks#restarting-your-bot).
 
 ## Showing when a task runs next
 
@@ -125,10 +125,10 @@ If the task has [`protect`](/plugins/tasks#when-a-run-takes-too-long) on and it'
 | [`key`](ref:plugin-tasks/CronStatus.key) | the task's key |
 | [`pattern`](ref:plugin-tasks/CronStatus.pattern) | the task's pattern |
 | [`timezone`](ref:plugin-tasks/CronStatus.timezone) | the task's timezone, or the plugin's. `undefined` if neither sets one, which means the system's timezone |
-| [`active`](ref:plugin-tasks/CronStatus.active) | `true` while the task waits for its next match. `false` before the bot is ready, while the task is paused, and after its last run |
+| [`active`](ref:plugin-tasks/CronStatus.active) | `true` while the task waits for its next match. `false` before the bot is ready, during a pause and after the last run |
 | [`busy`](ref:plugin-tasks/CronStatus.busy) | `true` while a run of the task hasn't finished |
 | [`nextRun`](ref:plugin-tasks/CronStatus.nextRun) | the same `Date` or `null` that `nextRun()` returns |
-| [`previousRun`](ref:plugin-tasks/CronStatus.previousRun) | when the pattern last started a run of the task, or `null` before its first run |
+| [`previousRun`](ref:plugin-tasks/CronStatus.previousRun) | when the pattern last started a run of the task, or `null` before its first run. With a [persistent driver](/plugins/tasks#restarting-your-bot), this can be a run from before the restart |
 
 {/* prettier-ignore-end */}
 

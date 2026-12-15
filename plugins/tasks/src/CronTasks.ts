@@ -7,10 +7,12 @@ import { Cron, CronDate } from 'croner';
 import { CronJob } from './CronJob';
 import { requireTimezone } from './requireTimezone';
 
+import type { CronRecord } from './CronJob';
 import type { TaskMetadata } from './decorators/RegisterTask';
 import type { CronEntry, CronSlot, LoadedTask, TaskRegistry, TaskSlot } from './TaskRegistry';
 import type { TaskRunner } from './TaskRunner';
 import type { CronStatus } from './types/Tasks';
+import type { KvCollection } from '@seedcord/core';
 
 type CronMetadata = Extract<TaskMetadata, { kind: 'cron' }>;
 
@@ -18,10 +20,12 @@ const SECOND_MS = 1000;
 
 export class CronTasks {
     private started = false;
+    private readonly resumedInDev = new WeakSet<TaskSlot>();
 
     constructor(
         private readonly registry: TaskRegistry,
         private readonly runner: TaskRunner,
+        private readonly records: KvCollection<CronRecord>,
         private readonly defaultTimezone: string | undefined,
         private readonly heldInDev: boolean
     ) {}
@@ -61,20 +65,30 @@ export class CronTasks {
         const run = async (claim: () => boolean): Promise<void> => {
             await this.runner.run(loaded, { trigger: 'cron', jobId: null }, undefined, claim);
         };
-        const build = (): Cron =>
-            new Cron(pattern, {
+        const build = (lastRun?: number): Cron => {
+            const afterGap =
+                lastRun !== undefined && gap.interval !== undefined ? lastRun + gap.interval * SECOND_MS : 0;
+            const earliest = Math.max(startMs ?? 0, afterGap);
+            return new Cron(pattern, {
                 ...(timezone !== undefined && { timezone }),
                 ...gap,
                 ...keepDefined({ stopAt: meta.stopAt }),
                 // croner waits up to one interval before the first run if startAt has passed
-                // without it, a boot or resume() runs at the next match
-                ...(startMs !== undefined && startMs > Date.now() && { startAt: meta.startAt })
+                ...(earliest > Date.now() && { startAt: new Date(earliest) })
             });
+        };
+
+        const save = (record: CronRecord): void => {
+            const write = this.records.set(key, record).catch((error: unknown) => {
+                loaded.logger.error(`couldn't save the cron state for ${paint.sky(key)}`, error);
+            });
+            void this.runner.track(write);
+        };
 
         let job: CronJob;
 
         try {
-            job = new CronJob(build, run, meta.maxRuns);
+            job = new CronJob(build, run, meta.maxRuns, pattern, save);
         } catch (error) {
             throw new SeedcordTypeError(
                 SeedcordErrorCode.PluginTasksInvalidPattern,
@@ -84,6 +98,22 @@ export class CronTasks {
         }
 
         return { job, pattern, timezone, startsPaused: (meta.paused ?? false) || this.heldInDev };
+    }
+
+    public async restore(): Promise<void> {
+        for (const slot of this.registry.cronSlots()) {
+            const { job, pattern } = slot.cron;
+            if (job.restored) continue;
+            const { key } = slot.loaded;
+            let record = await this.records.get(key);
+            if (record && record.pattern !== pattern) {
+                await this.records.delete(key);
+                record = undefined;
+            }
+            if (record && this.heldInDev && !this.resumedInDev.has(slot)) record.paused = true;
+            job.restore(record);
+            if (this.started) this.sync(slot);
+        }
     }
 
     public start(): void {
@@ -96,17 +126,18 @@ export class CronTasks {
         this.syncAll();
     }
 
-    public sync(slot: TaskSlot): void {
+    private sync(slot: TaskSlot): void {
         slot.sync(this.started);
     }
 
     public pause(slot: CronSlot): void {
-        slot.pause();
+        slot.cron.job.paused = true;
         this.sync(slot);
     }
 
     public resume(slot: CronSlot): void {
-        slot.resume();
+        if (this.heldInDev) this.resumedInDev.add(slot);
+        slot.cron.job.paused = false;
         this.sync(slot);
     }
 
