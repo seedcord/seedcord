@@ -98,7 +98,7 @@ export class History extends SlashHandler<'history'> {
             await this.core.db.services.users.findByName('ada');
 
         await this.reply(
-            found ? `Found ${found.username}.` : 'No record.'
+            found ? found._id.toHexString() : 'No record.'
         );
     }
 }

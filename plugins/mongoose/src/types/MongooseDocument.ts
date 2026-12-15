@@ -1,10 +1,12 @@
+import type { Types } from 'mongoose';
+
 /**
- * Basic document interface with MongoDB ObjectId field.
+ * The identifier shared by documents in a Mongoose service.
  *
- * Represents the minimal structure of a MongoDB document
- * with the required `_id` field.
+ * @typeParam TId - The schema's `_id` type. Mongoose defaults to `Types.ObjectId`.
+ * Use `MongooseDocument<string>` when your schema declares `_id: String`.
  */
-export interface MongooseDocument {
+export interface MongooseDocument<TId = Types.ObjectId> {
     /** MongoDB document identifier */
-    _id: string;
+    _id: TId;
 }

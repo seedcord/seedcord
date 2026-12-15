@@ -34,7 +34,7 @@ export class Users extends MongooseService<IUser> {
 }
 ```
 
-- **`IUser`** lists the fields a user document has. It extends [`MongooseDocument`](ref:plugin-mongoose/MongooseDocument), which declares `_id: string`, the one field every document has.
+- **`IUser`** extends [`MongooseDocument`](ref:plugin-mongoose/MongooseDocument), so `_id` has Mongoose's default type, `Types.ObjectId`, even with `.lean()`. Call `user._id.toHexString()` when you need a string. If your schema declares `_id: String`, extend `MongooseDocument<string>` instead.
 - **[`@RegisterMongooseService('users')`](ref:plugin-mongoose/RegisterMongooseService)** gives the class its key. You read the service from the plugin's [`services`](ref:plugin-mongoose/Mongoose.services) under that key, like `this.core.db.services.users`. It's typed as `Users` once [codegen has run](#typing-the-services).
 - **`MongooseService<IUser>`** is the base class. Passing `IUser` types `this.model` as `Model<IUser>`, so TypeScript checks the fields in every query on that model against `username` and `streak`. Without the type argument, the model's type only has `_id`.
 - **`schema`** is the Mongoose schema the plugin builds the model from. It has to be `static`. If it isn't, TS flags the decorator.
