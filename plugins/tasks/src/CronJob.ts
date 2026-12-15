@@ -28,6 +28,9 @@ export class CronJob {
     }
 
     public restore(record: CronRecord | undefined): void {
+        // seedcord dev can reload a file while startup is still reading the same job.
+        if (this.restored) return;
+
         // A handler can pause or resume the reloaded task while kv is reading its run history.
         const pendingPause = this.record.paused;
         if (record) this.record = record;
