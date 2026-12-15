@@ -5,6 +5,7 @@ import { MemoryDriver } from '@seedcord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { Spaced } from '#tests/fixtures/every/Spaced';
+import { Capped } from '#tests/fixtures/limited/Capped';
 import { Idle } from '#tests/fixtures/tasks/Idle';
 import { Tick } from '#tests/fixtures/tasks/Tick';
 import { FakeDriver, boot, start } from '#tests/utils/host';
@@ -90,6 +91,37 @@ describe('Cron jobs after a restart', () => {
         }
         await using original = await start(crons, driver);
         expect(original.tasks.nextRun(Tick)).toEqual(new Date(Date.now() + SECOND_MS));
+    });
+
+    it.each(['pause', 'resume'] as const)('keeps %s and the run history during a slow reload', async (control) => {
+        using driver = new FakeDriver();
+        await using folder = await tempFolder(control);
+        const file = path.join(folder.path, 'tasks.ts');
+        await writeFile(file, "export { Capped } from '#tests/fixtures/limited/Capped';");
+        const lastRun = new Date(Date.now() + SECOND_MS);
+        {
+            await using bot = await start({ path: folder.path }, driver);
+            await vi.advanceTimersByTimeAsync(SECOND_MS);
+            if (control === 'resume') bot.tasks.pause(Capped);
+            const release = driver.holdReads();
+            const reload = bot.tasks.onHmr({ file, type: 'update' });
+            try {
+                await vi.waitFor(() => expect(bot.tasks.crons()[0]?.key).toBe('Capped'));
+                bot.tasks[control](Capped);
+                await vi.advanceTimersByTimeAsync(SECOND_MS);
+                expect(bot.host.runs).toHaveLength(1);
+            } finally {
+                release();
+                await reload;
+            }
+            expect(bot.tasks.crons()[0]?.active).toBe(control === 'resume');
+        }
+
+        await using restarted = await start({ path: folder.path }, driver);
+        expect(restarted.tasks.crons()[0]).toMatchObject({ previousRun: lastRun, active: control === 'resume' });
+        if (control === 'pause') restarted.tasks.resume(Capped);
+        await vi.advanceTimersByTimeAsync(2 * SECOND_MS);
+        expect(restarted.host.runs).toHaveLength(1);
     });
 
     it('keeps the last run and stops at the limit across restarts', async () => {

@@ -28,8 +28,11 @@ export class CronJob {
     }
 
     public restore(record: CronRecord | undefined): void {
+        // A handler can pause or resume the reloaded task while kv is reading its run history.
+        const pendingPause = this.record.paused;
         if (record) this.record = record;
         this.restored = true;
+        if (pendingPause !== undefined) this.paused = pendingPause;
     }
 
     public get paused(): boolean | undefined {
@@ -37,6 +40,11 @@ export class CronJob {
     }
 
     public set paused(paused: boolean) {
+        if (!this.restored) {
+            this.record.paused = paused;
+            return;
+        }
+
         this.record = {
             ...this.record,
             paused,
@@ -50,7 +58,7 @@ export class CronJob {
     }
 
     public start(): void {
-        if (this.scheduled || this.exhausted()) return;
+        if (!this.restored || this.scheduled || this.exhausted()) return;
 
         if (this.cron.options.interval || this.cron.isStopped()) this.cron = this.build(this.intervalStart);
 
