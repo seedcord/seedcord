@@ -40,15 +40,18 @@ export function OgMark({ width, offset }: { width: number; offset: number }): Re
             >
                 <MaterwelonGlyph width={width} fills={{ flesh: ink, seeds: ink, rind: ink, pith: ink }} />
             </div>
-            <MaterwelonGlyph
-                width={width}
-                fills={{
-                    flesh: BRAND_COLORS.flesh,
-                    seeds: BRAND_COLORS.seedDark,
-                    rind: BRAND_COLORS.rind,
-                    pith: BRAND_COLORS.pith
-                }}
-            />
+            {/* position: relative keeps the colors above the absolute shadow because CSS paints positioned boxes after in-flow ones */}
+            <div style={{ position: 'relative', display: 'flex' }}>
+                <MaterwelonGlyph
+                    width={width}
+                    fills={{
+                        flesh: BRAND_COLORS.flesh,
+                        seeds: BRAND_COLORS.seedDark,
+                        rind: BRAND_COLORS.rind,
+                        pith: BRAND_COLORS.pith
+                    }}
+                />
+            </div>
         </div>
     );
 }
