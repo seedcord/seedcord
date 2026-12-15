@@ -40,6 +40,12 @@ void Unknown;
 
 expectTypeOf<MongooseServices['orders']>().toEqualTypeOf<Orders>();
 
+declare const service: MongooseService;
+expectTypeOf(service.model.findOne().lean().exec())
+    .resolves.exclude<null>()
+    .toHaveProperty('_id')
+    .toEqualTypeOf<mongoose.Types.ObjectId>();
+
 declare const orders: MongooseServices['orders'];
 expectTypeOf(orders.model.findOne().lean().exec())
     .resolves.exclude<null>()
