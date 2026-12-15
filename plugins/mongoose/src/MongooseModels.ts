@@ -14,7 +14,7 @@ export class MongooseModels {
 
     constructor(private readonly logger: Logger) {}
 
-    public build(Service: MongooseServiceConstructor): mongoose.Model<MongooseDocument> {
+    public build(Service: MongooseServiceConstructor): mongoose.Model<MongooseDocument<unknown>> {
         const modelName = modelNameOf(Service);
 
         // mongoose returns an existing model when the schema matches. That one is not this plugin's to delete
@@ -22,7 +22,7 @@ export class MongooseModels {
 
         let model;
         try {
-            model = mongoose.model<MongooseDocument>(modelName, Service.schema);
+            model = mongoose.model<MongooseDocument<unknown>>(modelName, Service.schema);
         } catch (caught) {
             throw new SeedcordError(SeedcordErrorCode.PluginMongooseModelCreationFailed, [modelName, Service.name], {
                 cause: caught

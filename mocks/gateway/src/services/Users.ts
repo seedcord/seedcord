@@ -13,5 +13,8 @@ export class Users extends MongooseService<IUser> {
         username: { type: String, required: true, unique: true }
     });
 
-    public test(): void {}
+    public async findIdByName(username: string): Promise<string | null> {
+        const user = await this.model.findOne({ username }).lean().exec();
+        return user?._id.toHexString() ?? null;
+    }
 }

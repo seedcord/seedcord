@@ -66,7 +66,9 @@ Each file in `services/` holds a service with its schema:
 import { MongooseService, RegisterMongooseService } from '@seedcord/plugin-mongoose';
 import mongoose from 'mongoose';
 
-interface IUser {
+import type { MongooseDocument } from '@seedcord/plugin-mongoose';
+
+interface IUser extends MongooseDocument {
     userId: string;
     balance: number;
 }
