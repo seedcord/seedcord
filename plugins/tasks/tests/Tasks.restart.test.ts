@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { Spaced } from '#tests/fixtures/every/Spaced';
 import { Capped } from '#tests/fixtures/limited/Capped';
 import { Idle } from '#tests/fixtures/tasks/Idle';
+import { Slow } from '#tests/fixtures/tasks/Slow';
 import { Tick } from '#tests/fixtures/tasks/Tick';
 import { FakeDriver, boot, start } from '#tests/utils/host';
 import { tempFolder } from '#tests/utils/tempFolder';
@@ -42,6 +43,36 @@ describe('Cron jobs after a restart', () => {
         await vi.advanceTimersByTimeAsync(SECOND_MS);
         expect(restarted.host.runs.filter(({ task }) => task === 'Tick')).toHaveLength(0);
         expect(restarted.host.runs.filter(({ task }) => task === 'Idle')).toHaveLength(1);
+    });
+
+    it('waits for a task to save a pause during shutdown', async () => {
+        using driver = new FakeDriver();
+        {
+            await using bot = await start(crons, driver);
+            const { host, tasks } = bot;
+            host.hold();
+            host.reenter = async () => {
+                await host.gate;
+                tasks.pause(Tick);
+            };
+            const release = driver.holdSets();
+            const run = tasks.trigger(Slow);
+            let disposed = false;
+            const disposing = tasks.dispose().then(() => {
+                disposed = true;
+            });
+            try {
+                host.release();
+                await run;
+                await vi.advanceTimersByTimeAsync(0);
+                expect(disposed).toBe(false);
+            } finally {
+                release();
+                await disposing;
+            }
+        }
+        await using restarted = await start(crons, driver);
+        expect(restarted.tasks.nextRun(Tick)).toBeNull();
     });
 
     it('uses the decorator again with a fresh memory driver', async () => {
