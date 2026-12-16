@@ -38,7 +38,7 @@ export class Catalogs {
     ) {}
 
     public get locales(): LocaleCode[] {
-        return [...this.sources.keys()].filter(isDiscordLocale);
+        return this.sources.keys().filter(isDiscordLocale).toArray();
     }
 
     public translator<Messages extends MessageTable>(wanted: LocaleCode): Translate<Messages> {

@@ -198,8 +198,8 @@ describe('LinkedRoles portal sync', () => {
 
     it('resolves translations at ready and registers again only when the text changes', async () => {
         const kv = new MapDriver();
-        let name = 'Niveau';
-        const names = vi.fn(() => Promise.resolve({ fr: name }));
+        let translations = { fr: 'Niveau', de: 'Stufe' };
+        const names = vi.fn(() => Promise.resolve(translations));
         const options: Partial<Options> = {
             records: {
                 level: {
@@ -217,20 +217,22 @@ describe('LinkedRoles portal sync', () => {
                 {
                     key: 'level',
                     ...level,
-                    name_localizations: { fr: name },
+                    name_localizations: { fr: 'Niveau', de: 'Stufe' },
                     description_localizations: { fr: 'Niveau sur bot.test' }
                 }
             ]
         ]);
+        translations = { de: 'Stufe', fr: 'Niveau' };
         const same = await botWith({ host: { kv }, options });
         await same.linkedRoles.ready();
         expect(sent(same.requests, 'PUT', RECORDS_ROUTE)).toHaveLength(0);
+        expect(sent(same.requests, 'PATCH', '/applications/@me')).toHaveLength(0);
 
-        name = 'Rang';
+        translations = { de: 'Stufe', fr: 'Rang' };
         const changed = await botWith({ host: { kv }, options });
         await changed.linkedRoles.ready();
         expect(bodiesSent(changed.requests, 'PUT', RECORDS_ROUTE)).toEqual([
-            [expect.objectContaining({ name_localizations: { fr: name } })]
+            [expect.objectContaining({ name_localizations: { de: 'Stufe', fr: 'Rang' } })]
         ]);
     });
 

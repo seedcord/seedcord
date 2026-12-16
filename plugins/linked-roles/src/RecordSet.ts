@@ -1,7 +1,7 @@
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordRangeError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { keepDefined } from '@seedcord/utils';
-import { difference } from 'es-toolkit';
+import { difference, sortBy } from 'es-toolkit';
 
 import { DISCORD_LIMITS, KEY_CHARACTERS, KEY_CHARACTERS_RULE, RECORD_KINDS } from './LinkedRoleRecord';
 
@@ -152,7 +152,8 @@ export class RecordSet<TRecords extends LinkedRoleRecords> {
                 const translations = typeof source === 'function' ? await source(core) : source;
                 const problem = translationProblem(key, field, translations);
                 if (problem !== undefined) return problem;
-                entry[`${field}_localizations`] = translations;
+                // A different locale order changes the JSON that the sync check compares.
+                entry[`${field}_localizations`] = Object.fromEntries(sortBy(Object.entries(translations), [0]));
             }
             records.push(entry);
         }
