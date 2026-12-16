@@ -75,6 +75,24 @@ describe('I18n', () => {
         );
     });
 
+    it('formats every Discord locale with variables and the same fallbacks as t', async () => {
+        const i18n = i18nAt('good');
+        await i18n.init();
+
+        await expect(i18n.localizations('greeting', { user: 'Ana' })).resolves.toEqual({
+            'en-US': 'Hello Ana, welcome to seedcord',
+            'es-ES': 'Hola Ana, bienvenido a seedcord',
+            'es-419': 'Hola Ana, bienvenido a seedcord',
+            pl: 'Cześć Ana, witaj w seedcord'
+        });
+        await expect(i18n.localizations('label.title', {})).resolves.toEqual({
+            'en-US': 'Label',
+            'es-ES': 'Label',
+            'es-419': 'Label',
+            pl: 'Label'
+        });
+    });
+
     describe('t', () => {
         it("translates into the user's locale", async () => {
             const t = await tFor(from({ userLocale: Locale.Polish }));

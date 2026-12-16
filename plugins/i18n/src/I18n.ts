@@ -12,14 +12,15 @@ import { translationsIn } from './commandTranslations';
 import { isDiscordLocale, localesLike } from './locales';
 
 import type { LocaleFile, MessageTable } from './catalog/checkCatalog';
-import type { Translate } from './Catalogs';
+import type { ArgsOf, Translate } from './Catalogs';
 import type { LocaleCode } from './locales';
 import type { CoreBase, DispatchOrigin } from '@seedcord/core';
 import type { Generated, HmrUpdateEvent } from '@seedcord/core/plugin';
-import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord-api-types/v10';
+import type { LocalizationMap, RESTPostAPIApplicationCommandsJSONBody } from 'discord-api-types/v10';
 import type { Promisable } from 'type-fest';
 
 const FTL = '.ftl';
+type Messages = Generated<typeof I18n>['messages'];
 
 /** The options {@link I18n} takes. */
 export interface I18nOptions {
@@ -130,7 +131,7 @@ export class I18n extends Plugin {
     public static readonly id = '@seedcord/plugin-i18n';
 
     public override readonly dispatchMembers = {
-        t: async (origin: DispatchOrigin): Promise<Translate<Generated<typeof I18n>['messages']>> => {
+        t: async (origin: DispatchOrigin): Promise<Translate<Messages>> => {
             const chosen = await this.resolveLocale?.(origin);
             const catalogs = await this.loadedCatalogs();
             return catalogs.translator(chosen ?? origin.userLocale ?? origin.guildLocale ?? this.base);
@@ -162,6 +163,20 @@ export class I18n extends Plugin {
 
     public override async init(): Promise<void> {
         await this.loadedCatalogs();
+    }
+
+    /**
+     * Formats a message for every Discord locale with a file, including the base locale.
+     * A missing translation uses the same fallback as `t()`.
+     */
+    public async localizations<Key extends keyof Messages>(
+        key: Key,
+        ...args: ArgsOf<Messages[Key]>
+    ): Promise<LocalizationMap> {
+        const catalogs = await this.loadedCatalogs();
+        return Object.fromEntries(
+            catalogs.locales.map((locale) => [locale, catalogs.translator<Messages>(locale)(key, ...args)])
+        );
     }
 
     public override async onHmr({ file }: HmrUpdateEvent): Promise<void> {

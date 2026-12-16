@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { RecordSet } from '#src/RecordSet';
 
+import { TestHost } from './host';
+
 import type { LinkedRoleRecords } from '#src/LinkedRoleRecord';
 
 const records = {
@@ -58,8 +60,9 @@ describe('RecordSet', () => {
         expect(stripVTControlCharacters(new RecordSet(wrong).firstProblem() ?? '')).toContain(says);
     });
 
-    it("lists each record under its key, with Discord's field names", () => {
-        expect(new RecordSet(records).recordsBody()).toEqual([
+    it("lists each record under its key, with Discord's field names", async () => {
+        const host = new TestHost({ api: 'https://bot.test' });
+        expect(await new RecordSet(records).recordsBody(host)).toEqual([
             {
                 key: 'merged_prs',
                 type: RecordType.IntegerGreaterThanOrEqual,

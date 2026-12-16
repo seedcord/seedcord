@@ -391,6 +391,52 @@ export class EmailModal extends BuilderComponent<'modal'> {
 }
 ```
 
+## Formatting a message in every locale
+
+Use [`localizations()`](ref:plugin-i18n/I18n.localizations) for any Discord field that takes a `LocalizationMap`. It takes the same key and variables as `t()` and returns a promise. You get one entry per locale file, including the base locale. If a file lacks a message, the plugin uses [the same fallback as `t()`](#which-language-t-uses).
+
+For example, add `level-name = Level` to `en-US.ftl` and `level-name = Niveau` to `fr.ftl`. Run [codegen](/plugins/typing) to add the key to your bot's types.
+
+For a [Linked Roles record](/plugins/linked-roles#declaring-records), use the `seedcord` instance [you attached the plugin to](#attaching-the-plugin). Linked Roles calls `nameLocalizations` after all plugins initialize, so the files are ready to read.
+
+```ts twoslash
+import {
+    LinkedRoles,
+    RecordType
+} from '@seedcord/plugin-linked-roles';
+// ---cut-start---
+import { Seedcord } from '@seedcord/gateway';
+import { I18n } from '@seedcord/plugin-i18n';
+declare const bot: Seedcord;
+const seedcord = bot.attach('i18n', I18n);
+declare module '@seedcord/gateway' {
+    interface PluginTypes {
+        '@seedcord/plugin-i18n': {
+            messages: { 'level-name': {} };
+        };
+    }
+}
+declare function levelOf(id: string): Promise<number>;
+// ---cut-end---
+
+export const Ranked = LinkedRoles.with({
+    records: {
+        level: {
+            type: RecordType.IntegerGreaterThanOrEqual,
+            name: 'Level',
+            description: 'Your level',
+            nameLocalizations: () =>
+                seedcord.i18n.localizations('level-name')
+        }
+    },
+    values: async ({ user }) => ({
+        metadata: { level: await levelOf(user.id) }
+    })
+});
+```
+
+Write `levelOf` to read the user's level from your game and [attach `Ranked` to the same bot](/plugins/linked-roles#attaching-the-plugin). When you change a translation, Linked Roles sends the updated records to Discord the next time the bot starts.
+
 ## Which language t uses
 
 For each interaction or event, the plugin uses the first of these that's set:
@@ -512,11 +558,11 @@ A user whose Discord language is Hindi gets the date in Hindi. `t.locale` is the
 | `PluginI18nNotALocale` | a `.ftl` file or a [command translation file](/plugins/i18n-commands) doesn't have a Discord locale code as its name. The message suggests the codes for the same language |
 | `PluginI18nNotInBase` | a translation has a message, a variable, or an attribute that the base file doesn't |
 | `PluginI18nMissingReference` | a `.ftl` file uses a term like `{ -brand }`, or another message, that the same file doesn't define |
-| `PluginI18nOutOfDate` | `t` got a key that the `.ftl` files no longer have. Run codegen, then fix the calls that TypeScript reports |
+| `PluginI18nOutOfDate` | `t()` or `localizations()` got a key that the `.ftl` files no longer have. Run codegen, then fix the calls that TypeScript reports |
 | `PluginI18nFormatFailed` | Fluent couldn't format the text, like when a call through a cast didn't pass a variable. The message gives Fluent's reason |
 
 {/* prettier-ignore-end */}
 
-`PluginOptionsRejected` and `CorePathOutsideRoot` throw when you call `attach`, and `CoreDirectoryNotListed` throws while the bot starts. `PluginI18nOutOfDate` and `PluginI18nFormatFailed` throw from the `t` call.
+`PluginOptionsRejected` and `CorePathOutsideRoot` throw when you call `attach`, and `CoreDirectoryNotListed` throws while the bot starts. `t()` can throw `PluginI18nOutOfDate` or `PluginI18nFormatFailed`. With `localizations()`, the promise rejects with the same errors.
 
 `PluginI18nBaseMissing`, `PluginI18nSyntax`, `PluginI18nNotALocale`, `PluginI18nNotInBase`, and `PluginI18nMissingReference` come from codegen, which reports every problem it finds in one error. `seedcord codegen` and `seedcord codegen --check` in CI fail with it. `seedcord dev` runs codegen after the bot starts and only logs the error, so the bot keeps running on the files it loaded.

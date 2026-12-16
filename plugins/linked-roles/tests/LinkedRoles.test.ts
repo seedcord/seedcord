@@ -1,3 +1,5 @@
+import { stripVTControlCharacters } from 'node:util';
+
 import { MemoryDriver } from '@seedcord/core';
 import { bindEnv } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
@@ -194,6 +196,62 @@ describe('LinkedRoles portal sync', () => {
         await linkedRoles.ready();
 
         expect(requests).toHaveLength(afterFirst);
+    });
+
+    it('resolves translations at ready and registers again only when the text changes', async () => {
+        const kv = new MapDriver();
+        let translations = { fr: 'Niveau', de: 'Stufe' };
+        const names = vi.fn(() => Promise.resolve(translations));
+        const options: Partial<Options> = {
+            records: {
+                level: {
+                    ...level,
+                    nameLocalizations: names,
+                    descriptionLocalizations: (core) => ({ fr: `Niveau sur ${core.url.hostname}` })
+                }
+            }
+        };
+        const first = await botWith({ host: { kv }, options });
+        expect(names).not.toHaveBeenCalled();
+        await first.linkedRoles.ready();
+        expect(bodiesSent(first.requests, 'PUT', RECORDS_ROUTE)).toEqual([
+            [
+                {
+                    key: 'level',
+                    ...level,
+                    name_localizations: { fr: 'Niveau', de: 'Stufe' },
+                    description_localizations: { fr: 'Niveau sur bot.test' }
+                }
+            ]
+        ]);
+        translations = { de: 'Stufe', fr: 'Niveau' };
+        const same = await botWith({ host: { kv }, options });
+        await same.linkedRoles.ready();
+        expect(sent(same.requests, 'PUT', RECORDS_ROUTE)).toHaveLength(0);
+        expect(sent(same.requests, 'PATCH', '/applications/@me')).toHaveLength(0);
+
+        translations = { de: 'Stufe', fr: 'Rang' };
+        const changed = await botWith({ host: { kv }, options });
+        await changed.linkedRoles.ready();
+        expect(bodiesSent(changed.requests, 'PUT', RECORDS_ROUTE)).toEqual([
+            [expect.objectContaining({ name_localizations: { de: 'Stufe', fr: 'Rang' } })]
+        ]);
+    });
+
+    it('logs an invalid translation without sending the records', async () => {
+        using logs = captureLogs();
+        const { linkedRoles, requests } = await botWith({
+            options: { records: { level: { ...level, descriptionLocalizations: () => ({ fr: 'x'.repeat(201) }) } } }
+        });
+        await linkedRoles.ready();
+        expect(logs.at('error')).toHaveLength(1);
+        const message: unknown = expect.toSatisfy((text: string) =>
+            stripVTControlCharacters(text).includes('fr description of the record level')
+        );
+        expect(logs.argsAt('error')).toEqual([
+            expect.objectContaining({ code: SeedcordErrorCode.PluginOptionsRejected, message })
+        ]);
+        expect(requests).toHaveLength(0);
     });
 
     it('registers the records again after one changed', async () => {
