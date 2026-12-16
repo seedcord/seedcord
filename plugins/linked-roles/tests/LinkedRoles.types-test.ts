@@ -4,6 +4,7 @@ import { expectTypeOf } from 'vite-plus/test';
 import { LinkedRoles, RecordType } from '#src/index';
 
 import type { ConnectionResult, LinkedRoleRecords } from '#src/index';
+import type { CoreBase } from '@seedcord/core';
 import type { AttachedPlugin, PluginHost } from '@seedcord/core/plugin';
 import type { RESTGetAPICurrentUserConnectionsResult } from 'discord-api-types/v10';
 
@@ -19,6 +20,18 @@ const records = {
 const metadata = { merged_prs: 3, is_maintainer: true, first_merge: new Date() };
 
 function typesWhatValuesGets(): void {
+    LinkedRoles.with({
+        records: {
+            level: {
+                ...one,
+                nameLocalizations: (core) => {
+                    expectTypeOf(core).toEqualTypeOf<CoreBase>();
+                    return { fr: 'Niveau' };
+                }
+            }
+        },
+        values: () => ({ metadata: { level: 1 } })
+    });
     LinkedRoles.with({
         records,
         scopes: ['connections'],

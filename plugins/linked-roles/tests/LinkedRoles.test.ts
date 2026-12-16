@@ -196,6 +196,54 @@ describe('LinkedRoles portal sync', () => {
         expect(requests).toHaveLength(afterFirst);
     });
 
+    it('resolves translations at ready and registers again only when the text changes', async () => {
+        const kv = new MapDriver();
+        let name = 'Niveau';
+        const names = vi.fn(() => Promise.resolve({ fr: name }));
+        const options: Partial<Options> = {
+            records: {
+                level: {
+                    ...level,
+                    nameLocalizations: names,
+                    descriptionLocalizations: (core) => ({ fr: `Niveau sur ${core.url.hostname}` })
+                }
+            }
+        };
+        const first = await botWith({ host: { kv }, options });
+        expect(names).not.toHaveBeenCalled();
+        await first.linkedRoles.ready();
+        expect(bodiesSent(first.requests, 'PUT', RECORDS_ROUTE)).toEqual([
+            [
+                {
+                    key: 'level',
+                    ...level,
+                    name_localizations: { fr: name },
+                    description_localizations: { fr: 'Niveau sur bot.test' }
+                }
+            ]
+        ]);
+        const same = await botWith({ host: { kv }, options });
+        await same.linkedRoles.ready();
+        expect(sent(same.requests, 'PUT', RECORDS_ROUTE)).toHaveLength(0);
+
+        name = 'Rang';
+        const changed = await botWith({ host: { kv }, options });
+        await changed.linkedRoles.ready();
+        expect(bodiesSent(changed.requests, 'PUT', RECORDS_ROUTE)).toEqual([
+            [expect.objectContaining({ name_localizations: { fr: name } })]
+        ]);
+    });
+
+    it('logs an invalid translation without sending the records', async () => {
+        using logs = captureLogs();
+        const { linkedRoles, requests } = await botWith({
+            options: { records: { level: { ...level, descriptionLocalizations: () => ({ fr: 'x'.repeat(201) }) } } }
+        });
+        await linkedRoles.ready();
+        expect(logs.at('error')).toHaveLength(1);
+        expect(requests).toHaveLength(0);
+    });
+
     it('registers the records again after one changed', async () => {
         const kv = new MapDriver();
         const before = await botWith({ host: { kv } });

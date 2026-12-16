@@ -146,6 +146,8 @@ export const records = {
 } satisfies LinkedRoleRecords;
 ```
 
+You can also pass a function to `nameLocalizations` or `descriptionLocalizations` to [read translations from your Fluent files](/plugins/i18n#formatting-a-message-in-every-locale).
+
 ## How a member gets the role
 
 1. A server admin opens **Server Settings**, then **Roles**, picks a role, and under **Links** clicks **Add requirement**. They pick your bot and set a value for one of your records. [Discord's tutorial](https://docs.discord.com/developers/tutorials/configuring-app-metadata-for-linked-roles#trying-it-out) walks through it.
