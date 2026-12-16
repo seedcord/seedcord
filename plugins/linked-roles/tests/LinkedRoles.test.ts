@@ -1,3 +1,5 @@
+import { stripVTControlCharacters } from 'node:util';
+
 import { MemoryDriver } from '@seedcord/core';
 import { bindEnv } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
@@ -243,6 +245,12 @@ describe('LinkedRoles portal sync', () => {
         });
         await linkedRoles.ready();
         expect(logs.at('error')).toHaveLength(1);
+        const message: unknown = expect.toSatisfy((text: string) =>
+            stripVTControlCharacters(text).includes('fr description of the record level')
+        );
+        expect(logs.argsAt('error')).toEqual([
+            expect.objectContaining({ code: SeedcordErrorCode.PluginOptionsRejected, message })
+        ]);
         expect(requests).toHaveLength(0);
     });
 
