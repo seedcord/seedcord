@@ -1,115 +1,16 @@
-import { checkLabel, checkOneOf, checkOptionalText, checkType, describeValue, joinList, messageOf } from './checks';
+import { messageOf } from './checks';
 import { collectInto, throwFirst } from './collector';
 import { ComponentEmbedError } from './ComponentEmbedError';
-import {
-    ActionRow,
-    Collapsible,
-    CollapsibleItem,
-    Container,
-    LinkButton,
-    LinkMenuItem,
-    MediaGallery,
-    MediaGalleryItem,
-    OverflowMenuGroup,
-    OverflowMenu,
-    Section,
-    Separator,
-    TextDisplay,
-    Thumbnail
-} from './components';
-import {
-    MAX_ACCENT_COLOR,
-    MAX_COLLAPSIBLE_ITEMS,
-    MAX_COLLAPSIBLE_LABEL_LENGTH,
-    MAX_ITEM_DESCRIPTION_LENGTH,
-    MAX_ROW_COMPONENTS,
-    MAX_SECTION_TEXTS,
-    checkComponentLimits,
-    checkJsonSize
-} from './limits';
+import { Container } from './components';
+import { checkComponentLimits, checkJsonSize } from './limits';
 import { scriptSafeJson } from './scriptSafeJson';
-import { toLinkButton } from './toLinkButton';
-import { toMediaGallery, toThumbnail } from './toMediaGallery';
-import { toOverflowMenu } from './toOverflowMenu';
-import { childrenOf, isElement, nameOf, place, rejectVueVNode } from './tree';
-import { SPACING, TYPE } from './wire';
+import { nameOf, place } from './tree';
+import { TreeReader } from './TreeReader';
 
 import type { Collector } from './collector';
-import type {
-    ActionRowProps,
-    CollapsibleItemProps,
-    CollapsibleProps,
-    ContainerProps,
-    LinkButtonProps,
-    MediaGalleryProps,
-    OverflowMenuProps,
-    SectionProps,
-    SeparatorProps,
-    TextDisplayProps,
-    ThumbnailProps
-} from './components';
-import type { EmbedElement, EmbedNode } from './element';
-import type { Path, Placed } from './tree';
-import type {
-    APIActionRowComponent,
-    APIButtonComponentWithURL,
-    APICollapsibleComponent,
-    APICollapsibleItem,
-    APIComponentInCollapsibleItem,
-    APIComponentInContainer,
-    APIContainerComponent,
-    APIOverflowMenuComponent,
-    APISectionComponent,
-    APISeparatorComponent,
-    APITextDisplayComponent
-} from 'discord-api-types/v10';
-
-const PLACEMENT_HINT = new Map<unknown, string>([
-    [Thumbnail, 'Use it as a <Section> accessory'],
-    [LinkButton, 'Put it in an <ActionRow> or use it as a <Section> accessory'],
-    [MediaGalleryItem, 'Put it in a <MediaGallery>'],
-    [OverflowMenu, 'Put it in an <ActionRow> or use it as a <Section> accessory'],
-    [OverflowMenuGroup, 'Put it in an <OverflowMenu>'],
-    [LinkMenuItem, 'Put it in an <OverflowMenu>'],
-    [CollapsibleItem, 'Put it in a <Collapsible>']
-]);
-
-type Build<Out> = (placed: Placed, collector: Collector) => Out;
-type Builders<Out> = ReadonlyMap<unknown, Build<Out>>;
-
-const ROW_KINDS: readonly unknown[] = [LinkButton, OverflowMenu];
-
-type Accessory = APISectionComponent['accessory'];
-
-const ACCESSORY_BUILDERS: Builders<Accessory> = new Map<unknown, Build<Accessory>>([
-    [Thumbnail, ({ element, path }) => toThumbnail(element.props as ThumbnailProps, path)],
-    ...ROW_KINDS.map((kind): [unknown, Build<Accessory>] => [kind, toRowChild])
-]);
-
-const LAYOUT_BUILDERS: Builders<APIComponentInCollapsibleItem> = new Map<unknown, Build<APIComponentInCollapsibleItem>>(
-    [
-        [TextDisplay, ({ element, path }) => toTextDisplay(element.props as TextDisplayProps, path)],
-        [Section, ({ element, path }, collector) => toSection(element.props as SectionProps, path, collector)],
-        [
-            MediaGallery,
-            ({ element, path }, collector) => toMediaGallery(element.props as MediaGalleryProps, path, collector)
-        ],
-        [Separator, ({ element, path }) => toSeparator(element.props as SeparatorProps, path)],
-        [ActionRow, ({ element, path }, collector) => toActionRow(element.props as ActionRowProps, path, collector)]
-    ]
-);
-
-const CONTAINER_BUILDERS: Builders<APIComponentInContainer> = new Map<unknown, Build<APIComponentInContainer>>([
-    ...LAYOUT_BUILDERS,
-    [Collapsible, ({ element, path }, collector) => toCollapsible(element.props as CollapsibleProps, path, collector)]
-]);
-
-function kindNames(builders: Builders<unknown>): string {
-    return joinList(
-        [...builders.keys()].map((kind) => `<${nameOf(kind)}>`),
-        'or'
-    );
-}
+import type { ContainerProps } from './components';
+import type { EmbedElement } from './element';
+import type { APIContainerComponent } from 'discord-api-types/v10';
 
 /** The JSON document Discord reads from a page to build a component embed. */
 export interface ComponentEmbedPayload {
@@ -181,7 +82,6 @@ function asEmbedError(error: unknown): ComponentEmbedError {
     });
 }
 
-// every props cast in this file comes after a check of element.type, here or in childrenOf
 function buildPayload(root: EmbedElement, collector: Collector): ComponentEmbedPayload {
     const [container, ...rest] = place(root, []);
     if (rest.length > 0) {
@@ -197,178 +97,7 @@ function buildPayload(root: EmbedElement, collector: Collector): ComponentEmbedP
         });
     }
 
-    return { component: toContainer(container.element.props as ContainerProps, container.path, collector) };
-}
-
-function toContainer(
-    { accentColor, spoiler, children }: ContainerProps,
-    path: Path,
-    collector: Collector
-): APIContainerComponent {
-    if (
-        accentColor !== undefined &&
-        !(Number.isSafeInteger(accentColor) && accentColor >= 0 && accentColor <= MAX_ACCENT_COLOR)
-    ) {
-        throw new ComponentEmbedError(
-            'InvalidProp',
-            `accentColor must be a whole number from 0 to 0xFFFFFF (like 0x5865f2), got ${describeValue(accentColor)}.`,
-            { path }
-        );
-    }
-    checkType('The <Container> spoiler', spoiler, 'boolean', path);
-
     return {
-        type: TYPE.Container,
-        ...(accentColor !== undefined && { accent_color: accentColor }),
-        ...(spoiler !== undefined && { spoiler }),
-        components: toLayout('Container', CONTAINER_BUILDERS, children, path, collector)
+        component: new TreeReader(collector).container(container.element.props as ContainerProps, container.path)
     };
-}
-
-function toLayout<Out>(
-    parent: string,
-    builders: Builders<Out>,
-    children: EmbedNode,
-    path: Path,
-    collector: Collector
-): Out[] {
-    const placed = place(children, path);
-    if (placed.length === 0) {
-        throw new ComponentEmbedError('InvalidStructure', `<${parent}> needs at least one component.`, { path });
-    }
-    return collector.map(placed, (child) => {
-        const build = builders.get(child.element.type);
-        if (build) return build(child, collector);
-
-        const name = nameOf(child.element.type);
-        const hint = PLACEMENT_HINT.get(child.element.type);
-        throw new ComponentEmbedError(
-            'InvalidStructure',
-            hint
-                ? `<${name}> can't go straight inside a <${parent}>. ${hint}.`
-                : `<${name}> can't go inside a <${parent}>. Use a ${kindNames(builders)}.`,
-            { path: child.path }
-        );
-    });
-}
-
-function toCollapsible({ children }: CollapsibleProps, path: Path, collector: Collector): APICollapsibleComponent {
-    return {
-        type: TYPE.Collapsible,
-        items: collector.map(
-            childrenOf(Collapsible, path, children, [CollapsibleItem], MAX_COLLAPSIBLE_ITEMS),
-            (item) => toCollapsibleItem(item.element.props as CollapsibleItemProps, item.path, collector)
-        )
-    };
-}
-
-function toCollapsibleItem(
-    { label, description, expanded, children }: CollapsibleItemProps,
-    path: Path,
-    collector: Collector
-): APICollapsibleItem {
-    checkLabel('CollapsibleItem', label, MAX_COLLAPSIBLE_LABEL_LENGTH, path);
-    checkOptionalText('The <CollapsibleItem> description', description, MAX_ITEM_DESCRIPTION_LENGTH, path);
-    checkType('The <CollapsibleItem> expanded', expanded, 'boolean', path);
-
-    return {
-        label,
-        ...(description !== undefined && { description }),
-        ...(expanded !== undefined && { expanded }),
-        components: toLayout('CollapsibleItem', LAYOUT_BUILDERS, children, path, collector)
-    };
-}
-
-function toTextDisplay({ children }: TextDisplayProps, path: Path): APITextDisplayComponent {
-    const parts = ([children] as unknown[])
-        .flat(Infinity)
-        .filter((part) => part !== null && part !== undefined && typeof part !== 'boolean');
-
-    const element = parts.find((part) => isElement(part));
-    if (element) {
-        rejectVueVNode(element, path);
-        throw new ComponentEmbedError(
-            'InvalidStructure',
-            `<TextDisplay> only takes text. Write Discord markdown like **bold** in place of <${nameOf(element.type)}>.`,
-            { path }
-        );
-    }
-
-    const stray = parts.find((part) => typeof part !== 'string' && typeof part !== 'number');
-    if (stray !== undefined) {
-        throw new ComponentEmbedError(
-            'InvalidProp',
-            `<TextDisplay> only takes strings and numbers, got ${describeValue(stray)}.`,
-            { path }
-        );
-    }
-
-    const content = parts.join('');
-    if (content === '') {
-        throw new ComponentEmbedError('InvalidStructure', 'A <TextDisplay> is empty. Give it some text or remove it.', {
-            path
-        });
-    }
-
-    return { type: TYPE.TextDisplay, content };
-}
-
-function toSection({ accessory, children }: SectionProps, path: Path, collector: Collector): APISectionComponent {
-    return {
-        type: TYPE.Section,
-        components: collector.map(childrenOf(Section, path, children, [TextDisplay], MAX_SECTION_TEXTS), (text) =>
-            toTextDisplay(text.element.props as TextDisplayProps, text.path)
-        ),
-        accessory: toSectionAccessory(accessory, path, collector)
-    };
-}
-
-function toSectionAccessory(accessory: EmbedNode, sectionPath: Path, collector: Collector): Accessory {
-    const accessories = kindNames(ACCESSORY_BUILDERS);
-    const [placed, ...rest] = place(accessory, sectionPath);
-    if (!placed || rest.length > 0) {
-        const found = placed ? String(rest.length + 1) : 'none';
-        throw new ComponentEmbedError(
-            'InvalidStructure',
-            `A <Section> needs exactly one accessory, a ${accessories}, got ${found}.`,
-            { path: sectionPath }
-        );
-    }
-
-    const build = ACCESSORY_BUILDERS.get(placed.element.type);
-    if (build) return build(placed, collector);
-
-    throw new ComponentEmbedError(
-        'InvalidStructure',
-        `A <Section> accessory must be a ${accessories}, got <${nameOf(placed.element.type)}>.`,
-        { path: placed.path }
-    );
-}
-
-function toSeparator({ divider, spacing }: SeparatorProps, path: Path): APISeparatorComponent {
-    checkType('The <Separator> divider', divider, 'boolean', path);
-    checkOneOf('The <Separator> spacing', spacing, SPACING, path);
-
-    return {
-        type: TYPE.Separator,
-        ...(divider !== undefined && { divider }),
-        ...(spacing !== undefined && { spacing: SPACING[spacing] })
-    };
-}
-
-type RowChild = APIButtonComponentWithURL | APIOverflowMenuComponent;
-
-function toActionRow({ children }: ActionRowProps, path: Path, collector: Collector): APIActionRowComponent<RowChild> {
-    return {
-        type: TYPE.ActionRow,
-        components: collector.map(childrenOf(ActionRow, path, children, ROW_KINDS, MAX_ROW_COMPONENTS), (child) =>
-            toRowChild(child, collector)
-        )
-    };
-}
-
-function toRowChild({ element, path }: Placed, collector: Collector): RowChild {
-    return element.type === LinkButton
-        ? toLinkButton(element.props as LinkButtonProps, path)
-        : toOverflowMenu(element.props as OverflowMenuProps, path, collector);
 }
