@@ -5,6 +5,9 @@ import {
     CheckboxBuilder,
     CheckboxGroupBuilder,
     CheckboxGroupOptionBuilder,
+    CollapsibleBuilder,
+    CollapsibleItemBuilder,
+    ColorPickerBuilder,
     ContainerBuilder,
     ContextMenuCommandBuilder,
     EmbedBuilder,
@@ -13,7 +16,10 @@ import {
     LabelBuilder,
     MediaGalleryBuilder,
     MentionableSelectMenuBuilder,
+    MenuActionItemBuilder,
     ModalBuilder,
+    OverflowMenuBuilder,
+    OverflowMenuGroupBuilder,
     RadioGroupBuilder,
     RadioGroupOptionBuilder,
     RoleSelectMenuBuilder,
@@ -54,9 +60,13 @@ export const BuilderTypes = {
     checkbox_group_option: CheckboxGroupOptionBuilder,
     radio_group: RadioGroupBuilder,
     radio_group_option: RadioGroupOptionBuilder,
+    color_picker: ColorPickerBuilder,
 
     // Action Row Components
     button: ButtonBuilder,
+    overflow_menu: OverflowMenuBuilder,
+    overflow_menu_group: OverflowMenuGroupBuilder,
+    menu_action_item: MenuActionItemBuilder,
     menu_string: StringSelectMenuBuilder,
     menu_option_string: StringSelectMenuOptionBuilder,
     menu_user: UserSelectMenuBuilder,
@@ -70,23 +80,26 @@ export const BuilderTypes = {
     file: FileBuilder,
     media: MediaGalleryBuilder,
     section: SectionBuilder,
-    separator: SeparatorBuilder
+    separator: SeparatorBuilder,
+    collapsible: CollapsibleBuilder,
+    collapsible_item: CollapsibleItemBuilder
 };
 
 /**
- * Available Discord.js action row classes for use with RowComponent for Select Menus and Buttons
+ * Available Discord.js action row classes for use with RowComponent. An `actions` row holds buttons and
+ * overflow menus. Each `menu_*` row holds one select menu.
  *
  * @internal
  */
 export const RowTypes: {
-    button: typeof ActionRowBuilder<ButtonBuilder>;
+    actions: typeof ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>;
     menu_string: typeof ActionRowBuilder<StringSelectMenuBuilder>;
     menu_user: typeof ActionRowBuilder<UserSelectMenuBuilder>;
     menu_channel: typeof ActionRowBuilder<ChannelSelectMenuBuilder>;
     menu_mentionable: typeof ActionRowBuilder<MentionableSelectMenuBuilder>;
     menu_role: typeof ActionRowBuilder<RoleSelectMenuBuilder>;
 } = {
-    button: ActionRowBuilder<ButtonBuilder>,
+    actions: ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>,
     menu_string: ActionRowBuilder<StringSelectMenuBuilder>,
     menu_user: ActionRowBuilder<UserSelectMenuBuilder>,
     menu_channel: ActionRowBuilder<ChannelSelectMenuBuilder>,

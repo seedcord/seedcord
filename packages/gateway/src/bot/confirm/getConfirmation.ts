@@ -68,9 +68,9 @@ export interface DefaultConfirmOptions extends ConfirmOptions {
     confirmStyle?: ButtonStyle;
 }
 
-class ConfirmButtons extends RowComponent<'button'> {
+class ConfirmButtons extends RowComponent<'actions'> {
     constructor(options: DefaultConfirmOptions | undefined) {
-        super('button');
+        super('actions');
         this.instance.addComponents(
             new ButtonBuilder()
                 .setCustomId(CONFIRM_IDS.confirm)
@@ -180,9 +180,9 @@ export function getConfirmation(
  *     }
  * }
  *
- * class ConfirmRow extends RowComponent<'button'> {
+ * class ConfirmRow extends RowComponent<'actions'> {
  *     constructor(ids: { confirm: string; cancel: string }) {
- *         super('button');
+ *         super('actions');
  *         const buttons = [
  *             [ids.confirm, 'Ban', ButtonStyle.Danger],
  *             [ids.cancel, 'Cancel', ButtonStyle.Secondary]

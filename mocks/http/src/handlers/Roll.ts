@@ -10,9 +10,9 @@ export const RerollId = new CustomId('reroll').int('sides', 2, 100);
 
 type Translate = DispatchMemberValues['t'];
 
-class RerollRow extends RowComponent<'button'> {
+class RerollRow extends RowComponent<'actions'> {
     constructor(t: Translate, sides: number) {
-        super('button');
+        super('actions');
 
         this.instance.addComponents(
             new ButtonBuilder()

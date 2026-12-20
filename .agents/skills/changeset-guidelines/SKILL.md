@@ -1,6 +1,6 @@
 ---
 name: changeset-guidelines
-description: Use this when writing or reviewing a changeset in `.changeset/*.md`. Covers how behavior sets the release type, the opening word for a bug fix, and how much of a mechanism one sentence should carry. It's drawn from a real review where one changeset needed ten corrections before it shipped.
+description: Use this when writing or reviewing a changeset in `.changeset/*.md`. Covers how behavior sets the release type, the opening verb for each kind of entry, how much of a mechanism one sentence should carry, and how to scope a migration step. It's drawn from a real review where one changeset needed ten corrections before it shipped.
 ---
 
 # Changesets
@@ -27,9 +27,14 @@ A durable store keyed on the old behavior changes silently. In the worked exampl
 
 ## 2. Open with what kind of entry this is
 
-A bug fix opens with `Fixed`. A second fix gets its own changeset.
+Open with the past-tense verb for the kind of change: `Added` for a new API, `Renamed` or `Removed` for a surface that moved or went away, `Fixed` for a bug fix. A breaking entry puts the verb right after `**BREAKING:**`. A second change gets its own changeset.
 
-Why: a changelog gets scanned, so the first word has to say what kind of entry this is. Each changeset becomes one changelog entry, and two fixes in one entry make the reader untangle them.
+```txt
+BAD: "The `'button'` key of `RowComponent` is now `'actions'`"
+GOOD: "Renamed `'button'` to `'actions'` in `RowComponent`"
+```
+
+Why: a changelog gets scanned, so the first word has to say what kind of entry this is. Each changeset becomes one changelog entry, and two changes in one entry make the reader untangle them.
 
 ---
 
@@ -157,6 +162,30 @@ GOOD: "It wraps kv reads, writes, and deletes."
 Write the claim so it's true for the common case, and stop. A case the reader rarely hits, an error wrapper, or an internal step belongs in the TSDoc, the guide, or the error message. When a reviewer says a sentence misses a case, narrow the claim until it's true. Adding the case as an exception is the wrong fix.
 
 Why: the reader is deciding whether to upgrade. Each exception adds a sentence they have to check against their bot, and the docs already cover it where they'll hit it.
+
+---
+
+## 14. State the change, and skip what it lets you do
+
+```txt
+BAD: "`BuilderComponent` now builds overflow menus, collapsibles, and color pickers through the `overflow_menu`, `collapsible`, and `color_picker` keys."
+GOOD: "Added `overflow_menu`, `collapsible`, and `color_picker` keys to `BuilderComponent`."
+```
+
+Why: the key names already say what they build. Saying it again pushes the names to the end of the sentence, and the names are what a reader searches for.
+
+---
+
+## 15. Scope the migration step to the code it changes
+
+A breaking entry tells the reader the one step to take. Name exactly where the step applies.
+
+```txt
+BAD: "Replace `'button'` with `'actions'` in your code."
+GOOD: "Renamed `'button'` to `'actions'` in `RowComponent` and its `super(...)` calls."
+```
+
+Why: the reader applies the step with find and replace. "In your code" also matches `BuilderComponent<'button'>`, which didn't change.
 
 ---
 

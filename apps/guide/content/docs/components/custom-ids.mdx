@@ -62,9 +62,9 @@ const TicketAction = new CustomId('ticket')
     .oneOf('action', ['close', 'reopen'])
     .bool('notify');
 // ---cut---
-export class TicketActions extends RowComponent<'button'> {
+export class TicketActions extends RowComponent<'actions'> {
     constructor(ownerId: string) {
-        super('button');
+        super('actions');
 
         const close = TicketAction.encode({
             ownerId,

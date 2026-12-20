@@ -37,9 +37,9 @@ import { ButtonStyle } from 'discord-api-types/v10';
 
 export const {{ pascal name }}Id = new CustomId('{{ kebab name }}');
 
-export class {{ pascal name }}Row extends RowComponent<'button'> {
+export class {{ pascal name }}Row extends RowComponent<'actions'> {
     constructor() {
-        super('button');
+        super('actions');
 
         this.instance.addComponents(
             new ButtonBuilder()

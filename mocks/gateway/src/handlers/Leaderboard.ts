@@ -3,7 +3,7 @@ import { ButtonHandler, ButtonRoute, CustomId, paginate, SlashHandler, SlashRout
 import { LeaderboardCard, LeaderboardControls } from '../components/bundles/Leaderboard';
 
 import type { LeaderboardEntry } from '../components/bundles/Leaderboard';
-import type { ActionRowBuilder, ButtonBuilder, EmbedBuilder } from '@discordjs/builders';
+import type { EmbedBuilder } from '@discordjs/builders';
 
 const PER_PAGE = 5;
 const PAGE_BOUND = 999;
@@ -19,7 +19,7 @@ const SCORES: LeaderboardEntry[] = Array.from({ length: ENTRY_COUNT }, (_, index
 }));
 
 // renders headless, calling the kit's paginate() math directly and building its own cursor.
-function renderBoard(page: number): { embeds: EmbedBuilder[]; components: ActionRowBuilder<ButtonBuilder>[] } {
+function renderBoard(page: number): { embeds: EmbedBuilder[]; components: LeaderboardControls['component'][] } {
     const view = paginate(SCORES, page, PER_PAGE);
     const controls = new LeaderboardControls(
         view,

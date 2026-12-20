@@ -58,7 +58,7 @@ ruleTester.run('no-mixed-message-format', rule, {
         // content next to a seedcord row accessory is fine. the accessory is an action row
         dedent`
             import { RowComponent } from './seedcord';
-            declare const row: RowComponent<'button'>;
+            declare const row: RowComponent<'actions'>;
             const payload = { content: 'hi', components: [row.component] };
         `,
         // the payload isn't mixed because an undefined value serializes to nothing

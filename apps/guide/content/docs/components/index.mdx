@@ -90,9 +90,9 @@ import { ButtonStyle } from 'discord.js';
 // ---cut---
 export const AppealId = new CustomId('appeal').snowflake('userId');
 
-export class BanActions extends RowComponent<'button'> {
+export class BanActions extends RowComponent<'actions'> {
     constructor(userId: string) {
-        super('button');
+        super('actions');
 
         this.instance.addComponents(
             new ButtonBuilder()
@@ -126,16 +126,17 @@ Both the generic and the `super()` call take one of these keys.
 
 | what you are building | keys |
 | --- | --- |
-| a message, ComponentsV2 | `container`, `text_display`, `section`, `separator`, `media`, `file` |
+| a message, ComponentsV2 | `container`, `text_display`, `section`, `separator`, `media`, `file`, `collapsible`, `collapsible_item` |
 | an embed | `embed` |
 | a command definition | `command`, `context_menu`, `subcommand`, `group` |
-| a modal | `modal`, `label`, `text_input`, `file_upload`, `checkbox`, `checkbox_group`, `checkbox_group_option`, `radio_group`, `radio_group_option` |
-| a row child | `button`, `menu_string`, `menu_user`, `menu_role`, `menu_channel`, `menu_mentionable` |
+| a modal | `modal`, `label`, `text_input`, `file_upload`, `checkbox`, `checkbox_group`, `checkbox_group_option`, `radio_group`, `radio_group_option`, `color_picker` |
+| a row child | `button`, `overflow_menu`, `menu_string`, `menu_user`, `menu_role`, `menu_channel`, `menu_mentionable` |
 | one option inside a string menu | `menu_option_string` |
+| a group or an item inside an overflow menu | `overflow_menu_group`, `menu_action_item` |
 
 {/* prettier-ignore-end */}
 
-`BuilderComponent` takes every key in that table. The six row-child keys also work with `RowComponent`, which wraps each one in an `ActionRowBuilder`. So `RowComponent<'button'>` types `this.instance` as a row of buttons. `BuilderComponent<'button'>` types it as the bare `ButtonBuilder` you would add to one.
+`BuilderComponent` takes every key in that table. `RowComponent` takes its own keys and wraps the children in an `ActionRowBuilder`. Its `actions` key holds buttons and overflow menus, and each `menu_*` key holds one select menu. So `RowComponent<'actions'>` types `this.instance` as a row of buttons and overflow menus. `BuilderComponent<'button'>` types it as the bare `ButtonBuilder` you would add to one.
 
 ## Your bot color
 
@@ -272,9 +273,9 @@ import { ButtonBuilder } from '@discordjs/builders';
 import { Emojis, RowComponent } from '@seedcord/gateway';
 import { ButtonStyle } from 'discord.js';
 
-class ConfirmRow extends RowComponent<'button'> {
+class ConfirmRow extends RowComponent<'actions'> {
     constructor(confirmId: string) {
-        super('button');
+        super('actions');
         // ---cut---
         this.instance.addComponents(
             new ButtonBuilder()

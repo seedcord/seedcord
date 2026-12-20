@@ -46,7 +46,7 @@ export abstract class BuilderComponent<Key extends BuilderType> {
 }
 
 const RowTypes = {
-    button: ActionRowBuilder,
+    actions: ActionRowBuilder,
     menu_string: ActionRowBuilder
 } as const;
 
