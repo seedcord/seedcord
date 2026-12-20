@@ -2,4 +2,4 @@
 '@seedcord/plugin-mongoose': minor
 ---
 
-**BREAKING:** Fixed `MongooseDocument` to type `_id` as `Types.ObjectId` by default. Use `doc._id.toHexString()` where your bot expects a string. If your schema declares `_id: String`, extend `MongooseDocument<string>`.
+Fixed `_id` typed as a string on service documents. Mongoose stores a `Types.ObjectId` there, so call `toHexString()` where you need a string. A document interface doesn't need to extend `MongooseDocument` anymore, and a schema with string ids declares `_id: string` in its interface.
