@@ -86,6 +86,9 @@ export function joinList(words: readonly string[], conjunction: 'and' | 'or'): s
         : words.join(` ${conjunction} `);
 }
 
+// discord: isn't in this list because an embed with a discord:// url shows the Open Graph card
+export const WEB_SCHEMES: readonly string[] = ['http:', 'https:'];
+
 export function checkUrl(what: string, url: string, schemes: readonly string[], max: number, path: Path): void {
     checkType(what, url, 'string', path);
     // URL.parse accepts whitespace by stripping or encoding it

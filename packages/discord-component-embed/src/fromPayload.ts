@@ -165,8 +165,20 @@ const BUILDERS: Record<WireType, Builder> = {
     [TYPE.MediaGallery]: listOf(MediaGallery, 'A media gallery', 'items', toGalleryItem),
     [TYPE.OverflowMenu]: listOf(OverflowMenu, 'An overflow menu', 'groups', toOverflowMenuGroup),
     [TYPE.Collapsible]: listOf(Collapsible, 'A collapsible', 'items', toCollapsibleItem),
-    [TYPE.Button]: (node, path) => toLink(node, path, LINKS[TYPE.Button]),
-    [TYPE.MenuActionItem]: (node, path) => toLink(node, path, LINKS[TYPE.MenuActionItem])
+    [TYPE.Button]: linkOf({
+        element: LinkButton,
+        name: 'A button',
+        kind: 'link buttons',
+        style: LINK_STYLE,
+        props: ['url', 'label', 'emoji', 'disabled']
+    }),
+    [TYPE.MenuActionItem]: linkOf({
+        element: LinkMenuItem,
+        name: 'A menu item',
+        kind: 'link menu items',
+        style: MENU_LINK_STYLE,
+        props: ['url', 'label', 'description', 'emoji', 'disabled']
+    })
 };
 
 function buildElement(node: unknown, path: Path, walk: Walk): EmbedElement {
@@ -206,50 +218,37 @@ function typeNotAllowed(node: JsonObject, path: Path): ComponentEmbedError {
     );
 }
 
-const LINKS = {
-    [TYPE.Button]: {
-        element: LinkButton,
-        name: 'A button',
-        kind: 'link buttons',
-        style: LINK_STYLE,
-        keys: ['type', 'id', 'style', 'url', 'label', 'emoji', 'disabled']
-    },
-    [TYPE.MenuActionItem]: {
-        element: LinkMenuItem,
-        name: 'A menu item',
-        kind: 'link menu items',
-        style: MENU_LINK_STYLE,
-        keys: ['type', 'id', 'style', 'url', 'label', 'description', 'emoji', 'disabled']
-    }
-};
+interface Link {
+    element: unknown;
+    name: string;
+    kind: string;
+    style: number;
+    props: readonly string[];
+}
 
-function toLink(node: JsonObject, path: Path, link: (typeof LINKS)[keyof typeof LINKS]): EmbedElement {
-    if (node.style !== link.style) {
-        throw new ComponentEmbedError(
-            'InvalidStructure',
-            `A component embed only takes ${link.kind}, which have style ${String(link.style)} and a url. This one has style ${describeValue(node.style)}.`,
-            { path }
-        );
-    }
-    // any other key makes discord fall back to the Open Graph card
-    checkKeys(node, link.name, link.keys, path);
-    if (node.emoji !== undefined) {
-        if (!isObject(node.emoji)) {
+function linkOf({ element, name, kind, style, props }: Link): Builder {
+    return (node, path) => {
+        if (node.style !== style) {
             throw new ComponentEmbedError(
-                'InvalidProp',
-                `${link.name}'s emoji has to be an object like { "name": "😀" }, got ${describeValue(node.emoji)}.`,
+                'InvalidStructure',
+                `A component embed only takes ${kind}, which have style ${String(style)} and a url. This one has style ${describeValue(node.style)}.`,
                 { path }
             );
         }
-        checkKeys(node.emoji, `${link.name}'s emoji`, ['id', 'name', 'animated'], path);
-    }
-    return createElement(link.element, {
-        url: node.url,
-        label: node.label,
-        description: node.description,
-        emoji: node.emoji,
-        disabled: node.disabled
-    });
+        // any other key makes discord fall back to the Open Graph card
+        checkKeys(node, name, ['type', 'id', 'style', ...props], path);
+        if (node.emoji !== undefined) {
+            if (!isObject(node.emoji)) {
+                throw new ComponentEmbedError(
+                    'InvalidProp',
+                    `${name}'s emoji has to be an object like { "name": "😀" }, got ${describeValue(node.emoji)}.`,
+                    { path }
+                );
+            }
+            checkKeys(node.emoji, `${name}'s emoji`, ['id', 'name', 'animated'], path);
+        }
+        return createElement(element, Object.fromEntries(props.map((key) => [key, node[key]])));
+    };
 }
 
 function entryObject(node: unknown, what: string, example: string, path: Path): JsonObject {

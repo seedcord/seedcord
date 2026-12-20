@@ -38,7 +38,7 @@
 
 ## About
 
-When someone pastes a link to your site into Discord, Discord fetches the page and builds a preview card from its Open Graph tags. A [component embed](https://docs.discord.com/developers/link-previews/component-embeds) replaces that card with a layout made of Discord's message components: markdown, images, a gallery, an accent color, and link buttons. The card above is one.
+When someone pastes a link to your site into Discord, Discord fetches the page and builds a preview card from its Open Graph tags. A [component embed](https://docs.discord.com/developers/link-previews/component-embeds) replaces that card with a layout made of Discord's message components: markdown, images, a gallery, collapsible sections, link menus, an accent color, and link buttons. The card above is one.
 
 You describe the card with JSX or with `h()`, in any framework or none. The package checks it against Discord's rules for the format, then writes the JSON Discord reads from your page.
 
@@ -390,7 +390,7 @@ const script = toComponentEmbedScript(fromPayload(card));
 
 Every error for a tree from `fromPayload` has JSON keys in its `path`, like `['component', 'components', '1']`, and its message prints them as `component > components > 1`. That holds for the errors `toComponentEmbed` throws for the tree later too. The numbers are array indexes, counted from 0.
 
-Discord doesn't show a preview at all for a bad `id`, so `fromPayload` checks those too. Each `id` has to be a whole number from 0 to 2147483647, and each component needs its own. `fromPayload` then doesn't copy them into the tree because nothing in a link preview reads them.
+Discord doesn't show a preview at all for a bad `id`, so `fromPayload` checks those too. Each `id` has to be a whole number from 0 to 2147483647, and two components can't share one. `fromPayload` then doesn't copy them into the tree because nothing in a link preview reads them.
 
 If a component has a key it doesn't take, like a mistyped `descripton`, `fromPayload` throws with the keys it does take and suggests the closest one. Discord ignores such a key and shows the card without that field. On a button, Discord shows the Open Graph card instead. It does the same for any key in `media` other than `url`, including the `proxy_url` and `width` that Discord's API adds.
 
@@ -496,7 +496,7 @@ Discord also has to fetch every image within about 10 seconds, without a login o
 | [`Section`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/section) | `Container`, `CollapsibleItem` | 1 to 3 `TextDisplay` children and an `accessory` |
 | [`Thumbnail`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/thumbnail) | a `Section` accessory | `url`, `description`, `spoiler`, `size` |
 | [`LinkButton`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/link-button) | `ActionRow`, a `Section` accessory | `url`, `label`, `emoji`, `disabled` |
-| [`OverflowMenu`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/overflow-menu) | `ActionRow`, a `Section` accessory | 1 to 8 `LinkMenuItem` children, or `OverflowMenuGroup` children holding 8 between them |
+| [`OverflowMenu`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/overflow-menu) | `ActionRow`, a `Section` accessory | 1 to 8 `LinkMenuItem` children, or `OverflowMenuGroup` children holding up to 8 between them |
 | [`OverflowMenuGroup`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/overflow-menu-group) | `OverflowMenu` | `label` and 1 to 8 `LinkMenuItem` children |
 | [`LinkMenuItem`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/link-menu-item) | `OverflowMenu`, `OverflowMenuGroup` | `url`, `label`, `description`, `emoji`, `disabled` |
 | [`MediaGallery`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/media-gallery) | `Container`, `CollapsibleItem` | 1 to 10 `MediaGalleryItem` children |

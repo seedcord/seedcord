@@ -1,14 +1,8 @@
-import { checkLabel, checkOptionalText, checkType, checkUrl } from './checks';
+import { WEB_SCHEMES, checkLabel, checkOptionalText, checkType, checkUrl } from './checks';
 import { ComponentEmbedError } from './ComponentEmbedError';
 import { LinkMenuItem, OverflowMenuGroup, OverflowMenu } from './components';
-import {
-    MAX_ITEM_DESCRIPTION_LENGTH,
-    MAX_LABEL_LENGTH,
-    MAX_LINK_URL_LENGTH,
-    MAX_MENU_ITEMS,
-    WEB_SCHEMES
-} from './limits';
-import { emojiToShow, toEmoji } from './toLinkButton';
+import { MAX_ITEM_DESCRIPTION_LENGTH, MAX_LABEL_LENGTH, MAX_LINK_URL_LENGTH, MAX_MENU_ITEMS } from './limits';
+import { toEmoji } from './toEmoji';
 import { childrenOf } from './tree';
 import { MENU_LINK_STYLE, TYPE } from './wire';
 
@@ -70,13 +64,13 @@ function toOverflowMenuGroup(
 }
 
 function toLinkMenuItem({ element, path }: Placed): APIMenuActionItemComponentWithURL {
-    // childrenOf already checked that this is a <LinkMenuItem>
+    // the caller only passes <LinkMenuItem>s here
     const { url, label, description, emoji, disabled } = element.props as LinkMenuItemProps;
     checkUrl('The <LinkMenuItem> url', url, WEB_SCHEMES, MAX_LINK_URL_LENGTH, path);
     checkLabel('LinkMenuItem', label, MAX_LABEL_LENGTH, path);
     checkOptionalText('The <LinkMenuItem> description', description, MAX_ITEM_DESCRIPTION_LENGTH, path);
     checkType('The <LinkMenuItem> disabled', disabled, 'boolean', path);
-    const shownEmoji = emojiToShow('LinkMenuItem', emoji, path);
+    const shownEmoji = toEmoji('LinkMenuItem', emoji, path);
 
     return {
         type: TYPE.MenuActionItem,
@@ -84,7 +78,7 @@ function toLinkMenuItem({ element, path }: Placed): APIMenuActionItemComponentWi
         url,
         label,
         ...(description !== undefined && { description }),
-        ...(shownEmoji && { emoji: toEmoji(shownEmoji) }),
+        ...(shownEmoji && { emoji: shownEmoji }),
         ...(disabled !== undefined && { disabled })
     };
 }

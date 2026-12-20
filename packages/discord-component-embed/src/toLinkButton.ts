@@ -1,18 +1,19 @@
-import { checkLength, checkType, checkUrl, isFilled } from './checks';
+import { WEB_SCHEMES, checkLength, checkType, checkUrl, isFilled } from './checks';
 import { ComponentEmbedError } from './ComponentEmbedError';
-import { MAX_LABEL_LENGTH, MAX_LINK_URL_LENGTH, WEB_SCHEMES } from './limits';
+import { MAX_LABEL_LENGTH, MAX_LINK_URL_LENGTH } from './limits';
+import { toEmoji } from './toEmoji';
 import { LINK_STYLE, TYPE } from './wire';
 
 import type { LinkButtonProps } from './components';
 import type { Path } from './tree';
-import type { APIButtonComponentWithURL, APIMessageComponentEmoji } from 'discord-api-types/v10';
+import type { APIButtonComponentWithURL } from 'discord-api-types/v10';
 
 export function toLinkButton({ url, label, emoji, disabled }: LinkButtonProps, path: Path): APIButtonComponentWithURL {
     checkUrl('The <LinkButton> url', url, WEB_SCHEMES, MAX_LINK_URL_LENGTH, path);
     checkType('The <LinkButton> label', label, 'string', path);
     checkType('The <LinkButton> disabled', disabled, 'boolean', path);
 
-    const shownEmoji = emojiToShow('LinkButton', emoji, path);
+    const shownEmoji = toEmoji('LinkButton', emoji, path);
     if (!isFilled(label) && !shownEmoji) {
         throw new ComponentEmbedError(
             'InvalidProp',
@@ -28,27 +29,7 @@ export function toLinkButton({ url, label, emoji, disabled }: LinkButtonProps, p
         style: LINK_STYLE,
         url,
         ...(isFilled(label) && { label }),
-        ...(shownEmoji && { emoji: toEmoji(shownEmoji) }),
+        ...(shownEmoji && { emoji: shownEmoji }),
         ...(disabled !== undefined && { disabled })
-    };
-}
-
-export function emojiToShow(
-    owner: string,
-    emoji: APIMessageComponentEmoji | undefined,
-    path: Path
-): APIMessageComponentEmoji | undefined {
-    checkType(`The <${owner}> emoji id`, emoji?.id, 'string', path);
-    checkType(`The <${owner}> emoji name`, emoji?.name, 'string', path);
-    checkType(`The <${owner}> emoji animated`, emoji?.animated, 'boolean', path);
-    return isFilled(emoji?.id) || isFilled(emoji?.name) ? emoji : undefined;
-}
-
-// an emoji object from discord's API also has roles and user
-export function toEmoji({ id, name, animated }: APIMessageComponentEmoji): APIMessageComponentEmoji {
-    return {
-        ...(id !== undefined && { id }),
-        ...(name !== undefined && { name }),
-        ...(animated !== undefined && { animated })
     };
 }

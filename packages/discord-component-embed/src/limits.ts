@@ -30,9 +30,6 @@ export const MAX_LINK_URL_LENGTH = 512;
 export const MAX_MEDIA_DESCRIPTION_LENGTH = 1024;
 export const MAX_ACCENT_COLOR = 0xff_ff_ff;
 
-// discord: isn't in this list because an embed with a discord:// url shows the Open Graph card
-export const WEB_SCHEMES = ['http:', 'https:'];
-
 export function checkComponentLimits(component: APIContainerComponent, collector: Collector): void {
     collector.map([checkComponentCount, checkGalleryItemCount], (check) => {
         check(component);

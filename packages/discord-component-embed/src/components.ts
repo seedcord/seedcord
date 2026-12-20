@@ -1,5 +1,5 @@
 import type { EmbedElement, EmbedNode } from './element';
-import type { APIMessageComponentEmoji } from 'discord-api-types/v10';
+import type { APIMessageComponentEmoji, ThumbnailSize } from 'discord-api-types/v10';
 
 export interface ContainerProps {
     /** The color of the bar on the left edge as an RGB integer like `0x5865f2`. */
@@ -41,7 +41,7 @@ export interface MediaProps {
 
 export interface ThumbnailProps extends MediaProps {
     /** The thumbnail size. Discord uses `'largeResponsive'` if you leave it out. */
-    size?: 'largeResponsive' | 'large' | 'mediumResponsive' | 'medium' | 'small';
+    size?: Uncapitalize<keyof typeof ThumbnailSize>;
 }
 
 export interface MediaGalleryProps {
@@ -300,8 +300,8 @@ export function LinkMenuItem(_props: LinkMenuItemProps): null {
 }
 
 /**
- * A list of items that someone can open and close. Put it straight inside the {@link Container}. Discord
- * rejects a collapsible inside another one.
+ * A list of items that someone can open and close. Put it straight inside the {@link Container}. It can't go
+ * inside another collapsible.
  *
  * @example
  * ```tsx

@@ -1,6 +1,6 @@
-import { checkLength, checkOneOf, checkType, checkUrl } from './checks';
+import { WEB_SCHEMES, checkLength, checkOneOf, checkType, checkUrl } from './checks';
 import { MediaGallery, MediaGalleryItem } from './components';
-import { MAX_ITEMS_PER_GALLERY, MAX_MEDIA_DESCRIPTION_LENGTH, MAX_MEDIA_URL_LENGTH, WEB_SCHEMES } from './limits';
+import { MAX_ITEMS_PER_GALLERY, MAX_MEDIA_DESCRIPTION_LENGTH, MAX_MEDIA_URL_LENGTH } from './limits';
 import { childrenOf } from './tree';
 import { THUMBNAIL_SIZE, TYPE } from './wire';
 

@@ -88,6 +88,7 @@ const fromJson = fromPayload as (payload: unknown) => EmbedElement;
 
 const IMAGE = 'https://example.com/image.png';
 const text = { type: 10, content: 'hi' };
+const menuItem = { type: 26, style: 3, url: IMAGE, label: 'go' };
 const inPayload = (...components: unknown[]): unknown => ({ component: { type: 17, components } });
 
 describe('fromPayload keys', () => {
@@ -138,6 +139,38 @@ describe('fromPayload keys', () => {
             inPayload({ type: 12, items: [{ media: { url: IMAGE, proxy_url: IMAGE } }] }),
             ['component', 'components', '0', 'items', '0'],
             'A gallery item\'s media doesn\'t take "proxy_url". It takes url.'
+        ],
+        [
+            'a mistyped key on a collapsible item',
+            inPayload({ type: 24, items: [{ label: 'a', components: [text], expaned: true }] }),
+            ['component', 'components', '0', 'items', '0'],
+            'A collapsible item doesn\'t take "expaned". Did you mean "expanded"? It takes label, description, expanded, and components.'
+        ],
+        [
+            'a mistyped key on a menu group',
+            inPayload({ type: 1, components: [{ type: 25, groups: [{ labl: 'Learn', components: [] }] }] }),
+            ['component', 'components', '0', 'components', '0', 'groups', '0'],
+            'An overflow menu group doesn\'t take "labl". Did you mean "label"? It takes label and components.'
+        ],
+        [
+            'a mistyped key on a menu item',
+            inPayload({
+                type: 1,
+                components: [{ type: 25, groups: [{ components: [{ ...menuItem, descripton: 'x' }] }] }]
+            }),
+            ['component', 'components', '0', 'components', '0', 'groups', '0', 'components', '0'],
+            'A menu item doesn\'t take "descripton". Did you mean "description"? It takes type, id, style, url, label, description, emoji, and disabled.'
+        ],
+        [
+            'a mistyped key on a menu item emoji',
+            inPayload({
+                type: 1,
+                components: [
+                    { type: 25, groups: [{ components: [{ ...menuItem, emoji: { name: '😀', animatd: true } }] }] }
+                ]
+            }),
+            ['component', 'components', '0', 'components', '0', 'groups', '0', 'components', '0'],
+            'A menu item\'s emoji doesn\'t take "animatd". Did you mean "animated"? It takes id, name, and animated.'
         ]
     ])('rejects %s', (_label, payload, path, message) => {
         const error = thrownBy(() => fromJson(payload));
@@ -274,6 +307,18 @@ describe('fromPayload errors', () => {
             inPayload({ type: 12, items: [null] }),
             ['component', 'components', '0', 'items', '0'],
             'A gallery item has to be an object like { "media": { "url": "https://..." } }, got null.'
+        ],
+        [
+            'a collapsible item that is not an object',
+            inPayload({ type: 24, items: [null] }),
+            ['component', 'components', '0', 'items', '0'],
+            'A collapsible item has to be an object like { "label": "Details", "components": [...] }, got null.'
+        ],
+        [
+            'a menu group that is not an object',
+            inPayload({ type: 1, components: [{ type: 25, groups: ['Learn'] }] }),
+            ['component', 'components', '0', 'components', '0', 'groups', '0'],
+            'An overflow menu group has to be an object like { "components": [...] }, got "Learn".'
         ]
     ])('rejects %s and says where it is', (_label, payload, path, message) => {
         const error = thrownBy(() => fromJson(payload));
