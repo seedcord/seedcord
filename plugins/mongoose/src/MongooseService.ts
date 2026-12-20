@@ -31,7 +31,7 @@ import type mongoose from 'mongoose';
  * }
  * ```
  */
-export abstract class MongooseService<Doc extends MongooseDocument<unknown> = MongooseDocument> {
+export abstract class MongooseService<Doc extends object = MongooseDocument> {
     public constructor(
         protected readonly db: Mongoose,
         public readonly core: CoreBase,
@@ -54,5 +54,5 @@ export abstract class MongooseService<Doc extends MongooseDocument<unknown> = Mo
 }
 
 export type MongooseServiceConstructor = TypedConstructor<typeof MongooseService> & {
-    schema: mongoose.Schema<MongooseDocument<unknown>>;
+    schema: mongoose.Schema<object>;
 };

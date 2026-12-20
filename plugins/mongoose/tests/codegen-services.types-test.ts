@@ -4,10 +4,10 @@ import { expectTypeOf } from 'vite-plus/test';
 import { RegisterMongooseService } from '#src/decorators/RegisterMongooseService';
 import { MongooseService } from '#src/MongooseService';
 
-import type { MongooseDocument } from '#src/types/MongooseDocument';
 import type { MongooseServices } from '#src/types/MongooseServices';
 
-interface IOrder extends MongooseDocument<string> {
+interface IOrder {
+    _id: string;
     total: number;
 }
 

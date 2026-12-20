@@ -1,12 +1,9 @@
 import type { Types } from 'mongoose';
 
 /**
- * The `_id` field every Mongoose service document has.
- *
- * @typeParam TId - The schema's `_id` type. Mongoose defaults to `Types.ObjectId`.
- * Use `MongooseDocument<string>` when your schema declares `_id: String`.
+ * A document with Mongoose's default `_id`. {@link MongooseService} uses it when you don't pass a document type.
+ * Your own interface doesn't need to extend it because Mongoose adds the same `_id` to any type without one.
  */
-export interface MongooseDocument<TId = Types.ObjectId> {
-    /** MongoDB document identifier */
-    _id: TId;
+export interface MongooseDocument {
+    _id: Types.ObjectId;
 }
