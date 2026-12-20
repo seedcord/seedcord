@@ -100,4 +100,4 @@ Thumbs.db
 
 # Local installs for unreleased packages
 .tarballs/
-.pnpmfile.cjs
+.pnpmfile.mjs

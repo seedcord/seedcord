@@ -21,6 +21,7 @@ const HANDLER_BASE_NAMES = new Set([
     'RoleMenuHandler',
     'ChannelMenuHandler',
     'MentionableMenuHandler',
+    'MenuActionItemHandler',
     'UserContextMenuHandler',
     'MessageContextMenuHandler'
 ]);
@@ -28,6 +29,7 @@ const HANDLER_BASE_NAMES = new Set([
 const REPLIABLE_INTERACTIONS = new Set([
     'ChatInputCommandInteraction',
     'ButtonInteraction',
+    'MenuActionItemInteraction',
     'ModalSubmitInteraction',
     'ContextMenuCommandInteraction',
     'UserContextMenuCommandInteraction',

@@ -6,15 +6,17 @@ import { describe, expect, expectTypeOf, it } from 'vite-plus/test';
 
 import { httpReader } from '#handlers/httpReader';
 import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
+import { MenuActionItemHandler } from '#handlers/interaction/components/MenuActionItemHandler';
 import { ModalHandler } from '#handlers/interaction/components/ModalHandler';
 import { UserMenuHandler } from '#handlers/interaction/components/SelectMenuHandler';
-import { ButtonRoute, ModalRoute, UserMenuRoute } from '#src/index';
+import { ButtonRoute, ModalRoute, MenuActionItemRoute, UserMenuRoute } from '#src/index';
 import { built } from '#tests/helpers/built';
 
 import type { Core } from '#interfaces/Core';
 import type { MatchCases } from '@seedcord/core/internal';
 import type {
     APIMessageComponentButtonInteraction,
+    APIMessageComponentMenuActionItemInteraction,
     APIMessageComponentSelectMenuInteraction,
     APIMessageUserSelectInteractionData,
     APIModalSubmitInteraction,
@@ -29,6 +31,7 @@ const ApproveId = new CustomId('approve').snowflake('userId');
 const RejectId = new CustomId('reject').snowflake('userId');
 const AssignId = new CustomId('assign').snowflake('roleId');
 const ConfigId = new CustomId('config').str('name');
+const ArchiveId = new CustomId('archive').snowflake('threadId');
 
 // justified: the decode path reads only data.custom_id (and data.values on selects)
 function buttonEvent(customId: string): APIMessageComponentButtonInteraction {
@@ -49,6 +52,16 @@ function selectEvent(customId: string, values: string[]): UserSelectEvent {
         type: 3,
         data: { component_type: 5, custom_id: customId, values }
     } as unknown as UserSelectEvent;
+}
+
+function menuActionItemEvent(customId: string): APIMessageComponentMenuActionItemInteraction {
+    return {
+        application_id: 'app-1',
+        id: 'int-1',
+        token: 'tok',
+        type: 3,
+        data: { component_type: 26, custom_id: customId }
+    } as unknown as APIMessageComponentMenuActionItemInteraction;
 }
 
 function modalEvent(customId: string): APIModalSubmitInteraction {
@@ -239,6 +252,24 @@ describe('select menu decode', () => {
 
         expect(role).toBe('99');
         expect(picked).toEqual(['u1', 'u2']);
+    });
+});
+
+describe('menu action item decode', () => {
+    it('decodes params off the clicked item custom_id', async () => {
+        let thread: string | null = null;
+        @MenuActionItemRoute(ArchiveId)
+        class Archive extends MenuActionItemHandler<[typeof ArchiveId]> {
+            async execute(): Promise<void> {
+                expectTypeOf(this.event).toEqualTypeOf<APIMessageComponentMenuActionItemInteraction>();
+                thread = this.params.threadId;
+                await Promise.resolve();
+            }
+        }
+
+        await built(Archive, menuActionItemEvent(ArchiveId.encode({ threadId: '12' })), core, dispatch).execute();
+
+        expect(thread).toBe('12');
     });
 });
 

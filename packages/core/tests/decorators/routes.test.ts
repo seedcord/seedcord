@@ -11,18 +11,15 @@ import {
     SlashRouteBrand
 } from '#decorators/brands';
 import {
-    AutocompleteRoute,
     ButtonRoute,
     ChannelMenuRoute,
     MentionableMenuRoute,
-    MessageContextMenuRoute,
-    UserContextMenuRoute,
     ModalRoute,
     RoleMenuRoute,
-    SlashRoute,
     StringMenuRoute,
     UserMenuRoute
-} from '#decorators/routes';
+} from '#decorators/componentRoutes';
+import { AutocompleteRoute, MessageContextMenuRoute, SlashRoute, UserContextMenuRoute } from '#decorators/routes';
 import { InteractionRouteKeys, InteractionKind } from '#src/metadataKeys';
 
 import type { HasComponentDefs } from '#customId/routing';

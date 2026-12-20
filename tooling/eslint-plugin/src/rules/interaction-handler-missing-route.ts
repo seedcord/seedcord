@@ -17,6 +17,7 @@ const BASE_TO_DECORATOR = {
     RoleMenuHandler: 'RoleMenuRoute',
     ChannelMenuHandler: 'ChannelMenuRoute',
     MentionableMenuHandler: 'MentionableMenuRoute',
+    MenuActionItemHandler: 'MenuActionItemRoute',
     UserContextMenuHandler: 'UserContextMenuRoute',
     MessageContextMenuHandler: 'MessageContextMenuRoute',
     AutocompleteHandler: 'AutocompleteRoute',

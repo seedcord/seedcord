@@ -160,6 +160,17 @@ ruleTester.run('no-raw-interaction-acks', rule, {
         },
         {
             code: dedent`
+                import { MenuActionItemHandler } from 'seedcord';
+                export class Archive extends MenuActionItemHandler<[]> {
+                    async execute() {
+                        await this.event.reply('archived');
+                    }
+                }
+            `,
+            errors: [{ messageId: 'replyMember' }]
+        },
+        {
+            code: dedent`
                 import { SlashHandler } from 'seedcord';
                 export class Ban extends SlashHandler<'ban'> {
                     async execute() {

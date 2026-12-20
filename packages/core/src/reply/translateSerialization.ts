@@ -1,8 +1,12 @@
+// delete this whole thing once we move to djs 2.0 when it releases. well depends on err messages and
+// how helpful they are. might need to update this to "translate" the new zod ones
+
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { pluralize } from '@seedcord/utils/internal';
 
 const allOf = new Intl.ListFormat('en', { type: 'conjunction' });
+const oneOf = new Intl.ListFormat('en', { type: 'disjunction' });
 
 // the cap bounds the recursion because shapeshift aggregate errors nest
 const MAX_DEPTH = 8;
@@ -112,7 +116,7 @@ function describeUnion(branches: unknown[], depth: number): string {
         else allInstances = false;
     }
     if (allInstances) {
-        return `need a ${[...new Set(names)].join(' or ')}, got ${gotPhrase(records[0]?.given)}`;
+        return `need a ${oneOf.format(new Set(names))}, got ${gotPhrase(records[0]?.given)}`;
     }
     return detailOf(branches[0], depth + 1);
 }

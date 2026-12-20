@@ -1,21 +1,12 @@
 import { ApplicationCommandType } from 'discord-api-types/v10';
 
-import { contextMenuRouteOf, storeComponentRoute, storeInteractionRoute } from '#decorators/interactionRoutes';
+import { contextMenuRouteOf, storeInteractionRoute } from '#decorators/interactionRoutes';
 import { InteractionKind } from '#src/metadataKeys';
 
 import type { RoutableConstructor } from '#decorators/interactionRoutes';
 import type { ContextMenuKind, NamesFor } from '#registries/ContextMenuRegistry';
 import type { SlashRegistry } from '#registries/SlashRegistry';
-import type { ComponentKind } from '#src/metadataKeys';
-import type {
-    AutocompleteRouteBrand,
-    ComponentDefsBrand,
-    ComponentKindBrand,
-    ContextMenuKindBrand,
-    ContextMenuNamesBrand,
-    SlashRouteBrand
-} from './brands';
-import type { AnyCustomId } from '@seedcord/custom-id';
+import type { AutocompleteRouteBrand, ContextMenuKindBrand, ContextMenuNamesBrand, SlashRouteBrand } from './brands';
 import type { Constructor, LiteralUnion } from 'type-fest';
 
 // every route arrives on a phantom brand because a decorator can't read a class's generic
@@ -47,23 +38,9 @@ type ContextMenuNamesOf<TCtor extends RoutableConstructor> =
         ? Names
         : never;
 
-type ComponentOf<TCtor extends RoutableConstructor> =
-    InstanceType<TCtor> extends {
-        [ComponentKindBrand]?: infer Brand extends ComponentKind;
-    }
-        ? Brand
-        : never;
+export type SameSet<Left, Right> = [Left] extends [Right] ? ([Right] extends [Left] ? true : false) : false;
 
-type DefsOf<TCtor extends RoutableConstructor> =
-    InstanceType<TCtor> extends {
-        [ComponentDefsBrand]?: infer Defs extends readonly AnyCustomId[];
-    }
-        ? Defs
-        : never;
-
-type SameSet<Left, Right> = [Left] extends [Right] ? ([Right] extends [Left] ? true : false) : false;
-
-type Mismatch<Message extends string, Decorator, Generic> = Constructor<
+export type Mismatch<Message extends string, Decorator, Generic> = Constructor<
     [Message, { decorator: Decorator; generic: Generic }]
 >;
 
@@ -103,18 +80,6 @@ type AssertContextMenuRoute<Kind extends ContextMenuKind, Names extends string, 
     SameSet<Kind, ContextMenuKindOf<TCtor>> extends true
         ? AssertNames<Names, NamesFor<Kind>, ContextMenuNamesOf<TCtor>, 'ContextMenuRoute', 'ContextMenuHandler', TCtor>
         : Mismatch<'ContextMenuRoute does not match the ContextMenuHandler kind', Kind, ContextMenuKindOf<TCtor>>;
-
-type AssertComponentRoute<
-    Brand extends ComponentKind,
-    Defs extends readonly AnyCustomId[],
-    TCtor extends RoutableConstructor
-> =
-    SameSet<Brand, ComponentOf<TCtor>> extends true
-        ? // only one assignability direction since a bidirectional check would reject const-inferred readonly tuples
-          [DefsOf<TCtor>] extends [Defs]
-            ? TCtor
-            : Mismatch<'the customId definitions do not match the handler generic', Defs, DefsOf<TCtor>>
-        : Mismatch<'the decorator does not match the handler kind', Brand, ComponentOf<TCtor>>;
 
 /**
  * Routes one or more slash commands to a `SlashHandler`.
@@ -220,175 +185,5 @@ export function MessageContextMenuRoute<
         constructor: AssertContextMenuRoute<ApplicationCommandType.Message, Names, TCtor>
     ): void {
         storeInteractionRoute(contextMenuRouteOf(ApplicationCommandType.Message), names, constructor);
-    };
-}
-
-/**
- * Routes button interactions to handler classes.
- *
- * Pass the {@link CustomId} definition(s) this handler decodes and list the same ones in the handler's
- * generic. Passing different definitions to the decorator and the generic is a compile error. A wire
- * minted from an older shape still reaches the handler because routing matches the stable prefix.
- * Reading this.params there throws StaleCustomId, and the controller boundary turns it into a reply.
- *
- * @param defs - The customId definition(s) this handler decodes, one per route.
- * @decorator
- */
-export function ButtonRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends RoutableConstructor>(
-        constructor: AssertComponentRoute<InteractionKind.Button, Defs, TCtor>
-    ): void {
-        storeComponentRoute(InteractionKind.Button, defs, constructor);
-    };
-}
-
-/**
- * Routes modal submissions to handler classes.
- *
- * Pass the {@link CustomId} definition(s) this handler decodes and list the same ones in the handler's
- * generic. Passing different definitions to the decorator and the generic is a compile error. Routing
- * matches the stable prefix here too, throwing StaleCustomId on read the same as a button route.
- *
- * @param defs - The customId definition(s) this handler decodes, one per route.
- * @decorator
- */
-export function ModalRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends RoutableConstructor>(
-        constructor: AssertComponentRoute<InteractionKind.Modal, Defs, TCtor>
-    ): void {
-        storeComponentRoute(InteractionKind.Modal, defs, constructor);
-    };
-}
-
-/**
- * Routes string select menu interactions to a `StringMenuHandler`.
- *
- * Pass the {@link CustomId} definition(s) this handler decodes and list the same ones in the handler's
- * generic. Read the chosen option values from `this.values`.
- *
- * @param defs - The customId definition(s) this handler decodes, one per route.
- * @decorator
- * @example
- * ```ts
- * \@StringMenuRoute(TopicsId)
- * class Topics extends StringMenuHandler<[typeof TopicsId]> {
- *     async execute() {
- *         await this.update(`following ${this.values.join(', ')}`);
- *     }
- * }
- * ```
- */
-export function StringMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends RoutableConstructor>(
-        constructor: AssertComponentRoute<InteractionKind.StringMenu, Defs, TCtor>
-    ): void {
-        storeComponentRoute(InteractionKind.StringMenu, defs, constructor);
-    };
-}
-
-/**
- * Routes user select menu interactions to a `UserMenuHandler`.
- *
- * Pass the {@link CustomId} definition(s) this handler decodes and list the same ones in the handler's
- * generic. Beside `this.values` the handler declares `this.users` and `this.members`. Discord resolves
- * the members only inside a guild.
- *
- * @param defs - The customId definition(s) this handler decodes, one per route.
- * @decorator
- * @example
- * ```ts
- * \@UserMenuRoute(AssignId)
- * class Assign extends UserMenuHandler<[typeof AssignId]> {
- *     async execute() {
- *         const { roleId } = this.params;
- *         await this.reply(`assigning ${this.users.size} member(s) to <@&${roleId}>`);
- *     }
- * }
- * ```
- */
-export function UserMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends RoutableConstructor>(
-        constructor: AssertComponentRoute<InteractionKind.UserMenu, Defs, TCtor>
-    ): void {
-        storeComponentRoute(InteractionKind.UserMenu, defs, constructor);
-    };
-}
-
-/**
- * Routes role select menu interactions to a `RoleMenuHandler`.
- *
- * Pass the {@link CustomId} definition(s) this handler decodes and list the same ones in the handler's
- * generic. Beside `this.values` the handler declares `this.roles`.
- *
- * @param defs - The customId definition(s) this handler decodes, one per route.
- * @decorator
- * @example
- * ```ts
- * \@RoleMenuRoute(GrantId)
- * class Grant extends RoleMenuHandler<[typeof GrantId]> {
- *     async execute() {
- *         await this.update(`granting ${this.roles.size} role(s)`);
- *     }
- * }
- * ```
- */
-export function RoleMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends RoutableConstructor>(
-        constructor: AssertComponentRoute<InteractionKind.RoleMenu, Defs, TCtor>
-    ): void {
-        storeComponentRoute(InteractionKind.RoleMenu, defs, constructor);
-    };
-}
-
-/**
- * Routes channel select menu interactions to a `ChannelMenuHandler`.
- *
- * Pass the {@link CustomId} definition(s) this handler decodes and list the same ones in the handler's
- * generic. Beside `this.values` the handler declares `this.channels`.
- *
- * @param defs - The customId definition(s) this handler decodes, one per route.
- * @decorator
- * @example
- * ```ts
- * \@ChannelMenuRoute(LogTargetId)
- * class LogTarget extends ChannelMenuHandler<[typeof LogTargetId]> {
- *     async execute() {
- *         await this.update(`logging to ${this.channels.size} channel(s)`);
- *     }
- * }
- * ```
- */
-export function ChannelMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends RoutableConstructor>(
-        constructor: AssertComponentRoute<InteractionKind.ChannelMenu, Defs, TCtor>
-    ): void {
-        storeComponentRoute(InteractionKind.ChannelMenu, defs, constructor);
-    };
-}
-
-/**
- * Routes mentionable select menu interactions to a `MentionableMenuHandler`.
- *
- * Pass the {@link CustomId} definition(s) this handler decodes and list the same ones in the handler's
- * generic. A mentionable menu accepts users and roles together. `this.users`, `this.members`, and
- * `this.roles` can each come back empty.
- *
- * @param defs - The customId definition(s) this handler decodes, one per route.
- * @decorator
- * @example
- * ```ts
- * \@MentionableMenuRoute(InviteId)
- * class Invite extends MentionableMenuHandler<[typeof InviteId]> {
- *     async execute() {
- *         await this.update(`inviting ${this.users.size} user(s) and ${this.roles.size} role(s)`);
- *     }
- * }
- * ```
- */
-export function MentionableMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs: Defs) {
-    return function <TCtor extends RoutableConstructor>(
-        constructor: AssertComponentRoute<InteractionKind.MentionableMenu, Defs, TCtor>
-    ): void {
-        storeComponentRoute(InteractionKind.MentionableMenu, defs, constructor);
     };
 }

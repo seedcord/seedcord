@@ -12,8 +12,9 @@ import type { AnyCustomId } from '@seedcord/custom-id';
 import type { ReplyResponse } from '@seedcord/types';
 
 /**
- * Decodes the custom ID and runs `match` for the button, modal, and select menu handlers. Extend
- * {@link ButtonHandler}, {@link ModalHandler}, or one of the select menu handlers instead of this class.
+ * Decodes the custom ID and runs `match` for the button, modal, menu action item, and select menu handlers.
+ * Extend {@link ButtonHandler}, {@link ModalHandler}, {@link MenuActionItemHandler}, or one of the select menu
+ * handlers instead of this class.
  *
  * @typeParam Event - The component interaction type this handler processes
  * @typeParam Defs - The custom ID definitions this handler is registered for

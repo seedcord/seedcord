@@ -3,7 +3,9 @@ import { RouteRegistry, storeInteractionRoute } from '@seedcord/core/internal';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { UnhandledRepliable } from '#handlers/defaults/UnhandledRepliable';
+import { MenuActionItemHandler } from '#handlers/interaction/components/MenuActionItemHandler';
 import { resolve, routesOf } from '#src/dispatch/resolve';
+import { MenuActionItemRoute } from '#src/index';
 
 import { FROM } from './harness';
 
@@ -120,6 +122,23 @@ describe('resolve', () => {
         const match = resolve(routes, component(2, drifted.encode({ userId: '123', force: true })));
 
         expect(match?.route).toBe('approve');
+    });
+
+    it('resolves an overflow menu item click to the class on its @MenuActionItemRoute', () => {
+        const ArchiveId = new CustomId('archive').snowflake('threadId');
+        @MenuActionItemRoute(ArchiveId)
+        class Archive extends MenuActionItemHandler<[typeof ArchiveId]> {
+            execute(): Promise<void> {
+                return Promise.resolve();
+            }
+        }
+        const registry = new RouteRegistry<HandlerSlots>();
+        registry.register(Archive, FROM);
+
+        const match = resolve(routesOf(registry.maps), component(26, ArchiveId.encode({ threadId: '7' })));
+
+        expect(match).toMatchObject({ kind: 'menuActionItem', route: 'archive', fallback: false });
+        expect(match?.ctor).toBe(Archive);
     });
 
     it('keys each select kind into its own map with the core route id naming', () => {
