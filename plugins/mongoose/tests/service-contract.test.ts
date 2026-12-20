@@ -1,13 +1,11 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import mongoose from 'mongoose';
-import { describe, it, expect, expectTypeOf, vi } from 'vite-plus/test';
+import { describe, it, expect, expectTypeOf } from 'vite-plus/test';
 
 import { RegisterMongooseService } from '#src/decorators/RegisterMongooseService';
 import { MongooseService } from '#src/MongooseService';
 
-import type { MongooseDocument } from '#src/types/MongooseDocument';
-
-interface IUser extends MongooseDocument {
+interface IUser {
     username: string;
 }
 
@@ -57,15 +55,7 @@ type FoundUser = NonNullable<Awaited<ReturnType<WithSchema['model']['findOne']>>
 expectTypeOf<FoundUser>().toHaveProperty('id').toEqualTypeOf<string>();
 expectTypeOf<FoundUser>().toHaveProperty('username').toEqualTypeOf<string>();
 
-it('types the default _id like the value Mongoose creates', async () => {
-    const { Mongoose, Types } = await vi.importActual<typeof mongoose>('mongoose');
-    const db = new Mongoose();
-    const User = db.model('User', new db.Schema({ username: String }));
-    const user = new User({ username: 'ada' }).toObject();
-
-    expect(user._id).toBeInstanceOf(Types.ObjectId);
-    expectTypeOf<FoundUser['_id']>().toEqualTypeOf<typeof user._id>();
-});
+expectTypeOf<FoundUser>().toHaveProperty('_id').toEqualTypeOf<mongoose.Types.ObjectId>();
 
 describe('empty override', () => {
     it('rejects an empty modelName at decoration time', () => {
