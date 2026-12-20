@@ -56,6 +56,7 @@ import type {
     APICollapsibleComponent,
     APICollapsibleItem,
     APIComponentInCollapsibleItem,
+    APIComponentInContainer,
     APIContainerComponent,
     APIOverflowMenuComponent,
     APISectionComponent,
@@ -73,12 +74,42 @@ const PLACEMENT_HINT = new Map<unknown, string>([
     [CollapsibleItem, 'Put it in a <Collapsible>']
 ]);
 
+type Build<Out> = (placed: Placed, collector: Collector) => Out;
+type Builders<Out> = ReadonlyMap<unknown, Build<Out>>;
+
 const ROW_KINDS: readonly unknown[] = [LinkButton, OverflowMenu];
-const LAYOUT_KINDS = [TextDisplay, Section, MediaGallery, Separator, ActionRow];
-const CHILD_KINDS = {
-    Container: [...LAYOUT_KINDS, Collapsible],
-    CollapsibleItem: LAYOUT_KINDS
-};
+
+type Accessory = APISectionComponent['accessory'];
+
+const ACCESSORY_BUILDERS: Builders<Accessory> = new Map<unknown, Build<Accessory>>([
+    [Thumbnail, ({ element, path }) => toThumbnail(element.props as ThumbnailProps, path)],
+    ...ROW_KINDS.map((kind): [unknown, Build<Accessory>] => [kind, toRowChild])
+]);
+
+const LAYOUT_BUILDERS: Builders<APIComponentInCollapsibleItem> = new Map<unknown, Build<APIComponentInCollapsibleItem>>(
+    [
+        [TextDisplay, ({ element, path }) => toTextDisplay(element.props as TextDisplayProps, path)],
+        [Section, ({ element, path }, collector) => toSection(element.props as SectionProps, path, collector)],
+        [
+            MediaGallery,
+            ({ element, path }, collector) => toMediaGallery(element.props as MediaGalleryProps, path, collector)
+        ],
+        [Separator, ({ element, path }) => toSeparator(element.props as SeparatorProps, path)],
+        [ActionRow, ({ element, path }, collector) => toActionRow(element.props as ActionRowProps, path, collector)]
+    ]
+);
+
+const CONTAINER_BUILDERS: Builders<APIComponentInContainer> = new Map<unknown, Build<APIComponentInContainer>>([
+    ...LAYOUT_BUILDERS,
+    [Collapsible, ({ element, path }, collector) => toCollapsible(element.props as CollapsibleProps, path, collector)]
+]);
+
+function kindNames(builders: Builders<unknown>): string {
+    return joinList(
+        [...builders.keys()].map((kind) => `<${nameOf(kind)}>`),
+        'or'
+    );
+}
 
 /** The JSON document Discord reads from a page to build a component embed. */
 export interface ComponentEmbedPayload {
@@ -190,22 +221,35 @@ function toContainer(
         type: TYPE.Container,
         ...(accentColor !== undefined && { accent_color: accentColor }),
         ...(spoiler !== undefined && { spoiler }),
-        components: collector.map(placeComponents('Container', children, path), (child) =>
-            child.element.type === Collapsible
-                ? toCollapsible(child.element.props as CollapsibleProps, child.path, collector)
-                : toLayoutChild(child, 'Container', collector)
-        )
+        components: toLayout('Container', CONTAINER_BUILDERS, children, path, collector)
     };
 }
 
-type LayoutParent = keyof typeof CHILD_KINDS;
-
-function placeComponents(parent: LayoutParent, children: EmbedNode, path: Path): Placed[] {
+function toLayout<Out>(
+    parent: string,
+    builders: Builders<Out>,
+    children: EmbedNode,
+    path: Path,
+    collector: Collector
+): Out[] {
     const placed = place(children, path);
     if (placed.length === 0) {
         throw new ComponentEmbedError('InvalidStructure', `<${parent}> needs at least one component.`, { path });
     }
-    return placed;
+    return collector.map(placed, (child) => {
+        const build = builders.get(child.element.type);
+        if (build) return build(child, collector);
+
+        const name = nameOf(child.element.type);
+        const hint = PLACEMENT_HINT.get(child.element.type);
+        throw new ComponentEmbedError(
+            'InvalidStructure',
+            hint
+                ? `<${name}> can't go straight inside a <${parent}>. ${hint}.`
+                : `<${name}> can't go inside a <${parent}>. Use a ${kindNames(builders)}.`,
+            { path: child.path }
+        );
+    });
 }
 
 function toCollapsible({ children }: CollapsibleProps, path: Path, collector: Collector): APICollapsibleComponent {
@@ -231,49 +275,8 @@ function toCollapsibleItem(
         label,
         ...(description !== undefined && { description }),
         ...(expanded !== undefined && { expanded }),
-        components: collector.map(placeComponents('CollapsibleItem', children, path), (child) =>
-            toLayoutChild(child, 'CollapsibleItem', collector)
-        )
+        components: toLayout('CollapsibleItem', LAYOUT_BUILDERS, children, path, collector)
     };
-}
-
-function toLayoutChild(
-    { element, path }: Placed,
-    parent: LayoutParent,
-    collector: Collector
-): APIComponentInCollapsibleItem {
-    switch (element.type) {
-        case TextDisplay: {
-            return toTextDisplay(element.props as TextDisplayProps, path);
-        }
-        case Section: {
-            return toSection(element.props as SectionProps, path, collector);
-        }
-        case MediaGallery: {
-            return toMediaGallery(element.props as MediaGalleryProps, path, collector);
-        }
-        case Separator: {
-            return toSeparator(element.props as SeparatorProps, path);
-        }
-        case ActionRow: {
-            return toActionRow(element.props as ActionRowProps, path, collector);
-        }
-        default: {
-            const name = nameOf(element.type);
-            const hint = PLACEMENT_HINT.get(element.type);
-            const allowed = joinList(
-                CHILD_KINDS[parent].map((kind) => `<${nameOf(kind)}>`),
-                'or'
-            );
-            throw new ComponentEmbedError(
-                'InvalidStructure',
-                hint
-                    ? `<${name}> can't go straight inside a <${parent}>. ${hint}.`
-                    : `<${name}> can't go inside a <${parent}>. Use a ${allowed}.`,
-                { path }
-            );
-        }
-    }
 }
 
 function toTextDisplay({ children }: TextDisplayProps, path: Path): APITextDisplayComponent {
@@ -320,12 +323,8 @@ function toSection({ accessory, children }: SectionProps, path: Path, collector:
     };
 }
 
-function toSectionAccessory(
-    accessory: EmbedNode,
-    sectionPath: Path,
-    collector: Collector
-): APISectionComponent['accessory'] {
-    const accessories = '<Thumbnail>, <LinkButton>, or <OverflowMenu>';
+function toSectionAccessory(accessory: EmbedNode, sectionPath: Path, collector: Collector): Accessory {
+    const accessories = kindNames(ACCESSORY_BUILDERS);
     const [placed, ...rest] = place(accessory, sectionPath);
     if (!placed || rest.length > 0) {
         const found = placed ? String(rest.length + 1) : 'none';
@@ -336,14 +335,13 @@ function toSectionAccessory(
         );
     }
 
-    const { element, path } = placed;
-    if (element.type === Thumbnail) return toThumbnail(element.props as ThumbnailProps, path);
-    if (ROW_KINDS.includes(element.type)) return toRowChild(placed, collector);
+    const build = ACCESSORY_BUILDERS.get(placed.element.type);
+    if (build) return build(placed, collector);
 
     throw new ComponentEmbedError(
         'InvalidStructure',
-        `A <Section> accessory must be a ${accessories}, got <${nameOf(element.type)}>.`,
-        { path }
+        `A <Section> accessory must be a ${accessories}, got <${nameOf(placed.element.type)}>.`,
+        { path: placed.path }
     );
 }
 
