@@ -1,17 +1,37 @@
 import { ComponentEmbedError } from './ComponentEmbedError';
+import { TYPE } from './wire';
 
 import type { Collector } from './collector';
 import type {
     APIComponentInContainer,
     APIComponentInMessageActionRow,
-    APIContainerComponent
+    APIContainerComponent,
+    APIMenuActionItemComponent,
+    APISectionAccessoryComponent
 } from 'discord-api-types/v10';
 
 // from the component embed docs
 export const MAX_COMPONENTS = 40;
 export const MAX_ITEMS_ACROSS_GALLERIES = 10;
+export const MAX_MEDIA_URL_LENGTH = 2048;
 // discord counts the bytes it receives, escapes included
 export const MAX_JSON_BYTES = 3000;
+
+// discord's crawler doesn't render the preview past any of these
+export const MAX_SECTION_TEXTS = 3;
+export const MAX_ROW_COMPONENTS = 5;
+export const MAX_ITEMS_PER_GALLERY = 10;
+export const MAX_COLLAPSIBLE_ITEMS = 10;
+export const MAX_MENU_ITEMS = 8;
+export const MAX_LABEL_LENGTH = 80;
+export const MAX_COLLAPSIBLE_LABEL_LENGTH = 100;
+export const MAX_ITEM_DESCRIPTION_LENGTH = 100;
+export const MAX_LINK_URL_LENGTH = 512;
+export const MAX_MEDIA_DESCRIPTION_LENGTH = 1024;
+export const MAX_ACCENT_COLOR = 0xff_ff_ff;
+
+// discord: isn't in this list because an embed with a discord:// url shows the Open Graph card
+export const WEB_SCHEMES = ['http:', 'https:'];
 
 export function checkComponentLimits(component: APIContainerComponent, collector: Collector): void {
     collector.map([checkComponentCount, checkGalleryItemCount], (check) => {
@@ -24,7 +44,7 @@ function checkComponentCount(component: APIContainerComponent): void {
     if (count > MAX_COMPONENTS) {
         throw new ComponentEmbedError(
             'OverLimit',
-            `This component embed has ${String(count)} components. Discord allows ${String(MAX_COMPONENTS)}, and the <Container>, buttons, and thumbnails all count toward that. Gallery items don't. Merge neighboring <TextDisplay>s into one, or remove some components.`
+            `This component embed has ${String(count)} components. Discord allows ${String(MAX_COMPONENTS)}, and the <Container>, buttons, thumbnails, and menu items all count toward that. Gallery items, <CollapsibleItem>s, and <OverflowMenuGroup>s don't. Merge neighboring <TextDisplay>s into one, or remove some components.`
         );
     }
 }
@@ -33,8 +53,8 @@ export function embedStats(component: APIContainerComponent): { components: numb
     return { components: countComponents(component), galleryItems: sum(itemsPerGallery(component)) };
 }
 
-function itemsPerGallery({ components }: APIContainerComponent): number[] {
-    return components.flatMap((child) => ('items' in child ? [child.items.length] : []));
+function itemsPerGallery(component: APIContainerComponent): number[] {
+    return componentsIn(component).flatMap((child) => (child.type === TYPE.MediaGallery ? [child.items.length] : []));
 }
 
 function sum(counts: readonly number[]): number {
@@ -62,11 +82,39 @@ export function checkJsonSize(json: string): void {
     }
 }
 
-type Counted = APIContainerComponent | APIComponentInContainer | APIComponentInMessageActionRow;
+type Counted =
+    | APIContainerComponent
+    | APIComponentInContainer
+    | APIComponentInMessageActionRow
+    | APISectionAccessoryComponent
+    | APIMenuActionItemComponent;
 
-function countComponents(component: Counted): number {
-    const nested =
-        'components' in component ? component.components.reduce((sum, child) => sum + countComponents(child), 0) : 0;
-    const accessory = 'accessory' in component ? 1 : 0;
-    return 1 + nested + accessory;
+function countComponents(component: APIContainerComponent): number {
+    return componentsIn(component).length;
+}
+
+function componentsIn(component: Counted): Counted[] {
+    return [component, ...childrenIn(component).flatMap(componentsIn)];
+}
+
+function childrenIn(component: Counted): Counted[] {
+    switch (component.type) {
+        case TYPE.Container:
+        case TYPE.ActionRow: {
+            return component.components;
+        }
+        case TYPE.Section: {
+            return [...component.components, component.accessory];
+        }
+        // discord counts what a collapsible item or a menu group holds, but not the item or the group
+        case TYPE.Collapsible: {
+            return component.items.flatMap((item) => item.components);
+        }
+        case TYPE.OverflowMenu: {
+            return component.groups.flatMap((group) => group.components);
+        }
+        default: {
+            return [];
+        }
+    }
 }

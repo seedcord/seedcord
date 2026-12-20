@@ -1,12 +1,18 @@
+import { checkKeys } from './checkKeys';
 import { describeValue, joinList } from './checks';
 import { collectInto, throwFirst } from './collector';
 import { ComponentEmbedError } from './ComponentEmbedError';
 import {
     ActionRow,
+    Collapsible,
+    CollapsibleItem,
     Container,
     LinkButton,
+    LinkMenuItem,
     MediaGallery,
     MediaGalleryItem,
+    OverflowMenuGroup,
+    OverflowMenu,
     Section,
     Separator,
     TextDisplay,
@@ -16,7 +22,7 @@ import { createElement } from './element';
 import { checkJsonSize } from './limits';
 import { collectErrors } from './toComponentEmbed';
 import { jsonPaths } from './tree';
-import { LINK_STYLE, SPACING, TYPE } from './wire';
+import { LINK_STYLE, MENU_LINK_STYLE, SPACING, THUMBNAIL_SIZE, TYPE } from './wire';
 
 import type { Collector } from './collector';
 import type { EmbedElement } from './element';
@@ -103,82 +109,81 @@ function atJsonPath(element: EmbedElement, path: Path): EmbedElement {
     return element;
 }
 
+type WireType = (typeof TYPE)[keyof typeof TYPE];
+type Builder = (node: JsonObject, path: Path, walk: Walk) => EmbedElement;
+
+const BUILDERS: Record<WireType, Builder> = {
+    [TYPE.Container]: (node, path, walk) => {
+        checkKeys(node, 'A container', ['type', 'id', 'accent_color', 'spoiler', 'components'], path);
+        return createElement(
+            Container,
+            {
+                // discord-api-types allows null
+                accentColor: node.accent_color ?? undefined,
+                spoiler: node.spoiler
+            },
+            list({ node, name: 'A container', path }, 'components', walk, toElement)
+        );
+    },
+    [TYPE.TextDisplay]: (node, path) => {
+        checkKeys(node, 'A text display', ['type', 'id', 'content'], path);
+        if (typeof node.content !== 'string') {
+            throw new ComponentEmbedError(
+                'InvalidProp',
+                `A text display's content has to be a string, got ${describeValue(node.content)}.`,
+                { path }
+            );
+        }
+        return createElement(TextDisplay, null, node.content);
+    },
+    [TYPE.Section]: (node, path, walk) => {
+        checkKeys(node, 'A section', ['type', 'id', 'components', 'accessory'], path);
+        return createElement(
+            Section,
+            {
+                accessory:
+                    node.accessory === undefined ? undefined : toElement(node.accessory, [...path, 'accessory'], walk)
+            },
+            list({ node, name: 'A section', path }, 'components', walk, toElement)
+        );
+    },
+    [TYPE.Thumbnail]: (node, path) => {
+        checkKeys(node, 'A thumbnail', ['type', 'id', 'media', 'description', 'spoiler', 'size'], path);
+        return createElement(Thumbnail, {
+            ...toMediaProps(node, 'A thumbnail', path),
+            size: nameFor('A thumbnail size', node.size, THUMBNAIL_SIZE, path)
+        });
+    },
+    [TYPE.Separator]: (node, path) => {
+        checkKeys(node, 'A separator', ['type', 'id', 'divider', 'spacing'], path);
+        return createElement(Separator, {
+            divider: node.divider,
+            spacing: nameFor('A separator spacing', node.spacing, SPACING, path)
+        });
+    },
+    [TYPE.ActionRow]: listOf(ActionRow, 'An action row', 'components', toElement),
+    [TYPE.MediaGallery]: listOf(MediaGallery, 'A media gallery', 'items', toGalleryItem),
+    [TYPE.OverflowMenu]: listOf(OverflowMenu, 'An overflow menu', 'groups', toOverflowMenuGroup),
+    [TYPE.Collapsible]: listOf(Collapsible, 'A collapsible', 'items', toCollapsibleItem),
+    [TYPE.Button]: (node, path) => toLink(node, path, LINKS[TYPE.Button]),
+    [TYPE.MenuActionItem]: (node, path) => toLink(node, path, LINKS[TYPE.MenuActionItem])
+};
+
 function buildElement(node: unknown, path: Path, walk: Walk): EmbedElement {
     if (!isObject(node)) throw notAComponent(node, path);
-    if (!isAllowedType(node.type)) throw typeNotAllowed(node, path);
+    if (!isWireType(node.type)) throw typeNotAllowed(node, path);
     checkId(node.id, path, walk.ids);
-
-    switch (node.type) {
-        case TYPE.Container: {
-            checkKeys(node, 'A container', ['type', 'id', 'accent_color', 'spoiler', 'components'], path);
-            return createElement(
-                Container,
-                {
-                    // discord-api-types allows null
-                    accentColor: node.accent_color ?? undefined,
-                    spoiler: node.spoiler
-                },
-                list({ node, name: 'A container', path }, 'components', walk, toElement)
-            );
-        }
-        case TYPE.TextDisplay: {
-            checkKeys(node, 'A text display', ['type', 'id', 'content'], path);
-            if (typeof node.content !== 'string') {
-                throw new ComponentEmbedError(
-                    'InvalidProp',
-                    `A text display's content has to be a string, got ${describeValue(node.content)}.`,
-                    { path }
-                );
-            }
-            return createElement(TextDisplay, null, node.content);
-        }
-        case TYPE.Section: {
-            checkKeys(node, 'A section', ['type', 'id', 'components', 'accessory'], path);
-            return createElement(
-                Section,
-                {
-                    accessory:
-                        node.accessory === undefined
-                            ? undefined
-                            : toElement(node.accessory, [...path, 'accessory'], walk)
-                },
-                list({ node, name: 'A section', path }, 'components', walk, toElement)
-            );
-        }
-        case TYPE.Thumbnail: {
-            checkKeys(node, 'A thumbnail', ['type', 'id', 'media', 'description', 'spoiler'], path);
-            return createElement(Thumbnail, toMediaProps(node, 'A thumbnail', path));
-        }
-        case TYPE.MediaGallery: {
-            checkKeys(node, 'A media gallery', ['type', 'id', 'items'], path);
-            return createElement(
-                MediaGallery,
-                null,
-                list({ node, name: 'A media gallery', path }, 'items', walk, toGalleryItem)
-            );
-        }
-        case TYPE.Separator: {
-            checkKeys(node, 'A separator', ['type', 'id', 'divider', 'spacing'], path);
-            return createElement(Separator, { divider: node.divider, spacing: spacingName(node.spacing, path) });
-        }
-        case TYPE.ActionRow: {
-            checkKeys(node, 'An action row', ['type', 'id', 'components'], path);
-            return createElement(
-                ActionRow,
-                null,
-                list({ node, name: 'An action row', path }, 'components', walk, toElement)
-            );
-        }
-        case TYPE.Button: {
-            return toLinkButton(node, path);
-        }
-        default: {
-            throw typeNotAllowed(node, path);
-        }
-    }
+    return BUILDERS[node.type](node, path, walk);
 }
 
-function isAllowedType(type: unknown): boolean {
+function listOf(element: unknown, name: string, key: string, convert: Convert): Builder {
+    return (node, path, walk) => {
+        checkKeys(node, name, ['type', 'id', key], path);
+        return createElement(element, null, list({ node, name, path }, key, walk, convert));
+    };
+}
+
+function isWireType(type: unknown): type is WireType {
     const allowed: readonly unknown[] = Object.values(TYPE);
     return allowed.includes(type);
 }
@@ -201,96 +206,108 @@ function typeNotAllowed(node: JsonObject, path: Path): ComponentEmbedError {
     );
 }
 
-function toLinkButton(node: JsonObject, path: Path): EmbedElement {
-    if (node.style !== LINK_STYLE) {
+const LINKS = {
+    [TYPE.Button]: {
+        element: LinkButton,
+        name: 'A button',
+        kind: 'link buttons',
+        style: LINK_STYLE,
+        keys: ['type', 'id', 'style', 'url', 'label', 'emoji', 'disabled']
+    },
+    [TYPE.MenuActionItem]: {
+        element: LinkMenuItem,
+        name: 'A menu item',
+        kind: 'link menu items',
+        style: MENU_LINK_STYLE,
+        keys: ['type', 'id', 'style', 'url', 'label', 'description', 'emoji', 'disabled']
+    }
+};
+
+function toLink(node: JsonObject, path: Path, link: (typeof LINKS)[keyof typeof LINKS]): EmbedElement {
+    if (node.style !== link.style) {
         throw new ComponentEmbedError(
             'InvalidStructure',
-            `A component embed only takes link buttons, which have style 5 and a url. This one has style ${describeValue(node.style)}.`,
+            `A component embed only takes ${link.kind}, which have style ${String(link.style)} and a url. This one has style ${describeValue(node.style)}.`,
             { path }
         );
     }
     // any other key makes discord fall back to the Open Graph card
-    checkKeys(node, 'A button', ['type', 'id', 'style', 'url', 'label', 'emoji', 'disabled'], path);
+    checkKeys(node, link.name, link.keys, path);
     if (node.emoji !== undefined) {
         if (!isObject(node.emoji)) {
             throw new ComponentEmbedError(
                 'InvalidProp',
-                `A button's emoji has to be an object like { "name": "😀" }, got ${describeValue(node.emoji)}.`,
+                `${link.name}'s emoji has to be an object like { "name": "😀" }, got ${describeValue(node.emoji)}.`,
                 { path }
             );
         }
-        checkKeys(node.emoji, "A button's emoji", ['id', 'name', 'animated'], path);
+        checkKeys(node.emoji, `${link.name}'s emoji`, ['id', 'name', 'animated'], path);
     }
-    return createElement(LinkButton, { url: node.url, label: node.label, emoji: node.emoji, disabled: node.disabled });
+    return createElement(link.element, {
+        url: node.url,
+        label: node.label,
+        description: node.description,
+        emoji: node.emoji,
+        disabled: node.disabled
+    });
 }
 
-// discord silently ignores most unknown keys
-function checkKeys(node: JsonObject, what: string, allowed: readonly string[], path: Path): void {
-    const unknown = Object.keys(node).find((key) => !allowed.includes(key));
-    if (unknown === undefined) return;
-    const match = closestKey(unknown, allowed);
-    const guess = match === undefined ? '' : ` Did you mean ${describeValue(match)}?`;
-    throw new ComponentEmbedError(
-        'InvalidProp',
-        `${what} doesn't take ${describeValue(unknown)}.${guess} It takes ${joinList(allowed, 'and')}.`,
-        { path }
-    );
-}
-
-// one edit per 3 letters covers "descripton" (1 edit) and "spolier" (2). at one per 4, "spolier" doesn't get a guess
-const LETTERS_PER_EDIT = 3;
-
-function closestKey(key: string, allowed: readonly string[]): string | undefined {
-    const limit = Math.max(1, Math.floor(key.length / LETTERS_PER_EDIT));
-    const [best] = allowed
-        .map((candidate) => ({ candidate, edits: levenshtein(key, candidate) }))
-        .filter(({ edits }) => edits <= limit)
-        .toSorted((a, b) => a.edits - b.edits);
-    return best?.candidate;
-}
-
-function levenshtein(from: string, to: string): number {
-    let previous = Array.from({ length: to.length + 1 }, (_, index) => index);
-    for (const [row, fromLetter] of [...from].entries()) {
-        const current = [row + 1];
-        for (const [column, toLetter] of [...to].entries()) {
-            const replace = (previous[column] ?? 0) + (fromLetter === toLetter ? 0 : 1);
-            const insert = (current[column] ?? 0) + 1;
-            const remove = (previous[column + 1] ?? 0) + 1;
-            current.push(Math.min(replace, insert, remove));
-        }
-        previous = current;
-    }
-    return previous.at(-1) ?? 0;
-}
-
-function spacingName(size: unknown, path: Path): string | undefined {
-    if (size === undefined) return undefined;
-    const sizes = Object.entries(SPACING);
-    const match = sizes.find(([, value]) => value === size);
-    if (match) return match[0];
-
-    const allowed = joinList(
-        sizes.map(([name, value]) => `${String(value)} (${name})`),
-        'or'
-    );
-    throw new ComponentEmbedError(
-        'InvalidProp',
-        `A separator spacing has to be ${allowed}, got ${describeValue(size)}.`,
-        { path }
-    );
-}
-
-function toGalleryItem(node: unknown, path: Path): EmbedElement {
+function entryObject(node: unknown, what: string, example: string, path: Path): JsonObject {
     if (!isObject(node)) {
         throw new ComponentEmbedError(
             'InvalidStructure',
-            `A gallery item has to be an object like { "media": { "url": "https://..." } }, got ${describeValue(node)}.`,
+            `${what} has to be an object like ${example}, got ${describeValue(node)}.`,
             { path }
         );
     }
+    return node;
+}
+
+function toOverflowMenuGroup(value: unknown, path: Path, walk: Walk): EmbedElement {
+    const node = entryObject(value, 'An overflow menu group', '{ "components": [...] }', path);
+    checkKeys(node, 'An overflow menu group', ['label', 'components'], path);
+    return atJsonPath(
+        createElement(
+            OverflowMenuGroup,
+            { label: node.label },
+            list({ node, name: 'An overflow menu group', path }, 'components', walk, toElement)
+        ),
+        path
+    );
+}
+
+function nameFor(what: string, wire: unknown, names: Readonly<Record<string, number>>, path: Path): string | undefined {
+    if (wire === undefined) return undefined;
+    const entries = Object.entries(names);
+    const match = entries.find(([, value]) => value === wire);
+    if (match) return match[0];
+
+    const allowed = joinList(
+        entries.map(([name, value]) => `${String(value)} (${name})`),
+        'or'
+    );
+    throw new ComponentEmbedError('InvalidProp', `${what} has to be ${allowed}, got ${describeValue(wire)}.`, {
+        path
+    });
+}
+
+function toGalleryItem(value: unknown, path: Path): EmbedElement {
+    const node = entryObject(value, 'A gallery item', '{ "media": { "url": "https://..." } }', path);
     checkKeys(node, 'A gallery item', ['media', 'description', 'spoiler'], path);
     return atJsonPath(createElement(MediaGalleryItem, toMediaProps(node, 'A gallery item', path)), path);
+}
+
+function toCollapsibleItem(value: unknown, path: Path, walk: Walk): EmbedElement {
+    const node = entryObject(value, 'A collapsible item', '{ "label": "Details", "components": [...] }', path);
+    checkKeys(node, 'A collapsible item', ['label', 'description', 'expanded', 'components'], path);
+    return atJsonPath(
+        createElement(
+            CollapsibleItem,
+            { label: node.label, description: node.description, expanded: node.expanded },
+            list({ node, name: 'A collapsible item', path }, 'components', walk, toElement)
+        ),
+        path
+    );
 }
 
 interface Parent {

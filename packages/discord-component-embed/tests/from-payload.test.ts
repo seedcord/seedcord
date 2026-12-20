@@ -68,6 +68,11 @@ describe('fromPayload', () => {
                         {
                             type: 12,
                             items: [{ media: { url: 'https://example.com/a.mp4' }, spoiler: true }]
+                        },
+                        {
+                            type: 9,
+                            components: [{ type: 10, content: 'hi' }],
+                            accessory: { type: 11, media: { url: 'https://example.com/a.png' }, size: 3 }
                         }
                     ]
                 }
@@ -92,7 +97,7 @@ describe('fromPayload keys', () => {
             'a mistyped key on a component',
             inPayload({ type: 9, components: [text], accessory: { type: 11, media: { url: IMAGE }, descripton: 'x' } }),
             ['component', 'components', '0', 'accessory'],
-            'A thumbnail doesn\'t take "descripton". Did you mean "description"? It takes type, id, media, description, and spoiler.'
+            'A thumbnail doesn\'t take "descripton". Did you mean "description"? It takes type, id, media, description, spoiler, and size.'
         ],
         [
             'a mistyped key on a gallery item',
@@ -256,7 +261,7 @@ describe('fromPayload errors', () => {
             'a type a component embed does not allow',
             inPayload(text, { type: 3, custom_id: 'pick' }),
             ['component', 'components', '1'],
-            "Type 3 can't go in a component embed. It takes types 1, 2, 9, 10, 11, 12, 14, and 17."
+            "Type 3 can't go in a component embed. It takes types 1, 2, 9, 10, 11, 12, 14, 17, 24, 25, and 26."
         ],
         [
             'a button that is not a link button',
@@ -288,14 +293,25 @@ describe('fromPayload errors', () => {
         expect(error.path).toEqual(['component', 'components', '1', 'components', '0']);
     });
 
-    it('rejects a separator spacing in the numbers the JSON uses', () => {
-        const error = thrownBy(() => fromJson(inPayload(text, { type: 14, spacing: 3 })));
+    it.each([
+        [
+            'a separator spacing',
+            { type: 14, spacing: 3 },
+            ['component', 'components', '1'],
+            'A separator spacing has to be 1 (small) or 2 (large), got 3.'
+        ],
+        [
+            'a thumbnail size',
+            { type: 9, components: [text], accessory: { type: 11, media: { url: IMAGE }, size: 5 } },
+            ['component', 'components', '1', 'accessory'],
+            'A thumbnail size has to be 0 (largeResponsive), 1 (large), 2 (mediumResponsive), 3 (medium), or 4 (small), got 5.'
+        ]
+    ])('rejects %s in the numbers the JSON uses', (_label, component, path, message) => {
+        const error = thrownBy(() => fromJson(inPayload(text, component)));
 
         expect(error.code).toBe('InvalidProp');
-        expect(error.path).toEqual(['component', 'components', '1']);
-        expect(error.message).toBe(
-            'A separator spacing has to be 1 (small) or 2 (large), got 3.\nFound at component > components > 1'
-        );
+        expect(error.path).toEqual(path);
+        expect(error.message.split('\nFound at')[0]).toBe(message);
     });
 
     // JSX accepts these shapes. discord's JSON does not
@@ -377,7 +393,7 @@ describe('fromPayload errors', () => {
         const error = thrownBy(() => toComponentEmbed(fromJson(inPayload({ type: 1, components: [button] }))));
 
         expect(error.message.split('\nFound at')[0]).toBe(
-            'The <LinkButton> url must be an http, https, or discord URL, got nothing.'
+            'The <LinkButton> url must be an http or https URL, got nothing.'
         );
     });
 
@@ -386,7 +402,7 @@ describe('fromPayload errors', () => {
 
         expect(error.path).toEqual(['component', 'components', '0']);
         expect(error.message).toBe(
-            'A <Section> needs exactly one accessory, a <Thumbnail> or a <LinkButton>, got none.\nFound at component > components > 0'
+            'A <Section> needs exactly one accessory, a <Thumbnail>, <LinkButton>, or <OverflowMenu>, got none.\nFound at component > components > 0'
         );
     });
 });

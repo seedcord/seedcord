@@ -48,7 +48,12 @@ describe('LinkButton', () => {
             'a javascript url',
             // eslint-disable-next-line no-script-url -- the test checks that this url is rejected
             <LinkButton key="e" url="javascript:alert(1)" label="go" />,
-            'The <LinkButton> url must be an http, https, or discord URL, got "javascript:alert(1)".'
+            'The <LinkButton> url must be an http or https URL, got "javascript:alert(1)".'
+        ],
+        [
+            'a discord url',
+            <LinkButton key="h" url="discord://-/channels/@me" label="Open Discord" />,
+            'The <LinkButton> url must be an http or https URL, got "discord://-/channels/@me".'
         ],
         [
             'a url with a space in it',
@@ -57,15 +62,6 @@ describe('LinkButton', () => {
         ]
     ])('rejects a link button with %s', (_label, button, message) => {
         expectEmbedError(() => toComponentEmbed(inRow(button)), message);
-    });
-
-    it('accepts a discord url', () => {
-        const embed = toComponentEmbed(inRow(<LinkButton url="discord://-/channels/@me" label="Open Discord" />));
-
-        expect(embed.component.components[0]).toEqual({
-            type: 1,
-            components: [{ type: 2, style: 5, url: 'discord://-/channels/@me', label: 'Open Discord' }]
-        });
     });
 
     it('passes custom emoji through in text and on a button', () => {

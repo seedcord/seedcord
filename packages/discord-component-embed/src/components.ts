@@ -20,7 +20,7 @@ export interface TextDisplayProps {
 type TextChild = string | number | boolean | null | undefined | readonly TextChild[];
 
 export interface SectionProps {
-    /** A {@link Thumbnail} or a {@link LinkButton}, shown to the right of the text. */
+    /** A {@link Thumbnail}, a {@link LinkButton}, or an {@link OverflowMenu}, shown to the right of the text. */
     accessory: EmbedElement;
     /** One to three {@link TextDisplay} elements. */
     children: EmbedNode;
@@ -39,6 +39,11 @@ export interface MediaProps {
     spoiler?: boolean;
 }
 
+export interface ThumbnailProps extends MediaProps {
+    /** The thumbnail size. Discord uses `'largeResponsive'` if you leave it out. */
+    size?: 'largeResponsive' | 'large' | 'mediumResponsive' | 'medium' | 'small';
+}
+
 export interface MediaGalleryProps {
     /** One to ten {@link MediaGalleryItem} elements. */
     children: EmbedNode;
@@ -52,7 +57,53 @@ export interface SeparatorProps {
 }
 
 export interface ActionRowProps {
-    /** One to five {@link LinkButton} elements. */
+    /** One to five {@link LinkButton} or {@link OverflowMenu} elements. */
+    children: EmbedNode;
+}
+
+export interface OverflowMenuProps {
+    /**
+     * One to eight {@link LinkMenuItem} elements, or {@link OverflowMenuGroup} elements that hold up to eight items between
+     * them.
+     */
+    children: EmbedNode;
+}
+
+export interface OverflowMenuGroupProps {
+    /** A heading over the group's items, up to 80 characters. */
+    label?: string;
+    /** One to eight {@link LinkMenuItem} elements. */
+    children: EmbedNode;
+}
+
+export interface LinkMenuItemProps {
+    /** An `http` or `https` URL, up to 512 characters. */
+    url: string;
+    /** Up to 80 characters. */
+    label: string;
+    /** A second line under the label, up to 100 characters. */
+    description?: string;
+    /** Pass `id` for a custom emoji and `name` for a Unicode one. */
+    emoji?: LinkButtonEmoji;
+    disabled?: boolean;
+}
+
+export interface CollapsibleProps {
+    /** One to ten {@link CollapsibleItem} elements. */
+    children: EmbedNode;
+}
+
+export interface CollapsibleItemProps {
+    /** The item's title, up to 100 characters. */
+    label: string;
+    /** A second line under the label, up to 100 characters. */
+    description?: string;
+    /** Opens the item by default. */
+    expanded?: boolean;
+    /**
+     * At least one {@link TextDisplay}, {@link Section}, {@link MediaGallery}, {@link Separator}, or
+     * {@link ActionRow}.
+     */
     children: EmbedNode;
 }
 
@@ -132,7 +183,7 @@ export function Section(_props: SectionProps): null {
  * </Section>
  * ```
  */
-export function Thumbnail(_props: MediaProps): null {
+export function Thumbnail(_props: ThumbnailProps): null {
     return null;
 }
 
@@ -190,6 +241,97 @@ export function Separator(_props: SeparatorProps): null {
  * ```
  */
 export function ActionRow(_props: ActionRowProps): null {
+    return null;
+}
+
+/**
+ * A button that opens a menu of links. Put it in an {@link ActionRow}, where it takes one of the five places, or use
+ * it as a {@link Section}'s `accessory`.
+ *
+ * @example
+ * ```tsx
+ * <OverflowMenu>
+ *     <LinkMenuItem url="https://seedcord.org/guide" label="Guide" />
+ *     <LinkMenuItem url="https://seedcord.org/docs" label="Docs" />
+ * </OverflowMenu>
+ * ```
+ *
+ * @example
+ * ```tsx
+ * // a group's label shows above its items
+ * <OverflowMenu>
+ *     <OverflowMenuGroup label="Learn">
+ *         <LinkMenuItem url="https://seedcord.org/guide" label="Guide" description="Start here" />
+ *     </OverflowMenuGroup>
+ *     <OverflowMenuGroup label="Code">
+ *         <LinkMenuItem url="https://github.com/seedcord/seedcord" label="GitHub" emoji={{ name: '🐙' }} />
+ *     </OverflowMenuGroup>
+ * </OverflowMenu>
+ * ```
+ */
+export function OverflowMenu(_props: OverflowMenuProps): null {
+    return null;
+}
+
+/**
+ * A labeled set of items in an {@link OverflowMenu}.
+ *
+ * @example
+ * ```tsx
+ * <OverflowMenuGroup label="Learn">
+ *     <LinkMenuItem url="https://seedcord.org/guide" label="Guide" />
+ * </OverflowMenuGroup>
+ * ```
+ */
+export function OverflowMenuGroup(_props: OverflowMenuGroupProps): null {
+    return null;
+}
+
+/**
+ * A link in an {@link OverflowMenu}. Discord allows only link items in a component embed.
+ *
+ * @example
+ * ```tsx
+ * <LinkMenuItem url="https://seedcord.org/docs" label="Docs" description="Every export" emoji={{ name: '📚' }} />
+ * ```
+ */
+export function LinkMenuItem(_props: LinkMenuItemProps): null {
+    return null;
+}
+
+/**
+ * A list of items that someone can open and close. Put it straight inside the {@link Container}. Discord
+ * rejects a collapsible inside another one.
+ *
+ * @example
+ * ```tsx
+ * <Collapsible>
+ *     <CollapsibleItem label="New commands" expanded>
+ *         <TextDisplay>- `/remind` sets a reminder</TextDisplay>
+ *     </CollapsibleItem>
+ *     <CollapsibleItem label="Fixes" description="v1.2.1">
+ *         <TextDisplay>- `/ping` replies again</TextDisplay>
+ *     </CollapsibleItem>
+ * </Collapsible>
+ * ```
+ */
+export function Collapsible(_props: CollapsibleProps): null {
+    return null;
+}
+
+/**
+ * One item in a {@link Collapsible}. Its children show when someone opens it.
+ *
+ * @example
+ * ```tsx
+ * <CollapsibleItem label="Screenshots">
+ *     <MediaGallery>
+ *         <MediaGalleryItem url="https://seedcord.org/dev.png" />
+ *     </MediaGallery>
+ * </CollapsibleItem>
+ * ```
+ */
+export function CollapsibleItem(_props: CollapsibleItemProps): null {
     return null;
 }
 

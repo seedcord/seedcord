@@ -390,7 +390,7 @@ const script = toComponentEmbedScript(fromPayload(card));
 
 Every error for a tree from `fromPayload` has JSON keys in its `path`, like `['component', 'components', '1']`, and its message prints them as `component > components > 1`. That holds for the errors `toComponentEmbed` throws for the tree later too. The numbers are array indexes, counted from 0.
 
-Discord doesn't show a preview at all for a bad `id`, so `fromPayload` checks those too. Each `id` has to be a whole number from 0 to 2147483647, and no two components can share one. `fromPayload` then doesn't copy them into the tree because nothing in a link preview reads them.
+Discord doesn't show a preview at all for a bad `id`, so `fromPayload` checks those too. Each `id` has to be a whole number from 0 to 2147483647, and each component needs its own. `fromPayload` then doesn't copy them into the tree because nothing in a link preview reads them.
 
 If a component has a key it doesn't take, like a mistyped `descripton`, `fromPayload` throws with the keys it does take and suggests the closest one. Discord ignores such a key and shows the card without that field. On a button, Discord shows the Open Graph card instead. It does the same for any key in `media` other than `url`, including the `proxy_url` and `width` that Discord's API adds.
 
@@ -461,7 +461,7 @@ A custom emoji in text uses Discord's markdown form, `<:name:id>`, or `<a:name:i
 <LinkButton url="https://seedcord.org" label="seedcord" emoji={{ name: 'seedcord', id: '1538077321318236281' }} />
 ```
 
-Write the emoji in a `TextDisplay` as a string, `{'…'}`, because JSX reads a bare `<` as the start of a tag. The button takes the same `id` and `name`, plus `animated: true` for a gif.
+Write the emoji in a `TextDisplay` as a string like `{'…'}` because JSX reads a bare `<` as the start of a tag. The button takes the same `id` and `name`, plus `animated: true` for a gif.
 
 Emojis you upload to your app in the Discord Developer Portal work. To find an emoji's id, send `\:seedcord:` in Discord. The message shows the markdown form, id included.
 
@@ -492,14 +492,19 @@ Discord also has to fetch every image within about 10 seconds, without a login o
 | Component | Used in | Takes |
 | --- | --- | --- |
 | [`Container`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/container) | the root | `accentColor`, `spoiler`, and the components below |
-| [`TextDisplay`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/text-display) | `Container`, `Section` | Discord markdown as text children |
-| [`Section`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/section) | `Container` | 1 to 3 `TextDisplay` children and an `accessory` |
-| [`Thumbnail`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/thumbnail) | a `Section` accessory | `url`, `description`, `spoiler` |
+| [`TextDisplay`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/text-display) | `Container`, `Section`, `CollapsibleItem` | Discord markdown as text children |
+| [`Section`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/section) | `Container`, `CollapsibleItem` | 1 to 3 `TextDisplay` children and an `accessory` |
+| [`Thumbnail`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/thumbnail) | a `Section` accessory | `url`, `description`, `spoiler`, `size` |
 | [`LinkButton`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/link-button) | `ActionRow`, a `Section` accessory | `url`, `label`, `emoji`, `disabled` |
-| [`MediaGallery`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/media-gallery) | `Container` | 1 to 10 `MediaGalleryItem` children |
+| [`OverflowMenu`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/overflow-menu) | `ActionRow`, a `Section` accessory | 1 to 8 `LinkMenuItem` children, or `OverflowMenuGroup` children holding 8 between them |
+| [`OverflowMenuGroup`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/overflow-menu-group) | `OverflowMenu` | `label` and 1 to 8 `LinkMenuItem` children |
+| [`LinkMenuItem`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/link-menu-item) | `OverflowMenu`, `OverflowMenuGroup` | `url`, `label`, `description`, `emoji`, `disabled` |
+| [`MediaGallery`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/media-gallery) | `Container`, `CollapsibleItem` | 1 to 10 `MediaGalleryItem` children |
 | [`MediaGalleryItem`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/media-gallery-item) | `MediaGallery` | `url`, `description`, `spoiler` |
-| [`Separator`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/separator) | `Container` | `divider`, `spacing` (`'small'` or `'large'`) |
-| [`ActionRow`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/action-row) | `Container` | 1 to 5 `LinkButton` children |
+| [`Separator`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/separator) | `Container`, `CollapsibleItem` | `divider`, `spacing` (`'small'` or `'large'`) |
+| [`ActionRow`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/action-row) | `Container`, `CollapsibleItem` | 1 to 5 `LinkButton` or `OverflowMenu` children |
+| [`Collapsible`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/collapsible) | `Container` | 1 to 10 `CollapsibleItem` children |
+| [`CollapsibleItem`](https://seedcord.org/docs/packages/discord-component-embed/latest/functions/collapsible-item) | `Collapsible` | `label`, `description`, `expanded`, and the components it shows when open |
 
 <!-- prettier-ignore-end -->
 
@@ -515,24 +520,27 @@ Discord doesn't report an invalid payload anywhere. It shows the Open Graph card
 - a component is somewhere it isn't allowed, or text is outside a `TextDisplay`
 - a parent has too many or too few children, and a `Container` needs at least one
 - a `TextDisplay` is empty or holds anything besides text
-- a prop has the wrong type, like the string `'yes'` where Discord needs a boolean, or a `spacing` other than `'small'` or `'large'`
+- a prop has the wrong type, like the string `'yes'` where Discord needs a boolean, a `spacing` other than `'small'` or `'large'`, or a thumbnail `size` Discord doesn't have
 - one of your components throws, uses a hook, suspends, is async, or is anything but a plain function
 - the tree holds an element from Vue's `h()`
 - `accentColor` is outside `0` to `0xFFFFFF`
-- a `LinkButton` has neither a `label` nor an `emoji`, has a label over 80 characters, or has a `url` that is over 512 characters or not `http`, `https`, or `discord`
+- a `LinkButton` has neither a `label` nor an `emoji`, has a label over 80 characters, or has a `url` that is over 512 characters or not `http` or `https`
+- a `LinkMenuItem` has a bad `url` (by the same rule as a `LinkButton`), a missing or empty `label`, a label over 80 characters, or a `description` that is empty or over 100 characters
+- an `OverflowMenu` holds more than 8 items, mixes `LinkMenuItem` and `OverflowMenuGroup` children, or has a group `label` that is empty or over 80 characters
+- a `CollapsibleItem` has an empty or missing `label`, a label or `description` over 100 characters, an empty `description`, or no components
 - a media `url` is over 2048 characters or not `http` or `https`, or its `description` is over 1024 characters
 - any `url` has whitespace in it
-- the embed has more than 40 components, counting the container
-- the galleries hold more than 10 media gallery items between them
+- the embed has more than 40 components, counting the container, each menu item, and what each collapsible item holds
+- the galleries hold more than 10 media gallery items between them, counting the ones inside a collapsible
 - the JSON is larger than 3000 bytes
 
 `fromPayload` throws a `ComponentEmbedError` too, for JSON that can't become a tree:
 
 - a component, a list, or `media` isn't the shape Discord's JSON uses, like a string in place of a list
-- a component has a type that a component embed doesn't take, or a button isn't a link button
+- a component has a type that a component embed doesn't take, a button isn't a link button, or a menu item isn't a link item with `style` `3`
 - a component has a key it doesn't take
 - an `id` is outside `0` to `2147483647`, or two components share one
-- a separator `spacing` is anything but `1` or `2`
+- a separator `spacing` is anything but `1` or `2`, or a thumbnail `size` is anything but `0` to `4`
 
 When one component breaks a rule, the error's `path` lists the steps from the root to it, like `['Container', 'PostCard', 'Section 2']`. The message ends with the same steps after `Found at`, and your own components appear by name.
 
