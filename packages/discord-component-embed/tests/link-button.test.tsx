@@ -20,6 +20,8 @@ describe('LinkButton', () => {
     const bare = <LinkButton key="none" url="https://example.com" />;
     // @ts-expect-error an emoji needs a name or an id
     const emptyEmoji = <LinkButton key="b" url="https://example.com" emoji={{}} />;
+    // @ts-expect-error a JS caller can still pass the emoji as a string
+    const stringEmoji = <LinkButton key="i" url="https://example.com" label="go" emoji="📖" />;
 
     it.each([
         ['neither a label nor an emoji', bare, 'needs a label, an emoji, or both. Its url is https://example.com.'],
@@ -29,6 +31,11 @@ describe('LinkButton', () => {
             'needs a label, an emoji, or both'
         ],
         ['an empty emoji', emptyEmoji, 'needs a label, an emoji, or both'],
+        [
+            'a string as the emoji',
+            stringEmoji,
+            'The <LinkButton> emoji must be an object like { "name": "📖" }, got "📖".'
+        ],
         [
             'an emoji with an empty name',
             <LinkButton key="f" url="https://example.com" emoji={{ name: '' }} />,
