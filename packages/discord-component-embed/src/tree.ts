@@ -1,4 +1,4 @@
-import { describeValue, isIterable, joinList, messageOf } from './checks';
+import { describeValue, isIterable, messageOf } from './checks';
 import { ComponentEmbedError } from './ComponentEmbedError';
 import {
     ActionRow,
@@ -183,37 +183,4 @@ function renderUserComponent({ type, props }: EmbedElement, path: Path): EmbedNo
 // instanceof Promise is false for a promise made in an iframe or a vm context
 function isThenable(value: unknown): value is PromiseLike<unknown> {
     return typeof value === 'object' && value !== null && 'then' in value && typeof value.then === 'function';
-}
-
-export function childrenOf(
-    parent: unknown,
-    path: Path,
-    children: EmbedNode,
-    kinds: readonly unknown[],
-    max: number
-): Placed[] {
-    const placed = place(children, path);
-    const names = joinList(
-        kinds.map((kind) => `<${nameOf(kind)}>`),
-        'or'
-    );
-
-    const stray = placed.find(({ element }) => !kinds.includes(element.type));
-    if (stray) {
-        throw new ComponentEmbedError(
-            'InvalidStructure',
-            `<${nameOf(parent)}> only takes ${names} children, got <${nameOf(stray.element.type)}>.`,
-            { path: stray.path }
-        );
-    }
-
-    if (placed.length === 0 || placed.length > max) {
-        throw new ComponentEmbedError(
-            'InvalidStructure',
-            `<${nameOf(parent)}> needs 1 to ${String(max)} ${names} children, got ${String(placed.length)}.`,
-            { path }
-        );
-    }
-
-    return placed;
 }

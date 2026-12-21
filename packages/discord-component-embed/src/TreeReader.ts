@@ -31,7 +31,7 @@ import {
 import { toLinkButton } from './toLinkButton';
 import { toLinkMenuItem } from './toLinkMenuItem';
 import { toMedia, toThumbnail } from './toThumbnail';
-import { childrenOf, isElement, nameOf, place, rejectVueVNode } from './tree';
+import { isElement, nameOf, place, rejectVueVNode } from './tree';
 import { SPACING, TYPE } from './wire';
 
 import type { Collector } from './collector';
@@ -40,16 +40,12 @@ import type {
     CollapsibleItemProps,
     CollapsibleProps,
     ContainerProps,
-    LinkButtonProps,
-    LinkMenuItemProps,
     MediaGalleryProps,
-    MediaProps,
     OverflowMenuGroupProps,
     OverflowMenuProps,
     SectionProps,
     SeparatorProps,
-    TextDisplayProps,
-    ThumbnailProps
+    TextDisplayProps
 } from './components';
 import type { EmbedNode } from './element';
 import type { Path, Placed } from './tree';
@@ -62,6 +58,7 @@ import type {
     APIComponentInContainer,
     APIContainerComponent,
     APIMediaGalleryComponent,
+    APIMenuActionItemComponentWithURL,
     APIOverflowMenuComponent,
     APIOverflowMenuGroup,
     APISectionComponent,
@@ -82,37 +79,55 @@ const PLACEMENT_HINT = new Map<unknown, string>([
     [CollapsibleItem, 'Put it in a <Collapsible> straight inside the <Container>']
 ]);
 
-const ROW_KINDS: readonly unknown[] = [LinkButton, OverflowMenu];
-
 type Build<Out> = (placed: Placed) => Out;
 type Builders<Out> = ReadonlyMap<unknown, Build<Out>>;
 type Accessory = APISectionComponent['accessory'];
 type RowChild = APIButtonComponentWithURL | APIOverflowMenuComponent;
+type MenuChild = { item: APIMenuActionItemComponentWithURL } | { group: APIOverflowMenuGroup };
 
-// the props casts below are safe because a builder map lookup or childrenOf() has already checked element.type
+function builder<Props, Out>(
+    kind: (props: Props) => null,
+    build: (props: Props, path: Path) => Out
+): [unknown, Build<Out>] {
+    // the cast is safe because each map lookup matches on element.type
+    return [kind, ({ element, path }) => build(element.props as Props, path)];
+}
+
+const SECTION_TEXTS = new Map([builder(TextDisplay, toTextDisplay)]);
+const GALLERY_ITEMS = new Map([builder(MediaGalleryItem, toMedia)]);
+const MENU_ITEMS = new Map([builder(LinkMenuItem, toLinkMenuItem)]);
+
 export class TreeReader {
-    private readonly accessoryBuilders: Builders<Accessory> = new Map<unknown, Build<Accessory>>([
-        [Thumbnail, ({ element, path }) => toThumbnail(element.props as ThumbnailProps, path)],
-        ...ROW_KINDS.map((kind): [unknown, Build<Accessory>] => [kind, (placed) => this.rowChild(placed)])
+    private readonly rowBuilders = new Map<unknown, Build<RowChild>>([
+        builder(LinkButton, toLinkButton),
+        builder(OverflowMenu, (props, path) => this.overflowMenu(props, path))
     ]);
 
-    private readonly layoutBuilders: Builders<APIComponentInCollapsibleItem> = new Map<
-        unknown,
-        Build<APIComponentInCollapsibleItem>
-    >([
-        [TextDisplay, ({ element, path }) => toTextDisplay(element.props as TextDisplayProps, path)],
-        [Section, ({ element, path }) => this.section(element.props as SectionProps, path)],
-        [MediaGallery, ({ element, path }) => this.mediaGallery(element.props as MediaGalleryProps, path)],
-        [Separator, ({ element, path }) => toSeparator(element.props as SeparatorProps, path)],
-        [ActionRow, ({ element, path }) => this.actionRow(element.props as ActionRowProps, path)]
+    private readonly accessoryBuilders = new Map<unknown, Build<Accessory>>([
+        builder(Thumbnail, toThumbnail),
+        ...this.rowBuilders
     ]);
 
-    private readonly containerBuilders: Builders<APIComponentInContainer> = new Map<
-        unknown,
-        Build<APIComponentInContainer>
-    >([
+    private readonly layoutBuilders = new Map<unknown, Build<APIComponentInCollapsibleItem>>([
+        builder(TextDisplay, toTextDisplay),
+        builder(Section, (props, path) => this.section(props, path)),
+        builder(MediaGallery, (props, path) => this.mediaGallery(props, path)),
+        builder(Separator, toSeparator),
+        builder(ActionRow, (props, path) => this.actionRow(props, path))
+    ]);
+
+    private readonly containerBuilders = new Map<unknown, Build<APIComponentInContainer>>([
         ...this.layoutBuilders,
-        [Collapsible, ({ element, path }) => this.collapsible(element.props as CollapsibleProps, path)]
+        builder(Collapsible, (props, path) => this.collapsible(props, path))
+    ]);
+
+    private readonly collapsibleItems = new Map([
+        builder(CollapsibleItem, (props, path) => this.collapsibleItem(props, path))
+    ]);
+
+    private readonly menuChildren = new Map<unknown, Build<MenuChild>>([
+        builder(LinkMenuItem, (props, path) => ({ item: toLinkMenuItem(props, path) })),
+        builder(OverflowMenuGroup, (props, path) => ({ group: this.overflowMenuGroup(props, path) }))
     ]);
 
     constructor(private readonly collector: Collector) {}
@@ -162,13 +177,41 @@ export class TreeReader {
         });
     }
 
+    private children<Out>(
+        parent: unknown,
+        builders: Builders<Out>,
+        children: EmbedNode,
+        max: number,
+        path: Path
+    ): Out[] {
+        const matched: { placed: Placed; build: Build<Out> }[] = [];
+        for (const placed of place(children, path)) {
+            const build = builders.get(placed.element.type);
+            if (!build) {
+                throw new ComponentEmbedError(
+                    'InvalidStructure',
+                    `<${nameOf(parent)}> only takes ${kindNames(builders)} children, got <${nameOf(placed.element.type)}>.`,
+                    { path: placed.path }
+                );
+            }
+            matched.push({ placed, build });
+        }
+
+        if (matched.length === 0 || matched.length > max) {
+            throw new ComponentEmbedError(
+                'InvalidStructure',
+                `<${nameOf(parent)}> needs 1 to ${String(max)} ${kindNames(builders)} children, got ${String(matched.length)}.`,
+                { path }
+            );
+        }
+
+        return this.collector.map(matched, ({ placed, build }) => build(placed));
+    }
+
     private collapsible({ children }: CollapsibleProps, path: Path): APICollapsibleComponent {
         return {
             type: TYPE.Collapsible,
-            items: this.collector.map(
-                childrenOf(Collapsible, path, children, [CollapsibleItem], MAX_COLLAPSIBLE_ITEMS),
-                (item) => this.collapsibleItem(item.element.props as CollapsibleItemProps, item.path)
-            )
+            items: this.children(Collapsible, this.collapsibleItems, children, MAX_COLLAPSIBLE_ITEMS, path)
         };
     }
 
@@ -191,10 +234,7 @@ export class TreeReader {
     private section({ accessory, children }: SectionProps, path: Path): APISectionComponent {
         return {
             type: TYPE.Section,
-            components: this.collector.map(
-                childrenOf(Section, path, children, [TextDisplay], MAX_SECTION_TEXTS),
-                (text) => toTextDisplay(text.element.props as TextDisplayProps, text.path)
-            ),
+            components: this.children(Section, SECTION_TEXTS, children, MAX_SECTION_TEXTS, path),
             accessory: this.accessory(accessory, path)
         };
     }
@@ -224,36 +264,22 @@ export class TreeReader {
     private mediaGallery({ children }: MediaGalleryProps, path: Path): APIMediaGalleryComponent {
         return {
             type: TYPE.MediaGallery,
-            items: this.collector.map(
-                childrenOf(MediaGallery, path, children, [MediaGalleryItem], MAX_ITEMS_PER_GALLERY),
-                (item) => toMedia(item.element.props as MediaProps, item.path)
-            )
+            items: this.children(MediaGallery, GALLERY_ITEMS, children, MAX_ITEMS_PER_GALLERY, path)
         };
     }
 
     private actionRow({ children }: ActionRowProps, path: Path): APIActionRowComponent<RowChild> {
         return {
             type: TYPE.ActionRow,
-            components: this.collector.map(
-                childrenOf(ActionRow, path, children, ROW_KINDS, MAX_ROW_COMPONENTS),
-                (child) => this.rowChild(child)
-            )
+            components: this.children(ActionRow, this.rowBuilders, children, MAX_ROW_COMPONENTS, path)
         };
     }
 
-    private rowChild({ element, path }: Placed): RowChild {
-        return element.type === LinkButton
-            ? toLinkButton(element.props as LinkButtonProps, path)
-            : this.overflowMenu(element.props as OverflowMenuProps, path);
-    }
-
     private overflowMenu({ children }: OverflowMenuProps, path: Path): APIOverflowMenuComponent {
-        const placed = childrenOf(OverflowMenu, path, children, [LinkMenuItem, OverflowMenuGroup], MAX_MENU_ITEMS);
-        const groupCount = placed.filter(({ element }) => element.type === OverflowMenuGroup).length;
-        if (groupCount === 0) {
-            return { type: TYPE.OverflowMenu, groups: [{ components: this.menuItems(placed) }] };
-        }
-        if (groupCount < placed.length) {
+        const built = this.children(OverflowMenu, this.menuChildren, children, MAX_MENU_ITEMS, path);
+        const items = built.flatMap((child) => ('item' in child ? [child.item] : []));
+        if (items.length === built.length) return { type: TYPE.OverflowMenu, groups: [{ components: items }] };
+        if (items.length > 0) {
             throw new ComponentEmbedError(
                 'InvalidStructure',
                 "<OverflowMenu> can't mix <LinkMenuItem> and <OverflowMenuGroup> children. Wrap the loose <LinkMenuItem>s in an <OverflowMenuGroup>.",
@@ -261,9 +287,7 @@ export class TreeReader {
             );
         }
 
-        const groups = this.collector.map(placed, (group) =>
-            this.overflowMenuGroup(group.element.props as OverflowMenuGroupProps, group.path)
-        );
+        const groups = built.flatMap((child) => ('group' in child ? [child.group] : []));
         checkTotal({
             counts: groups.map((group) => group.components.length),
             max: MAX_MENU_ITEMS,
@@ -278,14 +302,8 @@ export class TreeReader {
         checkOptionalText('OverflowMenuGroup', 'label', label, MAX_LABEL_LENGTH, path);
         return {
             ...(label !== undefined && { label }),
-            components: this.menuItems(childrenOf(OverflowMenuGroup, path, children, [LinkMenuItem], MAX_MENU_ITEMS))
+            components: this.children(OverflowMenuGroup, MENU_ITEMS, children, MAX_MENU_ITEMS, path)
         };
-    }
-
-    private menuItems(items: Placed[]): APIOverflowMenuGroup['components'] {
-        return this.collector.map(items, ({ element, path }) =>
-            toLinkMenuItem(element.props as LinkMenuItemProps, path)
-        );
     }
 }
 
