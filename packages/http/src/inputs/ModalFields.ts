@@ -119,7 +119,12 @@ export class ModalFields {
     ): Collection<string, Value> | null {
         const { values } = this.field(customId, kinds);
         const found = pick(values, bucket);
-        if (found.size > 0) return found;
+        return this.orEmpty(customId, found.size > 0 ? found : null, required);
+    }
+
+    // undefined counts as empty because discord.js guards against an absent value
+    private orEmpty<Value>(customId: string, value: Value | null | undefined, required: boolean): Value | null {
+        if (value !== null && value !== undefined) return value;
         if (required) throw new SeedcordTypeError(SeedcordErrorCode.ModalFieldEmpty, [customId]);
         return null;
     }
@@ -207,9 +212,8 @@ export class ModalFields {
             members: pick(values, resolved?.members),
             roles: pick(values, resolved?.roles)
         };
-        if (picked.users.size + picked.members.size + picked.roles.size > 0) return picked;
-        if (required) throw new SeedcordTypeError(SeedcordErrorCode.ModalFieldEmpty, [customId]);
-        return null;
+        const anyPicked = picked.users.size + picked.members.size + picked.roles.size > 0;
+        return this.orEmpty(customId, anyPicked ? picked : null, required);
     }
 
     getUploadedFiles(customId: string, required: true): Collection<string, APIAttachment>;
@@ -222,11 +226,7 @@ export class ModalFields {
     getRadioGroup(customId: string, required: true): string;
     getRadioGroup(customId: string, required?: boolean): string | null;
     getRadioGroup(customId: string, required = false): string | null {
-        // discord.js guards this key against an absent value
-        const value = this.field(customId, [ComponentType.RadioGroup]).value ?? null;
-        if (value !== null) return value;
-        if (required) throw new SeedcordTypeError(SeedcordErrorCode.ModalFieldEmpty, [customId]);
-        return null;
+        return this.orEmpty(customId, this.field(customId, [ComponentType.RadioGroup]).value, required);
     }
 
     getCheckboxGroup(customId: string): string[] {
@@ -237,13 +237,13 @@ export class ModalFields {
         return this.field(customId, [ComponentType.Checkbox]).value;
     }
 
-    /** Returns the picked color as a 24-bit RGB integer, or null when the picker is empty. Black is `0`. */
+    /**
+     * Returns the picked color as a 24-bit RGB integer, or `null` when the picker is empty. Compare it with
+     * `null` because black is `0`.
+     */
     getPickedColor(customId: string, required: true): number;
     getPickedColor(customId: string, required?: boolean): number | null;
     getPickedColor(customId: string, required = false): number | null {
-        const { value } = this.field(customId, [ComponentType.ColorPicker]);
-        if (value !== null) return value;
-        if (required) throw new SeedcordTypeError(SeedcordErrorCode.ModalFieldEmpty, [customId]);
-        return null;
+        return this.orEmpty(customId, this.field(customId, [ComponentType.ColorPicker]).value, required);
     }
 }

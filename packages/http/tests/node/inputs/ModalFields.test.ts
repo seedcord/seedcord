@@ -384,9 +384,18 @@ describe('color pickers', () => {
         expect(fields.getPickedColor('black', true)).toBe(0);
     });
 
-    it('throws when nothing is picked for a required read', () => {
+    it('returns null for a skipped picker and throws on a required one', () => {
         expect(fields.getPickedColor('skipped')).toBeNull();
         expect(codeFrom(() => fields.getPickedColor('skipped', true))).toBe(SeedcordErrorCode.ModalFieldEmpty);
+    });
+
+    it('treats an absent color the same as a null one', () => {
+        // justified: discord.js guards this key against an absent value
+        const bare = { type: ComponentType.ColorPicker, id: 2, custom_id: 'accent' } as unknown as ModalSubmitComponent;
+        const empty = new ModalFields(submission([labelled(1, bare)]));
+
+        expect(empty.getPickedColor('accent')).toBeNull();
+        expect(codeFrom(() => empty.getPickedColor('accent', true))).toBe(SeedcordErrorCode.ModalFieldEmpty);
     });
 });
 
