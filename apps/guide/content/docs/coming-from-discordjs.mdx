@@ -15,7 +15,7 @@ A gateway bot runs on discord.js, so your client, your builders, and the interac
 | in discord.js | in seedcord |
 | --- | --- |
 | a `switch` inside `interactionCreate` | a [`SlashHandler`](/commands) per command |
-| a collector on buttons | a [`ButtonHandler`](/components/buttons) for a `CustomId` |
+| a collector on buttons | a [`ButtonHandler`](/components/actions) for a `CustomId` |
 | prefix commands in `messageCreate` | slash commands, or an [`EventHandler`](/events/messages) on gateway |
 | `client.on()` for other events | an [`EventHandler`](/events) per event, on gateway |
 

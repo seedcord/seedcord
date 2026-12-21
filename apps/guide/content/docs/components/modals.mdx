@@ -1,6 +1,6 @@
 ---
 title: Modals
-description: Collect text, menu picks, files, and checkboxes from a user with a modal, then read the submission in a modal handler.
+description: Collect input like text, menu picks, files, etc from a user with a modal, then read the submission in a modal handler.
 ---
 
 A button can't ask for text. A slash command option can, but only when someone runs the command. Its text box also takes a single line, so a paragraph of feedback won't fit. A modal is a form that Discord opens on top of the client. One submit can carry a paragraph of feedback, a role picked from a menu, an uploaded screenshot, and a ticked checkbox.
@@ -43,7 +43,7 @@ A modal has two kinds of custom id. You mint the modal's own id with [`CustomId`
 
 A modal holds up to five top-level components, and each label wraps one input. `addTextDisplayComponents` adds a line of plain text, which counts toward the same five as a label.
 
-The label above holds a text input. A label can hold a select menu, a file upload, a checkbox, a checkbox group, or a radio group in its place. [What a label can hold](#what-a-label-can-hold) pairs each kind with the getter that reads it back.
+The label above holds a text input. A label can hold another input kind instead, like a select menu or a color picker. [The table below](#what-a-label-can-hold) pairs each kind with the getter that reads it back.
 
 ## Opening it
 
@@ -76,7 +76,7 @@ export class Appeal extends SlashHandler<'ban'> {
 
 ## Reading the submission
 
-[`@ModalRoute`](ref:core/ModalRoute) routes the submit by the modal's id, the same way [`@ButtonRoute`](ref:core/ButtonRoute) routes a click. It also takes several ids, and `this.match` branches between them. [Buttons](/components/buttons) shows that form.
+[`@ModalRoute`](ref:core/ModalRoute) routes the submit by the modal's id, the same way [`@ButtonRoute`](ref:core/ButtonRoute) routes a click. It also takes several ids, and [`this.match` branches between them](/components/actions).
 
 ```ts twoslash title="src/handlers/AppealSubmit.ts"
 import {
@@ -110,7 +110,7 @@ That string isn't typed, so a typo compiles and throws only when someone submits
 
 <Callout type="transport" only="gateway">
 
-A gateway `ModalHandler` takes discord.js's `CacheType` as a second type argument, defaulting to `'cached'`. [Buttons](/components/buttons) explains what that default claims about a DM. An http `ModalHandler` takes only the route tuple.
+A gateway `ModalHandler` takes discord.js's `CacheType` as a second type argument, defaulting to `'cached'`.
 
 </Callout>
 
@@ -138,10 +138,11 @@ A label wraps a text input or one of the other input kinds, and each kind has it
 | `setCheckboxComponent` | `getCheckbox` |
 | `setCheckboxGroupComponent` | `getCheckboxGroup` |
 | `setRadioGroupComponent` | `getRadioGroup` |
+| `setColorPickerComponent` | `getPickedColor` |
 
 {/* prettier-ignore-end */}
 
-`getCheckbox` returns a boolean. `getCheckboxGroup` returns the checked values. `getSelectedChannels` takes an optional list of allowed channel types and throws when someone picks outside it. Leave it out to accept any channel type.
+`getCheckbox` returns a boolean. `getCheckboxGroup` returns the checked values, and `getPickedColor` returns the picked color as an RGB number, or `null` when someone skips an optional picker. Compare it with `null` because black is `0`, and `if (color)` would treat black as empty. `setDefaultColor` on the picker sets the color it opens on. `getSelectedChannels` takes an optional list of allowed channel types and throws when someone picks outside it. Leave it out to accept any channel type.
 
 Most getters that can return `null` take a `required` flag. Pass `true` to make the getter throw on an empty field. Its return type then doesn't include `null`. `getSelectedMembers` takes the custom id alone, so it can still return `null`.
 

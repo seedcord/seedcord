@@ -1,0 +1,330 @@
+---
+title: Buttons and overflow menus
+description: Answer a click on a button or an overflow menu item with a handler that reads its custom id, updates the message, and limits who can click.
+---
+
+Discord sends your bot one string when someone clicks, so what they pressed and what it was for both have to be inside it.
+
+A click arrives as its own interaction with that custom id in it. [`ButtonHandler`](ref:gateway/ButtonHandler) decodes the id and puts the values on [`this.params`](ref:gateway/ButtonHandler.params). A click on an item in an [overflow menu](#overflow-menus) works the same way through its own handler.
+
+```ts twoslash title="src/handlers/Appeal.ts"
+import {
+    ButtonHandler,
+    ButtonRoute,
+    CustomId
+} from '@seedcord/gateway';
+
+// in your project, write this in the component file that builds the button
+const AppealId = new CustomId('appeal').snowflake('userId');
+
+@ButtonRoute(AppealId)
+export class Appeal extends ButtonHandler<[typeof AppealId]> {
+    public async execute(): Promise<void> {
+        const { userId } = this.params;
+        //      ^?
+
+        await this.reply(`Appeal filed for <@${userId}>.`);
+    }
+}
+```
+
+Pass [`@ButtonRoute`](ref:core/ButtonRoute) the [`CustomId`](ref:custom-id/CustomId) your component used, and list the same one as a tuple in the generic. If the decorator and the generic get different definitions, the code doesn't compile.
+
+A click is an interaction like any other, so every [reply method](/replying) is available here.
+
+<Callout type="transport" only="gateway">
+
+A gateway `ButtonHandler` or `MenuActionItemHandler` takes a second type argument, discord.js's `CacheType`, which defaults to `'cached'`. That default types `this.event.member` as a `GuildMember`, but seedcord doesn't check it at runtime. A click in a DM doesn't have a member, so pass `CacheType` for a handler that can get one. The http handlers take only the route tuple.
+
+</Callout>
+
+## Rewriting the source message
+
+If you `reply` to a click, Discord posts a new message under the old one. The old buttons are still there, so someone can click them again.
+
+To replace those old buttons, [`this.update()`](ref:gateway/ButtonHandler.update) rewrites the message the button came from. It takes the same response shape every reply method takes, so a new `components` list replaces the old buttons.
+
+```ts twoslash
+import type { ContainerBuilder } from '@discordjs/builders';
+import {
+    ButtonHandler,
+    ButtonRoute,
+    CustomId
+} from '@seedcord/gateway';
+
+const AppealId = new CustomId('appeal').snowflake('userId');
+
+declare class ReviewCard {
+    constructor(userId: string, status: string);
+    readonly component: ContainerBuilder;
+}
+
+@ButtonRoute(AppealId)
+class Appeal extends ButtonHandler<[typeof AppealId]> {
+    public async execute(): Promise<void> {
+        // ---cut---
+        const { userId } = this.params;
+
+        await this.update({
+            components: [
+                new ReviewCard(userId, 'under review').component
+            ]
+        });
+        // ---cut-after---
+    }
+}
+```
+
+That `update` call answers the click as well. Discord shows "This interaction failed" on a click that nobody answers [within three seconds](https://docs.discord.com/developers/interactions/receiving-and-responding#responding-to-an-interaction), and [`this.deferUpdate()`](ref:gateway/ButtonHandler.deferUpdate) answers one without changing the message. For slow work, call `deferUpdate()` first and `update()` once the work is done.
+
+<Callout type="transport">
+    `update()` resolves to a discord.js `Message` on gateway and an
+    `APIMessage` on http.
+</Callout>
+
+## One handler, several buttons
+
+The **Approve** and **Reject** buttons are on the same message, so one handler can serve both. Pass every id to the decorator, list them in the generic, then branch with [`this.match`](ref:gateway/ButtonHandler.match).
+
+```ts twoslash hovers title="src/handlers/Review.ts"
+import {
+    ButtonHandler,
+    ButtonRoute,
+    CustomId
+} from '@seedcord/gateway';
+
+const ApproveId = new CustomId('approve').snowflake('userId');
+const RejectId = new CustomId('reject')
+    .snowflake('userId')
+    .str('reason');
+// ---cut---
+@ButtonRoute(ApproveId, RejectId)
+export class Review extends ButtonHandler<
+    [typeof ApproveId, typeof RejectId]
+> {
+    public async execute(): Promise<void> {
+        await this.match({
+            approve: ({ userId }) =>
+                this.update(`Approved <@${userId}>.`),
+            reject: ({ userId, reason }) =>
+                this.update(`Rejected <@${userId}>. ${reason}`)
+        });
+    }
+}
+```
+
+Key each case by its route's prefix. Each case receives that route's own values. In `reject` you read a `reason` that `approve` never declared. Both cases pass `update` a plain string, which seedcord wraps in one text component. If you leave a case out, the build stops because the compiler requires one per registered prefix.
+
+Keep two buttons in one handler when both cases run the same code before their own work, like a check that the clicker is staff. Two buttons that share nothing belong in two handlers, so each file holds only the code its own button runs.
+
+<Callout type="warning">
+
+`this.params` is `never` on a handler registered for several routes because the decoded shape depends on which button someone clicked. There, you can only read the values through `this.match`.
+
+seedcord decodes the id when you call `this.match`, before it runs any case. If someone clicks a button built from an [older shape](/components/stale) of the id, that call throws.
+
+</Callout>
+
+## Overflow menus
+
+An overflow menu appears as one button that opens a list of more actions. Use it for actions that don't need a button of their own, like archiving a ticket. Each item in the menu sends its own click, so you can handle an item the same way as a button.
+
+Add the menu to a [`RowComponent<'actions'>`](ref:core/RowComponent) next to your buttons, and give each item a custom id with `setCustomId` as you would a button. A link item takes `MenuActionItemStyle.Link` and a `setURL` call. Discord opens that link without sending your bot a click.
+
+```ts twoslash title="src/components/TicketActions.ts"
+import {
+    ButtonBuilder,
+    MenuActionItemBuilder,
+    OverflowMenuBuilder
+} from '@discordjs/builders';
+import { CustomId, RowComponent } from '@seedcord/gateway';
+import { ButtonStyle, MenuActionItemStyle } from 'discord.js';
+
+import type { DecodedParams } from '@seedcord/gateway';
+
+export const CloseTicketId = new CustomId('close-ticket').snowflake(
+    'ownerId'
+);
+export const TicketMenuId = new CustomId('ticket-menu')
+    .snowflake('ownerId')
+    .oneOf('action', ['archive', 'lock']);
+
+type TicketMenuAction = DecodedParams<
+    typeof TicketMenuId.shape
+>['action'];
+
+export class TicketActions extends RowComponent<'actions'> {
+    constructor(ownerId: string) {
+        super('actions');
+
+        this.instance.addComponents(
+            new ButtonBuilder()
+                .setCustomId(CloseTicketId.encode({ ownerId }))
+                .setLabel('Close')
+                .setStyle(ButtonStyle.Danger),
+            new OverflowMenuBuilder().addGroups((group) =>
+                group.addComponents(
+                    this.item(ownerId, 'archive', 'Archive'),
+                    this.item(ownerId, 'lock', 'Lock'),
+                    this.rules()
+                )
+            )
+        );
+    }
+
+    private item(
+        ownerId: string,
+        action: TicketMenuAction,
+        label: string
+    ): MenuActionItemBuilder {
+        return new MenuActionItemBuilder()
+            .setCustomId(TicketMenuId.encode({ ownerId, action }))
+            .setLabel(label);
+    }
+
+    private rules(): MenuActionItemBuilder {
+        return new MenuActionItemBuilder()
+            .setStyle(MenuActionItemStyle.Link)
+            .setLabel('Ticket rules')
+            .setURL('https://example.com/rules');
+    }
+}
+```
+
+**Archive** and **Lock** encode the same `TicketMenuId` with a different `action`, so a click on either one reaches the handler on its [`@MenuActionItemRoute`](ref:core/MenuActionItemRoute). That decorator routes a [`MenuActionItemHandler`](ref:gateway/MenuActionItemHandler) the same way `@ButtonRoute` routes a `ButtonHandler`.
+
+```ts twoslash title="src/handlers/TicketMenu.ts"
+// ---cut-start---
+// @filename: components/TicketActions.ts
+import { CustomId } from '@seedcord/gateway';
+
+export const TicketMenuId = new CustomId('ticket-menu')
+    .snowflake('ownerId')
+    .oneOf('action', ['archive', 'lock']);
+
+// @filename: handlers/TicketMenu.ts
+// ---cut-end---
+import {
+    MenuActionItemHandler,
+    MenuActionItemRoute
+} from '@seedcord/gateway';
+
+import { TicketMenuId } from '../components/TicketActions';
+
+@MenuActionItemRoute(TicketMenuId)
+export class TicketMenu extends MenuActionItemHandler<
+    [typeof TicketMenuId]
+> {
+    public async execute(): Promise<void> {
+        const { ownerId, action } = this.params;
+        //               ^?
+        const done = action === 'archive' ? 'Archived' : 'Locked';
+
+        await this.update(`${done} the ticket for <@${ownerId}>.`);
+    }
+}
+```
+
+`action` arrives typed as `'archive' | 'lock'`, so the handler tells the two items apart without parsing anything. Its `this.update()` call then rewrites the message that holds the menu. You can also put a menu beside a section's text by passing it to the section's `setOverflowMenuAccessory`.
+
+## Who can click a button
+
+seedcord runs your handler for every click, whoever clicked. On a ticket with a **Close** button, anyone in the channel can close it.
+
+If only one person needs the buttons, send them in [an ephemeral reply](/replying#only-the-person-who-ran-the-command-sees-it), which nobody else can see. To keep the message public, put that person's id in the custom id and compare it to the clicker.
+
+```ts twoslash title="src/handlers/CloseTicket.ts"
+// ---cut-start---
+// @filename: components/TicketActions.ts
+import { CustomId } from '@seedcord/gateway';
+
+export const CloseTicketId = new CustomId('close-ticket').snowflake(
+    'ownerId'
+);
+
+// @filename: handlers/CloseTicket.ts
+// ---cut-end---
+import { ButtonHandler, ButtonRoute } from '@seedcord/gateway';
+// ---cut-start---
+import type { Notice } from '@seedcord/gateway';
+declare const NotYourTicket: new () => Notice;
+// ---cut-end---
+
+import { CloseTicketId } from '../components/TicketActions';
+
+@ButtonRoute(CloseTicketId)
+export class CloseTicket extends ButtonHandler<
+    [typeof CloseTicketId]
+> {
+    public async execute(): Promise<void> {
+        const { ownerId } = this.params;
+        if (this.user.id !== ownerId) throw new NotYourTicket();
+
+        await this.update('Ticket closed.');
+    }
+}
+```
+
+`NotYourTicket` is a [`Notice`](ref:core/Notice), so seedcord [sends its refusal](/replying/throwing) to the person who clicked and doesn't change the message. For a rule that covers many buttons, like staff only, a [gate](/checks) refuses the click before `execute()` runs.
+
+<Callout type="transport">
+    [`this.user`](ref:gateway/ButtonHandler.user) is a discord.js
+    `User` on gateway and an `APIUser` on http. Both have `id`.
+</Callout>
+
+## When someone clicks twice
+
+Each click runs your handler, so a double click can run it twice at the same moment. That's a problem if the handler gives out a reward or writes to your database.
+
+To stop the second click, call `charge` on [the rate limiter](/checks/rate-limiter) first in `execute()`, with a window that allows one use.
+
+```ts twoslash title="src/handlers/ClaimReward.ts"
+import {
+    buildKey,
+    ButtonHandler,
+    ButtonRoute,
+    CustomId
+} from '@seedcord/gateway';
+
+import type { RateLimitWindow } from '@seedcord/gateway';
+// ---cut-start---
+declare const rewards: {
+    give(rewardId: string, userId: string): Promise<void>;
+};
+// ---cut-end---
+
+const ClaimRewardId = new CustomId('claim-reward').str('rewardId');
+const ONE_CLAIM: RateLimitWindow = { windowMs: 60_000 };
+
+@ButtonRoute(ClaimRewardId)
+export class ClaimReward extends ButtonHandler<
+    [typeof ClaimRewardId]
+> {
+    public async execute(): Promise<void> {
+        const { rewardId } = this.params;
+        const key = buildKey('claim-reward', rewardId);
+        const { limited } = await this.core.rateLimiter.charge(
+            key,
+            ONE_CLAIM
+        );
+        if (limited) {
+            await this.deferUpdate();
+            return;
+        }
+
+        try {
+            await rewards.give(rewardId, this.user.id);
+        } catch (error: unknown) {
+            await this.core.rateLimiter.reset(key);
+            throw error;
+        }
+        await this.update('Claimed.');
+    }
+}
+```
+
+The sample only gives `ONE_CLAIM` a `windowMs`, so `limit` keeps its default of one use. The second click comes back `limited`, and [`deferUpdate()`](ref:gateway/ButtonHandler.deferUpdate) answers it without a reply. The [`buildKey`](ref:core/buildKey) key holds `rewardId`, which means each reward gets its own one use. If `rewards.give` throws, `reset` clears the charge and someone can try again.
+
+The charge only lasts a minute, which stops a double click. To stop a second claim after that, keep a record of who claimed in your database or in [the kv store](/built-ins/).
+
+A [`Cooldown`](ref:core/Cooldown) gate also refuses the second click, but it shows a refusal card and counts every use of the route per user, server, or channel.

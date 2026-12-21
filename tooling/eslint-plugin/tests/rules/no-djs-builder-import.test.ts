@@ -42,6 +42,19 @@ ruleTester.run('no-djs-builder-import', rule, {
         },
         {
             code: dedent`
+                import {
+                    CollapsibleBuilder,
+                    CollapsibleItemBuilder,
+                    ColorPickerBuilder,
+                    MenuActionItemBuilder,
+                    OverflowMenuBuilder,
+                    OverflowMenuGroupBuilder
+                } from 'discord.js';
+            `,
+            errors: Array.from({ length: 6 }, () => ({ messageId: 'useBuildersPkg' as const }))
+        },
+        {
+            code: dedent`
                 import * as Djs from 'discord.js';
                 new Djs.ButtonBuilder();
             `,

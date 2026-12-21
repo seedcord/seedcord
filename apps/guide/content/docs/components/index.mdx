@@ -81,7 +81,7 @@ src/
 
 ## A row of buttons
 
-`ActionRowBuilder` is generic over the components inside it, so a row you build by hand writes the child builder into the type every time. [`RowComponent`](ref:core/RowComponent) takes a key and does that for you, typing `this.instance` to whatever the row holds. A row holds buttons or one select menu.
+`ActionRowBuilder` is generic over the components inside it, so you'd have to write the child builder into the type every time you build a row by hand. [`RowComponent`](ref:core/RowComponent) takes a key and does that for you, typing `this.instance` to whatever the row holds. An `actions` row holds buttons and [overflow menus](/components/actions#overflow-menus). A `menu_*` row holds one select menu.
 
 ```ts twoslash title="src/components/BanActions.ts"
 import { ButtonBuilder } from '@discordjs/builders';
@@ -118,9 +118,45 @@ The `@seedcord/no-djs-builder-import` lint rule flags every runtime import of a 
 
 </Callout>
 
+## Collapsible sections
+
+A long message, like a server's rules or an FAQ, is easier to read when the reader opens only the parts they need. A collapsible shows a list of labels, and someone clicks a label to open the components under it.
+
+```ts twoslash title="src/components/RulesCard.ts"
+import { CollapsibleItemBuilder } from '@discordjs/builders';
+import { BuilderComponent } from '@seedcord/gateway';
+
+export class RulesCard extends BuilderComponent<'collapsible'> {
+    constructor() {
+        super('collapsible');
+
+        this.instance.addItems(
+            this.rule(
+                'Be kind',
+                'No insults, no slurs.'
+            ).setExpanded(true),
+            this.rule('No spam', 'One message per question.')
+        );
+    }
+
+    private rule(
+        label: string,
+        body: string
+    ): CollapsibleItemBuilder {
+        return new CollapsibleItemBuilder()
+            .setLabel(label)
+            .addTextDisplayComponents((text) =>
+                text.setContent(body)
+            );
+    }
+}
+```
+
+You can send a collapsible at the top of a message or add it inside a container.
+
 ## Which builder each key wraps
 
-Both the generic and the `super()` call take one of these keys.
+A `BuilderComponent` takes one of these keys in both its generic and its `super()` call.
 
 {/* prettier-ignore-start */}
 
@@ -136,7 +172,7 @@ Both the generic and the `super()` call take one of these keys.
 
 {/* prettier-ignore-end */}
 
-`BuilderComponent` takes every key in that table. `RowComponent` takes its own keys and wraps the children in an `ActionRowBuilder`. Its `actions` key holds buttons and overflow menus, and each `menu_*` key holds one select menu. So `RowComponent<'actions'>` types `this.instance` as a row of buttons and overflow menus. `BuilderComponent<'button'>` types it as the bare `ButtonBuilder` you would add to one.
+`BuilderComponent` takes every key in that table. `RowComponent` wraps its children in an `ActionRowBuilder` and takes its own keys: `actions`, `menu_string`, `menu_user`, `menu_role`, `menu_channel`, and `menu_mentionable`. That's why `RowComponent<'actions'>` types `this.instance` as a whole row, and `BuilderComponent<'button'>` types it as the bare `ButtonBuilder` you would add to one.
 
 ## Your bot color
 
@@ -311,4 +347,4 @@ Three things differ from a `BuilderComponent`:
 
 - **On Workers, keep renders out of the files that `bot.ts` imports.** Those files load at global scope, where Cloudflare blocks random values, and the renderer generates random ids. Handler files can render while they load.
 - **Set the color yourself.** `botColor` only applies when you read `.component`, so pass `accent_color` on each `Container`.
-- **Answer clicks with a [button handler](/components/buttons).** Set the button's `custom_id` with `encode()` from a [`CustomId`](ref:custom-id/CustomId) since the handler's route only matches those. `onClick` requires dressed's own callback handler, which seedcord doesn't run, so leave that out.
+- **Answer clicks with a [button handler](/components/actions).** Set the button's `custom_id` with `encode()` from a [`CustomId`](ref:custom-id/CustomId) because the handler's route only matches those. `onClick` requires dressed's own callback handler, which seedcord doesn't run, so leave that out.

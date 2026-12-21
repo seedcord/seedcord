@@ -28,7 +28,7 @@ templates/
 
 The folders inside a template become folders under `root`, which is `./src` in a scaffolded project. seedcord writes `components/{{pascal name}}.ts.hbs` to `components/` with the `.hbs` taken off, and the handler to `handlers/`. Any extension works in front of `.hbs`, like `.json.hbs`. seedcord ignores a file that doesn't end in `.hbs`.
 
-Each file is a [Handlebars](https://handlebarsjs.com/guide/) template. The sample builds a [custom id](/components/custom-ids) and a [button row](/components/buttons). Here's the component:
+Each file is a [Handlebars](https://handlebarsjs.com/guide/) template. The sample builds a [custom id](/components/custom-ids) and a [button row](/components/actions). Here's the component:
 
 ```hbs title="templates/Button/components/{{pascal name}}.ts.hbs"
 import { ButtonBuilder } from '@discordjs/builders';

@@ -63,11 +63,11 @@ export class Topics extends StringMenuHandler<[typeof TopicsId]> {
 }
 ```
 
-`this.values` holds what someone picked. On a string menu those are the `value` strings you set on the options, like `'releases'`. `this.params`, `this.match`, `this.update`, and `this.deferUpdate` all work as they do on [Buttons](/components/buttons).
+`this.values` holds what someone picked. On a string menu those are the `value` strings you set on the options, like `'releases'`. `this.params`, `this.match`, `this.update`, and `this.deferUpdate` all work as they do for [buttons and overflow menus](/components/actions).
 
 <Callout type="transport" only="gateway">
 
-Every gateway menu base takes discord.js's `CacheType` as a second type argument, defaulting to `'cached'`. [Buttons](/components/buttons) explains what that default claims about a DM. An http menu base takes only the route tuple.
+Every gateway menu base takes discord.js's `CacheType` as a second type argument, defaulting to `'cached'`.
 
 </Callout>
 
