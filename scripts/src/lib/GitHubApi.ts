@@ -13,7 +13,6 @@ interface NewRelease {
     target: string;
     title: string;
     body: string;
-    prerelease: boolean;
 }
 
 const PAGE_SIZE = 100;
@@ -153,7 +152,7 @@ export class GitHubApi {
     }
 
     // creating the release also creates its tag on target
-    async publishRelease({ tag, target, title, body, prerelease }: NewRelease): Promise<void> {
+    async publishRelease({ tag, target, title, body }: NewRelease): Promise<void> {
         const existing = await this.releaseByTag(tag);
         if (existing === undefined) {
             await this.octokit.rest.repos.createRelease({
@@ -161,8 +160,7 @@ export class GitHubApi {
                 tag_name: tag,
                 target_commitish: target,
                 name: title,
-                body,
-                prerelease
+                body
             });
             return;
         }

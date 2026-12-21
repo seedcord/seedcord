@@ -3,7 +3,7 @@ title: The framework's bus keys
 description: Subscribe to the events seedcord itself publishes on the bus, and see which transport publishes each one.
 ---
 
-seedcord publishes its own keys on `core.bus`, alongside the keys you declare yourself. Without them, logging every deploy, tracing each interaction, or posting faults to a channel means wrapping your own handlers and deploy script. You subscribe to them with [`@Subscribe`](ref:core/Subscribe) or `core.bus.on`, the same way you subscribe to [your own keys](/events/bus). You can't publish them yourself.
+seedcord publishes its own keys on `core.bus`, alongside the keys you declare yourself. Without them, logging every deploy, tracing each interaction, or posting faults to a channel would mean wrapping your own handlers and deploy script. You can subscribe to them with [`@Subscribe`](ref:core/Subscribe) or `core.bus.on`, the same way you subscribe to [your own keys](/events/bus). You can't publish them yourself.
 
 The `where` column lists which transport publishes each key.
 
@@ -28,7 +28,7 @@ The `where` column lists which transport publishes each key.
 
 <Callout type="transport">
 
-`anyInteraction` has a discord.js `Interaction` as its payload on gateway and an `APIInteraction` on http. If a subscriber calls a discord.js method on it, that subscriber compiles on gateway and fails to compile on http.
+`anyInteraction` has a discord.js `Interaction` as its payload on gateway and an `APIInteraction` on http. If a subscriber calls a discord.js method on it, that subscriber compiles on gateway, but not on http.
 
 On http, seedcord publishes it only after the request passes Ed25519 verification and the replay checks. A forged or repeated request never reaches it.
 
@@ -127,7 +127,7 @@ These two keys carry a fault out of your bot, to a log service or a Discord chan
 
 {/* prettier-ignore-end */}
 
-A reported `Notice` thrown from an autocomplete also publishes here since [`FaultSource`](ref:core/FaultSource) only has shapes for interactions and events. Check `error` with `instanceof Notice` if your subscriber treats the two differently.
+A reported `Notice` thrown from an autocomplete also publishes here because [`FaultSource`](ref:core/FaultSource) only has shapes for interactions and events. Check `error` with `instanceof Notice` if your subscriber treats the two differently.
 
 seedcord publishes `handledException` on a [`Notice`](ref:core/Notice) with `report` true.
 
@@ -143,9 +143,9 @@ seedcord publishes `handledException` on a [`Notice`](ref:core/Notice) with `rep
 
 {/* prettier-ignore-end */}
 
-An event `origin` has a third segment with the handler's name since one dispatch runs several of them.
+An event `origin` has a third segment with the handler's name, or the failing middleware's name, because one dispatch runs several of them.
 
-seedcord ships a subscriber for each of these keys and registers it for you. Each one [posts a card to a Discord webhook](/replying/reporting) once you set its environment variable.
+seedcord comes with a subscriber for each of these keys and registers it for you. Each one [posts a card to a Discord webhook](/replying/reporting) once you set its environment variable.
 
 ```txt title=".env"
 UNKNOWN_EXCEPTION_WEBHOOK_URL=https://discord.com/api/webhooks/...

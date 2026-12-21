@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/plugin-otel",
-    "version": "0.0.1",
+    "version": "0.1.0-rc.0",
     "description": "OpenTelemetry traces, metrics, and logs for seedcord bots.",
     "keywords": [
         "discord-bot",
@@ -113,7 +113,7 @@
     },
     "peerDependencies": {
         "@opentelemetry/api": "catalog:peer",
-        "@seedcord/core": "workspace:>=0.16.0-next.0",
+        "@seedcord/core": "workspace:^1.0.0-rc.0",
         "envapt": "catalog:peer",
         "typescript": "catalog:consumerTypes"
     },

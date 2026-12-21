@@ -3,7 +3,7 @@ title: Reloading in dev
 description: Reload your plugin and the files it loads when you save them under seedcord dev, and ask for a restart or a command refresh for the rest.
 ---
 
-When you save a handler, a command, or a subscriber under [`seedcord dev`](/tooling/dev), seedcord reloads it in the running bot without a restart. When you save a plugin that your bot file attaches, seedcord [starts it again](#saving-the-plugins-own-source) from the saved code. If your plugin loads a folder itself, your plugin's `onHmr` has to reload that folder. Otherwise the plugin keeps running the old code from that folder until you restart, and a restart reconnects a gateway bot to Discord.
+When you save a handler, a command, or a subscriber under [`seedcord dev`](/tooling/dev), seedcord reloads it in the running bot without a restart. When you save a plugin that your bot file attaches, seedcord [starts it again](#saving-the-plugins-own-source) from the saved code. If your plugin loads a folder itself, your plugin's `onHmr` has to reload that folder. Otherwise the plugin will keep running the old code from that folder until you restart the bot. A gateway bot reconnects to Discord when it restarts.
 
 ## What reaches `onHmr` when a file is saved
 
@@ -33,15 +33,15 @@ import { FolderExports, Plugin } from '@seedcord/gateway';
 
 import type { CoreBase, HmrUpdateEvent } from '@seedcord/gateway';
 
-interface Responder {
-    readonly keyword: string;
-    reply(): string;
+export abstract class Responder {
+    public abstract readonly keyword: string;
+    public abstract reply(): string;
 }
 type ResponderClass = new () => Responder;
 
 const isResponder = (value: unknown): value is ResponderClass =>
     typeof value === 'function' &&
-    typeof value.prototype?.reply === 'function';
+    value.prototype instanceof Responder;
 
 export class Responders extends Plugin {
     private readonly responders = new Map<
@@ -83,8 +83,6 @@ export class Responders extends Plugin {
 
 In `init()`, you call [`load()`](ref:core/FolderExports.load), which imports every file under `dir` and passes each export that `isResponder` accepts to `register`. `load()` runs the same way in production, so the bot registers its responders through one path whether dev is running or not. `isResponder` receives every value that a file exports, helpers and constants included. It has to select only your classes.
 
-If `responders/index.ts` re-exports the responder in `Greeting.ts`, `load()` still registers it once. `handle()` only unregisters it when neither `Greeting.ts` nor `index.ts` exports it, so deleting `index.ts` leaves the responder still replying.
-
 ### What happens for each type
 
 In `onHmr`, you pass each event to [`handle()`](ref:core/FolderExports.handle). It ignores files outside `dir` and does this for each `type`:
@@ -99,11 +97,7 @@ In `onHmr`, you pass each event to [`handle()`](ref:core/FolderExports.handle). 
 
 {/* prettier-ignore-end */}
 
-If a file throws while it imports, `handle()` has already unregistered its old exports. If `rollback` is on, which it is by default, `handle()` registers them again and logs a warning. If you set [`dev.hmr.rollback`](/build/config#every-key) to `false`, `handle()` leaves them unregistered until you save the file and it imports cleanly. The Tooling tab walks through [saving a file that throws on import](/tooling/hot-reload#a-file-that-throws-on-import) for your own handlers.
-
-If your `register` throws, `handle()` unregisters whatever that file registered before the throw. It tries the file again the next time `handle()` unregisters something. Say you add a check to `register` that throws on a keyword that's already taken, then move a responder to a new file. The new file often loads before the old one unloads, so the first try fails. The retry succeeds once `handle()` unregisters the old file's responder.
-
-Each reload logs one line at debug level through a copy of your plugin's logger that writes to the `hmr` [channel](/built-ins/logger-config#one-channel-at-a-time). An update logs a line like "Reloaded Greeting from responders/Greeting.ts in 4ms".
+If a file throws while it imports, `handle()` has already unregistered its old exports. If `rollback` is on, which it is by default, `handle()` registers them again and logs a warning. If you set [`dev.hmr.rollback`](/build/config#every-key) to `false`, `handle()` leaves them unregistered until you save the file and it imports cleanly. Your own handlers behave the same way when you [save a file that throws on import](/tooling/hot-reload#a-file-that-throws-on-import).
 
 ### Undoing what a registration made
 
@@ -115,7 +109,7 @@ Keep anything else that `register` starts in a map keyed the same way, like a ti
 
 A `FolderExports` covers one folder and one kind of value. For a second kind, like reaction responders that answer an emoji, make a second `FolderExports` with its own `is`, `register`, and `unregister`. Call `load()` on both in `init()`, and `handle()` on both in `onHmr()`. Each one ignores saves outside its own folder.
 
-If the reactions folder is a subfolder of the responders folder, pass it to the first instance as `exclude: [reactionsDir]`. Without it, the responders instance imports the reaction files too, and if a reaction file throws on import, its error is logged twice. A relative path in `exclude` resolves against `root` from `seedcord.config.ts`.
+If the reactions folder is a subfolder of the responders folder, pass it to the first instance as `exclude: [reactionsDir]`. Otherwise the responders instance imports the reaction files as well. A relative path in `exclude` resolves against `root` from `seedcord.config.ts`.
 
 ## Files read once
 
@@ -184,9 +178,7 @@ export class Descriptions extends Plugin {
 }
 ```
 
-Each file in `descriptions` holds the description for the command it's named after, so `ban.txt` would have the description of `/ban` for example. [`readFiles`](ref:utils/readFiles) only reads a folder that you list in [`files`](/build/data-files). If you list `descriptions` there and save `ban.txt`, `seedcord dev` shows the same prompt as it does for a command file. When you answer `y`, seedcord runs `prepareCommands` again before it sends your commands.
-
-If a pattern starts with `!`, saving a file that it matches doesn't show the prompt. A `descriptions/README.txt` doesn't change any command. Add `'!descriptions/README.txt'` to the list to skip the prompt for it. Outside `seedcord dev`, seedcord never reads these patterns.
+Each file in `descriptions` holds the description for the command it's named after. For example, `ban.txt` holds the description of `/ban`. [`readFiles`](ref:utils/readFiles) only reads a folder that you list in [`files`](/build/data-files). If you list `descriptions` there and save `ban.txt`, `seedcord dev` shows the same prompt as it does for a command file. When you answer `y`, seedcord runs `prepareCommands` again before it sends your commands.
 
 ## Saving the plugin's own source
 

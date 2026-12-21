@@ -1,5 +1,16 @@
 # @seedcord/plugin-linked-roles
 
+## 0.2.2-rc.0
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/core` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/plugin-oauth` 0.3.0 → 0.3.1-rc.0
+
 ## 0.2.1
 
 ### 🩹 Patch

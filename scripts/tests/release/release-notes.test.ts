@@ -343,7 +343,7 @@ describe('ReleaseNotes', () => {
         ).toThrow(/configs/);
     });
 
-    it('labels a 1.0.0 entry as stable', () => {
+    it('labels a 1.0.0 entry as stable and lists it above the breaking changes', () => {
         const embed = {
             name: 'discord-component-embed',
             version: '1.0.0',
@@ -353,6 +353,10 @@ describe('ReleaseNotes', () => {
                 '# discord-component-embed',
                 '',
                 '## 1.0.0',
+                '',
+                '### 💥 Major (breaking)',
+                '',
+                '- Dropped the `legacy` preset.',
                 '',
                 '### 🎉 Stable',
                 '',
@@ -368,8 +372,9 @@ describe('ReleaseNotes', () => {
             entries: new ReleaseEntries([embed])
         }).body();
 
-        expect(body).toContain('**🎉 Stable**\n\n- Now stable at 1.0.0.');
-        expect(body).not.toContain('Breaking');
+        expect(body).toContain(
+            '**🎉 Stable**\n\n- Now stable at 1.0.0.\n\n**💥 Breaking**\n\n- Dropped the `legacy` preset.'
+        );
     });
 
     it('lists a change made in more than one package once, under the packages it touched', () => {

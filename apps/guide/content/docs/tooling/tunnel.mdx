@@ -15,7 +15,7 @@ An [edge bot](/tooling/dev#running-an-edge-bot) uses the same tunnel. `seedcord 
 
 ## What cloudflared does
 
-`cloudflared` is a small program from Cloudflare. You run it on your machine. It opens a connection to Cloudflare, and Cloudflare gives you a public https address. Anything posted to that address comes back through the same connection to your local port.
+`cloudflared` is a small program from Cloudflare that runs on your machine. It opens a connection to Cloudflare, and Cloudflare gives you a public https address. Anything posted to that address comes back through the same connection to your local port.
 
 You don't change your router or firewall since your machine only makes outgoing connections.
 
@@ -60,7 +60,7 @@ Cloudflare assigns a fresh hostname every run, so the last step writes new addre
 
 <Callout type="warning">
 
-A quick tunnel can stop working after your machine sleeps or changes networks. `cloudflared` keeps running, but its hostname doesn't resolve anymore so Discord's interactions stop reaching your bot. `seedcord dev` doesn't log anything when this happens. Quit `seedcord dev` and start it again to get a new tunnel. Pressing `r` won't fix it because a restart keeps the same tunnel.
+A quick tunnel can stop working after your machine sleeps or changes networks. `cloudflared` keeps running, but its hostname doesn't resolve anymore, so Discord's interactions stop reaching your bot. `seedcord dev` doesn't log anything when this happens. Quit `seedcord dev` and start it again to get a new tunnel. Pressing `r` won't fix it because a restart keeps the same tunnel.
 
 </Callout>
 
@@ -104,4 +104,4 @@ Your bot keeps running through each of these, and seedcord logs the error to the
 
 The last row also turns the tunnel's status in the sidebar to `lost`.
 
-`CliTunnelNotVerified` usually has one cause. Discord checks an endpoint by posting its own signed ping to it, and that ping fails until Discord's DNS resolver can resolve the new hostname. Pasting the same address into the developer portal keeps failing for about half an hour since Discord's resolver holds the failed lookup that long. Press `r` to restart. That opens a fresh tunnel with a new hostname and tries again.
+`CliTunnelNotVerified` usually has one cause. Discord checks an endpoint by posting its own signed ping to it, and that ping fails until Discord's DNS resolver can resolve the new hostname. Pasting the same address into the developer portal keeps failing for about half an hour since Discord's resolver holds the failed lookup that long. Press `r` to restart. That opens a fresh tunnel with a new hostname and tries again. If a fresh tunnel fails the same way, check that `DISCORD_PUBLIC_KEY` matches your application because Discord signs its ping with that key.

@@ -28,46 +28,17 @@ export async function down(db: Kysely<any>): Promise<void> {
 }
 ```
 
-`up` creates the `users` table, while `down` deletes it. Both take `Kysely<any>` because each migration runs against whatever tables the migrations before it created. On SQLite, an `integer` primary key fills itself in. On Postgres, write `serial` or an identity column for `id`. Your [schema](/plugins/kysely-schema) describes the tables as they are once every migration has run.
+`up` creates the `users` table, and `down` deletes it. Both accept `Kysely<any>` because each migration runs against whatever tables the earlier migrations created. On SQLite, an `integer` primary key fills itself in. On Postgres, write `serial` or an identity column for `id`. Your [schema](/plugins/kysely-schema) describes the tables as they are once every migration has run.
 
 ## Where to put the files and how to order them
 
 The plugin reads one folder, the `path` under `migrations`, and its subfolders too. A relative `path` is relative to `root` and has to point inside it, as [the folder rules](/plugins) describe. With `root: './src'`, `'./migrations'` means `src/migrations`.
 
-Every code file in that folder has to be a migration. If a file doesn't export `up`, the plugin throws `PluginKyselyInvalidMigrationModule` with the file's path. Keep helper files outside the folder. The plugin reads the same code files as [`importFiles`](ref:utils/importFiles).
+Every file that the plugin reads from that folder has to be a migration. If a file doesn't export `up`, the plugin throws `PluginKyselyInvalidMigrationModule` with the file's path, so make sure you keep helper files outside the folder.
 
-<Callout type="warning">
-
-The plugin skips a `.cjs` or `.cts` file without an error, so that migration never runs.
-
-</Callout>
-
-Kysely compares the names of your migrations against the names recorded in its table to find the ones that haven't run. A migration's name is its file name without the folder or the extension, so `001-create-users.ts` is recorded as `001-create-users`. Moving that file into a subfolder keeps its name. If two files in different folders share a name, like `users/001-init.ts` and `guilds/001-init.ts`, the plugin throws `CoreDuplicateName` with both paths.
+Kysely compares the names of your migrations against the names recorded in its table to find the ones that haven't run. A migration's name is its file name without the folder or the extension, so `001-create-users.ts` is recorded as `001-create-users`.
 
 Kysely sorts the pending migrations by the character codes in their names before it runs them. Start each file name with a number like `001-` or a timestamp to set the order. Pad the number with zeros because `10-add-streaks` sorts before `9-create-users`.
-
-The first sample exports `up` and `down` by name. A migration file can also default-export one object holding both functions:
-
-```ts twoslash title="src/migrations/002-add-username.ts"
-import type { Kysely } from 'kysely';
-// ---cut---
-export default {
-    async up(db: Kysely<any>): Promise<void> {
-        await db.schema
-            .alterTable('users')
-            .addColumn('username', 'text')
-            .execute();
-    },
-    async down(db: Kysely<any>): Promise<void> {
-        await db.schema
-            .alterTable('users')
-            .dropColumn('username')
-            .execute();
-    }
-};
-```
-
-Each file can use either form. If a file has a default export with an `up` function, the plugin reads that one and ignores the file's named exports.
 
 ### corrupted migrations: previously executed migration is missing
 
@@ -77,7 +48,7 @@ Kysely throws this error when its table lists a migration name that doesn't matc
 corrupted migrations: previously executed migration 001-create-users is missing
 ```
 
-The recorded name omits the file extension, so `001-create-users.ts` under `seedcord dev` and `001-create-users.js` in your built bot match the same recorded name. You get the error if you rename or delete a migration file after a database ran it. To fix it, put the file back under its old name.
+You get it if you rename or delete a migration file after a database ran it. To fix it, put the file back under its old name.
 
 ## When they run
 
@@ -95,7 +66,7 @@ By default the plugin runs every pending migration while the bot starts. If a mi
 
 {/* prettier-ignore-end */}
 
-Set it to `false` to choose when migrations run. You then call a [migration method](#running-them-yourself) yourself, like from an owner-only command.
+You can set it to `false` to choose when migrations run. You'll then need to call a [migration method](#running-them-yourself) yourself, like from an owner-only command.
 
 ```ts twoslash
 import { Kysely } from '@seedcord/plugin-kysely';
@@ -117,7 +88,7 @@ seedcord.attach('db', Kysely, {
 
 With `onStartup: false`, this bot starts on whatever tables the database already has.
 
-Under `seedcord dev`, saving a file in the migrations folder prompts a restart. The plugin ran the migrations when the bot started, so if `seedcord dev` reloaded the file in place, the plugin wouldn't run the new migration.
+Under `seedcord dev`, saving a file in the migrations folder prompts a restart because the plugin only runs migrations when the bot starts.
 
 ## Running them yourself
 
@@ -129,15 +100,15 @@ You can also run migrations from your own code, like an owner-only command that 
 | --- | --- |
 | [`migrate(options?)`](ref:plugin-kysely/Kysely.migrate) | runs to the latest migration, or to the target or direction you pass |
 | [`migrateUp(options?)`](ref:plugin-kysely/Kysely.migrateUp) | runs one pending migration, or `steps` of them |
-| [`migrateDown(options?)`](ref:plugin-kysely/Kysely.migrateDown) | reverts the last migration, or the last `steps` of them. It stops at a migration without a `down` |
+| [`migrateDown(options?)`](ref:plugin-kysely/Kysely.migrateDown) | reverts the last migration, or the last `steps` of them. It stops at a migration without a `down` and keeps that migration's row |
 | [`listMigrations()`](ref:plugin-kysely/Kysely.listMigrations) | every migration, run or pending |
 | [`listPendingMigrations()`](ref:plugin-kysely/Kysely.listPendingMigrations) | the ones that haven't run yet |
 
 {/* prettier-ignore-end */}
 
-`migrateUp` and `migrateDown` take a [`StepMigrationOptions`](ref:plugin-kysely/StepMigrationOptions), whose only key is `steps`. `listMigrations()` returns Kysely's `MigrationInfo` objects. Each one's `executedAt` holds a `Date` once that migration has run, and `undefined` before.
+`migrateUp` and `migrateDown` accept a [`StepMigrationOptions`](ref:plugin-kysely/StepMigrationOptions), whose only key is `steps`. `listMigrations()` returns Kysely's `MigrationInfo` objects. Each one's `executedAt` holds a `Date` once that migration has run, and `undefined` before it runs.
 
-`migrate` takes three optional keys. If you pass a `target`, `migrate` ignores `direction` and `steps`.
+`migrate` has three optional keys. If you pass a `target`, `migrate` ignores `direction` and `steps`.
 
 {/* prettier-ignore-start */}
 
@@ -166,15 +137,13 @@ That call runs the `down` of every migration that has one, newest first. Each on
 
 <Callout type="warning">
 
-If a migration in that range is missing its `down`, Kysely skips it and keeps its row in the migrations table, then still rolls back every older one. The next start throws "corrupted migrations: expected previously executed migration" because the recorded list no longer starts with your first migration. Give every migration a `down` before you roll back to `NO_MIGRATIONS`.
+If a migration in that range is missing its `down`, Kysely skips it and keeps its row in the migrations table, then still rolls back every older one. The next start throws "corrupted migrations: expected previously executed migration" because the recorded list no longer starts with your first migration. Make sure every migration has a `down` before you roll back to `NO_MIGRATIONS`.
 
 </Callout>
 
-Under `'up'` or `'down'`, `steps` has to be a whole number of zero or more. If it's a fraction, a negative number, `NaN`, or `Infinity`, the method throws `PluginKyselyInvalidStepCount`. Zero leaves the database as it is. If you pass any other `direction`, `migrate` throws `PluginKyselyUnknownDirection`.
-
 ## When a migration fails
 
-If a migration throws an `Error`, you get that error unchanged, so a failing `CREATE TABLE` shows you the database's own message. For anything else a migration throws, the plugin throws `PluginKyselyNonErrorFailure`. If the migrations folder is missing, you get `CorePathUnreadable` under `seedcord dev` and `CoreDirectoryNotBuilt` in a built bot.
+If a migration throws, you get that error unchanged, so a failing `CREATE TABLE` shows you the database's own message.
 
 ## The rest of the options
 

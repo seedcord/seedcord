@@ -29,14 +29,14 @@ interface ListingJson {
     onlyOnDiscord: DiscordEmoji[];
 }
 
-export function listingJson({ session, root, folder, diff }: EmojiState): ListingJson {
+export function listingJson({ session, configDir, folder, diff }: EmojiState): ListingJson {
     const listed = (emoji: EmojiFile): ListedFile => ({
         ...pick(emoji, ['name', 'key', 'mime']),
         file: posixRelative(folder, emoji.file)
     });
     return {
         application: pick(session.app, ['name', 'id']),
-        folder: posixRelative(root, folder),
+        folder: posixRelative(configDir, folder),
         uploaded: diff.uploaded.map(({ file, emoji }) => ({ ...listed(file), id: emoji.id })),
         notUploaded: diff.missing.map(listed),
         onlyOnDiscord: diff.onlyOnDiscord.map((emoji) => pick(emoji, ['name', 'id']))

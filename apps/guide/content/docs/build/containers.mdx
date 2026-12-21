@@ -9,7 +9,7 @@ A bot on Cloudflare Workers never runs in a container, so this page doesn't appl
 
 </Callout>
 
-The build doesn't pack the bot's dependencies into `dist`. At runtime the bot imports `@seedcord/gateway` or `@seedcord/http` from `node_modules`, so the image needs the `dist` folder, `package.json`, and the production `node_modules`. [The server page](/build/server#running-it) states the same rule for a host you copy files to.
+The build doesn't pack the bot's dependencies into `dist`. At runtime the bot imports `@seedcord/gateway` or `@seedcord/http` from `node_modules`, so the image needs the `dist` folder, `package.json`, and the production `node_modules`, the same files that [a server host](/build/server#running-it) needs.
 
 ## A production Dockerfile
 
@@ -70,7 +70,7 @@ CMD ["node", "--enable-source-maps", "dist/index.mjs"]
 | line | why it's there |
 | --- | --- |
 | the first `COPY` in `build` and `deps` | It copies the files that pnpm writes. If you use another package manager, replace them and the install commands with yours. |
-| `npm install -g pnpm@12` | The [node images](https://hub.docker.com/_/node) for node 25 and later don't ship corepack, so `corepack enable` fails in them. |
+| `npm install -g pnpm@12` | The [node images](https://hub.docker.com/_/node) for node 25 and later don't include corepack, so `corepack enable` fails in them. |
 | `@12` | Pin the major version of pnpm that wrote your lockfile. A newer major version can reject the lockfile under `--frozen-lockfile`. |
 | `pnpm install` in `build` | It installs the dev dependencies too because `seedcord build` runs your type check, and the type checker is a dev dependency. |
 | `pnpm run build` | It runs the `build` script, which a bot from `pnpm create seedcord` has in its `package.json`. |
@@ -228,6 +228,6 @@ The editor reads `dockerComposeFile` and attaches to the `bot` service at `/app`
 
 The `..:/app` bind mount puts your machine's `node_modules` inside the container. Its native binaries are built for your machine's OS. If that's macOS or Windows, `seedcord build` fails in the container with rolldown's "Cannot find native binding". The named volume over `/app/node_modules` hides the host copy, and the editor runs `postCreateCommand` to install one for the container.
 
-In `postCreateCommand`, npm installs pnpm first because the node images for node 25 and later don't ship corepack. The editor runs `postStartCommand` on every start, and its `pnpm run codegen` regenerates [`seedcord-gen.ts`](/tooling/codegen) to match the source you're editing. A bot from `pnpm create seedcord` has the `codegen` script.
+In `postCreateCommand`, npm installs pnpm first because the node images for node 25 and later don't include corepack. The editor runs `postStartCommand` on every start, and its `pnpm run codegen` regenerates [`seedcord-gen.ts`](/tooling/codegen) to match the source you're editing. A bot from `pnpm create seedcord` has the `codegen` script.
 
 The db service gives you a postgres database for local work at `db:5432`. The password in your local `DATABASE_URL` has to match `POSTGRES_PASSWORD` in `.devcontainer/compose.yml`.

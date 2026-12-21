@@ -5,7 +5,7 @@ description: Deploy your bot to a VPS or a container by building one folder you 
 
 A host like a VPS, a [container](/build/containers), or Railway runs one process for you. You give it a folder and one command that starts it, and that folder shouldn't carry your `src`, your dev dependencies, or the seedcord CLI.
 
-`seedcord build` writes that folder. Point `build.start` at the file that starts your bot. [seedcord.config.ts](/build/config) covers `root`, `instance`, and the other keys.
+`seedcord build` writes that folder. In [`seedcord.config.ts`](/build/config), point `build.start` at the file that starts your bot.
 
 ```ts twoslash title="seedcord.config.ts"
 import { defineConfig } from 'seedcord';
@@ -45,7 +45,7 @@ seedcord v1.0.0  build
 
 Each `✔︎` line of the build output is one step. The three that do the work:
 
-- **load bot** imports your `instance` file and constructs the bot, the same way `seedcord dev` does. An env value your config reads at construction has to exist in CI too, or the build stops here.
+- **load bot** imports your `instance` file and constructs the bot, the same way `seedcord dev` does. If your bot's config reads an env value when it's constructed, that value has to exist in CI too. Otherwise the build will stop here.
 - **type check** runs `tsc --noEmit` against the `tsconfig.json` beside `seedcord.config.ts`, from your project's own `typescript`. [`build.tsconfig`](/build/config) points it at another file.
 - **bundle** runs Vite and writes `dist`, with `index.mjs` as the entry, one `.js` file for each of your modules, and a source map beside each. The build doesn't minify the code. [Every code file under `root`](/build/config#keep-tool-files-outside-root) builds, whether or not your bot imports it. Always run `index.mjs` because it sets the paths that the `.js` files read.
 
@@ -79,9 +79,9 @@ The printed `run` line doesn't include the flag, so add it yourself. Without it,
 
 To run it on a host, copy the whole `dist` folder there, along with `package.json` and your production dependencies since `dist` imports packages like `@seedcord/gateway` from `node_modules`.
 
-The bot's [web server](#the-web-server) listens on port 3000. To use another port, set `server.port` in `new Seedcord({ ... })`. [Reading a value](/build/env#reading-a-value) has a sample that takes it from a `PORT` variable.
+The bot's [web server](#the-web-server) listens on port 3000. To use another port, set `server.port` in `new Seedcord({ ... })`, or [read it from a `PORT` variable](/build/env#reading-a-value).
 
-If you copy only `dist` and `package.json` to your host, the bot looks for `.env` in a different place. [A built bot's .env files](/build/env#in-a-built-bot) has both cases.
+If you copy only `dist` and `package.json` to your host, the bot [looks for `.env` in a different place](/build/env#in-a-built-bot).
 
 ## One file with Bun
 
@@ -157,7 +157,7 @@ Cloudflare runs the server for a bot on Workers, so its `server` takes only `url
 
 Most hosting platforms call an http endpoint to check that your process is still alive. The health path answers 503 until every plugin's `ready()` has finished, then 200. Once shutdown starts, it answers 503 again. It answers the same way under `seedcord dev`.
 
-Set `health` to another path if your host expects its health check somewhere else, or to `false` if your host doesn't call it. A gateway bot with `health: false` opens its server only if a plugin has [`fetch()`](ref:core/Plugin.fetch).
+Set `health` to another path if your host expects its health check somewhere else, or to `false` if your host doesn't call it. A gateway bot with `health: false` opens its server only if something else needs it, like a plugin with [`fetch()`](ref:core/Plugin.fetch), a webhook event handler, or your pages.
 
 ### Your bot's address
 
@@ -173,7 +173,7 @@ You don't have to set `url` while you develop. Under `seedcord dev`, a bot witho
 
 ## When the build fails
 
-The build prints the error under the step that failed. Problems in `seedcord.config.ts` itself, like an `outDir` that holds `root`, come first, all at once. [Config mistakes](/build/config#config-mistakes) lists them.
+The build prints the error under the step that failed. [Problems in `seedcord.config.ts` itself](/build/config#config-mistakes), like an `outDir` that holds `root`, come first, all at once.
 
 {/* prettier-ignore-start */}
 

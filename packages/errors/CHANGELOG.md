@@ -1,5 +1,21 @@
 # @seedcord/errors
 
+## 1.0.0-rc.0
+
+### 💥 Major (breaking)
+
+- Renamed `CorePluginAroundDispatchThrew` and `CorePluginAroundDispatchNext` to `CorePluginAroundThrew` and `CorePluginAroundNext`. ([#502](https://github.com/seedcord/seedcord/pull/502))
+- Removed the `CoreBusEmitUnavailable` code because `core.bus` no longer has an `emit` method that throws it. ([#505](https://github.com/seedcord/seedcord/pull/505))
+- Renamed `CorePluginKvOutsideAttach` to `CorePluginOutsideAttach` because `this.around()` now throws it too, like `this.kv`, on a plugin that `attach()` didn't build. ([#502](https://github.com/seedcord/seedcord/pull/502))
+
+### ✨ Minor
+
+- Added the `CoreRestRouteUnavailable` error code for the `aroundRest` hook. ([#502](https://github.com/seedcord/seedcord/pull/502))
+
+### 🩹 Patch
+
+- `CliTunnelNotVerified` now also covers a webhook events URL that Discord rejected. ([#501](https://github.com/seedcord/seedcord/pull/501))
+
 ## 0.17.1
 
 ### 🩹 Patch

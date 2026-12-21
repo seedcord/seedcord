@@ -11,9 +11,9 @@ Your bot is running and answering `/ping`. Everything after this page is what yo
 - **Replying.** Which reply method Discord allows from which state, how one `throw` stops a command and tells the user why, and the helpers for building the text you send.
 - **Components.** The class that wraps a discord.js builder, then buttons, select menus, modals, and pagination. Discord hands a click back as a plain string. seedcord gives you back the fields you put in it, typed.
 - **Checks.** Gates that run before your handler and refuse by throwing, like permissions, cooldowns, and rules you write. Middleware that runs around every handler, and the order seedcord runs them all in.
-- **Events.** Messages, members, reactions, and the rest of what discord.js emits, on gateway. Publishing and subscribing to your own works on either transport.
+- **Events.** Messages, members, reactions, and the rest of what discord.js emits, on gateway. You can also publish and subscribe to your own events on either transport.
 - **Built-ins.** The kv store for keeping records between interactions, the drivers that keep them through a restart, and logging.
-- **Plugins.** Adding a database or anything else your bot needs, reachable from every handler and typed. Attaching one, its lifecycle, and the Mongoose and Kysely plugins.
+- **Plugins.** Adding a database or anything else your bot needs, reachable from every handler and typed. Attaching one, its lifecycle, and the first-party plugins that seedcord maintains.
 - **Writing plugins.** Building your own plugin, limiting where it runs, reloading it in dev, testing it in a bot on your machine, and publishing it.
 - **Tooling.** The dev loop, codegen, `seedcord commands`, the tunnel an http bot runs behind, the lint rules for a seedcord project, and `seedcord ask`, which searches this guide from your terminal in natural language.
 - **Build & deploy.** How seedcord runs your bot through Vite, every config key, Vite plugins, `.env` modes, and building for a server, Cloudflare Workers, an npm package, or a route in your own server.
@@ -29,6 +29,35 @@ Your bot is running and answering `/ping`. Everything after this page is what yo
 ## The reference
 
 [seedcord.org/docs](https://seedcord.org/docs) lists every exported symbol with its signature and its documentation, plus every error code and what throws it.
+
+## Upgrading
+
+seedcord follows semver from 1.0, which means a 1.x minor or patch won't need a rewrite of your bot. `seedcord`, both transports, and the packages under them share one version number to make it easy for you to know which versions are compatible with each other. Update `seedcord` and your transport together because the CLI refuses to load your bot if the transport doesn't match its version:
+
+<Shell add="-D seedcord@^1" />
+
+<Shell add="@seedcord/gateway@^1" />
+
+<Callout type="transport" only="http">
+
+<Shell add="@seedcord/http@^1" />
+
+</Callout>
+
+Then run [`seedcord codegen`](/tooling/codegen), or start `seedcord dev` (it runs codegen when it starts).
+
+Plugins upgrade separately. Each one has its own version, and most are still on 0.x. That's why you should check a plugin's changelog before you update it.
+
+### What a minor can still change
+
+A 1.x minor can still need a small change in your bot. It can:
+
+- add members to [`Seedcord`](ref:gateway/Seedcord), [`Core`](ref:gateway/Core), [`Plugin`](ref:core/Plugin), and the handler bases
+- add logger channels, exports, and error codes
+- raise the minimum version of a peer dependency like `discord.js` within its current major
+- change what `seedcord codegen` writes
+
+If a new member has the same name as one of your plugin keys or a field on your own handler, TypeScript or the bot's startup reports the clash. You'll need to rename yours then. To catch a clash before you upgrade, check the minor's changelog because it lists everything that the minor adds.
 
 ## If you get stuck
 

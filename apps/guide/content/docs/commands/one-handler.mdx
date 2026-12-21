@@ -3,7 +3,7 @@ title: One handler, several commands
 description: Answer several slash commands or subcommands from one handler class, and branch on the route that ran.
 ---
 
-Two commands that share most of their work become two handler classes, plus a helper you import into both. Instead, handle both in a single handler class. You write the list in the decorator and again in the generic.
+By hand, two commands that share most of their work would become two handler classes plus a helper you import into both. With seedcord, one handler class can answer both. Put both routes in `@SlashRoute` and in the generic:
 
 ```ts twoslash title="src/handlers/Moderation.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -24,11 +24,11 @@ export class Moderation extends SlashHandler<'ban' | 'kick'> {
 }
 ```
 
-Each case receives that route's own options, so `reason` is there in the `ban` case even though `kick` never declares it.
+Each case receives that route's own options, so `reason` is right there in the `ban` case, even though `kick` never declares it.
 
 ## Subcommands work the same way
 
-List a route with a slash the same as any other. One handler can answer every leaf of a command.
+seedcord has built-in support for subcommands as well. Join the command name and the subcommand name with a slash, like so:
 
 ```ts twoslash title="src/handlers/Role.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -48,7 +48,7 @@ export class Role extends SlashHandler<'role/add' | 'role/remove'> {
 
 ## Options every route shares
 
-`this.options` on the class holds the options every route in the list declares. `ban` and `kick` both take `target`, so it's there.
+`this.options` on the class holds the options that every route in the list declares. `ban` and `kick` both take `target`, so `this.options` has it.
 
 ```ts twoslash
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -79,17 +79,17 @@ class Moderation extends SlashHandler<'ban' | 'kick'> {
 }
 ```
 
-`reason` belongs to `ban` alone, so you read it inside that case.
+`reason` belongs to `ban` alone, so you have to read it inside that case.
 
 ## Both lists must carry the same routes
 
-Adding a route to one list and forgetting the other is a compile error on the decorator line. TypeScript opens that error on a generic line about the decorator. The sentence you want sits a couple of lines further in:
+A route that's in one list and missing from the other gets flagged on the decorator line. The first line of that error is generic, and the sentence that tells you what's wrong comes a couple of lines further in:
 
 ```txt output
-SlashHandler declares a route that the SlashRoute decorator does not list
+SlashRoute does not match the SlashHandler generic
 ```
 
-Most seedcord type errors carry a plain sentence like that one somewhere in the type noise. Read past the first line and look for it.
+Most seedcord type errors carry a plain sentence like that one somewhere in the type noise, so read past the first line and look for it.
 
 ```ts twoslash
 // @errors: 1238
@@ -103,7 +103,7 @@ class Moderation extends SlashHandler<'ban' | 'kick'> {
 
 ## Every route needs a case
 
-Your editor lists the routes still waiting for one.
+Your editor lists the routes that still need one.
 
 ```ts twoslash
 // @noErrors
@@ -120,7 +120,7 @@ class Moderation extends SlashHandler<'ban' | 'kick'> {
 }
 ```
 
-A `match` that's missing one of them is a compile error.
+Your editor flags `match` if it doesn't have a case for every route.
 
 ```ts twoslash
 // @errors: 2345
@@ -162,11 +162,11 @@ class Moderation extends SlashHandler<'ban' | 'kick'> {
 }
 ```
 
-`outcome` is a union of both shapes because each case returned its own. `kick` returns a promise, and `match` waits for it before it resolves.
+`outcome` is a union of both objects because each case returns its own. `kick` returns a promise, and `match` waits for it before it resolves.
 
 ### Make every case return the same type
 
-A union accepts whatever each case returns, so TypeScript only reports a wrong return at the code that reads the result. To get the error on the case itself, pass the type that every case must return.
+Without a type argument, `match` returns a union of whatever each case returns, so TypeScript only reports a wrong return at the code that reads the result. To get the error on the case itself, pass the type that every case must return.
 
 ```ts twoslash
 // @errors: 2322
@@ -189,6 +189,6 @@ TypeScript reports the error on `kick`, which returns a number. `summary` is a `
 
 <Callout type="warning">
 
-Write the cases inline when you pass a type. If you pass a map stored in a variable, TypeScript doesn't reject an extra key, so that key compiles and never runs.
+Write the cases inline when you pass a type. If you pass an object stored in a variable, TypeScript doesn't reject an extra key, so that case compiles and never runs.
 
 </Callout>

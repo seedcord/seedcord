@@ -1,5 +1,38 @@
 # @seedcord/core
 
+## 1.0.0-rc.0
+
+### 💥 Major (breaking)
+
+- `core.bus` now has only `publish`, `on`, `once`, `off`, and `waitFor`, and `publish` no longer returns a boolean. Call `off` where you called `removeListener`. ([#505](https://github.com/seedcord/seedcord/pull/505))
+- `FolderExports` no longer takes `dir: null`. ([#505](https://github.com/seedcord/seedcord/pull/505))
+- Moved `DispatchEvent` from `@seedcord/core` to `@seedcord/core/plugin`, next to the other plugin hook types. Importing it from `@seedcord/gateway` or `@seedcord/http` still works. ([#502](https://github.com/seedcord/seedcord/pull/502))
+
+### ✨ Minor
+
+- Added the `aroundKv` plugin hook. It wraps kv reads, writes, and deletes, so a plugin can time a slow driver or run the call inside a tracing context. ([#502](https://github.com/seedcord/seedcord/pull/502))
+- Added the `aroundRequest` plugin hook, which wraps each request to a plugin's `fetch` or the interactions engine. A plugin can time a route with it or run the route inside a tracing context. ([#502](https://github.com/seedcord/seedcord/pull/502))
+- Added the `aroundRest` plugin hook. It wraps each Discord REST call that the bot makes, discord.js's own calls included, so a plugin can time the call or run it inside a tracing context. ([#502](https://github.com/seedcord/seedcord/pull/502))
+- Added the `aroundWork` plugin hook and the protected `this.around()` method that runs it. Wrap work that your plugin starts itself, like a job on a timer, in `this.around()` to run every attached plugin's `aroundWork` hook around it. ([#502](https://github.com/seedcord/seedcord/pull/502))
+- Added `transport` and `runtime` to `CoreBase`, so a plugin built on core's `Plugin` can read which transport the bot uses and whether it runs on a server or on Workers. ([`4d75d66`](https://github.com/seedcord/seedcord/commit/4d75d66cec7d9e0638706aeec5f0cf9454ebbe8e))
+- Added `WebhookEvents` and its payload types for the webhook events that Discord posts to a bot. Event handlers on both transports take them. ([#501](https://github.com/seedcord/seedcord/pull/501))
+- Added the `rateLimited` bus key, which seedcord publishes each time the REST client holds a request until a Discord rate limit resets. seedcord also logs the wait at debug level on the `bot` channel. ([`831ab41`](https://github.com/seedcord/seedcord/commit/831ab41e8439b823f492b86d52dd5fcbdda442ad))
+
+### 🩹 Patch
+
+- `@seedcord/gateway` and `@seedcord/http` import more internals from here. ([#500](https://github.com/seedcord/seedcord/pull/500))
+- Fixed `core.url` under `seedcord dev` on a gateway bot with `dev.tunnel` set to a URL. It returned your localhost address, so a plugin like OAuth built its links from localhost. ([#501](https://github.com/seedcord/seedcord/pull/501))
+- Fixed `FolderExports` importing the files under its `exclude` folders when it loads. If a file there threw on import, `load()` and `scan()` threw too, and the error showed up twice in your logs. ([`1a4c469`](https://github.com/seedcord/seedcord/commit/1a4c469ba47ca459906d22bb63446de89fcdda92))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/event-emitter` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/logger` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/types` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/custom-id` 0.25.1 → 1.0.0-rc.0
+
 ## 0.15.0
 
 ### 💥 Breaking

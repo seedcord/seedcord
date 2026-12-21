@@ -7,8 +7,6 @@ tokens:
   - 'powers?'
   - 'powering'
   - 'drives?(?! letter)'
-  - 'easy'
-  - 'easily'
   - 'simple'
   - 'please'
   - 'unlock(?:s|ed)?'

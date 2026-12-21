@@ -3,7 +3,7 @@ title: Faults
 description: See how a user still gets an answer when your handler throws an error it doesn't catch, and change the card seedcord shows.
 ---
 
-Some calls fail in ways the user can't fix, like a database write. Catch the error and throw a [`Fault`](ref:core/Fault). The user gets a generic card with a tracking id. seedcord sends the error you caught to your fault report, along with the command and the user who ran it. If the user can fix the problem, like by creating a profile, [throw](/replying/throwing) a [`Notice`](ref:core/Notice) that tells them how.
+Some calls fail in ways that the user can't fix, like a database write. For those, catch the error and throw a [`Fault`](ref:core/Fault). The user then gets a generic card with a tracking id, and seedcord sends the error you caught to your fault report, along with the command and the user who ran it. If the user can fix the problem, like by creating a profile, [throw](/replying/throwing) a [`Notice`](ref:core/Notice) that tells them how.
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import { Fault, SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -27,7 +27,7 @@ export class Ban extends SlashHandler<'ban'> {
 }
 ```
 
-`cause` is the error you caught. It reaches your logs and your fault report. The user never sees it.
+`cause` is the error you caught. It ends up in your logs and your fault report, but the user _never_ sees it.
 
 {/* prettier-ignore-start */}
 
@@ -41,7 +41,7 @@ export class Ban extends SlashHandler<'ban'> {
 
 All three render the same card.
 
-Letting the error escape shows that card too. The difference is which report it reaches. seedcord sends a `Fault` to `handledException`, beside the refusals you chose to report. It sends an error nobody caught to `unknownException`. Catch and wrap the calls you expect to fail, so `unknownException` only shows you the bugs you haven't found yet.
+If you let the error escape instead, the user sees that same card. What changes is where seedcord reports it. seedcord reports a `Fault` to `handledException`, next to the refusals you chose to report. It reports an error that nobody caught to `unknownException`. You should catch and wrap the calls you expect to fail so that `unknownException` only shows you the bugs you haven't found yet.
 
 ## The card every fault renders
 
@@ -52,11 +52,11 @@ Letting the error escape shows that card too. The difference is which report it 
     height={350}
 />
 
-[Replace the card](/replying/error-behavior#replacing-the-card) when you want a different look or an action on it.
+You can [replace the card](/replying/error-behavior#replacing-the-card) if you want a different look or an action on it.
 
 seedcord logs that uuid and puts it on the fault report, so a user who pastes it into your support channel gives you the exact log line to search for.
 
-`the developer` is the default contact. Set `notifications.developerUsername` to put your own name there.
+By default, the card tells the user to contact `the developer`. You can set `notifications.developerUsername` to put your own name there:
 
 ```ts twoslash title="src/bot.ts"
 import { resolve } from 'node:path';
@@ -82,13 +82,13 @@ export const seedcord = new Seedcord({
 
 ## Anything else you throw
 
-Any throw that is neither a [`Notice`](ref:core/Notice) nor a [`Silence`](ref:core/Silence) renders that same card. That includes a `TypeError` from reading a property of `undefined`, a `DiscordAPIError` from a call you made yourself, and an error thrown inside a library you installed. seedcord logs each one with its uuid and publishes it to the `unknownException` bus key. Your error's message never reaches the reply.
+Any throw that isn't a [`Notice`](ref:core/Notice), a [`Silence`](ref:core/Silence), or a `Fault` renders that same card. That includes a `TypeError` from reading a property of `undefined`, a `DiscordAPIError` from a call you made yourself, and an error thrown inside a library you installed. seedcord logs each one with its uuid and publishes it to the `unknownException` bus key. Your error's message never reaches the reply.
 
-Two config keys change this. `errors.defaultError` takes a `Notice` subclass that seedcord constructs with the uuid, and `errors.ignoreApiCodes` takes a list of Discord api codes to swallow. [Configuring](/replying/error-behavior) has both in a real config.
+Two [config keys](/replying/error-behavior) change this. `errors.defaultError` takes a `Notice` subclass that seedcord constructs with the uuid, and `errors.ignoreApiCodes` takes a list of Discord api codes to swallow.
 
 ## Stopping without a reply
 
-`Silence` stops the handler, and seedcord does not call Discord at all. That fits an event handler since nothing is waiting on a response.
+`Silence` stops the handler, and seedcord doesn't call Discord at all. That's a good fit for an event handler because nothing is waiting on a response.
 
 ```ts twoslash title="src/events/Welcome.ts"
 import {
@@ -124,9 +124,9 @@ export class Welcome extends EventHandler<Events.GuildMemberAdd> {
 
 `template()` throws from inside a helper, and `execute()` never checks a return value, the same way a `Notice` works in an interaction handler.
 
-<Callout type="transport" only="gateway">
+<Callout type="transport">
 
-Only a gateway bot receives client events, so only `@seedcord/gateway` exports [`EventHandler`](ref:gateway/EventHandler). In an event handler, a `Notice` with `report` false also stops without a report.
+On gateway, [`EventHandler`](ref:gateway/EventHandler) listens to discord.js events. On http, it listens to [webhook events](/events/webhook-events). In an event handler, a `Notice` with `report` false also stops without a report.
 
 </Callout>
 
@@ -134,7 +134,7 @@ The reason string reaches a debug log and stops there. `new Silence()` without o
 
 <Callout type="warning">
 
-Throwing a `Silence` from an interaction handler leaves the user with Discord's own failure message. Before any ack Discord says the application did not respond, and after a `defer()` it keeps showing the thinking placeholder. Throw a `Notice` there.
+Throwing a `Silence` from an interaction handler leaves the user with Discord's own failure message. Before any ack Discord says the application didn't respond, and after a `defer()` it keeps showing the thinking placeholder. Throw a `Notice` there instead.
 
 </Callout>
 
@@ -151,12 +151,12 @@ seedcord registers an `unhandledRejection` and an `uncaughtException` listener w
 
 {/* prettier-ignore-end */}
 
-Both listeners run outside any interaction, so nobody sees a reply. When your application registers its own pair, set `errors.catchProcessErrors` to `false`, which [Configuring](/replying/error-behavior) shows in a real config.
+Both listeners run outside any interaction, so nobody sees a reply. If your application registers its own pair, set [`errors.catchProcessErrors`](/replying/error-behavior) to `false`.
 
 <Callout type="transport" only="edge">
 
-An edge bot registers neither listener since its [`Seedcord`](ref:http/Seedcord) never starts a host process.
+An edge bot registers neither listener because its [`Seedcord`](ref:http/Seedcord) never starts a host process.
 
 </Callout>
 
-Every reported throw ends up in your logs and on the bus. [Reporting faults](/replying/reporting) sends them to a Discord channel you read.
+Every reported throw ends up in your logs and on the bus, and you can [send them to a Discord channel](/replying/reporting) that you actually read.

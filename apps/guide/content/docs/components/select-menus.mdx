@@ -3,9 +3,9 @@ title: Select menus
 description: Answer a pick from a select menu, including the user, role, and channel menus Discord fills in for you.
 ---
 
-A row holds five buttons. Once a choice needs more than five, or someone should pick several things at once, a select menu fits better. It's a dropdown of up to 25 options.
+A row only holds five buttons. Once a choice needs more than five, or someone should pick several things at once, a select menu fits better. It's a dropdown of up to 25 options.
 
-One kind has options you write yourself. For the rest, Discord resolves the picks into users, roles, channels, or a mix of users and roles, and sends the objects behind those ids. You skip asking for an id as text and fetching it yourself. Every kind gets its own handler base, and each one routes the way a button does.
+One kind has options you write yourself. For the rest, Discord resolves the picks into users, roles, channels, or a mix of users and roles, and sends the objects behind those ids. That way, you don't have to ask for an id as text and fetch it yourself. Every kind gets its own handler base, and each one routes the way a button does.
 
 ```ts twoslash title="src/components/TopicPicker.ts"
 import { StringSelectMenuBuilder } from '@discordjs/builders';
@@ -37,7 +37,7 @@ export class TopicPicker extends RowComponent<'menu_string'> {
 
 ## Routing the pick
 
-The menu above has options you wrote, so it routes through [`@StringMenuRoute`](ref:core/StringMenuRoute) to a [`StringMenuHandler`](ref:gateway/StringMenuHandler). Pass the same [`CustomId`](ref:custom-id/CustomId) definitions to the decorator and the generic. Passing different ones is a compile error.
+The menu above has options you wrote, so it routes through [`@StringMenuRoute`](ref:core/StringMenuRoute) to a [`StringMenuHandler`](ref:gateway/StringMenuHandler). Pass the same [`CustomId`](ref:custom-id/CustomId) definitions to the decorator and the generic. TS will show you red squiggles if they differ.
 
 ```ts twoslash title="src/handlers/Topics.ts"
 import {
@@ -63,11 +63,11 @@ export class Topics extends StringMenuHandler<[typeof TopicsId]> {
 }
 ```
 
-`this.values` holds what someone picked. On a string menu those are the `value` strings you set on the options, like `'releases'`. `this.params`, `this.match`, `this.update`, and `this.deferUpdate` all work as they do for [buttons and overflow menus](/components/actions).
+`this.values` holds what someone picked. On a string menu those are the `value` strings you set on the options, like `'releases'`. Everything else works the same as for [buttons and overflow menus](/components/actions): `this.params`, `this.match`, `this.update`, and `this.deferUpdate`.
 
 <Callout type="transport" only="gateway">
 
-Every gateway menu base takes discord.js's `CacheType` as a second type argument, defaulting to `'cached'`.
+Every gateway menu base takes discord.js's `CacheType` as a second type argument, defaulting to `'cached'`. Like on [a button](/components/actions), `'cached'` types `this.event.member` as a `GuildMember`, which a menu in a DM won't have. An http menu base takes only the route tuple.
 
 </Callout>
 
@@ -114,7 +114,7 @@ Each base declares _only_ the members that its menu resolves.
 
 If you read a member that the base doesn't have, like `this.channels` on a `UserMenuHandler`, TypeScript reports an error on that property.
 
-Discord resolves `this.members` only inside a guild, so it comes back empty in a DM. A mentionable menu accepts users and roles together. `this.users` and `this.roles` each hold whatever matched, so either one can be empty.
+Discord only resolves members inside a guild, so `this.members` comes back empty in a DM. A mentionable menu accepts users and roles together. `this.users` and `this.roles` each hold whatever matched, and either one can be empty.
 
 <Callout type="transport">
 
@@ -135,7 +135,7 @@ Both transports return a `Collection` keyed by id. The values differ. Gateway re
 
 ## One handler, several menus
 
-Two menus of the same kind can share one class. List every id on the decorator, then give `this.match` a case per prefix.
+Two menus of the same kind can share one class. List every id on the decorator, then give `this.match` a case per prefix:
 
 ```ts twoslash title="src/handlers/Filters.ts"
 import {
@@ -192,10 +192,4 @@ export class Filters extends StringMenuHandler<
 }
 ```
 
-<Callout type="warning">
-
-A string menu and a user menu need a handler each. If you point one kind's decorator at another kind's base, TypeScript reports "the decorator does not match the handler kind" on the decorator line.
-
-</Callout>
-
-Putting several menus on one message takes a row each. Give each menu its own id. Route them to the same handler when they share a kind.
+If you put several menus on one message, each one needs its own row and its own id. You can still route them to the same handler when they're the same kind.

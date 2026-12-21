@@ -3,7 +3,7 @@ title: Deferring and follow-ups
 description: Keep an interaction open past Discord's three-second limit, then send more messages and edit or delete them from the same handler.
 ---
 
-Some handlers need longer than the three seconds Discord allows for a first response. [`this.defer()`](ref:gateway/SlashHandler.defer) answers inside that with a loading state, which leaves the real reply for later.
+Some handlers need longer than the three seconds Discord allows for a first response. [`this.defer()`](ref:gateway/SlashHandler.defer) answers inside that with a loading state, so you can send the real reply later.
 
 In development, seedcord logs a warning if an interaction still hasn't been answered 2.5 seconds after Discord created it. That warning is off in production.
 
@@ -66,20 +66,20 @@ The last row deletes the placeholder because Discord [keeps a message's visibili
 
 ## reply() after a deferral throws
 
-The deferral was the initial response. `edit()` rewrites it.
+The deferral already counts as your first response, so a `reply()` after it throws:
 
 ```txt output
 reply() was called when this interaction was already deferred.
 Use edit() to fill the deferred reply. (route slash:ban)
 ```
 
-If nothing has filled the placeholder yet, [`followUp()`](ref:gateway/SlashHandler.followUp) fills it the way `edit()` does. After that it sends a second message beside the first, which [the next section](#sending-more-messages) covers. To remove the loading state, call [`delete()`](ref:gateway/SlashHandler.delete). [The full table](/replying/ack-states) lists every state and how you reach it.
+Call `edit()` to fill the placeholder instead. If nothing has filled it yet, [`followUp()`](ref:gateway/SlashHandler.followUp) fills it the way `edit()` does, and after that it sends a [second message](#sending-more-messages) beside the first. To remove the loading state, call [`delete()`](ref:gateway/SlashHandler.delete).
 
 ## Defer before anything slow
 
-[`reply()`](ref:gateway/SlashHandler.reply) after the three seconds throws Discord's own `DiscordAPIError[10062]` since the interaction has expired by then. seedcord rethrows it untouched, then sends its [error card](/replying/faults) to that same interaction. Discord rejects the card too, and seedcord catches that rejection and logs a debug line. The person who ran the command sees the interaction fail.
+If [`reply()`](ref:gateway/SlashHandler.reply) runs after those three seconds, the interaction has already expired, and Discord rejects the call with error 10062 (`UnknownInteraction`). seedcord rethrows that error as is. Its [error card](/replying/faults) can't reach the expired interaction either, so the person who ran the command just sees the interaction fail.
 
-Defer first whenever you can't predict how long the handler takes.
+That's why you should defer first whenever you can't predict how long the handler takes.
 
 ## Sending more messages
 
@@ -119,12 +119,12 @@ export class Ban extends SlashHandler<'ban'> {
 
 ## Targets have to come from this interaction
 
-Discord lets an interaction's token edit and delete _only_ the messages sent with that token. seedcord stores the id of every message it sends, and a targeted `edit()` or `delete()` checks the id against that list before calling Discord.
+Discord lets an interaction's token edit and delete _only_ the messages sent with that token. So before it calls Discord, seedcord checks a targeted `edit()` or `delete()` against the messages this interaction sent:
 
 ```txt output
 edit() was passed message 1287, which this interaction did not send.
-Pass a message this interaction sent, returned by reply(),
-followUp(), edit(), or update(). (route slash:ban)
+Pass a message that reply(), followUp(), edit(), or update()
+returned for this interaction. (route slash:ban)
 ```
 
 `delete()` checks the same list. Without an argument it removes the first reply. `delete(message)` removes the one you pass, so that id leaves the list and a later edit of it throws.
@@ -147,8 +147,8 @@ class Ban extends SlashHandler<'ban'> {
 
 ## send() picks the method for you
 
-[`this.send()`](ref:gateway/SlashHandler.send) works from every state, so it never throws [the wrong-state error](/replying/ack-states) that the other methods throw. It calls `reply()` if nothing went out yet and `followUp()` after that. After a deferral, the first `send()` fills the placeholder and the next one sends a new message. Its `ephemeral` and `silent` options work the same as on `followUp()`.
+[`this.send()`](ref:gateway/SlashHandler.send) works from every state, so it _never_ throws [the wrong-state error](/replying/ack-states) that the other methods throw. It calls `reply()` if nothing went out yet and `followUp()` after that. After `defer()`, the first `send()` fills the placeholder and the next one sends a new message. Its `ephemeral` and `silent` options work the same as on `followUp()`.
 
-Use `send()` in code that runs from more than one state, like a helper that a deferring handler and a replying handler both call.
+`send()` is the one to use in code that runs from more than one state, like a helper that a deferring handler and a replying handler both call.
 
 If you already know the state, call `reply()` or `edit()` directly. Each one throws on a state it can't run in, so a misplaced `defer()` surfaces as a throw from `reply()`.

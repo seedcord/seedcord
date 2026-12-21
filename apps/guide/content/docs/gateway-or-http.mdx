@@ -3,48 +3,48 @@ title: Gateway or http
 description: Pick the gateway or http transport for your Discord bot by what each one receives from Discord and where your bot runs.
 ---
 
-Every page after this one assumes you've picked how Discord reaches your bot. That choice is the _transport_. The setup command asks for it. If you pick gateway, your bot imports `Seedcord` from `@seedcord/gateway`, and if you pick http, it imports from `@seedcord/http`.
+Every page after this one assumes you've picked how Discord reaches your bot. That choice is the _transport_. The setup command asks for it, then sets up your bot to import `Seedcord` from `@seedcord/gateway` or `@seedcord/http`.
 
 ## Gateway
 
-Your bot opens a websocket to Discord and holds it open. Discord sends the events for the [intents](https://docs.discord.com/developers/events/gateway#gateway-intents) your bot asks for, like messages, joins, reactions, and voice. The privileged intents also need a switch in the Developer Portal.
+Your bot opens a websocket to Discord and holds it open. Over that connection, Discord sends the events for the [intents](https://docs.discord.com/developers/events/gateway#gateway-intents) your bot asks for, like messages, joins, reactions, and voice. Some of those intents are privileged, so you also have to turn those on in the Developer Portal.
 
-discord.js caches guilds, channels, roles, and members from the events on that connection, and its helpers read from that cache. With the Guilds intent on, `interaction.guild` returns the cached guild.
+discord.js caches guilds, channels, roles, and members from those events, and its helpers read from that cache. For example, with the Guilds intent on, `interaction.guild` returns the cached guild.
 
-The bot has to keep the connection open, so a gateway bot runs as a long-lived process on a [server](/build/server), under Node or Bun or as one Bun binary.
+Your bot has to keep that connection open. That means a gateway bot needs a long-running process on a [server](/build/server) (under Node or Bun, or as one Bun binary).
 
 ## Http
 
 An http bot receives each interaction as a request that Discord posts to a URL you own. It doesn't depend on discord.js.
 
-An http bot never holds a connection to Discord, so it can't cache anything. To get anything the interaction doesn't carry about a guild or a member, fetch it from Discord's REST API. Each fetch counts against Discord's rate limit.
+An http bot doesn't keep a connection to Discord, so it doesn't receive the events that would fill a cache. If you need something about a guild or a member that the interaction doesn't carry, you have to fetch it from Discord's REST API. Each of those requests counts against Discord's rate limit.
 
 The URL can point at any of these:
 
-- Your bot's own [server](/build/server), a Node or Bun process that listens on a port.
-- An HTTP route in an app you already run, like a Hono or Next.js app. With `server: { port: false }`, you pass each request from that route to `bot.fetch()`. [Inside your own server](/build/embed) has the setup.
+- Your bot's own [server](/build/server) (a Node or Bun process that listens on a port).
+- An HTTP route [in an app that you already run](/build/embed), like a Hono or Next.js app. To do that, set `server: { port: false }` and pass each request from that route to `bot.fetch()`.
 - [Cloudflare Workers](/build/workers), where nothing runs between requests. A Workers bot runs its startup tasks on the first request it receives and never runs a shutdown hook.
 
 ## How to pick
 
-Some bots act without anyone running a command. Welcoming a member who joins needs an event that arrives over the websocket, and so does logging a deleted message. A bot that needs events like these is a gateway bot.
+Some bots act without anyone running a command. Welcoming a member who joins needs an event that arrives over the websocket, and so does logging a deleted message. If your bot needs events like these, pick gateway.
 
-A bot that only answers commands, buttons, and modals runs on either one. For those bots, the deciding question is where the bot runs. Gateway needs a process that is up all the time. Http needs a URL Discord can reach. It also fits a serverless host that starts your code for each request because that host can't keep a websocket open.
+A bot that only answers commands, buttons, and modals runs on either one. For a bot like that, pick by where it'll run. Gateway needs a process that's up all the time, and http needs a URL Discord can reach. Only http works on a serverless host that starts your code for each request because that host can't keep a websocket open.
 
 Gateway also fits a bot that reads server state often because discord.js keeps that state in its cache. On http, your bot calls Discord's REST API each time it reads server state.
 
 ## Switching later
 
-Most of what you import comes from `@seedcord/core`, which both packages re-export. A handler that doesn't use discord.js types usually needs only a new import line, plus a few changes in `bot.ts`. Gateway also takes `clientOptions` there.
+Most of what you import comes from `@seedcord/core`, which both packages re-export. That's why a handler that doesn't use discord.js types usually needs only a new import line. You'll also need a few changes in `bot.ts`, like `clientOptions`, which only gateway takes.
 
-Code that uses discord.js types needs changes. So do the few things that exist on one transport only: discord.js event handlers, `getConfirmation`, and `this.core.bot` on gateway, and `ModalFields` on http.
+Code that uses discord.js types has to change. So does anything that exists on one transport only: discord.js event handlers, `getConfirmation`, and `this.core.bot` on gateway, and `ModalFields` on http.
 
 <Callout type="transport">
 
-`getUser` returns a discord.js `User` on gateway and an `APIUser` on http. `getMember`, `getChannel`, `getRole`, and the other option getters that return a Discord object change type the same way. So does [`this.user`](ref:gateway/SlashHandler.user). `this.event` is a discord.js `ChatInputCommandInteraction` on gateway and Discord's raw `APIChatInputApplicationCommandInteraction` on http. If you call a method only discord.js has, rewrite that call for http.
+`getUser` returns a discord.js `User` on gateway and an `APIUser` on http. `getMember`, `getChannel`, `getRole`, and the other option getters that return a Discord object change type the same way. So does [`this.user`](ref:gateway/SlashHandler.user). `this.event` is a discord.js `ChatInputCommandInteraction` on gateway and Discord's raw `APIChatInputApplicationCommandInteraction` on http. If you call a method only discord.js has, you need to rewrite that call for http.
 
 </Callout>
 
-An http bot's event handlers only receive the [webhook events](/events/webhook-events) that Discord posts to it, like an install or a purchase. Events you publish yourself on the [bus](/events/bus) still work there.
+Event handlers change as well. On http they only receive the [webhook events](/events/webhook-events) that Discord posts to your bot, like an install or a purchase. Events you publish yourself on the [bus](/events/bus) still work there.
 
-Both transports start with [creating your Discord application](/discord-application).
+Whichever one you pick, the next step is [creating your Discord application](/discord-application).

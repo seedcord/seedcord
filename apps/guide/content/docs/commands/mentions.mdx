@@ -3,9 +3,9 @@ title: Command mentions
 description: Put a clickable mention of a slash command in your bot's messages, or build a help command, from the commands your bot deployed.
 ---
 
-Discord turns `</role remove:1287>` into a clickable mention that runs the command. The number is the id Discord assigned when your bot deployed it, so writing that string by hand means fetching the id first.
+Discord turns `</role remove:1287>` into a clickable mention that runs the command. The number is the id that Discord assigned when your bot deployed it, so to write that string by hand, you'd have to fetch the id first.
 
-Your bot has that id from startup. You read it from [`Commands`](ref:core/Commands).
+Your bot already has that id from startup, so all you need is [`Commands`](ref:core/Commands):
 
 ```ts twoslash title="src/handlers/RoleAdd.ts"
 import {
@@ -30,7 +30,7 @@ export class RoleAdd extends SlashHandler<'role/add'> {
 
 ## The keys are your routes
 
-`Commands` is keyed by the routes `seedcord codegen` wrote, the same strings your handlers name. `ping` is a valid identifier so it takes a dot. `role/add` has a slash in it and needs brackets.
+`Commands` is keyed by the routes that `seedcord codegen` wrote, the same strings that your handlers use. Of those, `ping` is a valid identifier, so you can read it with a dot. `role/add` has a slash in it and needs brackets instead.
 
 ```ts twoslash
 import { Commands } from '@seedcord/gateway';
@@ -39,9 +39,9 @@ const ping = Commands.ping.mention; // '</ping:1234>'
 const addRole = Commands['role/add'].mention; // '</role add:1287>'
 ```
 
-`</role add:1287>` up there is the whole path with a space in it, which is the form Discord reads.
+On the second line, `</role add:1287>` is the whole path with a space in it, which is the form Discord reads.
 
-Typing the dot lists the routes that take one. These are the commands that this guide uses in its examples.
+When you type `Commands.`, your editor lists the routes that you can reach with a dot. Below, those are the commands from this guide's examples.
 
 ```ts twoslash
 // @noErrors
@@ -58,7 +58,7 @@ Commands.
 | field | what it holds |
 | --- | --- |
 | `mention` | The clickable string, or plain `/role add` when the id did not resolve |
-| `id` | The deployed command id. Absent for a command in two or more servers |
+| `id` | The deployed command id. `undefined` for a command in two or more servers |
 | `route` | The full route, `role/add` |
 | `description` | The description on that route. A nested route takes it from the subcommand |
 
@@ -76,7 +76,7 @@ const listing = Object.values(Commands).map(
 
 ## A command in two servers can't be mentioned
 
-Discord gives a guild command its own id in every server it deploys to, so a single id can't stand for it. `id` comes back undefined and `mention` falls back to plain text.
+Discord gives a guild command its own id in every server it deploys to, so one id can't identify it everywhere. `id` comes back undefined and `mention` falls back to plain text.
 
 ```ts twoslash
 import { Commands } from '@seedcord/gateway';
@@ -85,7 +85,7 @@ const id = Commands.ping.id;
 //    ^?
 ```
 
-Your bot logs it once per command at startup.
+Your bot logs this once per command at startup:
 
 ```txt output
 ping is deployed to multiple guilds, so its mention is still plain text (not clickable).
@@ -93,29 +93,35 @@ ping is deployed to multiple guilds, so its mention is still plain text (not cli
 
 A global command has one id everywhere, so it always gets a clickable mention.
 
+<Callout type="warning">
+
 With two ids under [`commands.guilds`](/commands#one-list-of-servers-for-every-command), every `@RegisterCommand()` command deploys to both servers, so none of them gets a clickable mention.
+
+</Callout>
 
 ## Commands fills during startup
 
-Your bot sends its commands to Discord after it connects, then `Commands` fills from what comes back. If you read `Commands` before that, it throws.
-
-A deployed Worker never registers its commands with Discord, so its `Commands` fills at the first request from the ids `seedcord build` wrote into it. Run [`seedcord commands deploy`](/commands/deployed#when-a-deploy-happens) before that build because the build reads the ids from Discord and stops on a command that doesn't have one.
+Your bot sends its commands to Discord after it connects, and seedcord fills `Commands` from Discord's reply. If you read `Commands` before then, seedcord throws:
 
 ```txt output
-Commands.ping doesn't have a value yet. Commands fills during startup, and a read at the top of a file runs before that.
+Commands.ping doesn't have a value yet. Commands fills during startup, but a read
+at the top of a file runs before that. Read it inside a handler, or after
+start() resolves.
 ```
 
-A `ready` event handler is early too since the deploy runs after the client connects.
+A `ready` event handler is too early as well because the deploy runs after the client connects. Read it inside a handler, as the first sample does.
+
+A deployed Worker never registers its commands with Discord, so its `Commands` fills at the first request from the ids that `seedcord build` wrote into it. Make sure to run [`seedcord commands deploy`](/commands/deployed#when-a-deploy-happens) before that build. The build reads the ids from Discord and stops on any command that doesn't have one yet.
 
 <Callout type="tip">
 
-seedcord publishes a `commandsDeployed` bus event right after `Commands` fills. Subscribe to it to run something the moment your commands are live. seedcord publishes it again every time a hot reload redeploys them.
+seedcord publishes a `commandsDeployed` bus event right after `Commands` fills. Subscribe to it to run something the moment your commands are live. seedcord publishes it again each time `seedcord dev` redeploys them after you change a command.
 
 </Callout>
 
 ## Context menu commands
 
-Discord doesn't give a right-click command any mention syntax, so [`ContextMenus`](ref:core/ContextMenus) holds the id and the name. The two kinds keep separate registries, the same way Discord scopes name uniqueness per kind.
+Discord doesn't give a right-click command any mention syntax, so [`ContextMenus`](ref:core/ContextMenus) holds the id and the name. It lists user and message commands separately because Discord lets the two kinds share a name.
 
 ```ts twoslash
 import { ContextMenus } from '@seedcord/gateway';

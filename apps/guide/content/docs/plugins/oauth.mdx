@@ -3,9 +3,9 @@ title: OAuth
 description: Log people in with Discord from your bot with the login routes served for you, and each user's tokens kept encrypted and automatically refreshed.
 ---
 
-[`@seedcord/plugin-oauth`](ref:plugin-oauth) lets people log in with Discord through your bot. After that, you can call Discord as any of them through `this.core.oauth.as(userId)`.
+To let people log in with Discord by hand, you'd have to serve a login route and a callback route for your bot. You'd also have to check that the callback comes from the browser that started the login. Then you'd trade the code for tokens, encrypt them before you save them, and refresh them before they expire.
 
-By hand, you'd serve a login route and a callback route, and tie each login to the browser that started it. Then you'd trade the code for tokens, encrypt them before you save them, and refresh them before they expire. The plugin does all of that. Here's an example with the `unstorage` driver for saving tokens. You can also use `keyv`.
+In seedcord, [`@seedcord/plugin-oauth`](ref:plugin-oauth) does all of that for you. Once someone has logged in, you can call Discord as them through `this.core.oauth.as(userId)`. The sample below saves tokens through the `unstorage` driver, and `keyv` works as well.
 
 <Shell add="@seedcord/plugin-oauth unstorage" />
 
@@ -38,7 +38,7 @@ export const seedcord = new Seedcord({
 export default seedcord;
 ```
 
-[`OAuth.with()`](ref:plugin-oauth/OAuth.with) returns a plugin class with your options in it, and `Login` is that class. The `scopes` you pass there set which calls `this.core.oauth` has. Most plugins take their options as an argument to `attach` after the class. Passed that way, your scopes wouldn't reach the types, so `OAuth` takes its options in `with()`. The plugin authoring guide [shows how to write a `with()`](/writing-plugins/typing#taking-the-type-from-an-option).
+[`OAuth.with()`](ref:plugin-oauth/OAuth.with) returns a plugin class with your options in it, and `Login` is that class. The `scopes` you pass there set which calls `this.core.oauth` has. Most plugins accept their options as an argument to `attach` after the class. Passed that way, your scopes wouldn't reach the types, so `OAuth` gets them through `with()` instead. The plugin authoring guide [shows how to write a `with()`](/writing-plugins/typing#taking-the-type-from-an-option).
 
 [`OAuth`](ref:plugin-oauth/OAuth) works on gateway, on http, and on [Cloudflare Workers](/build/workers). It needs these, and your bot doesn't start without them:
 
@@ -54,21 +54,21 @@ export default seedcord;
 
 The default kv driver keeps everything in memory, so a restart deletes every user's tokens. That's why the plugin refuses to start on it.
 
-`atomic: true` keeps one process from reading a file that another is still writing. [Drivers](/built-ins/drivers#keyv-or-unstorage) covers the option.
+In the sample, `atomic: true` keeps one process from reading a file that another is still writing, as [the drivers page](/built-ins/drivers#keyv-or-unstorage) explains.
 
 <Callout type="warning">
 
-Every user has to log in again if you lose the saved tokens. Most container hosts wipe the disk on each deploy, so mount a volume for `.kv`. Renaming the attach key (`'oauth'` here) loses them too because the plugin stores the tokens under it.
+Every user has to log in again if you lose the saved tokens. Most container hosts wipe the disk on each deploy, so you'll need to mount a volume for `.kv`. If you rename the attach key (`'oauth'` here), you lose them as well because the plugin stores the tokens under it.
 
 </Callout>
 
 <Callout type="transport" only="edge">
 
-The `fs` driver in the sample needs a disk, which a worker doesn't have. Use [`D1Driver`](ref:core/D1Driver) there. It also makes [`forget()`](/plugins/oauth-calls#logging-a-user-out) hold across isolates. With another driver, an isolate that's refreshing a user's tokens can save them again after `forget()` runs.
+The `fs` driver in the sample needs a disk, which a worker doesn't have. Use [`D1Driver`](ref:core/D1Driver) there.
 
 </Callout>
 
-Copy the client secret from your application's **OAuth2** page in the [Developer Portal](https://discord.com/developers/applications). If you change it later, [every user has to log in again](/plugins/oauth-calls#when-a-user-has-to-log-in-again).
+For `DISCORD_CLIENT_SECRET`, copy the client secret from your application's **OAuth2** page in the [Developer Portal](https://discord.com/developers/applications). If you change it later, [every user has to log in again](/plugins/oauth-calls#when-a-user-has-to-log-in-again).
 
 <Callout type="warning">
 
@@ -76,7 +76,7 @@ Discord [only redirects to an address on your application's list](https://docs.d
 
 </Callout>
 
-If the address is missing when your bot starts, the plugin logs a warning with the exact address to paste. The local address your bot gets under `seedcord dev` needs its own entry in the list.
+If the callback address isn't under **Redirects** when your bot starts, the plugin logs a warning with the exact address to paste. For `seedcord dev`, use a separate development application and add your local address to its **Redirects**, so your production application only lists your real address.
 
 ```txt output
 Discord will refuse logins until this address is under Redirects on your OAuth2 page
@@ -117,7 +117,7 @@ export class Login extends SlashHandler<'login'> {
 
 The link is your `server.url` followed by `oauth/login?returnTo=%2Fservers`. When a visitor opens it, your bot redirects them to Discord's consent screen. Discord then sends them back to `oauth/callback`. The plugin serves both routes.
 
-`returnTo` is the path on your own site where the visitor should end up afterwards. The plugin returns it to you after the login, and it discards a value that points at another site.
+`returnTo` is the path on your own site where the visitor should end up afterwards. The plugin hands it back to [`onLogin`](#after-the-login), and it discards a value that points at another site.
 
 The callback only finishes a login that the same browser started. The login route sets a cookie in the visitor's browser, and the callback rejects a request without it. Without that check, anyone could send your users a callback link that logs them in as somebody else.
 
@@ -199,7 +199,7 @@ export const WithFailurePage = OAuth.with({
 
 ## Calling Discord as a user
 
-[`as()`](ref:plugin-oauth/OAuth.as) takes a user's id and returns the calls you can make as them. Each call reads their saved tokens and refreshes them first if they're about to expire.
+[`as()`](ref:plugin-oauth/OAuth.as) accepts a user's id and returns the calls you can make as them. Each call reads their saved tokens and refreshes them first if they're about to expire.
 
 ```ts twoslash hovers title="src/handlers/Servers.ts"
 // ---cut-start---
@@ -269,8 +269,4 @@ export class Account extends Plugin {
 }
 ```
 
-`this.core.oauth` is the same plugin that a handler reads. As an example, we have `sessions`, which reads the cookie that your `onLogin` set and returns the user's id.
-
-Attach `Account` like any plugin, with `.attach('account', Account)`.
-
-[Scopes and calls](/plugins/oauth-calls) covers every typed call, the scopes that only some features need, and what happens when a user has to log in again.
+`this.core.oauth` is the same plugin that a handler reads. Like in the `onLogin` sample, `sessions` is your own session file. It reads the cookie that your `onLogin` set and returns the user's id. [Scopes and calls](/plugins/oauth-calls) lists every typed call. That page also covers the scopes for one feature, and what happens when a user has to log in again.

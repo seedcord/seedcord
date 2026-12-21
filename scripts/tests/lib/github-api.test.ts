@@ -116,8 +116,7 @@ describe('GitHubApi releases', () => {
         tag: 'release-2026.12.20',
         target: 'abc123',
         title: 'December 20, 2026',
-        body: 'notes',
-        prerelease: true
+        body: 'notes'
     };
     const missing = (): Response => Response.json({ message: 'Not Found' }, { status: 404 });
 
@@ -131,8 +130,7 @@ describe('GitHubApi releases', () => {
             tag_name: 'release-2026.12.20',
             target_commitish: 'abc123',
             name: 'December 20, 2026',
-            body: 'notes',
-            prerelease: true
+            body: 'notes'
         });
     });
 

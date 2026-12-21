@@ -3,11 +3,11 @@ title: i18n
 description: Reply in each user's Discord language from Fluent translation files, through a t() function that codegen types with your message keys and variables.
 ---
 
-Discord sends the language that each user picked in their settings with [every interaction](https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-object). With plain discord.js, you'd keep a table of strings for each language and pick the right one in every reply. You'd also write each language's plural rules yourself, and some languages have more forms than English, like Arabic with six.
+Discord sends the language that each user picked in their settings with [every interaction](https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-object). With plain discord.js, you'd keep a table of strings for each language and pick the right one in every reply. You'd also pick each language's plural forms yourself, and some languages have more forms than English, like Arabic, which has six.
 
-[`@seedcord/plugin-i18n`](ref:plugin-i18n) keeps those strings in [Fluent](https://projectfluent.org/) files, one per language. It adds a `t` function to every handler, which formats a message in the user's language. You write the plural rules in the Fluent file, so you call `this.t('items', { count })` the same way for every language.
+In seedcord, [`@seedcord/plugin-i18n`](ref:plugin-i18n) keeps those strings in [Fluent](https://projectfluent.org/) files, one per language. It adds a `t` function to every handler. `t` formats a message in the user's language. The Fluent file holds the plural forms, so `this.t('items', { count })` works the same way for every language.
 
-Command names and descriptions have [their own page](/plugins/i18n-commands).
+To translate your command names and descriptions as well, check out [translating commands](/plugins/i18n-commands).
 
 <Shell add="@seedcord/plugin-i18n" />
 
@@ -35,7 +35,7 @@ The plugin reads every `.ftl` file in `./locales` while the bot starts. `path` a
 
 <Callout type="warning">
 
-Add the folder to [`files`](/build/data-files) in `seedcord.config.ts`, like `files: ['./locales']`. The plugin reads it with [`readFiles`](ref:utils/readFiles), which only reads folders listed there. Without it, the bot throws `CoreDirectoryNotListed` when it starts, in dev and in a built bot.
+Add the folder to [`files`](/build/data-files) in `seedcord.config.ts`, like `files: ['./locales']`. The plugin reads it with [`readFiles`](ref:utils/readFiles), which only reads folders listed there. If the folder isn't listed, the bot throws `CoreDirectoryNotListed` when it starts, in dev and in a built bot.
 
 </Callout>
 
@@ -49,7 +49,7 @@ Add the folder to [`files`](/build/data-files) in `seedcord.config.ts`, like `fi
 
 {/* prettier-ignore-end */}
 
-`base` takes a Discord locale code, like `'hi'` or `'es-419'`, or a member of the `Locale` enum from discord.js, like `Locale.Hindi`.
+`base` accepts a Discord locale code, like `'hi'` or `'es-419'`, or a member of the `Locale` enum from discord.js, like `Locale.Hindi`.
 
 ## Writing the translation files
 
@@ -93,9 +93,9 @@ items =
     }
 ```
 
-A variant can also match an exact number, like `[0]` in `hi.ftl`. Fluent takes the first variant that matches. Hindi's plural rules count 0 as `one`, so keep `[0]` above `[one]`. A user with 0 items then reads "आपके पास कुछ नहीं है". A translation can add variants like this that the base file doesn't have. `hi.ftl` doesn't have `rank` yet. A user whose Discord language is Hindi gets the English `rank` until you add it, as [this section](#which-language-t-uses) explains.
+A variant can also match an exact number, like `[0]` in `hi.ftl`. Fluent takes the first variant that matches, and Hindi's plural rules count 0 as `one`, so keep `[0]` above `[one]`. A user with 0 items then reads "आपके पास कुछ नहीं है". A translation can add variants like this one that the base file doesn't have.
 
-A translation can leave messages out, but it can't add any. If `hi.ftl` has a message, a variable, or an attribute that `en-US.ftl` doesn't, [`seedcord codegen`](/plugins/typing) throws `PluginI18nNotInBase`. An extra message would be unusable because `t` only accepts keys from the base file.
+A translation can also leave messages out. `hi.ftl` doesn't have `rank` yet, so a user whose Discord language is Hindi gets the English `rank` until you add it, as [this section](#which-language-t-uses) explains. It can't add messages, though. If `hi.ftl` has a message, a variable, or an attribute that `en-US.ftl` doesn't, [`seedcord codegen`](/plugins/typing) throws `PluginI18nNotInBase` because `t` only accepts keys from the base file.
 
 The [Fluent syntax guide](https://projectfluent.org/fluent/guide/) covers the rest of the format, like terms and functions.
 
@@ -108,7 +108,7 @@ email-field = Your email
     .placeholder = name@example.com
 ```
 
-To format an attribute, put the message key in front of its name, like `t('email-field.placeholder')`. Each attribute has its own variables, so codegen types `email-field` and `email-field.placeholder` separately. If `hi.ftl` translates `email-field` but not its `.placeholder`, a Hindi user gets the English placeholder.
+To format an attribute, write the message key, a dot, and the attribute's name, like `t('email-field.placeholder')`. Each attribute has its own variables, so codegen gives `email-field` and `email-field.placeholder` separate types. If `hi.ftl` translates `email-field` but not its `.placeholder`, a Hindi user gets the English placeholder.
 
 ## Calling t in a handler
 
@@ -151,7 +151,7 @@ export class Inventory extends SlashHandler<'inventory'> {
 
 In English, a user with three items reads "You have 3 items". In Hindi, they read "आपके पास 3 चीज़ें हैं". If a message doesn't have variables, like `farewell`, pass only the key: `this.t('farewell')`.
 
-Codegen reads your base file and writes each key and its variables into `seedcord-gen.ts`. That's where `t` gets its types, so your editor lists the keys as you type:
+Codegen reads your `.ftl` files, takes the keys from the base file, and writes each key and its variables into `seedcord-gen.ts`. That's where `t` gets its types, so your editor lists the keys as you type:
 
 ```ts twoslash
 // @noErrors
@@ -187,7 +187,7 @@ export class Inventory extends SlashHandler<'inventory'> {
 }
 ```
 
-A missing or misspelled variable fails to compile:
+TS flags a missing or misspelled variable:
 
 ```ts twoslash
 // @errors: 2554 2561
@@ -223,9 +223,9 @@ export class Inventory extends SlashHandler<'inventory'> {
 }
 ```
 
-The first call doesn't pass `count`, and the second misspells it as `cout`. A call with a key missing from the base file fails to compile too.
+The first call doesn't pass `count`, and the second misspells it as `cout`. A key that's missing from the base file gets flagged the same way.
 
-After you add a message or a variable to the base file, run codegen again. Until you do, TypeScript rejects calls that use it, the same way it rejects `cout` above.
+After you add a message or a variable to the base file, run codegen again. Until you run it, TypeScript flags every call that uses the new message or variable.
 
 In `seedcord dev`, saving a `.ftl` file reloads it, and the next `t` call uses the new text. If you only change the words in a message, that's all you need. Press `g` to run codegen when you add or remove a message, a variable, or a variant name.
 
@@ -281,13 +281,13 @@ export class Inventory extends SlashHandler<'inventory'> {
 
 Any other string gets the default variant. `t('rank', { rank: 'owner' })` gives "You're a member here".
 
-Codegen merges the variable types from every `.ftl` file. If one file passes `$count` to `NUMBER()`, `t` only accepts a number for it, even where another file writes `$count` as plain text.
+Codegen merges the variable types from every `.ftl` file. If one file passes `$count` to `NUMBER()`, `t` only accepts a number for it, even if another file writes `$count` as plain text.
 
 ## Gates, notices, and components
 
 In a [gate](/checks/gates) and in the [`render()`](/replying/throwing#writing-a-notice) of a [`Notice`](ref:core/Notice), the same function is `ctx.t`. It uses the same language as `this.t` in the handler.
 
-seedcord doesn't build your components, so it can't give them `t`. Pass `t` to the constructor, typed as [`DispatchMemberValues['t']`](ref:types/DispatchMemberValues):
+seedcord doesn't build your components, so it can't give them `t`. You'll need to pass `t` to the constructor, typed as [`DispatchMemberValues['t']`](ref:types/DispatchMemberValues):
 
 ```ts twoslash title="src/components/InventoryCard.ts"
 import { BuilderComponent, Notice } from '@seedcord/gateway';
@@ -339,9 +339,9 @@ export class EmptyInventory extends Notice {
 }
 ```
 
-In a handler, you build the same component with `new InventoryCard(this.t, items.length)`. `EmptyInventory` passes `ctx.t`, so the card text is in the user's language too.
+In a handler, you build the same component with `new InventoryCard(this.t, items.length)`. In `EmptyInventory`, you pass `ctx.t`, so the card text is in the user's language as well.
 
-A modal works the same way. `EmailModal` reads its field's label and placeholder from the [attributes](#attributes) of `email-field`:
+A modal works the same way. In `EmailModal`, you read the field's label and placeholder from the [attributes](#attributes) of `email-field`:
 
 ```ts twoslash title="src/components/EmailModal.ts"
 import type { LabelBuilder } from '@discordjs/builders';
@@ -402,11 +402,11 @@ For each interaction or event, the plugin uses the first of these that's set:
 
 <Callout type="transport">
 
-An event doesn't include the user's language, like `messageCreate` on a gateway bot or a webhook event on an http bot. `t` in an event handler uses the server's language, then `base`. An interaction includes the user's language on both transports.
+Events that aren't interactions don't include the user's language, like `messageCreate` on a gateway bot or a webhook event on an http bot. On gateway, `t` in an event handler uses the server's language, then `base`. Most webhook events only carry the server's id, so `t` there usually uses `base` right away. An interaction includes the user's language on both transports.
 
 </Callout>
 
-If you don't have a file for that locale, `t` tries the other variety of the same language, and then `base`:
+If you don't have a file for the locale it picks, `t` tries the other variety of the same language, and then `base`:
 
 {/* prettier-ignore-start */}
 
@@ -419,7 +419,7 @@ If you don't have a file for that locale, `t` tries the other variety of the sam
 
 {/* prettier-ignore-end */}
 
-For every other locale, `t` uses `base` right away. `t` does the same for a single message that a file doesn't have, so `rank` comes from `en-US.ftl`.
+For every other locale, `t` uses `base` right away. If a file is missing one message, `t` walks the same chain for it, so `rank` comes from `en-US.ftl`.
 
 Codegen logs every message that a file doesn't have, so you can see what's left to translate:
 
@@ -456,13 +456,13 @@ export const seedcord = new Seedcord({
 });
 ```
 
-`resolveLocale` gets the [`DispatchOrigin`](ref:core/DispatchOrigin): `userId`, `guildId`, `channelId`, `userLocale`, and `guildLocale`. It returns a locale code, or a promise that resolves to one. Return `undefined` or `null` to fall back to the user's Discord language. If an event doesn't have a user, `userId` is `null`, so the sample checks it first.
+`resolveLocale` gets the [`DispatchOrigin`](ref:core/DispatchOrigin): `userId`, `guildId`, `channelId`, `userLocale`, and `guildLocale`. It has to return a locale code, or a promise that resolves to one. Return `undefined` or `null` to fall back to the user's Discord language. If an event doesn't have a user, `userId` is `null`, so the sample checks it first.
 
 If `resolveLocale` returns a locale that you don't have a file for, `t` tries that locale's other variety and then `base`. It doesn't go back to the user's Discord language.
 
 <Callout type="warning">
 
-The plugin calls `resolveLocale` before every handler runs. A slow lookup delays every reply, and Discord only [waits three seconds](https://discord.com/developers/docs/interactions/receiving-and-responding#responding-to-an-interaction) for the first one. If `resolveLocale` throws, the handler doesn't run and seedcord reports `CorePluginMemberThrew`. Cache the lookup, and return `undefined` if it fails.
+The plugin calls `resolveLocale` on every interaction, including each autocomplete request that Discord sends as the user types, even when the handler never calls `this.t`. A slow lookup delays every reply, and Discord only [waits three seconds](https://discord.com/developers/docs/interactions/receiving-and-responding#responding-to-an-interaction) for the first one. If `resolveLocale` throws, the handler doesn't run and seedcord reports `CorePluginMemberThrew`. You should cache the lookup, and return `undefined` if it fails.
 
 </Callout>
 
@@ -520,5 +520,3 @@ A user whose Discord language is Hindi gets the date in Hindi. `t.locale` is the
 `PluginOptionsRejected` and `CorePathOutsideRoot` throw when you call `attach`, and `CoreDirectoryNotListed` throws while the bot starts. `PluginI18nOutOfDate` and `PluginI18nFormatFailed` throw from the `t` call.
 
 `PluginI18nBaseMissing`, `PluginI18nSyntax`, `PluginI18nNotALocale`, `PluginI18nNotInBase`, and `PluginI18nMissingReference` come from codegen, which reports every problem it finds in one error. `seedcord codegen` and `seedcord codegen --check` in CI fail with it. `seedcord dev` runs codegen after the bot starts and only logs the error, so the bot keeps running on the files it loaded.
-
-To translate your command names and descriptions, read [Translating commands](/plugins/i18n-commands) next.

@@ -5,7 +5,7 @@ description: Call Discord as a user who logged in, with typed calls for each sco
 
 A user's tokens only work for the scopes that they approved. With a plain HTTP client, you'd find out that a call needs a scope you never requested when Discord refuses it.
 
-[`@seedcord/plugin-oauth`](/plugins/oauth) types each call by the scopes you list. Scopes that you haven't listed there won't compile by the way.
+[`@seedcord/plugin-oauth`](/plugins/oauth) types each call by the scopes you list, so your editor catches a missing scope before Discord ever gets the call.
 
 ## The calls for your scopes
 
@@ -52,7 +52,7 @@ This bot attaches the plugin with `scopes: ['guilds']`, so `calls.guilds()` comp
 
 {/* prettier-ignore-end */}
 
-A call for a scope that you didn't list fails to compile.
+Here's a call for a scope that the bot didn't list:
 
 ```ts twoslash
 // @errors: 2345
@@ -65,11 +65,11 @@ await oauth
     .guildMember('1519022362824147075');
 ```
 
-This bot only lists `guilds`, and `guildMember()` needs `guilds.members.read`. The error has the scope to add in it.
+This bot only lists `guilds`, but `guildMember()` needs `guilds.members.read`. The error message tells you which scope to add.
 
-The last two calls in the table are for Linked Roles, Discord's feature that lets a server role require a value from your application. A login that requests `role_connections.write` skips PKCE because [Discord answers `invalid_scope`](https://github.com/discord/discord-api-docs/issues/5751) when a login has both. The cookie check still ties that login to the browser that started it.
+`roleConnection()` and `setRoleConnection()` are for [Linked Roles](/plugins/linked-roles), Discord's feature that lets a server role require a value from your application.
 
-For a route without a typed call, [`UserCalls`](ref:plugin-oauth/UserCalls) also has `get`, `post`, `put`, `patch`, and `delete`. They take what the same methods on `this.core.rest` take, and send the request with the user's token. These five don't check scopes because the plugin can't tell which scope a route needs. When Discord refuses the user's token on one of them, you get Discord's own error.
+For a route without a typed call, [`UserCalls`](ref:plugin-oauth/UserCalls) also has `get`, `post`, `put`, `patch`, and `delete`. They accept the same arguments as the methods on `this.core.rest`, and send the request with the user's token. These five don't check scopes because the plugin can't tell which scope a route needs. When Discord refuses the user's token on one of them, you get Discord's own error.
 
 ```ts twoslash
 import type { OAuth } from '@seedcord/plugin-oauth';
@@ -83,7 +83,7 @@ const authorization = await oauth
 
 ## Scopes for one feature
 
-When a login link lists a scope from [`extraScopes`](ref:plugin-oauth/OAuthClientOptions.extraScopes), that login requests it too. Other logins don't. Use it for a scope that one feature needs, like `connections` for a page of connected accounts. In `scopes`, Discord would ask every user for it at their first login.
+When a login link lists a scope from [`extraScopes`](ref:plugin-oauth/OAuthClientOptions.extraScopes), that login requests it as well. Other logins don't. Use `extraScopes` for a scope that one feature needs, like `connections` for a page of connected accounts. In `scopes`, Discord would ask every user for it at their first login.
 
 ```ts twoslash
 import { OAuth } from '@seedcord/plugin-oauth';
@@ -134,11 +134,11 @@ export class Accounts extends SlashHandler<'accounts'> {
 }
 ```
 
-`loginUrl({ scopes: ['connections'] })` builds a link that requests `connections` in addition to your `scopes`. After that login, `connections()` returns their accounts. A link can only list scopes from `extraScopes`. Anything else fails to compile.
+`loginUrl({ scopes: ['connections'] })` builds a link that requests `connections` in addition to your `scopes`. After that login, `connections()` returns their accounts. A link can only list scopes from `extraScopes`, and TS flags anything else.
 
 ## Adding your bot to a server
 
-A login with the `bot` scope also adds your bot to a server that the visitor picks. With `bot` in either list, `loginUrl()` takes the permissions to request and the server to start on. The bot will join with zero perms without `permissions`.
+A login with the `bot` scope also adds your bot to a server that the visitor picks. With `bot` in `scopes` or `extraScopes`, `loginUrl()` accepts the `permissions` to request and a `guildId` to preselect. Pass `permissions` too, otherwise the bot will join without any.
 
 ```ts twoslash
 // ---cut-start---
@@ -165,11 +165,11 @@ const link = oauth.loginUrl({
 
 </Callout>
 
-After that login, the plugin passes `onLogin` the [`guild`](ref:plugin-oauth/OAuthLogin.guild) that your bot joined and the [`permissions`](ref:plugin-oauth/OAuthLogin.permissions) of its role there. The visitor can clear permissions on Discord's screen, so read `permissions` before you rely on one. It's a `bigint`, and `permissions & PermissionFlagsBits.SendMessages` checks a flag.
+After that login, the plugin passes `onLogin` the [`guild`](ref:plugin-oauth/OAuthLogin.guild) that your bot joined and the [`permissions`](ref:plugin-oauth/OAuthLogin.permissions) of its role there. The visitor can clear permissions on Discord's screen, so read `permissions` before you rely on one. It's `undefined` for a login without the `bot` scope. Otherwise it's a `bigint`, and `permissions & PermissionFlagsBits.SendMessages` tests one flag.
 
 ## When a user has to log in again
 
-A user can remove your application in their Discord settings at any time. After that, Discord refuses their tokens, and every typed call as them throws a [`SeedcordError`](ref:errors/SeedcordError) with the code `PluginOAuthLoginNeeded`.
+A user can remove your application in their Discord settings at any time. After that, Discord refuses their tokens, and every typed call for a scope in `scopes` throws a [`SeedcordError`](ref:errors/SeedcordError) with the code `PluginOAuthLoginNeeded`.
 
 ```ts twoslash title="src/handlers/Servers.ts"
 import {
@@ -217,11 +217,9 @@ export class Servers extends SlashHandler<'servers'> {
 
 That one error code covers these cases, and the error's message has the reason:
 
-- The user never logged in, or you changed your client secret since the user logged in. The plugin derives its encryption key from the secret, so the old records can't be read anymore.
+- The user never logged in, or you changed your client secret after they did.
 - Discord refused the user's tokens, which happens after they remove your application.
 - The user logged in before you added a scope to `scopes`. Their tokens still work, but they don't cover the new scope until the next login.
-
-The plugin keeps a user's record when Discord refuses their tokens. The next login replaces it.
 
 ## Logging a user out
 
@@ -231,10 +229,10 @@ The plugin keeps a user's record when Discord refuses their tokens. The next log
 
 <Callout type="warning">
 
-When you revoke one token, Discord [revokes every token of that authorization](https://docs.discord.com/developers/topics/oauth2#authorization-code-grant-token-revocation-example). If two bots or two services share one application, a `revoke()` in one logs the user out of both.
+When you revoke one token, Discord [revokes every token of that authorization](https://docs.discord.com/developers/topics/oauth2#authorization-code-grant-token-revocation-example). If two bots or two services share one application, calling `revoke()` in one logs the user out of both.
 
 </Callout>
 
 ## Reading what a user granted
 
-[`scopesOf()`](ref:plugin-oauth/OAuth.scopesOf) returns the scopes that a user granted, or `undefined` for a user without saved tokens. It reads the saved record without calling Discord. To learn that a login added your bot, check its `guild`.
+[`scopesOf()`](ref:plugin-oauth/OAuth.scopesOf) returns the scopes that a user granted, or `undefined` for a user without saved tokens. It reads the saved record without calling Discord.

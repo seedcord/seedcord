@@ -3,11 +3,11 @@ title: Start here
 description: Build a Discord bot in TypeScript with seedcord, which types your commands, options, and component ids end to end.
 ---
 
-If you have built a Discord bot, you have written the routing yourself. You switch on the command name, branch on the custom id, write one controller per interaction kind, and extend all of it by hand each time you add a command. I wrote that too, and I copied it into every bot I started.
+If you've built a Discord bot, you've written the routing yourself. You switch on the command name, branch on the custom id, write one controller per interaction kind, and extend all of it by hand each time you add a command. I wrote that too, and I copied it into every bot I started.
 
-With plain discord.js, TypeScript can't help with the routing, and it can't help once you're inside the handler either. You register the option yourself, but `getString` still hands back `string | null`. A custom id arrives as a plain string you parse and cast into the thing you encoded. Every read opens with a check whose answer you already know.
+With plain discord.js, TypeScript can't help with the routing, and it can't help once you're inside the handler either. You register the option yourself, but `getString` still hands back `string | null`. A custom id arrives as a plain string, so you'd have to parse it and cast it back into what you encoded. And each time you read one of these, there's yet another check to write even though you already know the value is indeed there.
 
-Running the bot to test it costs time too. Without hot reload, every tweak means a restart. You'd wait for it to log in, register its commands, and finish every other startup step before you see your change in Discord.
+Testing your changes takes time as well. Without hot reload, every tweak means a restart. You'd wait for it to log in, register its commands, and finish every other startup step before you see your change in Discord.
 
 Frameworks do the routing for you. Most put the routing, the checks, and the work in one handler though. Each of those changes for a different reason, so you edit a file holding all three whenever any one of them changes.
 
@@ -16,9 +16,9 @@ I built seedcord to fix all of that, on two principles:
 1. seedcord automates what it reliably can, but still leaves you in control.
 2. Types cover everything seedcord can work out before your bot runs.
 
-A bot with three commands and a bot with three hundred are written the same way.
+You write a bot with three commands the same way as a bot with three hundred.
 
-seedcord is a TypeScript framework for Discord bots. A bot runs on one of two transports, the two ways Discord can reach it. Both run through [Vite](https://vite.dev).
+seedcord is a TypeScript framework for Discord bots. A bot runs on one of two transports (the two ways Discord can reach it).
 
 <Callout type="note">
 
@@ -28,19 +28,19 @@ seedcord finally has a release candidate! The framework is very stable now, thou
 
 ## What seedcord covers
 
-Commands, replies, components, checks, events, plugins, and the dev tooling all come with the framework. You write your bot's features. A route is the id that ties a handler to its command, like `ban`. After `seedcord codegen` writes the types for your commands, a wrong route or option name is a compile error before the bot ever connects.
+Commands, replies, components, checks, events, plugins, and the dev tooling all come with the framework, so you only write your bot's features. A route is the id that ties a handler to its command, like `ban`. Once `seedcord codegen` has written the types for your commands, a wrong route or option name fails to compile before the bot ever connects.
 
-- **Commands.** Slash commands, subcommands and groups, user and message context menus, autocomplete. A gateway or http server sends the commands it finds to Discord when it starts. A bot on Workers never does, so you deploy its commands with [`seedcord commands deploy`](/tooling/commands#deploy-your-commands).
-- **Replying.** Discord accepts [one first response per interaction](https://docs.discord.com/developers/interactions/receiving-and-responding), then edits and follow-ups. seedcord tracks which one you have already sent. If you call the wrong one, it throws an error that says what went wrong and usually which call to use. Throw a [`Notice`](ref:core/Notice) from a handler to stop the command and reply to the user. With `report` set, a `Notice` also logs the error and publishes it for telemetry.
-- **Components.** Buttons, select menus, modals, pagination, and more. Discord hands a click back as the `custom_id` string you built, so you parse it yourself. In seedcord you declare the fields once, so the handler gets them back typed. seedcord packs those fields, so more of them fit inside Discord's [100-character limit](https://docs.discord.com/developers/components/reference).
-- **Checks.** A gate runs before your handler, and you refuse the call by throwing from it. To put one on a handler, use [`@Gated`](ref:core/Gated). Write your own with [`defineGate`](ref:core/defineGate), and combine them with [`and`](ref:core/and) or [`or`](ref:core/or). seedcord ships a catalog you can import directly, like [cooldowns](/checks/cooldown) and [permission checks](/checks/permissions). [Middleware](/checks/middleware) runs before and after every handler call. A rate limiter counts uses against any key you build.
-- **Events.** On gateway, a handler can listen to the events discord.js emits. You can also publish and subscribe to your own events, and that works on http too.
-- **Plugins.** A plugin adds a service to your bot, like a database, a cache, or a client for another API. seedcord starts and stops it with the bot, and once `seedcord codegen` has run, you read it from `this.core` in any handler with its type.
-- **Tooling.** If you save a handler, the running bot loads it without a restart. `seedcord dev` offers to re-register a command you changed. On http it also opens a tunnel and sets it as your Discord application's endpoint. The same CLI runs codegen, deploys and cleans up your commands, and builds your bot for production. A new project's lint rules flag a handler without a route decorator, like [`@SlashRoute`](ref:core/SlashRoute), in your editor.
+- **Commands.** Slash commands, subcommands and groups, user and message context menus, autocomplete. A gateway bot or an http bot on a server registers its commands with Discord each time it starts. On Workers you have to deploy them yourself with [`seedcord commands deploy`](/tooling/commands#deploy-your-commands).
+- **Replying.** Discord accepts [one first response per interaction](https://docs.discord.com/developers/interactions/receiving-and-responding), then edits and follow-ups. If you call the wrong one, seedcord throws an error that says what went wrong and usually which call to use. To stop a command and reply to the user, throw your own [`Notice`](ref:core/Notice) subclass from the handler. You can set `report` on it to also log the error and publish it for telemetry.
+- **Components.** Buttons, select menus, modals, pagination, and more. Discord sends a click back as the `custom_id` string you built, and with plain discord.js you'd parse that string yourself. In seedcord you only have to declare the fields once and the handler gets them back typed. On top of that, seedcord packs those fields tightly so more of them fit inside Discord's [100-character limit](https://docs.discord.com/developers/components/reference).
+- **Checks.** A gate runs before your handler. To refuse the call, throw from the gate. You can put one on a handler with [`@Gated`](ref:core/Gated), write your own with [`defineGate`](ref:core/defineGate), and combine them with [`and()`](ref:core/and) or [`or()`](ref:core/or). seedcord includes ready-made gates like [cooldowns](/checks/cooldown) and [permission checks](/checks/permissions) that you can import directly. [Middleware](/checks/middleware) runs before and after every handler call. There's also a [rate limiter](/checks/rate-limiter) that counts uses against any key you build.
+- **Events.** On gateway, a handler can listen to the events discord.js emits. Your own events work on either transport, and you can publish and subscribe to them.
+- **Plugins.** A plugin adds a service to your bot, like a database, a cache, or a client for another API. seedcord starts and stops it with the bot. Once `seedcord codegen` has run, you can read it from `this.core` in any handler, with its type.
+- **Tooling.** `seedcord dev` reloads a handler as soon as you save it, without restarting the bot. It also offers to re-register a command you changed, and on http it opens a tunnel and writes the tunnel's address into your application's **Interactions Endpoint URL**. The same CLI runs codegen, deploys and cleans up your commands, and builds your bot for production. In a new project, your editor flags a handler that's missing its route decorator, like [`@SlashRoute`](ref:core/SlashRoute).
 
 ## Errors that tell you what to do
 
-Say you deferred, which tells Discord you'll reply later, then called [`reply()`](ref:gateway/SlashHandler.reply):
+Say you deferred (told Discord you'll reply later), then called [`reply()`](ref:gateway/SlashHandler.reply):
 
 ```txt output
 reply() was called when this interaction was already deferred.
@@ -62,7 +62,7 @@ at the top of a file runs before that. Read it inside a handler, or
 after start() resolves.
 ```
 
-discord.js validates a component through shapeshift, whose error nests several levels deep and never says which component or field failed. seedcord reports the one line that matters:
+discord.js's error for an invalid component nests several levels deep and doesn't say which component or field failed. seedcord tells you which component and which field failed:
 
 ```txt output
 ProfileCard at components[0] failed to serialize: need a
@@ -70,7 +70,7 @@ ButtonBuilder or ThumbnailBuilder, got nothing.
 (route slash:profile)
 ```
 
-Most errors elsewhere in seedcord follow the same shape and say what happened, where, and what to do about it.
+Most other seedcord errors are written the same way. They say what happened, where, and what to do about it.
 
 ## Your commands type your handlers
 
@@ -93,19 +93,19 @@ export class Ban extends SlashHandler<'ban'> {
 }
 ```
 
-The `ban` command (not shown here) declares `target` as required, so it arrives as a plain `User`. If you leave `target` optional, the same call returns `User | null`. Every option you declare is typed. A misspelled name stops the build, like `resaon` on the last line above.
+The `ban` command (not shown here) declares `target` as required, so it arrives as a plain `User`. If you leave `target` optional, the same call returns `User | null`. If you misspell a name, like `resaon` on the last line, the build fails.
 
 <Callout type="transport">
 
-The sample is gateway, where `getUser` returns a discord.js `User`. On http the same call returns an `APIUser`, which is Discord's raw payload. Both carry `username` and `id`, but only the discord.js one has methods.
+The sample uses gateway, where `getUser` returns a discord.js `User`. On http the same call returns an `APIUser` (Discord's raw payload). Both carry `username` and `id`, but only the discord.js one has methods.
 
 </Callout>
 
-Those types come from [`seedcord codegen`](/tooling/codegen), which imports your command files, constructs each command, and writes what the builders produced to `seedcord-gen.ts`. Run it again after you change a command, or say yes when `seedcord dev` offers to re-register.
+The option types in the handler come from [`seedcord codegen`](/tooling/codegen), which writes them to `seedcord-gen.ts`. You need to run it again after you change a command, or say yes when `seedcord dev` offers to re-register.
 
 ## What a seedcord project looks like
 
-The generated `seedcord-gen.ts` sits beside your own files, in a tree the setup command creates.
+The generated `seedcord-gen.ts` sits beside your own files.
 
 ```txt title="my-bot" output
 my-bot/
@@ -140,7 +140,7 @@ my-bot/
 
 {/* prettier-ignore-end */}
 
-One command sets this up, along with the tsconfig, lint, and formatter files.
+You can create this whole project with one command, along with the tsconfig, lint, and formatter files:
 
 <Shell create="seedcord" />
 
@@ -148,15 +148,15 @@ One command sets this up, along with the tsconfig, lint, and formatter files.
 
 You pick one transport when you create the project.
 
-`@seedcord/gateway` holds a websocket connection through the discord.js client, so the events Discord sends about a server reach your bot for the intents you enable.
+With `@seedcord/gateway`, your bot holds a websocket connection to Discord through the discord.js client. It receives the server events for every intent you turn on.
 
-`@seedcord/http` answers the requests Discord posts to your URL, which are interactions and webhook events like an app install. seedcord checks each signature, rejects a stale or repeated request, and answers the check Discord runs before it accepts your URL. It runs on your own server, in an HTTP route of an app you already have, or on Cloudflare Workers. It doesn't depend on discord.js.
+With `@seedcord/http`, your bot answers the requests that Discord posts to your URL. Those are interactions, plus webhook events like an app install. Discord checks your URL before it accepts it, and seedcord answers that check. seedcord also checks each signature and rejects a stale or repeated request, so you don't write any of that yourself. Your http bot can run on your own server, in an HTTP route of an app you already have, or on Cloudflare Workers. It doesn't depend on discord.js.
 
-You write commands, handlers, and checks the same way on both. Gateway adds event handlers and hands your handlers discord.js objects. Http hands them Discord's raw payloads. [Gateway or http](/gateway-or-http) helps you pick.
+You write commands, handlers, and checks the same way on both. Gateway also adds handlers for discord.js events and gives your handlers discord.js objects. Http gives them Discord's raw payloads. If you're not sure which one you need, [compare gateway and http](/gateway-or-http) before you start.
 
 ## Your bot runs through Vite
 
-`seedcord dev`, `seedcord codegen`, and `seedcord build` load your bot through Vite. A Vite plugin you return from [`vitePlugins`](/build/vite-plugins) in `seedcord.config.ts` runs in each of them. With `vitePlugins: () => [yaml()]` and `@rollup/plugin-yaml`, for example, a handler can import a `.yaml` file in dev and in the build. `ENV=staging` makes the CLI [read your `.env.staging` files](/build/env#picking-the-mode).
+`seedcord dev`, `seedcord codegen`, and `seedcord build` load your bot through [Vite](https://vite.dev). You can return any Vite plugin from [`vitePlugins`](/build/vite-plugins) in `seedcord.config.ts`, and it runs in all three. With `vitePlugins: () => [yaml()]` and `@rollup/plugin-yaml`, for example, a handler can import a `.yaml` file in dev and in the build. Those same three commands [read your `.env.staging` files](/build/env#picking-the-mode) when you set `ENV=staging`.
 
 The same [`seedcord build`](/build) makes whatever your host needs:
 
@@ -168,9 +168,9 @@ The same [`seedcord build`](/build) makes whatever your host needs:
 ## Prerequisites
 
 - **Node 24.22.1+ on the 24.x line, Node 26.12.1+, or Bun 1.4.2+.** Every seedcord package declares its requirements under `engines`.
-- **TypeScript.** seedcord uses it heavily. You read and write generics from the first handler onward.
-- **discord.js on gateway.** The gateway transport uses the discord.js client, so gateway handlers read discord.js objects. An http bot doesn't depend on discord.js. You write command definitions with `@discordjs/builders` on both transports.
+- **TypeScript.** seedcord uses it heavily. You'll need to read and write generics from your first handler on.
+- **discord.js on gateway.** A gateway bot runs on the discord.js client, so its handlers read discord.js objects. An http bot doesn't depend on discord.js. On both transports, you'll need to write command definitions with `@discordjs/builders`.
 
 ### Does seedcord work with JavaScript?
 
-Not officially. JavaScript works because TypeScript compiles to JavaScript, but you lose a lot of the developer experience that seedcord's types give you. In a `.js` file, call each decorator as a function.
+Not officially. seedcord's packages compile to JavaScript, so a JavaScript bot can run, but you lose most of what seedcord's types give you. And you'd have to call each decorator as a function on top of that inconvenience.

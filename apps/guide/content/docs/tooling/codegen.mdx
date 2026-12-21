@@ -3,7 +3,7 @@ title: Codegen
 description: Type your commands, emojis, and plugins by running seedcord codegen, and catch a stale generated file in CI.
 ---
 
-Where does TypeScript find the name of an option you declared? Let's take a look at an example.
+Where does TypeScript find the name of an option you declared?
 
 ```ts twoslash title="src/commands/Search.ts"
 import {
@@ -29,7 +29,7 @@ export class SearchCommand extends BuilderComponent<'command'> {
 }
 ```
 
-An option's name and its required flag are arguments to method calls. Those calls run when something constructs the class. TypeScript reads the source of that chain without running it, so the name `query` only exists once the chain has run.
+An option's name and its required flag are arguments to method calls. Those calls run when something constructs the class. TypeScript reads that chain without running it, so it never learns that the option is called `query`.
 
 `seedcord codegen` records those names for you. It imports every TypeScript and JavaScript file under your commands folder and constructs each decorated class it finds. Then it reads the JSON that class's builder produced and writes what it found to `seedcord-gen.ts`.
 
@@ -37,7 +37,7 @@ An option's name and its required flag are arguments to method calls. Those call
 
 Run it after you add a command, change its options, attach a plugin, add an image to your emojis folder, or edit your emoji block. Also run it after you add something an attached plugin types for you, like a new message in a translations plugin's locale files.
 
-Your handler then reads its options through `this.options`. `getString('query')` comes back as `string` because you marked that option required. A typo in the name stops the build. [Command options](/commands/options) covers what each kind returns.
+In your handler, you can then read its [options](/commands/options) through `this.options`. `getString('query')` comes back as `string` because you marked that option required. A typo in the name stops the build.
 
 `seedcord dev` runs codegen every time the bot starts, and again when you answer `y` to its refresh prompt. If you edit commands while dev is stopped, or your project never runs dev, run it yourself.
 
@@ -60,13 +60,13 @@ Every run rewrites the whole file from scratch.
 
 {/* prettier-ignore-end */}
 
-`Core` only appears once you attach a plugin, and `PluginTypes` once a plugin finds something to type. [Typing a plugin](/plugins/typing) shows both.
+`Core` only appears once you attach a plugin, and `PluginTypes` once a plugin finds something to [type for you](/plugins/typing).
 
-Codegen records only the keys you attached. TypeScript resolves each plugin's type from the bot you built since your `attach()` call already passes the plugin class. Your handler still reads `this.core.db` with every method that plugin declares.
+For a plugin, codegen only writes the key and points it at your bot file, which already has the plugin's type. A plugin attached as `db` then has every method it declares on `this.core.db`.
 
 <Callout type="transport">
 
-The rows codegen adds are the same either way. The interface it adds them to differs since gateway's [`Core`](ref:gateway/Core) has a `bot` member holding the discord.js client and its token. http's [`Core`](ref:http/Core) does not hold a connection.
+Codegen adds the same rows on both transports, to the `Core` of the package your bot imports. Gateway's [`Core`](ref:gateway/Core) also has `bot`, which holds the discord.js client, and http's [`Core`](ref:http/Core) doesn't.
 
 </Callout>
 
@@ -112,4 +112,4 @@ Your commands folder can hold helpers and constants too. Codegen imports each of
 
 ## Two commands, one name
 
-Discord scopes command names per kind. seedcord enforces the same rule. If two commands resolve to one slash route, or two context menus of one kind share a name, codegen throws `CoreDuplicateName`. The error has both file paths, so you know which one to rename.
+Each slash route, and each context menu name of one kind, can belong to only one class, even across scopes. If two commands resolve to one slash route, or two context menus of one kind share a name, codegen throws `CoreDuplicateName`. The error has both file paths, so you know which one to rename.

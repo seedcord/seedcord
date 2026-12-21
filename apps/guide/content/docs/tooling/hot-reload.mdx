@@ -11,7 +11,7 @@ A saved file reloads when it holds one of these.
 
 - an interaction handler or middleware
 - a command after you answer `y` to the [refresh prompt](#saving-a-command)
-- an event handler (gateway only)
+- an event handler, including a webhook event handler on http
 - a bus subscriber
 - a plugin that your bot file attaches. seedcord [starts it again](/writing-plugins/hot-reload#saving-the-plugins-own-source) from the saved code
 - files a plugin loads itself if the plugin implements `onHmr`. [Reloading in dev](/writing-plugins/hot-reload) shows how
@@ -37,7 +37,7 @@ Refresh commands? (y/n)
 
 {/* prettier-ignore-end */}
 
-A plugin can show the same prompt for files that change your commands, like the [i18n plugin](/plugins/i18n-commands) does for its translation files. [Reloading in dev](/writing-plugins/hot-reload#files-that-change-your-commands) shows how.
+A plugin can [show the same prompt](/writing-plugins/hot-reload#files-that-change-your-commands) for files that change your commands, like the [i18n plugin](/plugins/i18n-commands) does for its translation files.
 
 ## Pages in your browser
 
@@ -47,7 +47,7 @@ If a plugin's `fetch()` returns HTML, `seedcord dev` adds Vite's client script t
 
 Node can't unload a module once it has imported it. A plain watcher like `node --watch`, `nodemon`, or `tsx watch` works around that by restarting the process. For a gateway bot that means logging in to Discord again, and Discord limits how many [sessions](https://discord.com/developers/docs/events/gateway#session-start-limit-object) a bot may start per day. `seedcord dev` runs your bot inside Vite's module runner instead, which keeps its own graph of the modules it evaluated. seedcord removes the saved file from that graph and imports it again, inside the process that's already running.
 
-The graph also records which modules imported which, so seedcord reloads the modules that imported your saved file, and the ones that imported those. Saving a component every handler builds therefore updates all of them. Vite's watcher reports each file you save, and its transform step reads your TypeScript and your tsconfig paths. Its message channel passes what the CLI and your bot say to each other, like the restart prompt below.
+The graph also records which modules imported which, so seedcord reloads the modules that imported your saved file, and the ones that imported those. So when you save a component that every handler builds, all of those handlers update.
 
 A few files can't be swapped this way because something read them once when the bot started.
 
@@ -70,11 +70,11 @@ After you save one of those, your bot keeps running the old code, and the termin
 Restart required. Press r to restart.
 ```
 
-Nothing restarts automatically. Press `r` once you're ready to disconnect for a moment.
+In a terminal, nothing restarts automatically. Press `r` once you're ready to disconnect for a moment.
 
 A plugin that your bot file attaches isn't on this list because it [reloads in place](#what-reloads-in-place). seedcord still shows this card if you save the plugin before the bot has finished starting. It also shows it if the new plugin's `init()` or `ready()` throws. By then seedcord has disposed the old plugin, and requests reach the new one even though it never finished starting. Restart to get a working plugin back.
 
-Your own files can need a restart too. The usual case is a file that opens a connection or computes something once at import since a reload imports it again and repeats that work. `dev.hmr.restart` takes glob patterns. They're relative to `root`, so `./config/**` and `config/**` match the same files. An absolute path works too.
+Your own files can need a restart too. The usual case is a file that opens a connection or computes something when it's imported. seedcord imports that file again each time it reloads, and the work runs again. `dev.hmr.restart` takes glob patterns. They're relative to `root`, so `./config/**` and `config/**` match the same files. An absolute path works too.
 
 ```ts twoslash title="seedcord.config.ts"
 import { defineConfig } from 'seedcord';
@@ -118,7 +118,7 @@ export default defineConfig({
 
 ## Type errors while you work
 
-`seedcord dev` runs your code without checking types, so a type error only reaches you when your editor shows it. A handler with a wrong type still loads and can fail at runtime. Turning on `dev.hmr.typecheck` runs `tsc --watch` alongside the bot and reports what it finds on the `tsc` channel, which you can [filter to](/tooling/dev#filtering-the-log).
+`seedcord dev` runs your code without checking types, so a type error only reaches you when your editor shows it. A handler with a wrong type still loads and can fail at runtime. Turn on `dev.hmr.typecheck` to have `seedcord dev` run `tsc --watch` alongside the bot. It reports what `tsc` finds on the `tsc` [log channel](/tooling/dev#filtering-the-log).
 
 ```ts twoslash title="seedcord.config.ts"
 import { defineConfig } from 'seedcord';

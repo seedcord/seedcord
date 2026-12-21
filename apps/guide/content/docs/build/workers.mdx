@@ -3,11 +3,11 @@ title: Cloudflare Workers
 description: Run an http bot on Cloudflare Workers, from setting up bindings and secrets to testing in workerd and deploying with cf.
 ---
 
-An http bot only does work when Discord posts an interaction to it. On a server it still holds a process open between those posts, and you keep that machine patched and running. A Cloudflare Worker starts when the request arrives, so you don't keep a process alive.
+An http bot only does work when Discord posts an interaction to it. On a server it still holds a process open between those posts, and you keep that machine patched and running. A Cloudflare Worker starts when the request arrives, so you don't need to keep a process alive.
 
 <Callout type="transport" only="http">
 
-Only an http bot runs on Workers. `@seedcord/gateway` holds a websocket to Discord open for as long as the bot runs, so it doesn't ship a build for Workers.
+Only an http bot runs on Workers. `@seedcord/gateway` holds a websocket to Discord open for as long as the bot runs, so it doesn't have a build for Workers.
 
 </Callout>
 
@@ -15,17 +15,11 @@ Only an http bot runs on Workers. `@seedcord/gateway` holds a websocket to Disco
 
 A Worker never starts as one process. The bot starts on [the first request that needs it](/plugins/lifecycle#on-cloudflare-workers) in each isolate. That request loads your handlers, runs the startup tasks, and runs every plugin's [`init()`](/plugins/lifecycle#on-cloudflare-workers), and any request that arrives meanwhile waits for it. Cloudflare can start a new isolate at any time, and each new one pays that cost again.
 
-Each isolate has its own memory. By default, [`core.kv`](/built-ins/) and [cooldowns](/checks/rate-limiter) keep their records there, so a new isolate starts with none and two isolates can't see each other's. Store them in D1 to share them (check the [drivers](/built-ins/drivers#on-cloudflare-workers) page).
+Each isolate has its own memory. By default, [`core.kv`](/built-ins/) and [cooldowns](/checks/rate-limiter) keep their records there, so a new isolate starts with none and two isolates can't see each other's. To share them, store them in D1 with a [Workers driver](/built-ins/drivers#on-cloudflare-workers).
 
 An isolate also stops without warning since Cloudflare doesn't give a worker a shutdown hook. `shutdown.addTask` throws there, and the config doesn't take `lifecycle` or `server.port`. Some plugins need a server too. [Mongoose](/plugins/mongoose) and [Kysely](/plugins/kysely) declare themselves server-only, so attaching either one to an edge bot fails.
 
 Run on a server if your bot needs one of those plugins, or needs state in memory to outlive a request.
-
-<Callout type="warning">
-
-Your bot's `fetch()` calls to your website can return a 404 if both are on the same domain. Like `bot.example.com` and `example.com`. Add [`'global_fetch_strictly_public'`](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#global-fetch-strictly-public) to `compatibilityFlags` to fix it.
-
-</Callout>
 
 ## Setting it up
 
@@ -35,7 +29,7 @@ A bot from `pnpm create seedcord` that picked Cloudflare Workers already has eve
 
 A `cloudflare.config.ts` beside `seedcord.config.ts` turns your bot into an edge bot. Install the two packages that read it, the Cloudflare Vite plugin and `cf`, Cloudflare's CLI:
 
-<Shell add="-D @cloudflare/vite-plugin@^2.0.0-rc.0 cf@^1.0.0-rc.0" />
+<Shell add="-D @cloudflare/vite-plugin cf" />
 
 seedcord's CLI runs your bot through the Vite plugin, and `cloudflare.config.ts` imports its helpers from `cf`. If either one is missing, `seedcord dev` and `seedcord build` throw `CliDependencyMissing` with the package to add.
 
@@ -60,6 +54,12 @@ export default defineConfig(({ mode = 'production' }) => ({
 
 `name` is the worker's name on Cloudflare. seedcord needs Cloudflare's Node compat, and a `compatibilityDate` of `2026-08-04` or later turns it on. With an earlier date, add `'nodejs_compat'` to `compatibilityFlags`, or the build throws `CliEdgeCompatDateTooOld`. Leave out `entrypoint`. seedcord writes the worker's entry from your `instance` file.
 
+<Callout type="warning">
+
+Your bot's `fetch()` calls to your website can return a 404 if both are on the same domain, like `bot.example.com` and `example.com`. Add [`'global_fetch_strictly_public'`](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#global-fetch-strictly-public) to `compatibilityFlags` to fix it.
+
+</Callout>
+
 ### tsconfig.json
 
 Set the `workerd` condition in your tsconfig, which picks the edge build of seedcord:
@@ -80,7 +80,7 @@ Set the `workerd` condition in your tsconfig, which picks the edge build of seed
 }
 ```
 
-With `"workerd"` there, `@seedcord/http` resolves to the [`Seedcord`](ref:http/Seedcord) that runs in a Worker, and `defineConfig` from `seedcord` takes the edge config. The CLI checks that you have both the condition and a `cloudflare.config.ts`, or neither. A `cloudflare.config.ts` without the condition throws `CliEdgeWithoutWorkerdCondition`, and the condition without a `cloudflare.config.ts` throws `CliWorkerdConditionWithoutCloudflareConfig`.
+With `"workerd"` there, `@seedcord/http` resolves to the [`Seedcord`](ref:http/Seedcord) that runs in a Worker, and `defineConfig` from `seedcord` takes the edge config. The CLI checks that you have both the condition and a `cloudflare.config.ts`, or neither. With only a `cloudflare.config.ts`, the CLI throws `CliEdgeWithoutWorkerdCondition`. With only the condition, it throws `CliWorkerdConditionWithoutCloudflareConfig`.
 
 The last `include` line holds the types for your bindings, which `cf workers types` writes. The scaffold runs it as a `postinstall` script, and you run it again after you change `env`:
 
@@ -90,7 +90,7 @@ Before that file exists, an import from `cloudflare:workers` fails the type chec
 
 ### The seedcord config and bot.ts
 
-In your `seedcord.config.ts`, point `root` at your bot's code, like `'./src'`, and leave out `build.start` since Cloudflare starts a worker without a file. [An edge bot's config](/build/config#an-edge-bots-config) has the rest of that shape.
+In your [`seedcord.config.ts`](/build/config#an-edge-bots-config), point `root` at your bot's code, like `'./src'`, and leave out `build.start` since Cloudflare starts a worker without a file.
 
 Make the bot the default export of `bot.ts` because Cloudflare calls its `fetch` for every request.
 
@@ -123,7 +123,7 @@ import { env } from 'cloudflare:workers';
 const environment = env.ENV;
 ```
 
-On your machine, a declared secret takes its value from a `.dev.vars` file, or from your `.env` files when there isn't one. [On Cloudflare Workers](/build/env#on-cloudflare-workers) has that order. The scaffold's `.gitignore` already ignores `.env*` and `.dev.vars*`.
+On your machine, a declared secret takes its value from a `.dev.vars` file, or from your `.env` files when there isn't one. The scaffold's `.gitignore` already ignores `.env*` and `.dev.vars*`.
 
 ### A KV or D1 binding is undefined in codegen
 
@@ -131,7 +131,7 @@ On your machine, a declared secret takes its value from a `.dev.vars` file, or f
 
 ### Values per environment
 
-`ENV=staging pnpm build` sets the Vite mode, which [Environment and config](/build/env) covers. A `cloudflare.config.ts` that exports a function gets that mode as `mode`, and so does `seedcord dev`. `ENV: bindings.text(mode)` above reads it.
+`ENV=staging pnpm build` sets the [Vite mode](/build/env#picking-the-mode). A `cloudflare.config.ts` that exports a function gets that mode as `mode`, and so does `seedcord dev`. `ENV: bindings.text(mode)` above reads it.
 
 Use `mode` for anything that differs per environment. A local env file never replaces a `bindings.text()` value, so `ENV=staging` in `.dev.vars` leaves `env.ENV` at whatever the config wrote. The `= 'production'` default covers `cf workers types`, which calls the function without a mode.
 
@@ -185,13 +185,13 @@ The whole first deploy, in order:
 2. Deploy your commands since the build reads their ids from Discord: `pnpm exec seedcord commands deploy`.
 3. Build: `pnpm build`.
 4. Deploy with the secrets: `pnpm exec cf deploy --prebuilt --secrets-file .secrets.env`. Add an entry to `.secrets.env` for every secret declared in `cloudflare.config.ts`.
-5. Point Discord at the worker. Cloudflare serves a new worker at `https://<name>.<your-subdomain>.workers.dev`, with `name` from `cloudflare.config.ts` ([workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) has the details). Paste that URL into **Interactions Endpoint URL** on your app's **General Information** page in the [developer portal](https://discord.com/developers/applications), then save.
+5. Point Discord at the worker. Cloudflare serves a new worker at [`https://<name>.<your-subdomain>.workers.dev`](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/), with `name` from `cloudflare.config.ts`. Paste that URL into **Interactions Endpoint URL** on your app's **General Information** page in the [developer portal](https://discord.com/developers/applications), then save.
 
 After that the secrets are configured on the worker, so `pnpm run deploy` works on its own. When you add or rename a command, deploy your commands again before `pnpm run deploy` since the worker holds the ids from its last build.
 
 ### From CI
 
-`cf auth login` needs a browser. In CI, `cf` reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the environment instead, which [Cloudflare's CI guide](https://developers.cloudflare.com/cf/ci/) covers. Store both as secrets in your CI, next to `DISCORD_BOT_TOKEN`. The bot never reads the two Cloudflare ones, so they don't belong in its `.env` or in `cloudflare.config.ts`.
+`cf auth login` needs a browser. In CI, `cf` reads [`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`](https://developers.cloudflare.com/cf/ci/) from the environment. Store both as secrets in your CI, next to `DISCORD_BOT_TOKEN`. The bot never reads the two Cloudflare ones, so they don't belong in its `.env` or in `cloudflare.config.ts`.
 
 This GitHub Actions workflow deploys on every push to `main`. It runs the same steps as the list above, and it passes the token with `--secrets-file` on every deploy. That covers the first deploy, and it puts a new token on the worker after you rotate it. Cloudflare [reuses every secret from the previous version](https://developers.cloudflare.com/workers/configuration/secrets/) that the file doesn't include.
 
@@ -233,7 +233,7 @@ jobs:
 
 `pnpm check` runs the type check, lint, and format check, so a failing check stops the job before your commands on Discord change. The build can't move up with it because it reads each command's id from Discord, and a command you just added gets its id from the deploy step.
 
-The commands step deploys with `--yes`, which skips the preview, and Discord replaces the whole scope. A command you deleted from your code disappears from Discord on the next push. [Deploy your commands](/tooling/commands#deploy-your-commands) shows what that preview lists. This job deploys your production application, so leave `TESTING_GUILD_IDS` unset here. Its commands then go out globally. [In production](/commands/deployed#in-production) has why.
+The commands step deploys with `--yes`, which skips the preview, and Discord replaces the whole scope. A command you deleted from your code disappears from Discord on the next push. This job deploys your production application, so leave `TESTING_GUILD_IDS` unset here, and its commands [go out globally](/commands/deployed#in-production).
 
 ## When it fails
 

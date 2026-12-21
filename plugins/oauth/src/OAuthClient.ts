@@ -239,8 +239,8 @@ export class OAuthClient<TScopes extends OAuthScope = never, TExtra extends OAut
     /**
      * Revokes a user's grant on Discord and deletes their saved tokens.
      *
-     * Discord ends every grant that the user gave your application. Tokens from other `OAuthClient`
-     * instances stop working as well. Use {@link OAuthClient.forget} to log someone out of one place.
+     * Tokens from other `OAuthClient` instances stop working as well because Discord revokes every
+     * token of that authorization. Use {@link OAuthClient.forget} to log someone out of one place.
      */
     public async revoke(userId: string): Promise<void> {
         await this.#tokens.revoke(userId);

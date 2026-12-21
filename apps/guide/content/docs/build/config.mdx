@@ -5,7 +5,7 @@ description: Tell the seedcord CLI where your bot lives and how to build it with
 
 The CLI has to find `bot.ts` before it can import it, so you can't put the paths that locate it inside `bot.ts`. Put them in `seedcord.config.ts`, beside your `package.json`. `seedcord.config.mts` works too. The CLI looks _only_ in the folder you run it from, which is your project folder when you run it through a `package.json` script.
 
-Put your bot's own settings, like its intents and its handler folders, in `new Seedcord({ ... })` in `bot.ts`. [Your first bot](/first-bot#your-bots-settings) shows those.
+Put [your bot's own settings](/first-bot#your-bots-settings), like its intents and its handler folders, in `new Seedcord({ ... })` in `bot.ts`.
 
 ```ts twoslash title="seedcord.config.ts"
 import { defineConfig } from 'seedcord';
@@ -55,7 +55,7 @@ export default defineConfig({
 
 {/* prettier-ignore-end */}
 
-The `dev` keys only apply to `seedcord dev`. `dev.tunnel` takes `true`, `false`, or an https URL you already serve. A gateway bot ignores it. A bot on Node or Bun takes its port in `new Seedcord({ server: { port } })`, so TypeScript rejects `dev.port` on one.
+The `dev` keys only apply to `seedcord dev`. `dev.tunnel` takes `true`, `false`, or an https URL you already serve. A gateway bot only uses it when it has webhook event handlers. A Node or Bun bot has to set its port in `new Seedcord({ server: { port } })`, so TypeScript rejects `dev.port` on that bot.
 
 ## Where paths resolve
 
@@ -67,7 +67,7 @@ A test or a `tsx` script that imports `bot.ts` runs without `root`, so [Your fir
 
 ### Keep tool files outside root
 
-`seedcord build` builds every code file under `root`, whether or not your bot imports it. A leftover `src/old-index.ts` ships in `dist`, and so does a tool's config file under `root`, like `content-collections.ts`. Keep those beside `seedcord.config.ts`, outside `root`.
+`seedcord build` builds every code file under `root`, whether or not your bot imports it. A leftover `src/old-index.ts` gets built into `dist`, and so does a tool's config file under `root`, like `content-collections.ts`. Keep those beside `seedcord.config.ts`, outside `root`.
 
 That's also why `root` is usually `./src`. If you leave `root` at the config's folder, `eslint.config.ts` sits under it and gets built with your bot.
 
@@ -108,16 +108,14 @@ The CLI checks the type of every key before it loads your bot. If several are wr
 - If `root` is `build.outDir` or inside it, the CLI throws `CliConfigOutDirDeletesRoot` because the build empties `outDir` before it writes.
 - If `instance` or `build.start` points at a missing file, the CLI throws `CliFileNotFound` and reports which key. `seedcord build` and `seedcord dev` also throw it for a missing file in `preload`.
 - If `build.start` or a file in `preload` sits outside `root`, the CLI throws `CorePathOutsideRoot`.
-- If an entry in `files` sits outside the config's folder, every command throws `CliListedFolderUnusable`. `seedcord build` throws it too for an entry that's missing or is a file. If several entries are wrong, the CLI reports them together in one `CliProblems` error.
+- If an entry in `files` sits outside the config's folder, every command throws `CliListedFolderUnusable`. `seedcord build` throws it too for an entry that's missing or is a file.
 
 If a path resolves somewhere you didn't expect, pass `--verbose` to `seedcord build`, `codegen`, or `commands`. It prints where the CLI resolved `root`, `instance`, `build.start`, `build.outDir`, and each `preload` entry.
 
 ## An edge bot's config
 
-A `cloudflare.config.ts` beside `seedcord.config.ts` makes your bot an edge bot, which `seedcord build` turns into a Cloudflare Worker. Add `"customConditions": ["workerd"]` to its tsconfig too. The CLI throws if one of the two is there without the other. Under that condition `defineConfig` takes the edge keys:
+A `cloudflare.config.ts` beside `seedcord.config.ts` makes your bot an edge bot, which `seedcord build` turns into a [Cloudflare Worker](/build/workers). Add `"customConditions": ["workerd"]` to its tsconfig too. The CLI throws if one of the two is there without the other. Under that condition `defineConfig` takes the edge keys:
 
 - `build` takes only `tsconfig` because the build always writes the worker to `.cloudflare/output` and runs without a start file.
 - `dev.port` sets where `seedcord dev` serves the worker.
 - `root` can't be the config's folder or any folder above it because the worker bundles every file under `root`. Tool configs like `eslint.config.ts` break that bundle, so the build throws `CliEdgeRootHoldsConfig`.
-
-[Cloudflare Workers](/build/workers) covers the rest of an edge bot's setup.

@@ -3,9 +3,9 @@ title: Autocomplete
 description: Suggest option values from your own data while someone types a slash command, and read the options they have already filled in.
 ---
 
-`addChoices` covers a list you know when you deploy, up to Discord's limit of 25. A catalogue you query, or anything that changes while the bot runs, needs the suggestions built per keystroke.
+`addChoices` works for a list that you know when you deploy, up to Discord's limit of 25. That doesn't work for a catalogue that you query, or for anything that changes while the bot runs. For those, you should just build suggestions as the person types.
 
-An option offers those once you call `setAutocomplete(true)` on it.
+To do that, call `setAutocomplete(true)` on the option.
 
 ```ts twoslash title="src/commands/Search.ts"
 import {
@@ -47,7 +47,7 @@ export class Search extends BuilderComponent<'command'> {
 }
 ```
 
-Suggestions arrive as their own interaction, so you write them their own class and decorator. You give it the command's own name, and a mismatch is a compile error.
+Discord sends autocomplete as its own kind of interaction, so it needs its own handler class and decorator. Write the command's name in the decorator and the generic. Your editor flags it if the two don't match.
 
 ```ts twoslash hovers title="src/handlers/SearchAutocomplete.ts"
 import {
@@ -56,7 +56,7 @@ import {
 } from '@seedcord/gateway';
 
 const TITLES = ['Dune', 'Neuromancer', 'Ubik'];
-// ---cut---
+
 @AutocompleteRoute('search')
 export class SearchAutocomplete extends AutocompleteHandler<'search'> {
     public async execute(): Promise<void> {
@@ -90,13 +90,17 @@ Discord sends one of these every time the person edits the field, so `value` is 
 
 ## One case per field
 
-An autocomplete interaction reports which field is focused, so your handler has to branch on it. `this.match` takes one case per autocompletable field, and a case you leave out fails to compile.
+An autocomplete interaction reports which field is focused, so your handler has to branch on it. `this.match` takes one case for each field that has autocomplete on. If you leave one out, TS flags the `match` call.
 
 Each case receives the partial value and a `respond` typed to that field's choice values.
 
+<Callout type="warning">
+
 If Discord still offers a field that you've removed from your code, `this.match` throws `MatchCaseMissing` at run time. [Deploy your commands](/tooling/commands#deploy-your-commands) again to remove the field from Discord.
 
-Typing the opening quote shows the fields that command declared.
+</Callout>
+
+When you type the opening quote, your editor shows the fields that the command declared:
 
 ```ts twoslash
 // @noErrors
@@ -118,9 +122,9 @@ class SearchAutocomplete extends AutocompleteHandler<'search'> {
 
 ## One handler for several commands
 
-List every command in the decorator, and repeat those names in the generic, so the cases reach every autocompletable field across all of them.
+To answer several commands from one class, list each one in the decorator and again in the generic. That means one case for every field that has autocomplete on, across all of the commands.
 
-`search` completes `query` and `limit`. A second command, `probe`, completes `query`, `count`, and `ratio`. One handler for both needs four cases.
+`search` has autocomplete on `query` and `limit`. A second command, `probe`, has it on `query`, `count`, and `ratio`. One handler for both needs four cases.
 
 ```ts twoslash
 import {
@@ -143,7 +147,7 @@ export class Catalog extends AutocompleteHandler<
 }
 ```
 
-Both commands complete `query`, so its case reads `this.route` to tell them apart.
+Both commands have autocomplete on `query`, so inside its case, read `this.route` to tell them apart.
 
 ```ts twoslash
 import {
@@ -164,7 +168,7 @@ class Catalog extends AutocompleteHandler<'search' | 'probe'> {
 
 ## The value is always a string
 
-`limit` is an integer option. Its partial still arrives as a string.
+`limit` is an integer option, but its partial value still arrives as a string.
 
 ```ts twoslash
 import {
@@ -186,13 +190,13 @@ class SearchAutocomplete extends AutocompleteHandler<'search'> {
 }
 ```
 
-Discord sends the raw text, so someone typing `120` sends `'1'`, then `'12'`, then `'120'`. Parse it yourself and guard the result since an empty field sends an empty string.
+Discord sends the raw text as it's typed, so typing `120` sends `'1'`, then `'12'`, then `'120'`. You need to parse it yourself and guard the result because an empty field sends an empty string.
 
-What you send back has the real type. `limit` takes `{ value: number }`.
+The choices you pass to `respond` use the option's own type, which is why `limit` takes `{ name: string; value: number }`.
 
 ## Reading the other options
 
-`this.options` holds what the person has already filled in, which is how a suggestion narrows to their earlier answers.
+`this.options` holds what the person has already filled in, so you can narrow suggestions to their earlier answers.
 
 ```ts twoslash
 import {
@@ -211,6 +215,6 @@ class SearchAutocomplete extends AutocompleteHandler<'search'> {
 }
 ```
 
-`category` comes back nullable, along with every other read here, since the person might still be on an earlier option.
+`category` comes back nullable because the person might not have filled it in yet. Every other getter here returns a nullable value as well.
 
 Discord resolves these option kinds mid-type, so `getString`, `getInteger`, `getNumber`, and `getBoolean` are the only getters you get here.

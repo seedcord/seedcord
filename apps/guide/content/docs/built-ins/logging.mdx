@@ -3,7 +3,7 @@ title: Logging
 description: Log from your handlers, subscribers, and plugins through the logger each one has, with five levels and named channels.
 ---
 
-A `console.log` in a handler prints a bare string. You can't tell which handler wrote it, and you can't hide it in production without deleting it. The [dev terminal](/tooling/dev) files it under the `default` channel with the label `Console`, next to every other line logged without a channel. Every handler, subscriber, and plugin has a `logger` that fixes all three, and you call it with one of five methods.
+A `console.log` in a handler prints a bare string. You can't tell which handler wrote it, and you can't hide it in production without deleting it. The [dev terminal](/tooling/dev) files it under the `default` channel with the label `Console`, next to every other line logged without a channel. In seedcord, every handler, subscriber, and plugin has a `logger` that fixes all three, and you call it with one of five methods:
 
 ```ts twoslash title="src/handlers/Ping.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -35,15 +35,15 @@ A level marks how much a line matters, so you can keep detailed logging in your 
 
 {/* prettier-ignore-end */}
 
-The level you configure is a floor. seedcord prints that level and every more serious one. Your environment sets the default: `trace` in development, so every line prints, `debug` in staging, and `info` everywhere else, which hides `debug` and `trace`. [Configuring the logger](/built-ins/logger-config) shows how to change it.
+The level you configure is a floor. seedcord prints that level and every more serious one. Your environment sets the default: `trace` in development, so every line prints, `debug` in staging, and `info` everywhere else, which hides `debug` and `trace`. You can change that floor in [the logger config](/built-ins/logger-config).
 
 ## Every line has your class name
 
-When two handlers log the same message, you tell them apart by the label. A logger takes its label from the class holding it, so a line from `Ping` shows `Ping` as its label.
+When two handlers log the same message, you tell them apart by the label. A logger gets its label from the class holding it, so a line from `Ping` shows `Ping` as its label.
 
 ## More than a string
 
-A message alone often omits the one value you needed, like which user ran the command. Every method takes extra arguments after the message.
+A message alone often omits the one value you need, like which user ran the command. That's why every method also accepts extra arguments after the message:
 
 ```ts twoslash
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -72,7 +72,7 @@ export class Ping extends SlashHandler<'ping'> {
 }
 ```
 
-Those three calls print this in the dev terminal.
+Those three calls print this in the dev terminal:
 
 ```txt output
 materwelon ran ping
@@ -85,7 +85,7 @@ TypeError: Cannot read properties of undefined
     at Ping.execute (src/handlers/Ping.ts:14:19)
 ```
 
-An object prints as a block under the message, and the caught `error` prints its stack there. A string or a number prints on the same line after the message. A JSON sink writes one _record_ per call, a single object. Every one of those arguments arrives in an `extras` array on it, and the first `Error` fills its `stack` as well.
+An object prints as a block under the message, and the caught `error` prints its stack there. A string or a number prints on the same line after the message. A JSON sink writes one _record_ per call, a single object. On node, the first `Error` fills its `stack`, and the other arguments arrive in an `extras` array. An edge bot's sink puts a plain object's fields on the record itself and the rest under `args`.
 
 ### Format specifiers
 
@@ -96,15 +96,15 @@ The message itself takes format specifiers, like the two `%s` in the `debug` cal
 | specifier | the argument | what prints |
 | --- | --- | --- |
 | `%s` | `'materwelon'` | `materwelon` |
-| `%d` and `%i` | `3.7` | `3` |
-| `%f` | `3.7` | `3.7` |
+| `%i` | `3.7` | `3` |
+| `%d` and `%f` | `3.7` | `3.7` |
 | `%j` | `{ id: 4 }` | `{"id":4}` |
 | `%o` and `%O` | `{ id: 4 }` | `{ id: 4 }` |
-| `%%` | none | `%` |
+| `%%` | none | `%`, but only when the message has another specifier too |
 
 {/* prettier-ignore-end */}
 
-`%o` and `%O` print an object the way `console.log` does. [`ObjectConsoleSink`](ref:logger/ObjectConsoleSink), which an edge bot runs, prints `{"id":4}` for `%o` and `%O` too. Any argument that the specifiers don't consume is treated like the extra arguments above.
+`%o` and `%O` print an object the way `console.log` does. Any argument that the specifiers don't consume is treated like the extra arguments above.
 
 ## Channels
 
@@ -154,7 +154,7 @@ export class Ping extends SlashHandler<'ping'> {
 }
 ```
 
-That line shows `Ping` as its label and arrives on `payments`. Give each part of your bot that you'll want to filter its own channel. [`setChannel`](ref:logger/Logger.setChannel) moves the logger you already have to a new channel for every later line.
+That line shows `Ping` as its label and arrives on `payments`. If you want to filter a part of your bot on its own, it's a good idea to give that part a channel. [`setChannel`](ref:logger/Logger.setChannel) moves the logger you already have to a new channel for every later line. [`withLabel`](ref:logger/Logger.withLabel) works the other way round, and returns a logger on the same channel with a label you pick.
 
 ## Several lines at once
 
@@ -177,4 +177,22 @@ export class Ping extends SlashHandler<'ping'> {
 }
 ```
 
-`block` takes a heading (`Cache warmed` here), its lines, and a level. The sample passes `'info'` because the level defaults to `trace`, which only prints in development. The other helpers on `logger.utils` default to `info`, and `list` writes one record per line, so it gets the interleaving `block` avoids. [`LoggerUtilities`](ref:logger/LoggerUtilities) lists all of them.
+`block` takes a heading (`Cache warmed` here), its lines, and a level. The sample passes `'info'` because the level defaults to `trace`, which only prints in development.
+
+[`logger.utils`](ref:logger/LoggerUtilities) has a helper for most of the lines a bot logs about itself. Each one takes an optional level as its last argument:
+
+{/* prettier-ignore-start */}
+
+| helper | what it logs | default level |
+| --- | --- | --- |
+| `item(text)` | one line with an arrow in front of it | `info` |
+| `list(items, heading?)` | an optional heading, then one record per item | `info` |
+| `summary(title, counts)` | a title with counts, like `Loaded: 5 handlers, 3 commands` | `info` |
+| `registration(name, from, type?)` | a component that loaded and the file it came from | `info` |
+| `initialization(component, 'start' \| 'end')` | a component starting up or finishing | `debug` |
+| `progress(current, total, item?)` | progress as `[current/total]` | `info` |
+| `block(heading, lines, level?)` | a heading and its lines as one record | `trace` |
+
+{/* prettier-ignore-end */}
+
+`list` writes one record per item, so other output can show up between its lines. Use `block` when the group has to print as one record. `entries`, `wrap`, and `counts` return lines without logging them, and you can pass those lines to `block`.

@@ -1,5 +1,13 @@
 # @seedcord/custom-id
 
+## 1.0.0-rc.0
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
+
 ## 0.3.3
 
 ### 🩹 Patch

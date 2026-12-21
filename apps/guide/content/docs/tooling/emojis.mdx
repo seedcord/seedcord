@@ -5,15 +5,15 @@ description: Upload the images in your emojis folder to your Discord application
 
 An application's emojis [belong to that one application](https://discord.com/developers/docs/resources/emoji#emoji-object-applicationowned-emoji). By hand, you'd upload each image in the developer portal, then do it all again for the second application you test on.
 
-`seedcord emojis` reads the images in your `emojis` folder and uploads the ones that your application doesn't have. Commit the folder so everyone on your team pushes the same images to their own test application. [Components](/components#emojis-by-name) shows how your code reads them back through [`Emojis`](ref:gateway/Emojis).
+`seedcord emojis` reads the images in your `emojis` folder and uploads the ones that your application doesn't have. Commit the folder so everyone on your team pushes the same images to their own test application. Your code then [reads them back by name](/components#emojis-by-name) through [`Emojis`](ref:gateway/Emojis).
 
 <Shell exec="seedcord emojis" />
 
-In a terminal that opens a menu. Without a terminal it prints the help text.
+In a terminal, it opens a menu. Without a terminal it prints the help text.
 
 ## Before you run it
 
-A scaffolded project has an `emojis` script. [Your first bot](/first-bot#scripts) explains why the CLI runs through scripts.
+A scaffolded project runs it through [an `emojis` script](/first-bot#scripts).
 
 Every subcommand reads `DISCORD_BOT_TOKEN` from your environment or a [`.env` file](/build/env#the-env-files). Each one also reads [`seedcord.config.ts`](/build/config), runs its [Vite plugins](/build/vite-plugins), and imports the module `instance` points at. That import [constructs your bot](/tooling/codegen#codegen-constructs-your-bot) and never starts it.
 
@@ -40,7 +40,7 @@ export default defineConfig({
 
 {/* prettier-ignore-end */}
 
-`pull` and `remove` take emoji names after the subcommand, as in `seedcord emojis remove wave old_logo`, and `--replace` takes them after the flag. The global `--verbose` flag prints the resolved config and full stack traces on a failure. It also lists the already uploaded emojis by name in a `push` preview. In `list`, it puts each emoji on its own line with its key, plus its id once it's on Discord.
+`pull` and `remove` take emoji names after the subcommand, as in `seedcord emojis remove wave old_logo`, and `--replace` takes them after the flag. The global `--verbose` flag prints the resolved config and full stack traces on a failure, and it adds each emoji's name, key, and id to what `push` and `list` print.
 
 ## Upload your folder
 
@@ -89,7 +89,7 @@ While `seedcord dev` runs, a file you add to the folder [needs a restart](/tooli
 
 </Callout>
 
-On an edge bot, if `push` uploads anything, it also prints a reminder to run `seedcord build` again because the Worker holds the ids it read at build time. [Workers](/build/workers) has the order.
+On an edge bot, if `push` uploads anything, it also prints a reminder to run `seedcord build` again because the Worker holds the ids it read at [build time](/build/workers).
 
 ### Replace an image
 
@@ -156,7 +156,7 @@ To read the list from a script, pass `--json`. `list` then prints the three grou
 }
 ```
 
-`folder` starts at your bot's `root`, and each `file` starts at `folder`.
+`folder` is relative to the folder that holds `seedcord.config.ts`, and each `file` is relative to `folder`.
 
 </Callout>
 
@@ -206,7 +206,7 @@ The same emoji has a different id on each application. Your code doesn't change 
 
 ## The pickers
 
-The picker in `remove` and `--replace` filters as you type. `Tab` selects the row under the cursor, `Enter` finishes, and `Esc` cancels with nothing changed. [The commands CLI](/tooling/commands#the-pickers) lists every key.
+The picker in `remove` and `--replace` filters as you type. `Tab` selects the row under the cursor, `Enter` finishes, and `Esc` cancels without changing anything, the same as in [the commands CLI's pickers](/tooling/commands#the-pickers).
 
 ## Without a terminal, or with CI set
 
@@ -227,7 +227,7 @@ Nothing gets uploaded or deleted without `--yes` or a confirmed prompt. `pull` d
 
 {/* prettier-ignore-end */}
 
-A non-empty `CI` counts as no terminal even when stdin and stdout are real. [The commands CLI](/tooling/commands#without-a-terminal-or-with-ci-set) explains when to set it yourself.
+A non-empty `CI` [counts as no terminal](/tooling/commands#without-a-terminal-or-with-ci-set) even when stdin and stdout are real, so set it yourself when a coding agent runs the command in a real terminal.
 
 <Shell exec="seedcord emojis push --yes" />
 

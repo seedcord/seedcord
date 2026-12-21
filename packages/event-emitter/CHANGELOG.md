@@ -1,5 +1,12 @@
 # @seedcord/event-emitter
 
+## 1.0.0-rc.0
+
+### ✨ Minor
+
+- `on()`, `once()`, and `off()` now take a listener that returns any value, so an async listener no longer needs an `eslint-disable` for `no-misused-promises`. ([#501](https://github.com/seedcord/seedcord/pull/501))
+- Added `onListenerAdded`, which runs each time `on()` or `once()` adds a listener. `emitSafe()`, `onListenerRun`, and `onListenerError` now have docs, and the README shows how a subclass uses them with async listeners. ([#501](https://github.com/seedcord/seedcord/pull/501))
+
 ## 0.2.3
 
 ### 🩹 Patch

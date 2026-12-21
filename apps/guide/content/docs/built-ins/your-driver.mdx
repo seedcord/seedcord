@@ -3,9 +3,9 @@ title: Writing a driver
 description: Connect core.kv to storage that Keyv and unstorage don't support by writing a KvDriver, and keep update() exact across copies of your bot.
 ---
 
-[`KeyvDriver`](ref:core/KeyvDriver) and [`UnstorageDriver`](ref:core/UnstorageDriver) wrap Keyv and unstorage. If either library already has an adapter for your storage, use it with the [shipped driver](/built-ins/drivers). Your storage may be one neither supports, like a database client your bot already opens or a service with its own SDK. A driver of your own connects `core.kv` to it.
+[`KeyvDriver`](ref:core/KeyvDriver) and [`UnstorageDriver`](ref:core/UnstorageDriver) wrap Keyv and unstorage. If either library already has an adapter for your storage, you should use it with the [built-in driver](/built-ins/drivers). Your storage may be one neither supports, like a database client your bot already opens or a service with its own SDK. For those, you can write a driver of your own.
 
-A driver is a class that implements [`KvDriver`](ref:types/KvDriver). It only ever stores strings because seedcord turns every record into JSON before it calls the driver. This one keeps them in SQLite through Node's built-in `node:sqlite`:
+A driver is a class that implements [`KvDriver`](ref:types/KvDriver). It only ever stores strings because seedcord turns every record into JSON before it calls the driver. Let's write one that keeps them in SQLite through Node's built-in `node:sqlite`:
 
 ```ts twoslash title="src/SqliteDriver.ts"
 import { DatabaseSync } from 'node:sqlite';
@@ -60,27 +60,33 @@ export class SqliteDriver implements KvDriver, Disposable {
 }
 ```
 
+<Callout type="transport" only="edge">
+
+`node:sqlite` and a local file don't exist on Cloudflare Workers. There, use [`D1Driver`](/built-ins/drivers#on-cloudflare-workers), or write your driver over a Workers binding instead.
+
+</Callout>
+
 Your `get` has to return `undefined` for a missing key. Your `set` has to replace what the key held, which the sample does with `INSERT OR REPLACE`. Every method returns its value directly because `node:sqlite` is synchronous. If your driver uses a network client, return promises from the same methods. `entries` can be an `async *entries` generator too. seedcord awaits each call, so a driver can mix both styles.
 
-`seedcord codegen` and the build load `bot.ts`, and loading it runs this constructor. Opening a local file there is cheap. If your driver talks to a server, connect on the first call, so codegen and the build don't open a connection to it.
+`seedcord codegen` and the build load `bot.ts`, and loading it runs this constructor. Opening a local file there is cheap. If your driver talks to a server, it's best to connect on the first call so codegen and the build don't open a connection to it.
 
 ## Listing keys
 
 `entries(prefix)` yields a [`KvEntry`](ref:types/KvEntry) (a `[key, value]` pair) for every stored key that starts with `prefix`, prefix included. [`collection.entries()`](/built-ins/#reading-every-record) calls it.
 
-The sample matches the prefix with `substr(key, 1, ?) = ?`. A `LIKE 'prefix%'` query looks simpler, but it can match keys from other collections because `LIKE` treats `%` and `_` as wildcards. Both turn up in the prefixes seedcord passes. It percent-encodes a `:` or a `/` in a collection name, so a collection called `user:settings` has the prefix `app:user%3Asettings:`. It leaves a `_` in a name as written.
+The sample matches the prefix with `substr(key, 1, ?) = ?`. A `LIKE 'prefix%'` query looks simpler, but it can match keys from other collections because `LIKE` treats `%` and `_` as wildcards. Both can turn up in the prefixes that seedcord passes. It percent-encodes a `:` or a `/` in a collection name, so a collection called `user:settings` has the prefix `app:user%3Asettings:`. It leaves a `_` in a name as written.
 
-If your storage can't list its keys, make `entries` throw an error with a message like "this storage can't list its keys". The collection reports it as `CoreKvDriverFailed`, with your error as the cause. The collection's `get`, `set`, `update`, and `delete` keep working without it.
+If your storage can't list its keys, make `entries` throw an error with a message like "this storage can't list its keys". The collection reports it as `CoreKvDriverFailed`, with your error as the cause, unless you threw a `SeedcordError`, which passes through as is. The collection's `get`, `set`, `update`, and `delete` keep working without it.
 
 ## The ttl
 
 `set` gets a third argument if the caller passed a ttl, the record's lifetime in milliseconds. `setIf` from the [next section](#two-copies-of-your-bot-on-one-storage) gets it as its fourth argument. The sample ignores it because seedcord also writes the expiry time into every record that has a ttl and checks it when it reads the record. If that time has passed, `get` returns `undefined` and deletes the record. You don't write any of that.
 
-If your storage can expire a key itself, like Redis with the `PX` option of `SET`, pass the ttl to it. Otherwise nothing deletes an expired record that your code never reads again.
+If your storage can expire a key itself, like Redis with the `PX` option of `SET`, pass the ttl to it. Otherwise nothing would delete an expired record that your code never reads again.
 
 ## Two copies of your bot on one storage
 
-If two copies of your bot share the storage, both can run [`update`](/built-ins/#changing-a-record-two-interactions-share) on one record at once. Both can read it before either writes. The second write then replaces the first one's change. Implement [`KvVersionedDriver`](ref:types/KvVersionedDriver) to stop that from happening. But if only one copy of your bot ever uses the storage, a plain `KvDriver` is enough. It extends `KvDriver` with these methods:
+If two copies of your bot share the storage, both can run [`update`](/built-ins/#changing-a-record-two-interactions-share) on one record at once. Both can read it before either writes. The second write then replaces the first one's change. If only one copy of your bot ever uses the storage, a plain `KvDriver` is enough. Otherwise you'll need to implement [`KvVersionedDriver`](ref:types/KvVersionedDriver), which extends `KvDriver` with these methods:
 
 - `getVersioned(key)` has to return the value with a version string as a [`KvVersioned`](ref:types/KvVersioned), or `undefined` for a missing key.
 - `setIf(key, value, version, ttlMs?)` has to write only if the key still has that version, then return whether it wrote. An undefined `version` means the key has to be missing, and a key that your `getVersioned` hides as expired counts as missing.
@@ -140,7 +146,7 @@ public deleteIf(key: string, version: string): boolean {
 
 ## Closing the connection
 
-Your driver holds a connection or a file open, and seedcord closes it for you. It calls `[Symbol.dispose]()` in the `Release` [shutdown phase](/plugins/lifecycle) of a node bot, which is why `config.kv` takes only a driver that implements `Disposable` or `AsyncDisposable`. If your client closes asynchronously, implement `AsyncDisposable` with `[Symbol.asyncDispose]` instead. If your driver implements neither, TypeScript rejects it as `kv`.
+Your driver holds a connection or a file open, and seedcord closes it for you. It calls `[Symbol.dispose]()` in the `Release` [shutdown phase](/plugins/lifecycle) of a node bot, which is why `config.kv` takes only a driver that implements `Disposable` or `AsyncDisposable`. If your client closes asynchronously, implement `AsyncDisposable` with `[Symbol.asyncDispose]` instead. If your driver implements neither, your editor flags it when you pass it as `kv`.
 
 If the client is one your bot also uses elsewhere, close it where you opened it, and leave `[Symbol.dispose]` empty.
 
@@ -164,4 +170,4 @@ export const seedcord = new Seedcord({
 export default seedcord;
 ```
 
-`SqliteDriver` then holds the records of every collection, every plugin's `this.kv`, and the rate limiter. If you add methods of your own to it, register its type in [`KvTypes`](ref:types/KvTypes) to call them on `core.kv.driver`.
+`SqliteDriver` then holds the records of every collection, every plugin's `this.kv`, and the rate limiter. If you add methods of your own to it, remember to register its type in [`KvTypes`](ref:types/KvTypes) so you can call them on `core.kv.driver`.

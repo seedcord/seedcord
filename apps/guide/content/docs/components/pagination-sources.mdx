@@ -3,11 +3,11 @@ title: Sources
 description: Decide where a paginator's items come from, whether that's an array you already hold or one page at a time from your database.
 ---
 
-A fifty-thousand-row mod log costs fifty thousand reads per click, to show ten rows.
+A fifty-thousand-row mod log can cost fifty thousand reads per click, _just to show ten rows_.
 
-What you pay per click comes down to the source. A source picks which items belong on page N. [Pagination](/components/pagination) used [`ArraySource`](ref:gateway/ArraySource), which loads the whole list on every click and slices it.
+How much each click costs comes down to the source, which picks the items for page N. The [`Roles` paginator](/components/pagination) used [`ArraySource`](ref:gateway/ArraySource), which loads the whole list on every click and slices it.
 
-[`CursorSource`](ref:gateway/CursorSource) fetches one page at a time and reports whether another follows, which is what a SQL `LIMIT`/`OFFSET` query or a paged HTTP API gives you.
+[`CursorSource`](ref:gateway/CursorSource) fetches one page at a time and tells seedcord whether another one follows, which fits a SQL `LIMIT`/`OFFSET` query or a paged HTTP API.
 
 ```ts twoslash hovers title="src/handlers/History.ts"
 import {
@@ -54,27 +54,31 @@ export class HistoryList extends SlashHandler<'history'> {
 
 The fetcher receives the page number and the page size, so `page * perPage` above is the offset. Return the slice and a `hasNext` flag as a promise or a plain object.
 
-A cursor source can't see where the list ends, so it passes a page past the last one to your fetcher unchanged. Return an empty slice with `hasNext: false` there. A `true` there leaves **Next** enabled and lets someone keep clicking into empty pages.
+<Callout type="warning">
+
+A cursor source doesn't have a total, so it passes a page past the last one to your fetcher unchanged. Make sure to return an empty slice with `hasNext: false` there. A `true` would leave **Next** enabled and let someone keep clicking into empty pages.
+
+</Callout>
 
 <Callout type="transport">
 
-The fetcher's first argument is a [`PageContext`](ref:gateway/PageContext). Gateway's has `guild: Guild | null` while http's has `guildId: string | null`, so `ctx.guild` fails to compile there.
+The fetcher's first argument is a [`PageContext`](ref:gateway/PageContext). Gateway's has `guild: Guild | null` while http's has `guildId: string | null`, so `ctx.guild` won't compile on http.
 
 </Callout>
 
 ## Without a total, no First and Last buttons
 
-`CursorSource` never requests a total because counting every row costs a second query. Three things follow.
+`CursorSource` never requests a total because counting every row would cost a second query. That changes three things:
 
 - `totalPages` comes back `undefined`.
 - The nav row shows only **Prev**, the indicator, and **Next**.
 - The indicator reads `Page 3` without a total after it.
 
-Use [`ArraySource`](ref:gateway/ArraySource) when the list is small enough to load whole and you want the count.
+You should use [`ArraySource`](ref:gateway/ArraySource) instead when the list is small enough to load whole and you want the count.
 
 ## The page that a source returns
 
-Every source returns a [`PageView`](ref:core/PageView), the two shipped ones and yours alike.
+Every source returns a [`PageView`](ref:core/PageView), the two built-in ones and yours alike.
 
 {/* prettier-ignore-start */}
 
@@ -93,7 +97,7 @@ Every source returns a [`PageView`](ref:core/PageView), the two shipped ones and
 
 ## Writing your own
 
-[`PageSource`](ref:gateway/PageSource) declares one method. Write your own for something neither shipped source does, like reporting a real total on a query you still fetch one slice at a time.
+[`PageSource`](ref:gateway/PageSource) declares one method. Write your own for something neither built-in source does, like reporting a real total on a query you still fetch one slice at a time.
 
 ```ts twoslash
 import type {
@@ -152,6 +156,6 @@ export class AuditSource implements PageSource<Entry> {
 
 One `COUNT` beside the page query fills in `totalPages`, which puts **First** and **Last** back without loading the table.
 
-Clamp `n` yourself, as the sample does. Say the table had eight pages when a button was minted. After someone deletes half the rows, that button still holds page 7. `start()` also passes any number you give it.
+You'll need to clamp `n` yourself like the sample does. Say the table had eight pages when seedcord minted a button. If someone deleted half the rows, that button would still hold page 7. `start()` also passes along any number you give it.
 
-seedcord has rendered every page so far. [Custom rendering](/components/pagination-render) hands you the whole message.
+So far, seedcord has rendered every page for you. With [custom rendering](/components/pagination-render), you build the whole message yourself.

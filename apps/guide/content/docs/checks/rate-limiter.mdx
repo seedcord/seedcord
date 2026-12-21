@@ -5,13 +5,13 @@ description: Limit how often something can happen, like three awards a day per m
 
 Some limits don't belong to whoever ran the command. A member can receive three awards a day, however many people hand them out. A [`Cooldown`](ref:core/Cooldown) gate can't express that because it counts per caller, per server, or per channel.
 
-For those limits you charge a window yourself. [`core.rateLimiter`](ref:types/IRateLimiter) is the same rate limiter `Cooldown` charges. It counts uses against any key you build. A handler reads it through `this.core.rateLimiter`. A gate reads it through `ctx.core.rateLimiter`.
+For those limits, you'll need to charge a window yourself. [`core.rateLimiter`](ref:types/IRateLimiter) is the same rate limiter `Cooldown` charges. It counts uses against any key you build. A handler reads it through `this.core.rateLimiter`. A gate reads it through `ctx.core.rateLimiter`.
 
 ## Charging a key
 
 `charge` reports whether the key is limited. When a slot is free, it also records a use.
 
-Say `/award` gives a member points. The limit of three a day belongs to the member being awarded, so `Award` builds the key from their id.
+Say `/award` gives a member points. The limit of three a day belongs to the member being awarded, so you have to build the key in `Award` from their id.
 
 ```ts twoslash hovers title="src/handlers/Award.ts"
 import {
@@ -23,7 +23,7 @@ import {
 
 import type { RateLimitWindow } from '@seedcord/gateway';
 
-const ONE_DAY_MS = 86_400_000;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const THREE_A_DAY: RateLimitWindow = {
     windowMs: ONE_DAY_MS,
     limit: 3
@@ -64,7 +64,7 @@ const ONE_A_MINUTE: RateLimitWindow = { windowMs: 60_000 };
 
 ## The result
 
-`Award` reads `limited`, `resetAt`, and `remaining` off its `charge` result. Both `charge` and `peek` return a [`RateLimitResult`](ref:types/RateLimitResult).
+In `Award`, you read `limited`, `resetAt`, and `remaining` off the `charge` result. Both `charge` and `peek` return a [`RateLimitResult`](ref:types/RateLimitResult).
 
 {/* prettier-ignore-start */}
 
@@ -94,9 +94,13 @@ buildKey('award', null); // 'award:global'
 
 Pass as many parts as the limit needs. `buildKey('award', guildId, memberId)` gives each member their own window in each server.
 
-In a DM the guild id is `null`, so `buildKey` writes `global` in its place. If the guild id is the only part after the prefix, every DM caller shares that one window. If your command only makes sense in a server, pair that key with [`GuildOnly`](ref:core/GuildOnly) to keep DM callers from spending the shared uses.
+<Callout type="warning">
 
-`Cooldown` writes its own keys under the `cooldown` prefix in this rate limiter. Give your keys a prefix nothing else uses. If two features build the same key, their uses count against one window.
+In a DM the guild id is `null`, so `buildKey` writes `global` in its place. If the guild id is the only part after the prefix, every DM caller shares that one window. If your command only makes sense in a server, put [`GuildOnly`](ref:core/GuildOnly) on it to keep DM callers from spending the shared uses.
+
+</Callout>
+
+`Cooldown` writes its own keys under the `cooldown` prefix in this rate limiter. Make sure your keys use a prefix that nothing else uses. If two features built the same key, their uses would count against one window.
 
 ## Reading without charging
 
@@ -121,7 +125,7 @@ async function awardsLeft(memberId: string): Promise<number> {
 
 <Callout type="note">
 
-`remaining` can be out of date by the time you use it. Another request can charge the same key right after your peek. Show `remaining` to the caller, and call `charge` when the use happens.
+`remaining` can be out of date by the time you use it. Another request can charge the same key right after your peek. So only show `remaining` to the caller, and call `charge` when the use actually happens.
 
 </Callout>
 
@@ -148,7 +152,7 @@ async function clearAwards(memberId: string): Promise<void> {
 
 The rate limiter saves its windows through the driver you pass as `kv` in the bot's config. Without one, seedcord uses a [`MemoryDriver`](ref:core/MemoryDriver), which keeps them in the memory of one process. A restart clears every window. On a serverless deploy each running copy keeps its own counts, and on [Workers](/build/workers) each isolate is one copy.
 
-To keep the windows through a restart, pass a driver over a file or a database. [Drivers](/built-ins/drivers) shows how. Every `charge` on this page and every `Cooldown` gate then writes through it.
+To keep the windows through a restart, pass [a driver over a file or a database](/built-ins/drivers). Every `charge` on this page and every `Cooldown` gate then writes through it.
 
 <Callout type="warning">
 

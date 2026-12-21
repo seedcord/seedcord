@@ -3,20 +3,24 @@ title: Reporting faults
 description: Send the errors that your bot reports to a Discord channel through a webhook, or write a reporter of your own.
 ---
 
-seedcord logs every reported throw, but nobody watches a production bot's terminal. A reporter posts each one to a Discord channel instead. seedcord ships two and registers both while your bot starts. Each one reads a webhook url from an environment variable. Set both, so a throw you didn't expect reaches a channel you read.
+seedcord logs every reported throw, but nobody watches a production bot's terminal. A reporter posts each one to a Discord channel instead. seedcord comes with two and registers both while your bot starts. Each one reads a webhook url from an environment variable, so all you need to do is set both:
 
 ```txt title=".env"
 HANDLED_EXCEPTION_WEBHOOK_URL=https://discord.com/api/webhooks/...
 UNKNOWN_EXCEPTION_WEBHOOK_URL=https://discord.com/api/webhooks/...
 ```
 
-On an edge bot, declare both variables as secrets in `cloudflare.config.ts` because only declared bindings reach its environment. [Workers](/build/workers) shows the file.
+<Callout type="transport" only="edge">
+
+On an edge bot, you'll need to declare both variables as secrets in [`cloudflare.config.ts`](/build/workers) because only declared bindings reach its environment.
+
+</Callout>
 
 {/* prettier-ignore-start */}
 
 | variable | bus key | what reaches it |
 | --- | --- | --- |
-| `HANDLED_EXCEPTION_WEBHOOK_URL` | `handledException` | a [`Notice`](ref:core/Notice) you threw with `report` true, and every [`Fault`](ref:core/Fault) |
+| `HANDLED_EXCEPTION_WEBHOOK_URL` | `handledException` | a [`Notice`](ref:core/Notice) you threw with `report` true, and every [`Fault`](ref:core/Fault) unless it sets `report: false` |
 | `UNKNOWN_EXCEPTION_WEBHOOK_URL` | `unknownException` | every other throw, plus the two process listeners |
 
 {/* prettier-ignore-end */}
@@ -48,7 +52,7 @@ The `unknownException` card shows the guild and the user, then the uuid with the
 
 ## What seedcord checks at boot
 
-An unset variable disables its reporter and logs one line.
+If a variable isn't set, seedcord turns its reporter off and logs one line:
 
 ```txt output
 HandledException is off because HANDLED_EXCEPTION_WEBHOOK_URL is not set
@@ -56,13 +60,13 @@ HandledException is off because HANDLED_EXCEPTION_WEBHOOK_URL is not set
 
 <Callout type="warning">
 
-seedcord matches every url it finds against Discord's webhook form and throws when one doesn't match. It then asks Discord about every webhook it accepted, and a 404 or a 401 throws too. That second throw lists every dead variable at once, so a first boot reports all of them together.
+seedcord checks that every url looks like a Discord webhook and throws if one doesn't. It then asks Discord about each webhook and throws on a 404 or a 401 as well. That second throw lists every dead variable at once, so you'll see all of them on the first boot.
 
 </Callout>
 
 ## Your own reporter
 
-A reporter delivers one bus key to one webhook. Write your own when a kind of throw should go to a channel of its own, or when the shipped card is missing something you need. Subclass [`WebhookLog`](ref:gateway/WebhookLog), pass the key to [`@Subscribe`](ref:core/Subscribe), and pass the environment variable to [`@WebhookUrl`](ref:core/WebhookUrl).
+A reporter delivers one bus key to one webhook. You can write your own if a kind of throw should get a channel of its own, or if the built-in card is missing something you need. Subclass [`WebhookLog`](ref:gateway/WebhookLog), pass the key to [`@Subscribe`](ref:core/Subscribe), and pass the environment variable to [`@WebhookUrl`](ref:core/WebhookUrl).
 
 ```ts twoslash title="src/subscribers/FaultMirror.ts"
 import {
@@ -100,7 +104,7 @@ export class FaultMirror extends WebhookLog<'handledException'> {
 }
 ```
 
-`this.data` is that key's payload. Give the generic on `WebhookLog` the same key you passed `@Subscribe` since `this.data` takes its type from the generic. Return a promise from `report()` when you have to load something before the card can be built.
+`this.data` is that key's payload. Make sure that the generic on `WebhookLog` gets the same key as `@Subscribe` because `this.data` takes its type from the generic. You can also return a promise from `report()` if you have to load something before the card can be built.
 
 If you keep the url somewhere other than the environment, like a settings module, pass `@WebhookUrl` a function that returns it.
 
@@ -121,9 +125,9 @@ If the function returns `undefined`, the reporter is off and your bot warns at b
 
 {/* prettier-ignore-end */}
 
-The shipped `handledException` reporter uses `files` to attach `source.json` every time. The `unknownException` one attaches `metadata.json` only when the throw has metadata, so a process listener's card arrives without a file.
+The built-in `handledException` reporter uses `files` to attach `source.json` every time. The `unknownException` one attaches `metadata.json` only when the throw has metadata, so a process listener's card arrives without a file.
 
-seedcord scans the folder set in `subscribers.path` for your reporters. The scaffold doesn't set one, so add the key and point it at your folder.
+seedcord scans the folder set in `subscribers.path` for your reporters. The scaffold doesn't set one, so you'll need to add the key yourself and point it at your folder:
 
 ```ts twoslash title="src/bot.ts"
 import { resolve } from 'node:path';
@@ -147,15 +151,15 @@ export const seedcord = new Seedcord({
 });
 ```
 
-seedcord registers the two shipped reporters whether or not you set that path. A reporter is one kind of bus subscriber, and the Events tab covers the bus and the rest of what a subscriber like `FaultMirror` can do.
+seedcord registers the two built-in reporters whether or not you set that path. A reporter is one kind of subscriber on [the bus](/events/bus), which covers the rest of what a subscriber like `FaultMirror` can do.
 
 ## One card a minute
 
-One bug in a busy command can throw on every interaction. Unthrottled, that's a card per throw, so the first one scrolls away under the rest.
+One bug in a busy command can throw on every interaction. Without a throttle, you'd get a card per throw, and the first one would scroll away under the rest.
 
-seedcord calls `throttleKey()` before it sends each card. The base returns `null`, so each publish sends its own card. Return a string from your override. Events sharing that string then collapse into one card a minute.
+By default, `throttleKey()` returns `null`, so every throw gets its own card. If you override it to return a string, events that share that string collapse into one card a minute.
 
-seedcord then calls `report()` with the number of cards it skipped while the minute was running. Here is `FaultMirror` again with both methods.
+seedcord then calls `report()` with the number of cards it skipped while the minute was running. Here's `FaultMirror` again with both methods:
 
 ```ts twoslash title="src/subscribers/FaultMirror.ts"
 import {
@@ -200,7 +204,7 @@ export class FaultMirror extends WebhookLog<'handledException'> {
 }
 ```
 
-`FaultMirror` keys on `origin` and ends its card with `+N more`. The two shipped reporters key on the origin plus the error's class name, and they end their card with this line.
+`FaultMirror` keys on `origin` and ends its card with `+N more`. The two built-in reporters do the same, but they key on the origin plus the error's class name and end their card with this line:
 
 ```txt output
 -# 12 more of these since the last report

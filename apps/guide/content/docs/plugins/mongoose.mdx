@@ -30,9 +30,9 @@ export const seedcord = new Seedcord({
 export default seedcord;
 ```
 
-This sample builds a gateway bot. The same `attach` call works on an http `Seedcord` from `@seedcord/http` that runs on a server. On Cloudflare Workers it's a compile error because the plugin [needs a server](/plugins#a-plugin-declares-where-it-runs), and a cast that bypasses the check throws `CorePluginScopeMismatch`.
+This sample builds a gateway bot. The same `attach` call works on an http `Seedcord` from `@seedcord/http` that runs on a server. On Cloudflare Workers, TS flags it because the plugin [needs a server](/plugins#a-plugin-declares-where-it-runs).
 
-The sample reads `uri` with envapt's `Envapter.getRequired`, which throws if `MONGO_URI` is unset. TypeScript rejects `process.env.MONGO_URI` there because its type is `string | undefined`. [Env files and modes](/build/env) has the details.
+The sample reads `uri` with envapt's `Envapter.getRequired`, which throws if `MONGO_URI` is unset. Your editor flags `process.env.MONGO_URI` there because its type is `string | undefined`. To see where `MONGO_URI` gets its value, check out [env files and modes](/build/env).
 
 ## The options
 
@@ -48,19 +48,19 @@ The sample reads `uri` with envapt's `Envapter.getRequired`, which throws if `MO
 
 {/* prettier-ignore-end */}
 
-`connectionOptions` merges last over everything the plugin passes to `mongoose.connect()`, so you can override any setting the plugin chose. A `dbName` key in that object replaces the database your `name` picked.
+`connectionOptions` merges last over everything the plugin passes to `mongoose.connect()`, so you can override any setting the plugin chose.
 
 <Callout type="warning">
 
-When the environment is `production`, the plugin adds `tls: true` and `ssl: true`. seedcord reads the environment from the first of `ENVIRONMENT`, `ENV`, `NODE_ENV`, or `MODE` that you set. If you run production mode against a local database without TLS, the connection fails, so set `tls: false` and `ssl: false` in `connectionOptions`.
+When the environment is `production`, the plugin adds `tls: true` and `ssl: true`. seedcord reads the environment from the first of `ENVIRONMENT`, `ENV`, `NODE_ENV`, or `MODE` that you set. If you run production mode against a local database without TLS, the connection fails, so you'll need to set `tls: false` and `ssl: false` in `connectionOptions`.
 
 </Callout>
 
 ## Startup and shutdown
 
-By hand, a bot that fails halfway through startup would leave its MongoDB connection open. The mongoose plugin closes that connection for you. `init()` connects, then loads every service class from `path`. If either step fails, `init()` closes the connection before it rethrows the error.
+`init()` connects, then loads every service class from `path`. If either step fails, `init()` closes the connection before it rethrows the error because seedcord doesn't call `dispose()` for a plugin whose `init()` failed.
 
-If the connection fails, `init()` throws `PluginConnectionFailed`. Its message includes the database from your `name` option and mongoose's own message, and the full mongoose error is in its `cause`.
+If the connection fails, `init()` throws `PluginConnectionFailed`. Its message includes the database from your `name` option and mongoose's own message. The full mongoose error is in the error's `cause`.
 
 `dispose()` clears the services and every model the plugin built, then closes the connection. If closing fails, `dispose()` throws `PluginDisconnectFailed`.
 

@@ -3,13 +3,13 @@ title: Raw acks
 description: Call discord.js or Discord's API directly from a handler, and see what seedcord stops tracking when you reply that way.
 ---
 
-Let's assume your ban command ends with a poll that asks the server whether to make the ban permanent. Every seedcord reply has the ComponentsV2 flag. Discord forbids a poll on a message that has it.
+Let's assume your ban command ends with a poll that asks the server whether to make the ban permanent. Every seedcord reply has the ComponentsV2 flag, and Discord doesn't allow a poll on a message with that flag.
 
-discord.js can still send that poll. On gateway, `this.event` is the discord.js interaction, so `this.event.reply()` reaches Discord the same way `this.reply()` does. However, it skips the ack state that seedcord's own methods keep.
+discord.js can still send that poll. On gateway, `this.event` is the discord.js interaction, so `this.event.reply()` reaches Discord the same way `this.reply()` does. The catch is that it skips the ack state that seedcord's own methods keep.
 
 ## A raw ack doesn't update the state
 
-The reply sender reads the interaction's state once when seedcord constructs your handler. That happens before `execute()` runs, and only seedcord's own reply methods move it afterwards. If you send an ack yourself, the copy still holds the state from the last seedcord call.
+Only seedcord's own reply methods update the ack state. If you answer through `this.event` yourself, seedcord's copy still holds whatever state the last seedcord call left, so the next seedcord call reads the wrong one:
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -31,13 +31,13 @@ edit() was called when nothing has been sent yet.
 Send with reply() or defer() first. After that, edit() rewrites it. (route slash:ban)
 ```
 
-Every later call reads that same stale state, so [`followUp()`](ref:gateway/SlashHandler.followUp) and [`delete()`](ref:gateway/SlashHandler.delete) throw too.
+Every later call reads that same stale state, so [`followUp()`](ref:gateway/SlashHandler.followUp) and [`delete()`](ref:gateway/SlashHandler.delete) throw as well.
 
-A [`Notice`](ref:core/Notice) thrown after a raw ack never reaches the user. seedcord sends the refusal as a first reply, and Discord rejects it because the interaction was already acknowledged. seedcord catches that rejection and logs a debug line. On http, a callback on `this.api.interactions` has the same effect.
+A [`Notice`](ref:core/Notice) that you throw after a raw ack never reaches the user. seedcord sends the refusal as a first reply, which gets rejected because the interaction was already answered. So the user doesn't see anything. On http, a callback on `this.api.interactions` has the same effect.
 
 ## The lint rule
 
-The `edit()` call above throws only when someone runs the command. The lint rule reports the raw call while you write it.
+The `edit()` call in the sample only throws when someone runs the command. seedcord's lint rule catches the raw call much earlier, while you write it.
 
 `@seedcord/no-raw-interaction-acks` reports every ack method on a repliable interaction inside a handler or middleware class, plus `respond()` on an autocomplete one. The recommended preset turns it on as an error.
 
@@ -63,17 +63,17 @@ src/handlers/Ban.ts
 
 {/* prettier-ignore-end */}
 
-The rule resolves the receiver's type, which is how it reports `this.event.reply()` and a local alias alike. It misses a destructured `const { reply } = this.event` since that call doesn't keep a receiver to resolve.
+The rule resolves the receiver's type, which is how it reports `this.event.reply()` and a local alias alike. It misses a destructured `const { reply } = this.event` because that call doesn't keep a receiver to resolve.
 
 ## When you actually need one
 
 - **An embed or a poll.** The ComponentsV2 flag on every seedcord reply forbids both. `this.event.reply()` sends them on gateway, and `this.api.interactions.reply()` sends them on http.
 - **A link with a preview.** Discord doesn't show a preview for a link in a Text Display, so send the link as `content` through the same call. If the link points to your own site, [`discord-component-embed`](ref:discord-component-embed) replaces that preview with a card you build.
-- **A click you collected yourself.** Gateway only. `message.awaitMessageComponent()` hands you a component interaction that never reached seedcord's dispatcher, so neither a handler nor a sender exists for it. That click is its own interaction. Answering it leaves your handler's state where it was. A collector needs a process that keeps running between interactions, but an http bot answers each interaction in its own request.
+- **A click you collected yourself.** Gateway only. `message.awaitMessageComponent()` gives you a component interaction that your own code answers, so you won't have a handler or a sender for it. Make sure its custom id is listed under [`ignoreCustomIds`](/components/custom-ids#clicks-the-router-should-skip). Otherwise seedcord would answer the click too, and Discord would reject the second answer. Answering that click doesn't touch your handler's state because it's a separate interaction. (An http bot can't use collectors at all, because it answers each interaction in its own request.)
 
 Apart from a poll and a link preview, seedcord has a replacement for each. Text Display and Container are Discord's replacements for `content` and `embeds` under the flag. seedcord routes a click by its customId to a [`ButtonHandler`](ref:gateway/ButtonHandler), for example, which any process can answer. A collector runs in the process that opened it, so a restart ends every prompt that's still waiting.
 
-For the interaction that seedcord dispatched, pass the handler's [`sender`](ref:gateway/SlashHandler.sender) to your helper. It's public. When your helper replies through it, the ack state your handler reads moves too.
+If a helper needs to reply for your handler, pass it the handler's public [`sender`](ref:gateway/SlashHandler.sender). When the helper replies through it, your handler's ack state moves along with it.
 
 ```ts twoslash hovers
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -94,9 +94,9 @@ export class Ban extends SlashHandler<'ban'> {
 }
 ```
 
-`confirmSaved` takes the sender because the reply members are protected. Calling `handler.reply()` from outside the class doesn't compile. The sender has the same methods.
+`confirmSaved` takes the sender because the reply members are protected. TS flags `handler.reply()` if you call it from outside the class. The sender has the same methods.
 
-Since the rule checks code inside handler and middleware classes, answer a collected click from a plain function like this one.
+The lint rule only checks code inside handler and middleware classes, so you can answer a collected click from a plain function like this one:
 
 ```ts twoslash
 import type { Message } from 'discord.js';
@@ -112,7 +112,7 @@ export async function acknowledgeClick(
 }
 ```
 
-seedcord ships [`getConfirmation`](ref:gateway/getConfirmation) for the common confirm-then-act case, which collects the click and answers it for you.
+For the common confirm-then-act case, seedcord _already_ comes with [`getConfirmation`](ref:gateway/getConfirmation), which collects the click and answers it for you.
 
 ## Calling Discord's API directly
 

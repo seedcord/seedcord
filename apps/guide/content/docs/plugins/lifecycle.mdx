@@ -3,7 +3,7 @@ title: The lifecycle
 description: Control when a plugin starts and stops with init(), ready(), and dispose(), and what happens when one of them fails.
 ---
 
-A plugin's setup often depends on timing. A database has to connect before the first handler reads it, a status update needs a logged-in client, and a timer should stop before the process exits. Code in a constructor runs too early for all three.
+A plugin's setup often depends on timing. A database has to connect before the first handler reads it, a status update needs a logged-in client, and a timer should stop before the process exits. Code in a constructor can't wait for any of them because it runs once, when seedcord creates the plugin.
 
 seedcord calls your plugin at those points instead, through `init()`, `ready()`, and `dispose()`. Write only the ones that your plugin needs.
 
@@ -20,7 +20,7 @@ export class Presence extends Plugin {
     public override async ready(): Promise<void> {
         this.timer = setInterval(() => {
             this.core.bot.client.user?.setActivity('with types');
-        }, 60_000);
+        }, 60 * 1000);
     }
 
     public override async dispose(): Promise<void> {
@@ -29,7 +29,7 @@ export class Presence extends Plugin {
 }
 ```
 
-`setActivity` needs a logged-in client, so `Presence` starts its timer in `ready()`. `dispose()` clears that timer since an interval left running keeps calling a client that has logged out.
+`setActivity` needs a logged-in client, so you have to start the timer in `ready()`. Then clear it in `dispose()`. Otherwise the interval keeps calling a client that has logged out.
 
 <Callout type="transport" only="gateway">
 
@@ -51,7 +51,7 @@ Startup runs three phases in order.
 
 {/* prettier-ignore-end */}
 
-A bot on a server answers its [health path](/build/server#the-health-check) with a 200 only after every `ready()` finishes.
+Because `ready()` runs in that last phase, a bot on a server only answers its [health path](/build/server#the-health-check) with a 200 after every `ready()` finishes.
 
 On a server, shutdown runs five phases. A bot on [Cloudflare Workers](#on-cloudflare-workers) never reaches them.
 
@@ -89,13 +89,21 @@ shutdown
 └─ Release
 ```
 
-Your plugins start in the order you attach them and stop in the _reverse_ order. Attach a plugin before any plugin that reads from it. seedcord puts all of a phase's plugin calls in one task. They run one after another while the phase's [other tasks](/core#running-work-while-your-bot-starts-and-stops) run in parallel with them. Your handlers start when Ready does, so they can already receive interactions and events while `ready()` is still running. Set up anything a handler needs in `init()`, and keep it in Configuration or Login.
+Your plugins start in the order you attach them and stop in the _reverse_ order, so you should attach a plugin before any plugin that reads from it. Within one phase, the plugin calls run one after another, while the phase's [other tasks](/core#running-work-while-your-bot-starts-and-stops) run in parallel with them.
 
-A gateway bot gets events from Discord as soon as it logs in. Anything that arrives during Login waits until Ready starts, so its handler can read your emojis and command mentions.
+<Callout type="warning">
+
+Your handlers start when Ready does, so they can already receive interactions and events while `ready()` is still running. Make sure you set up anything a handler needs in `init()`, and keep that `init()` in Configuration or Login.
+
+</Callout>
+
+Events on a gateway bot follow the same order. The bot gets events from Discord as soon as it logs in. Anything that arrives during Login waits until Ready starts, so its handler can read your emojis and command mentions.
 
 ## Moving a method to another phase
 
-The defaults fit most plugins, but some don't. If your `dispose()` writes a final batch into a database that another plugin connects, that write has to finish before the database plugin disconnects. Your `dispose()` then belongs in Drain, one phase earlier. Pass a [`PluginLifecycleSpec`](ref:core/PluginLifecycleSpec) as the second argument to `super()`. If you leave a field out, it keeps its default.
+The defaults fit most plugins. Say your `dispose()` writes a final batch into a database that another plugin connects. That write has to finish before the database plugin disconnects. seedcord only runs your `dispose()` first when the bot attaches your plugin after the database plugin.
+
+In Drain, your `dispose()` runs before the database plugin's, wherever the bot attaches them. To move it there, pass a [`PluginLifecycleSpec`](ref:core/PluginLifecycleSpec) as the second argument to `super()`. A field will keep its default if you leave it out of that spec.
 
 ```ts twoslash
 import {
@@ -110,20 +118,23 @@ export class Presence extends Plugin {
     public constructor(host: CoreBase) {
         super(host, {
             init: { phase: StartupPhase.Login },
-            ready: { timeout: 20_000 },
-            dispose: { phase: ShutdownPhase.Drain, timeout: 30_000 }
+            ready: { timeout: 20 * 1000 },
+            dispose: {
+                phase: ShutdownPhase.Drain,
+                timeout: 30 * 1000
+            }
         });
     }
 }
 ```
 
-`Presence` moves `init()` to Login, gives `ready()` 20 seconds, and moves `dispose()` to Drain with 30 seconds. The `ready` field takes a timeout without a phase since `ready()` always runs in the Ready phase. If you move an `init()` to Ready, it still runs before every plugin's `ready()`.
+In this constructor, you move `init()` to Login, give `ready()` 20 seconds, and move `dispose()` to Drain with 30 seconds. The `ready` field only accepts a timeout, without a phase, because `ready()` always runs in the Ready phase. If you move an `init()` to Ready, it still runs before every plugin's `ready()`.
 
 ## Timeouts
 
 Each method gets its own timeout, so if a service hangs in `init()`, startup fails with an error. `init()` and `ready()` default to 15000ms, and `dispose()` defaults to 10000ms.
 
-If a method runs past its timeout, seedcord throws `LifecycleTaskTimeout`. The task name in the message includes the attach key and which method ran.
+If a method runs past its timeout, seedcord throws `LifecycleTaskTimeout`. The task name in the message includes the attach key, and for `ready()` and `dispose()` it also says which method ran.
 
 ```txt output
 Task "Plugin (db)" timed out after 15000ms. Check what it waits on, or give it a longer timeout.
@@ -131,15 +142,11 @@ Task "Plugin:db:ready" timed out after 15000ms. Check what it waits on, or give 
 Task "Plugin:db:dispose" timed out after 10000ms. Check what it waits on, or give it a longer timeout.
 ```
 
-A timeout of zero, a negative number, or `Infinity` throws `LifecycleInvalidTimeout` in the constructor before any of your code runs.
-
 ### The shutdown deadline
 
-Those timeouts limit one method each. Your hosting platform kills the process if shutdown as a whole takes too long, so seedcord also bounds the whole shutdown with a single deadline, 25000ms by default. Once it elapses seedcord skips the phases it never reached and exits. A task already running keeps running until the process exits three seconds later. A deadline of zero, a negative number, or `Infinity` throws `LifecycleInvalidTimeout`.
+Those timeouts limit one method each. Your hosting platform kills the process if shutdown as a whole takes too long, so seedcord also bounds the whole shutdown with a single deadline, 25000ms by default. Once it elapses, seedcord skips the phases it never reached, waits up to three seconds for the logs to flush, and exits.
 
-If shutdown starts while the bot is still starting, it waits for startup to finish, and that wait counts against the same deadline. If the deadline passes first, seedcord doesn't dispose the plugins that finish starting after that.
-
-The 25000ms default fits the [30 seconds Kubernetes waits](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) before SIGKILL, with the three-second exit delay added. [`docker stop`](https://docs.docker.com/reference/cli/docker/container/stop/) allows 10 seconds, so set `shutdownDeadline` to 5000 there, which leaves two seconds after the exit delay. You can also widen the window with `docker stop -t`.
+Together with that flush, the 25000ms default fits the [30 seconds that Kubernetes waits](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) before SIGKILL. [`docker stop`](https://docs.docker.com/reference/cli/docker/container/stop/) only allows 10 seconds, so you should set `shutdownDeadline` to 5000 there, or widen the window with `docker stop -t`.
 
 ```ts twoslash title="src/bot.ts"
 import { Seedcord } from '@seedcord/gateway';
@@ -150,7 +157,7 @@ const seedcord = new Seedcord({
         clientOptions: { intents: [GatewayIntentBits.Guilds] },
         interactions: { path: './handlers' }
     },
-    lifecycle: { shutdownDeadline: 5_000 }
+    lifecycle: { shutdownDeadline: 5 * 1000 }
 });
 ```
 
@@ -194,7 +201,7 @@ If `subscribe` throws, `Feeds` closes the connection in its `catch`, then rethro
 Startup fails, but your `init()` keeps running in the background. What happens next depends on whether it finishes:
 
 - **It finishes later.** seedcord calls that plugin's `dispose()` as soon as it does, without waiting for the other plugins' `dispose()` calls. If that `dispose()` throws, seedcord only logs a warning.
-- **It never finishes.** `dispose()` never runs. Give whatever `init()` waits on its own timeout, so a hang turns into an error your `catch` handles.
+- **It never finishes.** `dispose()` never runs. Set a timeout on whatever `init()` waits for, so a hang turns into an error that your `catch` handles.
 
 <Callout type="warning">
 
@@ -204,12 +211,12 @@ Once startup has failed, the same `Seedcord` can't start again. Calling `start()
 
 ## When dispose fails
 
-If one `dispose()` fails, the others still run. With `db` and `settings` from earlier, a throw from `settings.dispose()` still lets `db.dispose()` close the connection. Once they've all run, seedcord logs the failures under "Coordinated shutdown failed" and continues with the next phase. Your code can't catch them. If several `dispose()` calls in one phase failed, the log shows one error carrying `PluginDisposeFailures`, with each error in its `errors` array. A `dispose()` that fails during a startup rollback is logged as a warning, and `start()` still rejects with the startup error.
+If one `dispose()` fails, the others still run. With `db` and `settings` from earlier, a throw from `settings.dispose()` still lets `db.dispose()` close the connection. Once they've all run, seedcord logs the failures under "Coordinated shutdown failed" and continues with the next phase. Your code can't catch them from outside, so put a `try`/`catch` inside your `dispose()` if a failure there needs handling.
 
 ## On Cloudflare Workers
 
-You don't call `start()` on a Workers bot, so its plugins start when the first POST reaches an isolate, or the first request of any kind once a plugin has [`fetch()`](/writing-plugins/web-requests#where-requests-arrive). `init()` and `ready()` run in the same phases and order as above, and requests that arrive meanwhile wait for them. Cloudflare can run several isolates of your bot at once. Each one starts its own copy of every plugin. A field like a counter holds one value per isolate.
+You don't call `start()` on a Workers bot, so its plugins start when the first POST reaches an isolate, or the first request of any kind once a plugin has [`fetch()`](/writing-plugins/web-requests#where-requests-arrive). `init()` and `ready()` run in the same phases and order as above, and requests that arrive meanwhile wait for them. Cloudflare can run several isolates of your bot at once. Each one starts its own copy of every plugin. A field like a counter holds one value per isolate. Keep a value that every isolate needs in [`core.kv`](/built-ins/drivers#on-cloudflare-workers).
 
-Cloudflare gives [a Worker's isolate](https://developers.cloudflare.com/workers/reference/how-workers-works/) no shutdown hook, so the shutdown phases never run. `dispose()` runs only when startup fails. Then seedcord disposes the plugins whose `init()` had finished, in reverse attach order, and the request that triggered startup gets the error. A plugin can't flush its state on the way out. Write it as you go. After a failed startup the next request starts up again. A plugin's `init()` can then run a second time on the same instance after its `dispose()`. Write `init()` so it can run twice.
+Cloudflare gives [a Worker's isolate](https://developers.cloudflare.com/workers/reference/how-workers-works/) no shutdown hook, so the shutdown phases never run. `dispose()` runs only when startup fails. Then seedcord disposes the plugins whose `init()` had finished, in reverse attach order, and the request that triggered startup gets the error. A plugin can't flush its state on the way out. Write that state as soon as it changes. After a failed startup, the next request starts the bot again. A plugin's `init()` can then run a second time on the same instance after its `dispose()`. Write your `init()` so it can safely run twice.
 
-`shutdown.addTask` throws `CoreLifecycleUnavailable` on a Workers bot, and `lifecycle` isn't a config key there.
+For the same reason, `shutdown.addTask` throws `CoreLifecycleUnavailable` on a Workers bot, and `lifecycle` isn't a config key there.

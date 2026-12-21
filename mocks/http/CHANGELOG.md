@@ -1,5 +1,18 @@
 # @seedcord/mock-http
 
+## 0.0.22-rc.0
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/http` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/plugin-oauth` 0.3.0 → 0.3.1-rc.0
+- `@seedcord/plugin-otel` 0.0.1 → 0.1.0-rc.0
+- `@seedcord/plugin-i18n` 0.1.2 → 0.1.3-rc.0
+- `@seedcord/plugin-kysely` 0.10.0 → 0.10.1-rc.0
+- `@seedcord/plugin-linked-roles` 0.2.1 → 0.2.2-rc.0
+
 ## 0.0.21
 
 ### 🩹 Patch

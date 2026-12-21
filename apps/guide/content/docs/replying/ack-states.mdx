@@ -1,18 +1,18 @@
 ---
 title: When a reply throws
-description: Find out which reply methods work in each state Discord tracks for an interaction, and why a reply call throws.
+description: Find out which reply methods work in each ack state that seedcord tracks for an interaction, and why a reply call throws.
 ---
 
-If you get the reply order wrong, the call fails. Discord's error says the interaction was already answered and stops there. That leaves you to work out which of your calls answered it, and which method works from here.
+With plain discord.js, if you get the reply order wrong, its error just says the interaction was already answered and stops there. You'd have to work out yourself which of your calls answered it, and which method works from here.
 
-seedcord checks that method against the interaction's current state _before_ it calls Discord. An illegal call throws without reaching the API. The message says which method you called, why it can't run, and which method works in that state.
+seedcord instead makes the problem clear at a glance. It checks each method against the interaction's current state _before_ it calls Discord, so a call in the wrong state throws without ever reaching the API. Its message says which method you called, why it can't run, and which method works in that state.
 
 ```txt output
 reply() was called when this interaction was already replied to.
 Use followUp() for a new message or edit() to rewrite the reply. (route slash:ban)
 ```
 
-The error's `cause` is a second error, such as `reply() acknowledged this interaction`, whose stack points at the line that answered first. One throw gives you both lines of a double ack, including a first one inside a helper in another file.
+The error's `cause` is a second error, such as `reply() acknowledged this interaction`, whose stack points at the line that answered first. So a single throw shows you both places that answered, even when the first one is inside a helper in another file.
 
 <Image
     src="/double-ack-stack.webp"
@@ -37,7 +37,7 @@ The top stack ends at `Ban.ts:7`, the second `reply()`. The `AckTrace` under it 
 
 {/* prettier-ignore-end */}
 
-[`update()`](ref:gateway/ButtonHandler.update) and [`deferUpdate()`](ref:gateway/ButtonHandler.deferUpdate) are defined on component and modal handlers, covered in the Components tab. [`showModal()`](ref:gateway/SlashHandler.showModal) is on every command and component handler. A modal handler doesn't have it since Discord doesn't let a modal open another modal.
+[`update()`](ref:gateway/ButtonHandler.update) and [`deferUpdate()`](ref:gateway/ButtonHandler.deferUpdate) are defined on component and modal handlers, covered in the Components tab. [`showModal()`](ref:gateway/SlashHandler.showModal) is on every command and component handler. A modal handler doesn't have it because Discord doesn't let a modal open another modal.
 
 ## Which method each state allows
 
@@ -52,11 +52,11 @@ The top stack ends at `Ban.ts:7`, the second `reply()`. The `AckTrace` under it 
 
 {/* prettier-ignore-end */}
 
-[`send()`](ref:gateway/SlashHandler.send) runs from every state since it picks whichever method the state allows. [Follow-ups and edits](/replying/more-messages) shows the mapping.
+[`send()`](ref:gateway/SlashHandler.send) runs from every state because it [picks whichever method the state allows](/replying/more-messages#send-picks-the-method-for-you).
 
 ## A component that fails to serialize
 
-seedcord calls `toJSON()` on every builder in your reply, and discord.js validates the builder there. Its own throw is a nested shapeshift error, which doesn't say which entry in `components` failed. seedcord catches it and rewrites it as one line with the class, its index in `components`, and what went wrong.
+discord.js checks every builder in your reply when seedcord sends it. Its own error is a nested shapeshift error, which doesn't say which entry in `components` failed. seedcord rewrites it as one line with the class, its index in `components`, and what went wrong.
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import {
@@ -86,7 +86,7 @@ TextDisplayBuilder at components[0] failed to serialize: need a
 string, got nothing. (route slash:ban)
 ```
 
-`BanText` above never calls `setContent`, so its builder never got a string to send. The detail after the colon reads `need <the rule>, got <your value>`. A bound uses `at most`, `at least`, `fewer than`, or `more than`, and a rule carrying two bounds joins them with `and`. A failure on a named field puts that field and a colon first, as with `url:` on a file component's link.
+`BanText` in the sample never calls `setContent`, so its builder doesn't have a string to send. The detail after the colon reads `need <the rule>, got <your value>`. A bound uses `at most`, `at least`, `fewer than`, or `more than`, and a rule carrying two bounds joins them with `and`. A failure on a named field puts that field and a colon first, as with `url:` on a file component's link.
 
 The `got` half describes the value you passed.
 
@@ -115,15 +115,15 @@ The original throw is the error's `cause`, so you can still read the nested shap
 `reply()` and `update()` read the created message out of Discord's callback response.
 
 ```txt output
-The interaction callback for reply() didn't return a message.
+Discord's interaction callback for reply() didn't return a message.
 (route slash:ban)
 ```
 
-Your handler can't cause this throw. The callback has that message on every documented path, so seedcord throws this error when Discord's response doesn't include it.
+Your handler can't cause this one. Discord's callback includes that message on every documented path, so seedcord only throws this if that message is missing from Discord's response.
 
 ## update() on a modal a command opened
 
-`update()` rewrites the message that a component came from. A modal that your command opened does not carry one.
+`update()` rewrites the message that a component came from. A modal that your command opened doesn't come from a message, so there's nothing for `update()` to rewrite.
 
 ```txt output
 update() was called on a modal that a command opened. That modal doesn't have a source message.

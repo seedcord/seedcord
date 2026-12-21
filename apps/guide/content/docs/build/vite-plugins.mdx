@@ -100,7 +100,7 @@ If a plugin renames or removes the `seedcord` environment, the CLI stops with `C
 
 seedcord doesn't re-export any Vite type, so import `Plugin` from `vite` yourself. Your project already has it as a peer of `seedcord`.
 
-Then pick each hook in that plugin by how often its work should happen. `load` and `transform` run on every import, and again on each import a hot reload repeats, so do only the work that one file needs in them. Open anything shared, like a database connection or a cache, in `buildStart` and close it in `closeBundle`.
+Then pick each hook in that plugin by how often its work should happen. `load` and `transform` run on every import. They run again each time `seedcord dev` reloads the file, so keep them to the work that the current file needs. Open anything shared, like a database connection or a cache, in `buildStart` and close it in `closeBundle`.
 
 ```ts plain title="seedcord.config.ts"
 import type { Plugin } from 'vite';

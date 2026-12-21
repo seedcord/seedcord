@@ -2,7 +2,7 @@
 title: 'seedcord 1.0 release candidate'
 description: The first release candidate for seedcord 1.0 is out. Where it started, what 1.0 promises, and what's new since 0.25, like OpenTelemetry and handlers for webhook events.
 authors: [materwelonDhruv]
-created: 2026-12-12
+created: 2026-12-14
 cover:
     src: ./cover.webp
     alt: A navy campaign poster. The watermelon logo sits in a round portrait above VOTE, seedcord, and 1.0 release candidate. Beside it lies an official ballot with every box ticked for 15 features, like typed slash options, permission checks, Vite hot reload, and Cloudflare Workers. The fine print reads paid for by the committee to stop rewriting the same switch statement.
@@ -31,7 +31,7 @@ Every button in that bot went through it, and another `switch` handled the comma
 
 The next bot got the same switches, and so did the one after that. So in July 2025 I pulled all of it out into its own repo and called it seedcord. I released alpha a month later as `0.1.0-alpha.0`.
 
-516 days, 106 versions, and about 1,500 hours of work later, the first release candidate for seedcord 1.0 is out!! I'm so happy to finally be writing this!
+517 days, 106 versions, and about 1,500 hours of work later, the first release candidate for seedcord 1.0 is out!! I'm so happy to finally be writing this!
 
 ---
 
@@ -93,7 +93,7 @@ A minor can still add things, like new members on `Seedcord`, `Core`, `Plugin`, 
 
 Plugins keep their own versions and stay on 0.x for now. And seedcord 1.0 runs on discord.js 14. discord.js 15 will be seedcord 2.0.
 
-The [stability page](https://seedcord.org/guide/stability/) has everything else about this.
+Whenever a new 1.x comes out, you can follow the [upgrade steps](https://seedcord.org/guide/where-to-go-next/#upgrading) I put in the guide.
 
 ---
 
@@ -113,6 +113,8 @@ export default new Seedcord({
 That's the whole setup. Every command, button, and event gets a span, and each step inside it gets one too, like the gates and the handler. The handler's Discord REST calls, kv calls, and web requests nest under its span. The plugin sends traces, metrics, and logs over OTLP, so it works with any backend that reads OTLP.
 
 It reads the standard `OTEL_*` variables as well, so if your setup already sets `OTEL_EXPORTER_OTLP_ENDPOINT`, you can leave the third argument out. And it runs on Workers too. There it exports through `waitUntil()` once each request ends.
+
+Huge thanks to [KTrain5169](https://github.com/KTrain5169) for his help with this plugin.
 
 ---
 
@@ -175,14 +177,6 @@ The OpenTelemetry plugin is built on these. So if you want your own timing or yo
 
 ---
 
-## Fixes
-
-- `core.url` returned your localhost address under `seedcord dev` on a gateway bot with `dev.tunnel` set, so the OAuth plugin built its links from localhost.
-- `seedcord dev` kept every stopped http bot in memory on a server, because the REST client's sweep intervals kept running.
-- `keepDefined()` still allowed `null` and `undefined` in its return type.
-
----
-
 ## Trying it
 
 New bot:
@@ -194,11 +188,15 @@ pnpm create seedcord@latest
 Existing bot:
 
 ```sh
-pnpm update --latest seedcord @seedcord/gateway # or @seedcord/http
+pnpm up --latest "@seedcord/*" seedcord
 pnpm exec seedcord codegen
 ```
 
-Update your seedcord plugins as well. Check out the [release notes](https://github.com/seedcord/seedcord/releases) for the breaking changes if you're upgrading from 0.25.
+pnpm only installs a release once it's a day old, so if you're reading this on release day, give it until tomorrow.
+
+The rc needs `vite` 8.4.2 or later, and an edge bot needs `@cloudflare/vite-plugin` 2.0.1 or later, so bump those if yours are older.
+
+Check out the [release notes](https://github.com/seedcord/seedcord/releases) for the breaking changes if you're upgrading from 0.25.
 
 ---
 

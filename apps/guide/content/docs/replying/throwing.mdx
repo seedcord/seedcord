@@ -3,9 +3,9 @@ title: Refusing a request
 description: Refuse a request by throwing a Notice from any handler or helper, so your code stops there and the user sees why.
 ---
 
-Sometimes you need to stop a command and tell the user why. Maybe they don't have a profile, aren't allowed to do something, or can't afford it. You do that by throwing a [`Notice`](ref:core/Notice).
+Sometimes you need to stop a command and tell the user why. Maybe they don't have a profile, aren't allowed to do something, or can't afford it. In seedcord, all you have to do is throw a [`Notice`](ref:core/Notice). That's quite literally it.
 
-seedcord catches that throw at one boundary and sends the reply through the handler, so the class you throw sets the reply's text. A gate throws into the same boundary, and its refusal reaches the user the same way.
+seedcord catches the throw and sends the refusal through the handler for you, so the class you throw sets what the user sees. Gates refuse the same way, and their refusals reach the user like any other.
 
 ## Why not reply and return?
 
@@ -33,7 +33,7 @@ export class Ban extends SlashHandler<'ban'> {
 }
 ```
 
-Throwing does the same in one line.
+You can do the same thing in _one_ line by throwing, and that works **_from anywhere_**, even inside a helper:
 
 ```ts twoslash
 import { Notice } from '@seedcord/gateway';
@@ -48,7 +48,7 @@ if (!profile) throw new NoProfile();
 
 `NoProfile` is a `Notice` like the one in the next section.
 
-If you reply with an error message and return, you _only_ stop the function you're in. Say your ban handler checks for an open case in a helper. Returning a flag means `execute()` has to check it, and every caller of every helper that can refuse has to check one too. Throw from the helper instead. The handler stops at the line that found the problem, and nothing has to pass a value up a few layers to check it.
+If you reply with an error message and return, you _only_ stop the function you're in. Say your ban handler checks for an open case in a helper. If you returned a flag, `execute()` would have to check it. Any helper that can refuse would need the same check in every place that calls it. Throw from the helper instead. The handler then stops right at the line that found the problem, and nothing has to pass a value up through the layers.
 
 ## Writing a Notice
 
@@ -105,11 +105,11 @@ export class Ban extends SlashHandler<'ban'> {
 }
 ```
 
-seedcord writes the string you pass to `super()` into your logs and your fault reports. Since `OpenCaseExists` overrides `render()`, the user never sees that string, so you can put the id there. `render()` builds the reply and returns a [`ReplyResponse`](ref:types/ReplyResponse), the same `{ components }` shape that [`this.reply()`](ref:gateway/SlashHandler.reply) takes. If you leave `render()` out, seedcord replies with its own refusal card and your `super()` string as the text.
+If `report` is `true`, seedcord writes the string you pass to `super()` into your logs and your [fault reports](/replying/reporting). Because `OpenCaseExists` overrides `render()`, the user never sees that string, so you can put the id there. `render()` builds the reply and returns a [`ReplyResponse`](ref:types/ReplyResponse), the same `{ components }` shape that [`this.reply()`](ref:gateway/SlashHandler.reply) takes. If you leave `render()` out, seedcord replies with its own refusal card and your `super()` string as the text.
 
-`assertNoOpenCase` refuses on its own. `execute()` calls it and continues since a refusal never comes back as a return value.
+`assertNoOpenCase` throws the `Notice` itself, so `execute()` doesn't have to check a return value.
 
-`super()` takes a second argument too, for the error you caught.
+`super()` also takes a second argument for the error you caught:
 
 ```ts twoslash
 import { Notice } from '@seedcord/gateway';
@@ -171,7 +171,7 @@ class OpenCaseExists extends Notice {
 | --- | --- | --- |
 | `report` | `false` | `true` logs the throw with a uuid and publishes it to the `handledException` bus key |
 | `ephemeral` | `true` | `false` shows the reply to everyone in the channel |
-| `summary` | unset | a one-line reason the [`or`](ref:core/or) gate lists when every gate inside it refuses |
+| `summary` | unset | a one-line reason the [`or`](ref:core/or) gate lists when every gate inside it refuses with a `Notice` that has it set |
 
 {/* prettier-ignore-end */}
 
@@ -179,13 +179,13 @@ Only the `or` gate reads `summary`. [Combining gates](/checks/combining) shows w
 
 <Callout type="warning">
 
-Throwing a custom `Notice` for a real bug only shows its card because `report` starts `false`. Throw a [`Fault`](ref:core/Fault) when you need the error in your logs or set `report = true` on the `Notice`.
+If you throw a custom `Notice` for a real bug, it only shows its card because `report` is `false` by default. You should throw a [`Fault`](ref:core/Fault) when you need the error in your logs, or set `report = true` on the `Notice`.
 
 </Callout>
 
 ## What render receives
 
-`render()` takes a [`RenderContext`](ref:types/RenderContext). Leave the parameter off when you don't read any of its fields, as `OpenCaseExists` does.
+`render()` takes a [`RenderContext`](ref:types/RenderContext). You can leave the parameter off when you don't read any of its fields, as `OpenCaseExists` does.
 
 {/* prettier-ignore-start */}
 
@@ -234,4 +234,4 @@ class LookupFailed extends Notice {
 }
 ```
 
-`LookupFailed` builds its `TraceCard` inside `render()`. seedcord calls `render()` each time it shows the refusal, so every reply gets new builders with your bot color read at that moment.
+In `LookupFailed`, you build the `TraceCard` inside `render()` because seedcord calls `render()` each time it shows the refusal, so every reply gets new builders that read your bot color at that moment.

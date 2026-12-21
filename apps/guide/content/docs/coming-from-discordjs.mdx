@@ -3,7 +3,7 @@ title: Coming from discord.js
 description: Migrate a discord.js bot to seedcord by finding what replaces your interactionCreate switch, collectors, and the rest, then add seedcord to your repo.
 ---
 
-A gateway bot runs on discord.js, so your client, your builders, and the interactions your handlers receive are the same objects you use today. To migrate, you move your code into handler classes and one config object.
+A gateway bot runs on discord.js, so your client, your builders, and the interactions your handlers receive are the same objects you use today. To migrate, you'll need to move your code into handler classes and one config object.
 
 ## What replaces your discord.js code
 
@@ -28,7 +28,7 @@ A gateway bot runs on discord.js, so your client, your builders, and the interac
 
 | in discord.js | in seedcord |
 | --- | --- |
-| a `try`/`catch` that replies with an error | throw a [`Notice`](/replying/throwing) |
+| a `try`/`catch` that replies with an error | throw a [`Notice`](/replying/throwing) subclass |
 | choosing `reply()` or `deferReply()` | [`this.reply()` or `this.defer()`](/replying) |
 | a `Map` of cooldown timestamps | the [`Cooldown`](/checks/cooldown) gate |
 | permission `if`s at the top of a handler | [`Gated`](/checks/permissions) with `RequirePermissions` |
@@ -52,7 +52,7 @@ A gateway bot runs on discord.js, so your client, your builders, and the interac
 </Tab>
 </Tabs>
 
-Take the `switch` first. In plain discord.js, you write one listener that receives every interaction and branches on the command name.
+Let's start with the `switch`. In plain discord.js, you'd write one listener that receives every interaction and branches on the command name.
 
 ```ts plain title="index.ts"
 client.on('interactionCreate', async (interaction) => {
@@ -74,7 +74,7 @@ client.on('interactionCreate', async (interaction) => {
 });
 ```
 
-In seedcord, you move each `case` into its own class. The `ban` case becomes this one.
+In seedcord, each `case` needs its own class. This is the `ban` case:
 
 ```ts twoslash title="src/handlers/Ban.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -89,7 +89,7 @@ export class Ban extends SlashHandler<'ban'> {
 }
 ```
 
-You write the name that the `switch` compares in `@SlashRoute('ban')` and again in `SlashHandler<'ban'>`, and the compiler catches a mismatch. You call `getUser('target')` without `true` because [`seedcord codegen`](/tooling/codegen) reads your command file and types `target` as required, so `target` is never `null`. You write a button's `case` as a `ButtonHandler` with [`@ButtonRoute`](ref:core/ButtonRoute), which takes the `CustomId` that minted the button.
+You have to write the command's name twice, in `@SlashRoute('ban')` and in `SlashHandler<'ban'>`, and your editor flags a mismatch right away. Inside the handler, `getUser('target')` doesn't need `true` because [`seedcord codegen`](/tooling/codegen) types `target` as required from your command file, so it's never `null`. For a button, write a `ButtonHandler` with [`@ButtonRoute`](ref:core/ButtonRoute) and pass it the `CustomId` that built the button.
 
 ## What's still discord.js
 
@@ -103,7 +103,7 @@ On gateway, these are plain discord.js:
 
 <Callout type="warning">
 
-Reply through `this.reply()`. seedcord doesn't see a raw `this.event.reply()` call, so its ack state for the interaction still reads `unacked`. A later `this.edit()` then throws, and a later `this.reply()` reaches Discord, which rejects it. The `@seedcord/no-raw-interaction-acks` lint rule reports the raw call, and [Raw acks](/replying/raw-acks) has the few cases where you need one.
+Make sure to reply through `this.reply()`. seedcord doesn't track a raw `this.event.reply()` call, so a later `this.edit()` throws and Discord rejects a later `this.reply()`. seedcord's lint rules flag the raw call, though a few cases [do need a raw ack](/replying/raw-acks).
 
 </Callout>
 
@@ -115,9 +115,9 @@ An http bot doesn't use the discord.js client. `this.event` is Discord's raw pay
 
 ## Adding seedcord to an existing repo
 
-`pnpm create seedcord` only writes into a new or empty folder. To use it, scaffold a project beside your bot and move your code in. To keep your repo as it is, set it up by hand.
+`pnpm create seedcord` only writes into a new or empty folder. To use it, scaffold a project beside your bot and move your code into it. If you'd rather keep your repo as it is, you'll need to set it up by hand.
 
-seedcord's packages ship only ESM builds. Set `"type": "module"` in your `package.json`, as the scaffold does. Then install the transport with its peer dependencies, plus the CLI and its tools for development.
+seedcord's packages only come as ESM builds, so set `"type": "module"` in your `package.json` like the scaffold does. Then install the transport with its peer dependencies, plus the CLI and its tools for development.
 
 <Shell add="@seedcord/gateway discord.js @discordjs/builders envapt" />
 
@@ -125,11 +125,11 @@ seedcord's packages ship only ESM builds. Set `"type": "module"` in your `packag
 
 <Callout type="transport" only="http">
 
-An http bot installs `@seedcord/http` with `@discordjs/builders` and `envapt`. It doesn't need discord.js.
+For an http bot, install `@seedcord/http` with `@discordjs/builders` and `envapt`. It doesn't need discord.js.
 
 </Callout>
 
-Extend seedcord's `tsconfig`. It turns on the `experimentalDecorators` compiler option needed by seedcord's decorators. Listing `vite/client` in `types` adds the type for `import.meta.env`, which holds your [build-time values](/build/env#build-time-values).
+Make your `tsconfig.json` extend seedcord's. That config sets `experimentalDecorators`, which seedcord's decorators need. You also have to list `vite/client` in `types` to get the type for `import.meta.env` (your [build-time values](/build/env#build-time-values)).
 
 ```json title="tsconfig.json"
 {
@@ -141,34 +141,36 @@ Extend seedcord's `tsconfig`. It turns on the `experimentalDecorators` compiler 
 }
 ```
 
-You also need three more files:
+Then add three more files:
 
-- **`seedcord.config.ts`**, where you tell the CLI where your code is. Copy the scaffold's version from [Your first bot](/first-bot#where-your-folders-resolve).
+- **`seedcord.config.ts`**, where you tell the CLI where your code is. You can copy [the scaffold's version](/first-bot#where-your-folders-resolve).
 - **`src/bot.ts`**, where you build your bot with `new Seedcord({ ... })` and export it as the default, like the [scaffold's `bot.ts`](/first-bot#your-bots-settings).
 - **`src/index.ts`**, where you import that default export and call `await seedcord.start()`. A bot on Cloudflare Workers skips this file.
 
-For seedcord's lint rules, add an `eslint.config.ts` from [the lint setup for an existing project](/tooling/lint#starting-from-an-existing-project). seedcord reads the token from `DISCORD_BOT_TOKEN`, or from `BOT_TOKEN` if your `.env` already uses that name.
+For seedcord's lint rules, [add an `eslint.config.ts`](/tooling/lint#starting-from-an-existing-project) as well.
+
+seedcord reads your token from `DISCORD_BOT_TOKEN` (or from `BOT_TOKEN` if your `.env` already uses that name).
 
 <Callout type="danger">
 
-Point that token at a [test application](/discord-application#make-a-second-application-for-production) until every command is ported. Each deploy replaces Discord's whole list of commands for a scope, so starting seedcord against your live bot removes every command you haven't ported yet.
+Use a [test application's](/discord-application#make-a-second-application-for-production) token until every command is ported. Each deploy replaces Discord's whole list of commands for a scope, so starting seedcord against your live bot removes every command you haven't ported yet.
 
 </Callout>
 
 ## Sharing code with an API or a dashboard
 
-Say your repo also runs an API or a dashboard that reads the same database as the bot. Put the models and queries in their own package that doesn't import seedcord, and import that package from both programs. A plugin's services need a running bot to build them, so an API can't reuse them. In the bot, a [plugin](/plugins) can wrap the shared package so its connection opens and closes with the bot.
+Say your repo also runs an API or a dashboard that reads the same database as the bot. Put the models and queries in their own package that doesn't import seedcord, and import that package from both programs. A plugin's services need a running bot to build them, so an API can't reuse them. In the bot, you can write a [plugin](/plugins) that wraps the shared package so its connection opens and closes with the bot.
 
 ## What breaks after you migrate
 
-- **Collectors end on a restart.** A collector runs in the process that opened it, so a restart ends every prompt that's still waiting. seedcord routes a click to your `ButtonHandler` by its custom id, so the handler still answers after a restart. If you keep a collector, give its buttons a `CustomId` and list it under [`ignoreCustomIds`](/components/custom-ids#clicks-the-router-should-skip). Otherwise the router answers those clicks too, and Discord rejects whichever answer comes second.
-- **Buttons and menus on old messages get the default reply.** Their custom ids are strings you wrote by hand, so they don't match any seedcord handler. seedcord answers a click on one of them with "This doesn't do anything right now.", which only the person who clicked can see. You can replace it with [a handler that rewrites those ids](#fixing-buttons-and-menus-on-old-messages).
+- **Collectors end on a restart.** A collector runs in the process that opened it, so a restart ends every prompt that's still waiting. A `ButtonHandler` on the other hand gets its clicks by custom id, so it still answers after a restart. If you keep a collector, give its buttons a `CustomId` and list it under [`ignoreCustomIds`](/components/custom-ids#clicks-the-router-should-skip). Otherwise seedcord would answer those clicks as well, and Discord would reject whichever answer comes second.
+- **Buttons and menus on old messages get the default reply.** Their custom ids are strings you wrote by hand, so they don't match any seedcord handler. seedcord answers a click on one of them with "This doesn't do anything right now." (only the person who clicked can see it). You can replace it with [a handler that rewrites those ids](#fixing-buttons-and-menus-on-old-messages).
 - **Prefix commands need a privileged intent.** Reading message text needs the Message Content intent. [The intent review](/events/messages#prefix-commands-and-the-intent-review) that comes with it is the reason to move them to slash commands.
-- **An http bot doesn't cache anything or receive message events.** Discord only posts interactions and webhook events to it, so you make a REST call each time you read a member or a guild.
+- **An http bot doesn't cache anything or receive message events.** Discord only posts interactions and webhook events to it, so you'll need a REST call each time you read a member or a guild.
 
 ### Fixing buttons and menus on old messages
 
-An older message your bot sent before the move still has the custom ids you wrote by hand, like `accept-123-456`. Discord sends that string back on every click. However, it doesn't match a seedcord route, so the click reaches the [unhandled handler](/commands#a-command-without-a-handler).
+Messages that your bot sent before the move still carry the custom ids you wrote by hand, like `accept-123-456`. Discord sends that string back on every click. It doesn't match a seedcord route, so seedcord passes the click to the [unhandled handler](/commands#a-command-without-a-handler).
 
 You can replace that handler with one that rewrites the message. It finds each old id in a table and puts the seedcord id in its place. Then it edits the message, so the next click reaches your real handler.
 
@@ -251,9 +253,11 @@ export class Unhandled extends InteractionHandler<Repliables> {
 }
 ```
 
-You add one row to `LEGACY_IDS` for each id your old bot wrote. `old` matches the old string. `next` builds the new id from the parts that `old` captured, like the two user ids in `accept-123-456`. Import `RegisterId` and `AcceptId` from the files that build your buttons. If a copy's shape drifts from the real one, it encodes ids that your handler reads as stale.
+You need to add one row to `LEGACY_IDS` for each id that your old bot wrote. `old` matches the old string. `next` builds the new id from the parts that `old` captured, like the two user ids in `accept-123-456`. In your bot, replace the two `const` lines with imports from the files that build your buttons. Otherwise the copy can stop matching the real one, and your handler would then read the copy's ids as stale.
 
-`rewriteIds` walks every key at every depth, so it reaches the buttons and menus inside rows and containers. The edit passes `flags` back unchanged because [Discord asks for every flag](https://docs.discord.com/developers/resources/message#edit-message) the message already has when you edit it. Pass `Unhandled` as `interactions.unhandled` in your config. It answers every interaction that doesn't have a handler, so `execute` ends on the same reply that seedcord sends by default. If someone clicks an old button, they get "This message was just updated. Try again." Their next click then reaches your real handler. A message that nobody clicks keeps its old ids.
+`rewriteIds` walks every key at every depth, so it reaches the buttons and menus inside rows and containers. The edit passes `flags` back unchanged because [Discord asks for every flag](https://docs.discord.com/developers/resources/message#edit-message) the message already has when you edit it.
+
+To use `Unhandled`, pass it as `interactions.unhandled` in your config. It answers every interaction that doesn't have a handler, so `execute` ends on the same reply that seedcord sends by default. If someone clicks an old button, they get "This message was just updated. Try again." Their next click then reaches your real handler. A message that nobody clicks keeps its old ids.
 
 <Callout type="transport" only="http">
 

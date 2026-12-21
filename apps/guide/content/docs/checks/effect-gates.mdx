@@ -3,7 +3,7 @@ title: Effect gates
 description: Write a gate that changes something, like spending a credit, with defineEffectGate(), and control when that change happens.
 ---
 
-Say a command costs one credit. Your gate reads the balance and deducts one. A later gate then refuses. The command never ran, but the caller still lost a credit.
+Say a command costs one credit, and your gate reads the balance and deducts one. If a later gate then refused, the command would never run, but the caller would still lose a credit.
 
 [`defineEffectGate`](ref:core/defineEffectGate) splits your gate in two. `check` reads and refuses. `commit` applies the change, which seedcord runs only once every gate on the handler has passed.
 
@@ -46,7 +46,7 @@ export const SpendCredit = defineEffectGate(
 );
 ```
 
-You attach `SpendCredit` like any other gate.
+You attach `SpendCredit` like any other gate:
 
 ```ts twoslash
 import {
@@ -90,11 +90,11 @@ A refusal anywhere in step one cancels every queued commit. The same holds when 
 
 <Callout type="warning">
 
-Your handler runs after every commit, so a throw inside it leaves the credit spent. If your users paid for that credit or can see their balance, catch the throw in your handler and refund the credit there.
+Your handler runs after every commit, so a throw inside it leaves the credit spent. If your users paid for that credit or can see their balance, you should catch the throw in your handler and refund the credit there.
 
 Commits run one at a time. If a commit throws, the commits after it don't run, and neither does your handler. The commits before it have already run, and seedcord doesn't undo them.
 
-The same happens inside a single commit. If it writes twice and throws between the two writes, the first write has already happened. Give each commit one write.
+The same happens inside a single commit. If it writes twice and throws between the two writes, the first write has already happened. That's why it's best to give each commit one write.
 
 </Callout>
 
@@ -142,7 +142,7 @@ export class History extends SlashHandler<'history'> {
 }
 ```
 
-A bot owner without that role runs it. Read the checks down, then the commits.
+Let's say a bot owner without that role runs it. Read the checks from the top, then the commits:
 
 ```txt output
 1. every check, left to right
@@ -164,7 +164,7 @@ A bot owner without that role runs it. Read the checks down, then the commits.
 3. execute()
 ```
 
-The owner keeps their credit and still spends a cooldown slot. Only the gate that passes keeps its commit. `OwnerOnly` passed without queuing a commit.
+The owner keeps their credit and still spends a cooldown slot. `Cooldown` keeps its commit. The `and` refused, so seedcord throws away the commit that `SpendCredit` queued inside it. `OwnerOnly` never queued one.
 
 A check never reads what another gate's commit wrote because every commit runs after every check.
 
@@ -172,27 +172,26 @@ A check never reads what another gate's commit wrote because every commit runs a
 
 If you annotate `ctx` on either half, both take that context. Your gate then fits the same handlers as a [`defineGate`](ref:core/defineGate) gate carrying that annotation.
 
-Either half can return a promise. A synchronous one works too, so a commit that writes to a `Map` doesn't need `async`.
+Either half can return a promise. A synchronous one works too, so a commit that writes to a `Set` doesn't need `async`.
 
 ```ts twoslash
 import { defineEffectGate } from '@seedcord/gateway';
 // ---cut---
-const uses = new Map<string, number>();
+const seen = new Set<string>();
 
-export const CountUse = defineEffectGate(
-    'CountUse',
+export const MarkSeen = defineEffectGate(
+    'MarkSeen',
     () => {},
     (ctx) => {
-        if (ctx.userId === null) return;
-        uses.set(ctx.userId, (uses.get(ctx.userId) ?? 0) + 1);
+        if (ctx.userId !== null) seen.add(ctx.userId);
     }
 );
 ```
 
-`CountUse` never refuses, so its `check` is empty. Its `commit` records the use in `uses` without awaiting anything.
+`MarkSeen` never refuses, so its `check` is empty. Its `commit` adds the caller to `seen` without awaiting anything, and only after every gate has passed.
 
 ## Cooldown
 
 [`Cooldown`](ref:core/Cooldown) is an effect gate. It reads the window in `check` and charges the slot in `commit`, which is why a later refusal never records a use.
 
-If two requests arrive at the same moment, both can pass a `check`. [When a use is charged](/checks/cooldown#when-a-use-is-charged) shows how `Cooldown` refuses the one that exceeds `limit` in its `commit`.
+If two requests arrive at the same moment, both can pass a `check`. `Cooldown` then refuses the one that exceeds `limit` [in its `commit`](/checks/cooldown#when-a-use-is-charged).

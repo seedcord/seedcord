@@ -1,3 +1,5 @@
+import { dirname } from 'node:path';
+
 import { paint } from '@seedcord/errors';
 import { readEmojiFolder } from '@seedcord/utils/internal';
 
@@ -16,7 +18,7 @@ export const EMOJI_STEPS = [...BOT_STEPS, 'read folder', 'read discord'] as cons
 export type EmojiStep = (typeof EMOJI_STEPS)[number];
 
 export interface EmojiFolder {
-    root: string;
+    configDir: string;
     folder: string;
     target: ResolvedTarget['kind'];
     files: EmojiFile[];
@@ -41,7 +43,13 @@ export async function readFolder(
         () => readEmojiFolder(folder),
         (found) => plural(found.length, 'emoji')
     );
-    return { root: config.root, folder, target: config.target.kind, files, rest: openDiscord(instance) };
+    return {
+        configDir: dirname(config.configFile),
+        folder,
+        target: config.target.kind,
+        files,
+        rest: openDiscord(instance)
+    };
 }
 
 export async function readEmojisOnDiscord(

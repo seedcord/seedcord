@@ -41,10 +41,10 @@ These read your handlers, commands, events, and subscribers. Some catch a class 
 | `interaction-handler-missing-route` | a handler missing its route decorator. Its clicks reach the unhandled default |
 | `command-builder-missing-register-command` | a command missing `@RegisterCommand`, which keeps it from deploying to Discord |
 | `event-handler-missing-register-event` | an event handler missing `@RegisterEvent`, so it never runs. Gateway only |
-| `middleware-missing-register-decorator` | middleware missing `@Middleware`. It never runs on a request |
+| `middleware-missing-register-decorator` | middleware missing `@RegisterInteractionMiddleware` or `@RegisterEventMiddleware`, so it never runs |
 | `subscriber-missing-decorators` | a subscriber missing `@Subscribe`, or a `WebhookLog` missing `@WebhookUrl` |
 | `no-raw-client-events` | a `client.on` listener, which skips the dispatcher and every middleware on it. Gateway only |
-| `no-raw-interaction-acks` | a raw discord.js `reply`, `defer`, `update`, or `showModal` on a handler's interaction |
+| `no-raw-interaction-acks` | a raw discord.js response call on a handler's interaction, like `reply`, `deferReply`, `update`, or `showModal` |
 | `no-djs-builder-import` | a component builder imported from `discord.js`. Only the `@discordjs/builders` copy works when nested |
 | `use-custom-id-codec` | a hand-written `setCustomId` string, which drifts from the route that reads it |
 | `use-paint-in-logs` | chalk inside a logger call. A terminal theme remaps chalk's color names |
@@ -53,7 +53,7 @@ These read your handlers, commands, events, and subscribers. Some catch a class 
 
 ## What the discord.js rules catch
 
-Builders get their own set. Most of these rules stop a payload Discord would reject, or one discord.js refuses to build.
+Builders get their own set. Most of these rules flag a payload that Discord would reject, or one that discord.js refuses to build.
 
 {/* prettier-ignore-start */}
 

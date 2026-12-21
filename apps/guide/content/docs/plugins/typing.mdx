@@ -3,7 +3,7 @@ title: Typing a plugin
 description: Run seedcord codegen to type the plugins you attached on this.core, and learn when to run it again after you change one.
 ---
 
-You've attached the plugin, but `this.core.db` still fails to compile. The property is there when the bot runs, so _only_ the types are missing. `attach` returns a bot typed with `db`, but a handler reads `this.core`. seedcord declares the type of `this.core` in its own package, which never imports your bot file.
+You've attached the plugin, but TS still flags `this.core.db`. The property is there when the bot runs, so _only_ the types are missing. `attach` returns a bot typed with `db`, but a handler reads `this.core`. seedcord declares the type of `this.core` in its own package, which never imports your bot file.
 
 Without codegen, you'd declare those types by hand in a `declare module` block and update it each time you rename a key. `seedcord codegen` writes that block for you into `src/seedcord-gen.ts`.
 
@@ -19,7 +19,7 @@ export class History extends SlashHandler<'history'> {
 }
 ```
 
-TypeScript reports "Property 'db' does not exist on type 'Core'" on `this.core.db`. Nothing is wrong with the handler itself.
+TypeScript reports "Property 'db' does not exist on type 'Core'" on `this.core.db`.
 
 ## What codegen writes
 
@@ -60,7 +60,7 @@ export type PluginTypeChecks = {
 export {};
 ```
 
-`Bot` is the default export of the file that your `instance` config key points to. The file has three kinds of rows for plugins, and each block appears once it has a row.
+`Bot` is the default export of the file that your `instance` config key points to. Below that import, plugins add rows to three blocks, and each block only appears once it has a row.
 
 <Callout type="transport">
 
@@ -70,9 +70,9 @@ Each transport package declares its own `Core`, so the `declare module` line use
 
 ### The Core rows
 
-The `Core` block appears once you've attached something. Each row reads its type from `Bot`, so `db` has the type `attach` returns, minus the members only seedcord calls, like [`init()`](ref:core/Plugin.init). [Calling it from a handler](/writing-plugins#calling-it-from-a-handler) lists all of them.
+The `Core` block appears once you've attached something. Each row reads its type from `Bot`, so `db` has the type that `attach` returns, minus [the members that only seedcord calls](/writing-plugins#calling-it-from-a-handler), like [`init()`](ref:core/Plugin.init).
 
-[`AttachedPlugin`](ref:core/AttachedPlugin) is the type that omits those members. It also omits the class's private members, so `this.core.db` isn't assignable to a parameter typed as the [`Mongoose`](ref:plugin-mongoose/Mongoose) class. To pass it to a function of your own, type that parameter as `AttachedPlugin<Mongoose>`.
+[`AttachedPlugin`](ref:core/AttachedPlugin) is the type that omits those members. It also omits the class's private and protected members, so `this.core.db` isn't assignable to a parameter typed as the [`Mongoose`](ref:plugin-mongoose/Mongoose) class. To pass it to a function of your own, type that parameter as `AttachedPlugin<Mongoose>`.
 
 These rows need the bot file's default export to be the value `attach` returns:
 
@@ -85,17 +85,17 @@ These rows need the bot file's default export to be the value `attach` returns:
 
 The [i18n plugin](/plugins/i18n), attached as `i18n`, writes the row in the sample. It lists the message keys in your `locales` folder and the variables each one takes, so `this.t()` accepts `'bye'` or `'greet'` and rejects a typo.
 
-[Writing types from codegen](/writing-plugins/codegen) covers the `PluginTypeChecks` type at the end of the file, and how to add a row from your own plugin.
+To add a row like that from your own plugin, see [writing types from codegen](/writing-plugins/codegen), which also explains the `PluginTypeChecks` type at the end of the file.
 
 ### The DispatchMemberValues rows
 
-[`DispatchMemberValues`](ref:types/DispatchMemberValues) appears once a plugin has [`dispatchMembers`](/writing-plugins#adding-a-value-to-every-handler), and it gets one row for each key in them. The `t` row types `this.t` on every handler.
+[`DispatchMemberValues`](ref:types/DispatchMemberValues) appears once a plugin has [`dispatchMembers`](/writing-plugins#adding-a-value-to-every-handler), and it gets one row for each key in them. The `t` row gives `this.t` its type on every handler.
 
 ## When to run it
 
 The generated file only changes when codegen runs, so a stale one either misses a new key or still declares a key you removed.
 
-- In `seedcord dev`, press `g` to run codegen after you add a file that a plugin reads during codegen, like a Mongoose service. Press `r` to restart the bot after you attach a plugin or rename its key since dev rewrites the file when the bot starts.
+- In `seedcord dev`, press `g` to run codegen after you add a file that a plugin reads during codegen, like a Mongoose service. Press `r` to restart the bot after you attach a plugin or rename its key because dev rewrites the file when the bot starts.
 - Outside dev, run `seedcord codegen`.
 - In CI, `seedcord codegen --check` throws `CliCodegenOutOfDate` when the file is stale.
 
@@ -124,7 +124,7 @@ export class History extends SlashHandler<'history'> {
 }
 ```
 
-[The lifecycle page](/plugins/lifecycle) covers whether the plugin has started by the time your handler runs.
+That only covers the type, though. Check [the plugin's lifecycle](/plugins/lifecycle) to see whether it has started when your handler calls it.
 
 ## Referenced directly or indirectly in its own initializer
 
@@ -173,9 +173,9 @@ export const seedcord = new Seedcord(config)
     .attach('oauth', Login);
 ```
 
-`Rolls` is a plugin of your own with a `countFor()` method. `onLogin` reads `seedcord.rolls`, and TypeScript needs the type of `seedcord` to check that line. The type of `seedcord` includes `Login`, and the type of `Login` includes `onLogin`, so none of them can finish. TypeScript reports every name on that path. The error on `new Seedcord` follows from the others, and TypeScript stops reporting it once they're fixed.
+`Rolls` is a plugin of your own with a `countFor()` method. `onLogin` reads `seedcord.rolls`, and TypeScript needs the type of `seedcord` to check that line. The type of `seedcord` includes `Login`, and the type of `Login` includes `onLogin`. So TypeScript can't work out any of these types. TypeScript reports every name on that path. The error on `new Seedcord` follows from the others, and TypeScript stops reporting it once they're fixed.
 
-Nothing is wrong when the bot runs. `onLogin` only runs when someone logs in, and `seedcord` exists by then. The problem is only in the types, and there are two ways to fix it.
+Nothing is wrong when the bot runs. `onLogin` only runs when someone logs in, and `seedcord` exists by then. The problem is only in the types, and you can fix it in two ways.
 
 ### Write the option's return type
 
@@ -226,7 +226,7 @@ With `Promise<Response>` written on `onLogin`, TypeScript has the type of `Login
 
 ### Build the bot in two statements
 
-Some return types are long to write, like the one for `values` in [`LinkedRoles.with()`](/plugins/linked-roles#what-values-gets). For those, attach the plugin you read in a first statement, and read that bot inside the option.
+Some return types are long to write, like the one for `values` in [`LinkedRoles.with()`](/plugins/linked-roles#what-values-gets). For those, attach the plugin you need in a first statement, then read it from that bot inside the option.
 
 ```ts twoslash title="src/bot.ts"
 // ---cut-start---
@@ -271,4 +271,4 @@ export const seedcord = withRolls.attach('oauth', Login);
 export default seedcord;
 ```
 
-The type of `withRolls` is finished before `Login` is created, so `withRolls.rolls` has its type by the time `onLogin` reads it. A handler never gets this error because the bot's type doesn't include your handlers.
+The type of `withRolls` is finished before `Login` is created, so `withRolls.rolls` has its type by the time `onLogin` reads it.

@@ -3,9 +3,9 @@ title: Reading the telemetry
 description: Measure how long your bot takes to answer with the telemetry keys on the bus, for every interaction, write, and event.
 ---
 
-When a command feels slow, you want to know whether your code or Discord caused the delay. Timing each handler yourself means a stopwatch in every `execute()`, which still misses the gates and the replies around it.
+When a command feels slow, you want to know whether your code or Discord caused the delay. Timing each handler yourself would mean a stopwatch in every `execute()`, which would still miss the gates and the replies around it.
 
-seedcord measures each dispatch for you and publishes the numbers on the bus. It publishes `interactionDispatched` once per interaction, after your handler finishes, and `responseAttempted` on every write through the reply surface. One interaction can produce several response reports. That count includes the error card seedcord sends when your handler throws.
+seedcord measures each dispatch for you and publishes the numbers on the bus. It publishes `interactionDispatched` once per interaction, after your handler finishes, and `responseAttempted` on every write through a reply method. One interaction can produce several response reports. That count includes the error card seedcord sends when your handler throws.
 
 ```ts twoslash title="src/subscribers/SlowDispatch.ts"
 import { Subscribe, Subscriber } from '@seedcord/gateway';
@@ -71,7 +71,7 @@ discord creates it      dispatch entry            finished
                               each with its own durationMs
 ```
 
-`durationMs` runs on a monotonic clock, so a system clock change never moves it. The clock stops once your handler returns, or once seedcord has sent the error card for a throw. That covers your middleware, your gates, and every reply that your handler awaited. Their time isn't part of `durationMs` because middleware `after` callbacks run after seedcord publishes `interactionDispatched`.
+`durationMs` runs on a monotonic clock, so a system clock change never moves it. The clock stops once your handler returns, or once seedcord has sent the error card for a throw. That covers your middleware, your gates, and every reply that your handler awaited. Your middleware's `after()` callbacks don't count toward it because they run after seedcord publishes `interactionDispatched`.
 
 Every interaction id has the moment Discord created it, built into the id itself. seedcord reads that moment back out and subtracts it from your server's clock as the dispatch starts.
 
@@ -86,7 +86,7 @@ Here the bot reached the interaction 180ms after Discord created it, so `queuedM
 
 <Callout type="warning">
 
-`queuedMs` compares your server's clock against Discord's. The two clocks never match exactly, so a server running a little behind reports a negative number. A run of negatives means your server's clock is behind. Check that it syncs over NTP. If the interaction id doesn't parse, seedcord reports `0`.
+`queuedMs` compares your server's clock against Discord's. The two clocks never match exactly, so a server running a little behind reports a negative number. A run of negatives means your server's clock is behind. Check that it syncs over NTP.
 
 </Callout>
 
@@ -103,7 +103,7 @@ A dispatch can be slow because one Discord call was slow. `responseAttempted` ti
 | `interactionId` | `string` | the same interaction id |
 | `method` | `string` union | `reply`, `defer`, `deferUpdate`, `update`, `followUp`, `edit`, `delete`, `showModal`, or `respond` |
 | `outcome` | [`ResponseOutcome`](ref:core/ResponseOutcome) | `sent` or `failed` |
-| `durationMs` | `number` | the write itself, monotonic |
+| `durationMs` | `number` | from the start of the write call until Discord answers, monotonic |
 | `messageId` | `string \| null` | the id of the message Discord returned |
 | `error` | `Error` | only on a failed write |
 | `body` | message, modal, or `null` | what the write sent, which can include text your users typed |
@@ -111,6 +111,8 @@ A dispatch can be slow because one Discord call was slow. `responseAttempted` ti
 {/* prettier-ignore-end */}
 
 `send` picks a method from the [ack state](/replying/ack-states), and `method` reports the one that ran.
+
+`followUp()` right after a `defer()` can report a different method too. If it has the same visibility as the defer, it fills the loading message, so `method` reads `edit`. If the visibility differs, you'll see a `delete` first, then the `followUp`.
 
 `messageId` holds an id for `reply`, `update`, `followUp`, and `edit`. Every other method reports `null`, as does a failed write.
 
@@ -124,7 +126,7 @@ A dispatch can be slow because one Discord call was slow. `responseAttempted` ti
 
 ### Catching a failed reply or other write
 
-When your handler's own write fails, it throws. seedcord also sends writes of its own, like the error card after a throw. Those don't run through your handler. When any write throws, seedcord publishes `outcome` `failed` with the throw on `error`. Check `outcome` first because only the failed shape has an `error` field.
+When your handler's own write fails, it throws. seedcord also sends writes of its own, like the error card after a throw. Those don't run through your handler. When a write fails at Discord, seedcord publishes `outcome` `failed` with the throw on `error`. Check `outcome` first because only the failed shape has an `error` field.
 
 ```ts twoslash title="src/subscribers/WriteAudit.ts"
 import { Subscribe, Subscriber } from '@seedcord/gateway';
@@ -143,9 +145,9 @@ export class WriteAudit extends Subscriber<'responseAttempted'> {
 }
 ```
 
-`WriteAudit` returns early on `'sent'`, so TypeScript lets you read `write.error` on the next line.
+In `WriteAudit`, you return early on `'sent'`, so TypeScript lets you read `write.error` on the next line.
 
-Discord can return a `reply` or an `update` without the message it should carry. seedcord throws `ReplyCallbackMissingMessage` there. That write doesn't publish anything since the call itself succeeded. Only the message was missing from Discord's response.
+Discord can return a `reply` or an `update` without the message it should carry. seedcord throws `ReplyCallbackMissingMessage` there. That write doesn't publish anything because the call itself succeeded. Only the message was missing from Discord's response.
 
 ## What one `eventDispatched` reports
 
@@ -169,7 +171,7 @@ An http bot publishes `eventDispatched` for the [webhook events](/events/webhook
 
 {/* prettier-ignore-end */}
 
-`outcome` describes the middleware chain _alone_. When the chain refuses the event, `outcome` is `refused` and `handlers` is empty. Each handler entry has its own class name and outcome.
+`outcome` describes the middleware chain _alone_. When the chain refuses or fails the event, `outcome` is `refused` or `failed`, and `handlers` is empty. Each handler entry has its own class name and outcome.
 
 ```ts twoslash title="src/subscribers/FlakyHandlers.ts"
 import { Subscribe, Subscriber } from '@seedcord/gateway';
@@ -196,11 +198,11 @@ export class FlakyHandlers extends Subscriber<'eventDispatched'> {
 - a raw throw publishes `unknownException`
 - a `Notice` with `report` true publishes `handledException`
 
-To tell which handler threw, read the fault's `origin`. On an event it holds the event and the handler, like `event:messageCreate:AutoMod`. Match on `dispatchId` as well since every dispatch of that event has the same `origin`.
+To tell which handler threw, read the fault's `origin`. On an event it holds the event and the handler, like `event:messageCreate:AutoMod`. You'll need to match on `dispatchId` as well because every dispatch of that event has the same `origin`.
 
-<Callout type="warning">
+<Callout type="note">
 
-`queuedMs` comes from the interaction's snowflake. An event doesn't carry one, so this key omits the field. `eventDispatching` and `eventDispatched` both publish only when at least one handler is about to run, which keeps them paired.
+`queuedMs` comes from the interaction's snowflake. An event doesn't carry one, so `eventDispatched` omits the field. `eventDispatching` and `eventDispatched` both publish only when at least one handler is about to run, which keeps them paired.
 
 </Callout>
 
@@ -208,7 +210,7 @@ To tell which handler threw, read the fault's `origin`. On an event it holds the
 
 A slow dispatch, its writes, and the fault it threw arrive as separate publishes. To see them as one story, you need a value they share. Every key on this page has a `dispatchId`. Two runs of the same route get different ids, so keying a store on it lines up a single dispatch with everything it published.
 
-Your code can write the same id from inside the dispatch.
+Your code can write the same id from inside the dispatch:
 
 ```ts twoslash title="src/handlers/middlewares/Trace.ts"
 import {
@@ -230,7 +232,7 @@ export class Trace extends InteractionMiddleware {
 }
 ```
 
-`Trace` records `this.dispatch.id` before seedcord publishes any of these keys. A handler reaches it through `this.dispatch.id`, a gate through `ctx.dispatch.id`, and an error card through its render context.
+`Trace` records `this.dispatch.id` before seedcord publishes `interactionDispatched`, `responseAttempted`, or any fault key. A handler reaches it through `this.dispatch.id`, a gate through `ctx.dispatch.id`, and an error card through its render context.
 
 On the subscriber side, write `dispatchId` as a column in every row and query on it.
 
@@ -289,7 +291,3 @@ function rowFor(
 ```
 
 `rowFor` uses it to type its parameter. A key you declared on [`Subscriptions`](ref:core/Subscriptions) works the same way, as in `SubscriptionData<'levelUp'>`.
-
-## Storing them yourself
-
-seedcord publishes these keys and doesn't store any of them. To keep history, like a dashboard of slow routes, write a subscriber that saves each payload to your own database or metrics service.

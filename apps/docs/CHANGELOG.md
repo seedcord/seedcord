@@ -1,5 +1,15 @@
 # @seedcord/docs
 
+## 0.1.24-rc.0
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/docs-engine` 0.3.2 → 0.3.3-rc.0
+- `@seedcord/ui` 0.2.4 → 0.2.5-rc.0
+
 ## 0.1.23
 
 ### 🩹 Patch

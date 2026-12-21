@@ -33,7 +33,7 @@ export default seedcord;
 
 The plugin loads every task in `./tasks`. It starts them once the bot is ready, and stops them when the bot shuts down.
 
-[`Tasks`](ref:plugin-tasks/Tasks) works on a gateway bot and on an http bot that runs on a server. It needs a process that keeps running, so on an http bot for [Cloudflare Workers](/build/workers) the same `attach` call fails to compile.
+[`Tasks`](ref:plugin-tasks/Tasks) works on a gateway bot and on an http bot that runs on a server. It needs a process that keeps running, so TS flags the same `attach` call on an http bot for [Cloudflare Workers](/build/workers).
 
 {/* prettier-ignore-start */}
 
@@ -46,11 +46,9 @@ The plugin loads every task in `./tasks`. It starts them once the bot is ready, 
 
 {/* prettier-ignore-end */}
 
-The plugin reads your stored jobs while the bot starts, even if you only write cron jobs. To read them, your [kv driver](/built-ins/drivers) has to [list its keys](/built-ins#reading-every-record). If it can't, the bot doesn't start.
-
 ## Writing a cron job
 
-Start by exporting a class from a file in your tasks folder, extending [`Task`](ref:plugin-tasks/Task), and passing a pattern to [`@RegisterTask`](ref:plugin-tasks/RegisterTask). Put the work in [`execute()`](ref:plugin-tasks/Task.execute).
+In your tasks folder, export a class that extends [`Task`](ref:plugin-tasks/Task), and pass a pattern to [`@RegisterTask`](ref:plugin-tasks/RegisterTask). Then put the work in [`execute()`](ref:plugin-tasks/Task.execute).
 
 <Tabs>
 <Tab label="Gateway">
@@ -96,9 +94,9 @@ export class Heartbeat extends Task {
 
 The pattern `'*/5 * * * *'` runs `Heartbeat` every five minutes. The class name becomes the task's _key_, which appears in its logs. A class without `@RegisterTask` isn't a task, and the plugin skips it.
 
-Each transport has its own `Task`. Its `this.core` is your bot's `Core` from that transport. An http bot doesn't have a discord.js client, so its `Heartbeat` asks Discord for the count through `this.core.rest`. Every sample after this one is for a gateway bot.
+Each transport has its own `Task`. Its `this.core` is your bot's `Core` from that transport. An http bot doesn't have a discord.js client, so in its `Heartbeat` you have to ask Discord for the count through `this.core.rest`. Every sample after this one is for a gateway bot.
 
-`Heartbeat` waits under `seedcord dev` until you [run it yourself](#tasks-in-development).
+Under `seedcord dev`, though, `Heartbeat` waits until you [run it yourself](#tasks-in-development).
 
 ## Writing a pattern
 
@@ -123,7 +121,7 @@ If a pattern sets both a day of the month and a day of the week, it matches eith
 
 </Callout>
 
-When you write a pattern in the file, TypeScript checks it against [`CronPattern`](ref:plugin-tasks/CronPattern). A mistake fails to compile, and the error says which field is wrong.
+When you write a pattern in the file, TypeScript checks it against [`CronPattern`](ref:plugin-tasks/CronPattern). Your editor flags a mistake, and the error says which field is wrong.
 
 ```ts twoslash
 // @errors: 2345
@@ -139,7 +137,7 @@ TypeScript can't check a pattern typed as `string`, like one read from `.env`. T
 
 ## Setting a timezone
 
-Without a `timezone`, a pattern uses the clock of the machine your bot runs on. On a server set to UTC, `0 9 * * *` runs at 09:00 UTC, even if your members are in New York. Set `timezone` on the plugin for every task, or on one task.
+Without a `timezone`, a pattern uses the clock of the machine your bot runs on. On a server set to UTC, `0 9 * * *` runs at 09:00 UTC, even if your members are in New York. You can set `timezone` on the plugin for every task, or on a single task.
 
 ```ts twoslash title="src/tasks/Digest.ts"
 import { RegisterTask, Task } from '@seedcord/plugin-tasks/gateway';
@@ -152,11 +150,11 @@ export class Digest extends Task {
 }
 ```
 
-`Digest` runs at 09:00 New York time every Monday. A timezone takes a name from the IANA timezone list, like `'Europe/Berlin'` or `'UTC'`. A misspelled name fails to compile.
+`Digest` runs at 09:00 New York time every Monday. A timezone can be any name from the IANA timezone list, like `'Europe/Berlin'` or `'UTC'`, and TS catches a misspelled one.
 
 ## Task options
 
-The second argument to `@RegisterTask` takes these options. Each one is optional.
+After the pattern, `@RegisterTask` accepts these options. Each one is optional.
 
 {/* prettier-ignore-start */}
 
@@ -165,7 +163,7 @@ The second argument to `@RegisterTask` takes these options. Each one is optional
 | [`key`](ref:plugin-tasks/TaskOptions.key) | sets the task's key. Defaults to the class name |
 | [`timezone`](ref:plugin-tasks/TaskOptions.timezone) | sets the timezone for this task. Defaults to the plugin's `timezone` |
 | [`protect`](ref:plugin-tasks/TaskOptions.protect) | skips a run if the last one hasn't finished. Defaults to `true`. See [When a run takes too long](#when-a-run-takes-too-long) |
-| [`paused`](ref:plugin-tasks/TaskOptions.paused) | starts the task paused. Defaults to `false`. To start it, call `resume()` from [Controlling tasks](/plugins/tasks-control#pausing-a-task) |
+| [`paused`](ref:plugin-tasks/TaskOptions.paused) | starts the task paused. Defaults to `false`. To start it, [call `resume()`](/plugins/tasks-control#pausing-a-task) |
 | [`maxRuns`](ref:plugin-tasks/TaskOptions.maxRuns) | stops the task after this many runs. A match that `protect` skipped doesn't count |
 | [`every`](ref:plugin-tasks/TaskOptions.every) | sets the shortest gap between two runs, in whole seconds, like `'90s'` or `'5m'`. [Spacing runs](#spacing-runs) has a sample |
 | [`startAt`](ref:plugin-tasks/TaskOptions.startAt) | a `Date` or date string. The task doesn't run before it |
@@ -190,15 +188,15 @@ export class Poll extends Task {
 
 `Poll` runs every 90 seconds from 09:00 to 16:59 on Mondays and Thursdays.
 
-`every` sets the shortest gap, but the task still waits for a match. That's why the pattern has six fields. With five, it only matches second 0 of each minute. 90 seconds after a run is halfway through a minute, so the next match would come 2 minutes after the run.
+`every` only sets the shortest gap, and the task still waits for a match. That's why the pattern has six fields. With five, it would only match second 0 of each minute, and `Poll` would run every 2 minutes.
 
 ## Tasks in development
 
-The plugin pauses every cron job under `seedcord dev` and doesn't run scheduled jobs, so a task only changes the data you're debugging when you run it. [`schedule()`](ref:plugin-tasks/Tasks.schedule) still stores a job, and [`jobs()`](ref:plugin-tasks/Tasks.jobs) still lists it. While the bot starts, the plugin logs how many cron jobs and scheduled jobs it holds.
+The plugin pauses every cron job under `seedcord dev` and doesn't run scheduled jobs, so a task only changes the data you're debugging when you run it. [`schedule()`](ref:plugin-tasks/Tasks.schedule) still stores a job, and the job runs once you start the bot outside dev.
 
 To run a task without data while you test it, call [`trigger()`](ref:plugin-tasks/Tasks.trigger). [`resume()`](ref:plugin-tasks/Tasks.resume) lets a paused cron job run on its pattern until the bot restarts.
 
-`trigger()` doesn't take a task with data. Pass `runInDev: true` to the plugin to run every task on its own:
+`trigger()` can't run a task that declares data. To run those under dev, pass `runInDev: true` to the plugin, which runs every task on its own:
 
 ```ts twoslash
 import { Seedcord } from '@seedcord/gateway';
@@ -210,8 +208,6 @@ seedcord.attach('tasks', Tasks, {
     runInDev: true
 });
 ```
-
-Every task runs when you start the bot some other way, like a built bot run with `node`.
 
 ## What a task can read
 
@@ -256,13 +252,13 @@ export class Prune extends Task {
 }
 ```
 
-`Prune` counts its skipped runs in `onOverrun()`. Set `protect: false` only if two runs of the task can safely happen at the same time.
+In `Prune`, you count the skipped runs in `onOverrun()`. You should only set `protect: false` if two runs of the task can safely happen at the same time.
 
 ## When a task throws
 
 If `execute()` throws, the plugin logs the error, but the task still runs at its next match. To clean up after a failed run, add [`onError(error)`](ref:plugin-tasks/Task.onError) to the task. The plugin calls it with the error that `execute()` threw.
 
-To report every failed run in one place, for example to Sentry, subscribe to the `taskRan` event. [Reporting failed runs](/plugins/tasks-control#reporting-failed-runs) has a sample.
+To report every failed run in one place, for example to Sentry, you can [subscribe to the `taskRan` event](/plugins/tasks-control#reporting-failed-runs).
 
 ## Shutting down
 
@@ -285,26 +281,27 @@ export class SyncStatus extends Task {
 }
 ```
 
-When the signal aborts, `fetch` rejects, so `SyncStatus` throws. Since the bot is shutting down, the plugin doesn't call `onError()` for that run.
+When the signal aborts, `fetch` rejects, so `SyncStatus` throws. Because the bot is shutting down, the plugin doesn't call `onError()` for that run.
 
-If a task can run longer than 10 seconds, raise `timeout` so shutdown waits for it. Keep `timeout` below the [shutdown deadline](/plugins/lifecycle#the-shutdown-deadline) since your host stops the process once that passes.
+If a task can run longer than 10 seconds, raise `timeout` so shutdown waits for it. Keep it lower than the [shutdown deadline](/plugins/lifecycle#the-shutdown-deadline) because seedcord exits once that passes.
 
 ## Running more than one process
 
-Each process of your bot sets its own timers, and the plugin doesn't share tasks between processes. If two processes attach the plugin, every cron job runs twice.
+Each process of your bot sets its own timers, and the plugin doesn't share tasks between processes.
 
-So if you run shards in separate processes, attach the plugin in one of them only. Handlers in the other processes can't use `this.core.tasks`, so a command that pauses a task only works in the process that attached the plugin.
+<Callout type="warning">
+
+If two processes attach the plugin, every cron job runs twice. So if you run shards in separate processes, make sure you attach the plugin in only one of them.
+
+</Callout>
+
+A command that pauses a task only works in the process that attached the plugin because the other processes don't have `this.core.tasks`.
 
 A rolling deploy also runs two processes for a short time. A match during that time runs in both processes. If a second run would do harm, write the task so that [it's safe to run twice](/plugins/tasks-scheduling#when-a-job-runs-twice).
 
-## Daylight saving and exact times
+## Daylight saving
 
-When daylight saving changes the clock, some times happen twice or don't happen at all. In `America/New_York`, 01:00 to 02:00 happens twice in autumn, and 02:00 to 03:00 doesn't happen in spring.
-
-- A task with one fixed time runs once. `30 1 * * *` runs once on the day when 01:30 happens twice. `30 2 * * *` runs right after the gap on the day when 02:30 doesn't exist.
-- Every other task, like `*/5 * * * *`, runs at each match in both of the repeated hours. It skips the times in the gap.
-
-croner reads a `startAt` or `stopAt` string in the task's timezone unless the string has its own offset, like `Z` or `+02:00`. A match at exactly `startAt` runs, and a match at exactly `stopAt` doesn't.
+When daylight saving changes the clock, some times happen twice or don't happen at all. A task with one fixed time, like `30 1 * * *`, still runs once on those days. A task like `*/5 * * * *` runs at each match in both of the repeated hours, and skips the hour that doesn't happen.
 
 ## Errors while the bot starts
 
@@ -329,5 +326,3 @@ These errors come at run time, from values that TypeScript can't check. Most com
 {/* prettier-ignore-end */}
 
 `PluginOptionsRejected` and `CorePluginScopeMismatch` throw when you call `attach`. The rest throw while the bot starts, and the bot doesn't start.
-
-To run a task once at a later time, read [Scheduling jobs](/plugins/tasks-scheduling) next.

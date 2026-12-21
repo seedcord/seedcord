@@ -3,15 +3,15 @@ title: The commands CLI
 description: Deploy your commands to Discord, list what it holds, and delete duplicates or whole scopes with seedcord commands, from a terminal or a CI job.
 ---
 
-A bot sends its commands when it starts. [Deployed commands](/commands/deployed) covers when that happens and to which servers. Anything past that means writing your own script against Discord's REST routes: a deploy step in CI before a Worker build, a look at what Discord holds right now, or a delete per command to clear a test server after you moved a command to global. `seedcord commands` does each of those.
+A bot [sends its commands](/commands/deployed) when it starts. Anything past that means writing your own script against Discord's REST routes: a deploy step in CI before a Worker build, a look at what Discord holds right now, or a delete per command to clear a test server after you moved a command to global. `seedcord commands` makes doing all of that easier from a terminal or a CI job.
 
 <Shell exec="seedcord commands" />
 
-In a terminal that opens a menu with one entry per subcommand. Without a terminal it prints the help text.
+In a terminal, it opens a menu with one entry per subcommand. Without a terminal it prints the help text.
 
 ## Before you run it
 
-A scaffolded project has the scripts `commands` and `commands:deploy`. [Your first bot](/first-bot#scripts) explains why the CLI runs through scripts.
+A scaffolded project runs the CLI through [its scripts](/first-bot#scripts), `commands` and `commands:deploy`.
 
 Every subcommand reads `DISCORD_BOT_TOKEN` from your environment or a [`.env` file](/build/env#the-env-files). `clean` and `purge` need only the token. `deploy` and `list` compare Discord against the commands in your code, so they also read [`seedcord.config.ts`](/build/config), run its [Vite plugins](/build/vite-plugins), and import the module `instance` points at. That import [constructs your bot](/tooling/codegen#codegen-constructs-your-bot) and never starts it.
 
@@ -32,7 +32,7 @@ Every subcommand reads `DISCORD_BOT_TOKEN` from your environment or a [`.env` fi
 
 <Shell exec="seedcord commands deploy" />
 
-Before it sends anything, `deploy` compares your code against Discord scope by scope and prints what each one gains and loses. It then asks first.
+Before it sends anything, `deploy` compares your code against Discord scope by scope and prints what each one gains and loses. Then it asks you to confirm.
 
 ```txt output
 global  3 commands
@@ -45,11 +45,11 @@ Test Server  1 command, none added or removed
 
 The `+` row holds commands Discord doesn't have yet. The `-` row holds commands your code no longer defines. Discord [overwrites the whole scope](https://discord.com/developers/docs/interactions/application-commands#bulk-overwrite-global-application-commands) on a deploy, so every `-` command disappears from the picker. `Test Server` shows "none added or removed" when one of its commands changed in place, like a new description or option. Its scope still gets sent again. The prompt that follows defaults to no.
 
-`deploy` skips a scope whose hash matches `.seedcord/deployed-commands.json` and whose command names match what Discord holds. [Deployed commands](/commands/deployed#seedcord-dev-skips-a-deploy-when-nothing-changed) explains the check. A confirmed `deploy` writes that file, so the next `seedcord dev` run skips what you just sent. Pass `--force` to send a skipped scope anyway.
+`deploy` [skips a scope](/commands/deployed#seedcord-dev-skips-a-deploy-when-nothing-changed) whose hash matches `.seedcord/deployed-commands.json` and whose command names match what Discord holds. A confirmed `deploy` writes that file, so the next `seedcord dev` run skips what you just sent. Pass `--force` to send a skipped scope anyway.
 
 If everything was skipped, a terminal asks "Deploy them anyway?". With `--yes` and no `--force`, `deploy` prints "Nothing to deploy." and exits `0`.
 
-`deploy` throws `CliDeployNoCommandsFolder` if it can't find a command to send. That happens when your bot doesn't set `bot.commands.path` and your plugins don't contribute any commands. For an edge bot, a deploy that adds a command also prints a reminder to run `seedcord build` again because the Worker holds the ids it read at build time. [Workers](/build/workers) has the order.
+`deploy` throws `CliDeployNoCommandsFolder` if it can't find a command to send. That happens when your bot doesn't set `bot.commands.path` and your plugins don't contribute any commands. For an edge bot, a deploy that adds a command also prints a reminder to run `seedcord build` again because the Worker holds the ids it read at [build time](/build/workers).
 
 ## List what Discord holds
 
@@ -63,18 +63,18 @@ If Discord refuses to list one server's commands, usually because the bot isn't 
 
 ## Delete what your code no longer sends
 
-A command that shows twice in the picker, or one you deleted from your code, is still registered on Discord until you remove it. `clean` and `purge` differ in what they pick.
+Discord keeps two kinds of leftover command until you remove them: one that shows twice in the picker, and the last command of a scope that you deleted from your code. `clean` and `purge` differ in what they pick.
 
 - `clean` deletes a server's copy of a command only when a global command has the same name and type. That's the double entry in the picker after you change a command's decorator from `'guild'` to `'global'`. It never touches a global command.
 - `purge` deletes every command in the scopes you pass. `--global` adds the global scope. It clears each scope with one request, so the scope is empty until the next deploy.
 
-[Deployed commands](/commands/deployed#deleting-your-last-command-leaves-it-live) shows when `purge` is the only way to empty a scope.
+When you delete the last command of a scope from your code, `purge` is the only way to [empty that scope](/commands/deployed#deleting-your-last-command-leaves-it-live).
 
 Pass flags to run either one from a script.
 
 <Shell exec="seedcord commands clean --all-guilds" />
 
-With flags, both subcommands list what they would delete and stop with "Dry run. Re-run with `--yes` to delete these." A script that omits the flag only gets the list. `clean` needs `--guilds` or `--all-guilds`, and `purge` needs one of those or `--global`. Otherwise they throw `CliNoScopeGiven`.
+With scope flags and no `--yes`, both subcommands list what they would delete and stop with "Dry run. Re-run with `--yes` to delete these." Without `--yes`, a script only gets the list. `clean` needs `--guilds` or `--all-guilds`, and `purge` needs one of those or `--global`. Otherwise they throw `CliNoScopeGiven`.
 
 <Shell exec="seedcord commands purge --global --yes" />
 
@@ -84,7 +84,7 @@ If a delete fails, the command warns about each one that failed, then throws `Cl
 
 Run `clean` or `purge` in a terminal without flags and each asks its questions one line at a time. `purge` first asks where, with **In guilds**, **Globally**, and **Globally and in guilds** as the answers. Unless you answer **Globally**, both then ask for **Pick specific guilds** or **All guilds the bot is in**. They delete only after you confirm the count.
 
-A bot that's in one server skips the picker and uses that server. A bot in none stops with "The bot is in no guilds."
+If the bot is in one server, the command skips the picker and uses that server. A bot in none stops with "The bot is in no guilds."
 
 The guild picker filters as you type, with the best match first. Skipped letters are fine, so `mhub` finds **Main Hub**. A typo in a word is fine too, like `Tset` for **Test Server**, and up to three words match in any order. Paste a server id to find a server by it.
 

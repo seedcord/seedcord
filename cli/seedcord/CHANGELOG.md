@@ -1,5 +1,32 @@
 # seedcord
 
+## 1.0.0-rc.0
+
+### 🎉 Stable
+
+- Starts the 1.0.0 release candidates. From 1.0.0 on, seedcord only makes breaking changes in a major release. `seedcord`, both transports, and the packages they re-export now share one version. ([`91c498b`](https://github.com/seedcord/seedcord/commit/91c498bd89fa98861a5720718863e06a8d7021db))
+
+### 💥 Major (breaking)
+
+- `seedcord emojis list --json` now writes `folder` relative to the folder that holds `seedcord.config.ts`, the same as `emojis.dir`, and each `file` relative to `folder`, where it used to write absolute paths. ([`221236f`](https://github.com/seedcord/seedcord/commit/221236ffb0b4a1c1388f0921c81944f31b1a9f97))
+- `seedcord emojis pull --force` is now `--overwrite`. ([`758a106`](https://github.com/seedcord/seedcord/commit/758a10601e08d3600acd8a7e4d6e0d03da4a0736))
+
+### ✨ Minor
+
+- Fixed a bug where `seedcord` couldn't read `cloudflare.config.ts` on `@cloudflare/vite-plugin` 2.0, which changed what its config loader returns. The plugin's peer range now starts at 2.0.1, and `vite`'s starts at 8.4.2. ([#463](https://github.com/seedcord/seedcord/pull/463))
+- `seedcord dev` now points your app's webhook events URL at its tunnel and subscribes your app to the webhook events that you have handlers for. A gateway bot now gets a tunnel once it has a webhook event handler as well. ([#501](https://github.com/seedcord/seedcord/pull/501))
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/core` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/event-emitter` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/logger` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/types` 0.25.1 → 1.0.0-rc.0
+
 ## 0.25.1
 
 ### 🩹 Patch

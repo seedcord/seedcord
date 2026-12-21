@@ -5,9 +5,9 @@ description: Learn why old buttons and select menus show an Outdated card after 
 
 A deploy can leave the buttons and select menus on your bot's older messages broken. Clicking one shows an **Outdated** card.
 
-Discord keeps a message with a button or a select menu on it until someone deletes it. Your shape changes on the next deploy. Decoded against the new shape, an old button's values would fill the wrong fields, and your handler would use them.
+Discord keeps a message with a button or a select menu on it until someone deletes it, but the fields in your custom id might change on the next deploy. If seedcord decoded an old button against the new fields, its values would end up in the wrong ones, and your handler would use them without knowing.
 
-seedcord stops that with a three-character shape hash in every id it mints. An old button's hash doesn't match the new shape, so seedcord refuses its values before your handler reads them.
+seedcord prevents that with a three-character hash of the fields in every id it mints. An old button's hash won't match the new fields, so seedcord refuses its values before your handler ever reads them.
 
 ```ts twoslash title="src/components/TicketActions.ts"
 import { CustomId } from '@seedcord/gateway';
@@ -21,13 +21,13 @@ export const TicketAction = new CustomId('ticket')
 
 ## What changes the hash
 
-The hash covers each field's name, its position in the chain, its kind, whether it's nullable, the choices on a `oneOf` or a `someOf`, and an `int`'s bounds. Change any one of those and every id already in Discord belongs to the old shape.
+The hash covers each field's name, its position in the chain, its kind, whether it's nullable, the choices on a `oneOf` or a `someOf`, and an `int`'s bounds. If you change any one of those, every id that's already in Discord becomes stale.
 
 {/* prettier-ignore-start */}
 
 | the edit | new routeKey |
 | --- | --- |
-| the shape above | `ticketVrl` |
+| the id above | `ticketVrl` |
 | rename `ownerId` to `userId` | `ticketbdx` |
 | add `'escalate'` to the choices | `ticketY1t` |
 | swap the two fields around | `ticketpXF` |
@@ -37,7 +37,7 @@ The hash covers each field's name, its position in the chain, its kind, whether 
 
 Bounds count the same way. `int('n', 0, 100)` and `int('n', 0, 200)` produce different hashes, so widening a page range invalidates the buttons you have already sent.
 
-Weigh an edit against how long people keep using its messages. A reply someone clicks once and scrolls past can change shape on any deploy. A role menu pinned in a rules channel stops working after the same edit, so plan to send that message again when you ship it.
+Before you make one of those edits, think about how long people keep using its messages. A reply someone clicks once and scrolls past can change on any deploy. A role menu pinned in a rules channel would stop working after the same edit, so you'll need to send that message again when you deploy it.
 
 ## What your user sees
 
@@ -50,19 +50,19 @@ That refusal is a [`Notice`](ref:core/Notice), so the boundary catches it and re
 This button or menu is from an older version. Run the command again.
 ```
 
-The card is ephemeral, and nothing reaches your logs or the `handledException` bus. seedcord doesn't report a stale click because it's the normal result of editing a shape.
+The card is ephemeral, and nothing reaches your logs or the `handledException` bus. seedcord doesn't report a stale click because it's the normal result of editing your fields.
 
-A modal and a select menu route by prefix the same way, so both go stale on the same rule.
+Modals and select menus route by prefix too, so they go stale the same way.
 
-## A wire from a different id
+## A string from a different id
 
-[`decode`](ref:custom-id/CustomId.decode) separates two failures. A matching prefix with a different hash is the stale case above. A wire minted by some other `CustomId` refuses with a message that lists both route keys.
+[`decode`](ref:custom-id/CustomId.decode) tells two failures apart. A matching prefix with a different hash is the stale case above. If you call `decode` yourself on a string that some other `CustomId` encoded, it refuses with a message that lists both route keys:
 
 ```txt output
 Invalid customId. routeKey "pollM4x" is not "ticketVrl"
 ```
 
-That one does report since a working bot never produces it. seedcord logs it and publishes it to the `handledException` bus, where the report has the name `InvalidCustomId`. The user sees the generic card.
+A handler only gets clicks whose prefix matches, so inside one, this failure means the rest of the string is corrupt. That one _does_ get reported because a working bot never produces it. seedcord logs it and publishes it to the `handledException` bus, where the report has the name `InvalidCustomId`. The user sees the generic card.
 
 ```txt output
 ### Cannot Proceed
@@ -73,9 +73,9 @@ Something went wrong. Try again.
 
 ## Replacing both cards
 
-Both cards above use seedcord's wording. Replace them when your bot needs its own, like a refusal that points to the command that sends a fresh menu.
+Both cards above use seedcord's wording. You can replace them when your bot needs its own, like a refusal that points to the command that sends a fresh menu.
 
-The defaults are `Notice` subclasses seedcord registers when it loads. [`setCustomIdErrors`](ref:custom-id/setCustomIdErrors) replaces them with yours.
+The defaults are `Notice` subclasses that seedcord registers when it loads. [`setCustomIdErrors`](ref:custom-id/setCustomIdErrors) replaces them with yours.
 
 ```ts twoslash title="src/bot.ts"
 import { TextDisplayBuilder } from '@discordjs/builders';
@@ -118,6 +118,6 @@ setCustomIdErrors({
 });
 ```
 
-Call it once before your bot starts. A click that arrives before the call still gets the built-in card. One registration covers every `CustomId` in the process, and a later call replaces the earlier one.
+Call it once before your bot starts. A click that arrives before the call would still get the built-in card. One registration covers every `CustomId` in the process, and a later call replaces the earlier one.
 
-The `stale` callback receives the route prefix. The `invalid` callback receives a detail string saying what failed. Neither callback receives the interaction. The `Notice` you return still gets a [`RenderContext`](ref:types/RenderContext) when seedcord calls its `render()`, carrying the fault's `uuid` and the [dispatch context](/checks/dispatch-context) your gates and middleware filled, so read per-user details there. Return a `Notice` from both callbacks. A plain `Error` sends the generic fault card.
+The `stale` callback receives the route prefix. The `invalid` callback receives a detail string saying what failed. Neither callback receives the interaction. The `Notice` you return still gets a [`RenderContext`](ref:types/RenderContext) when seedcord calls its `render()`, carrying the fault's `uuid` and the [dispatch context](/checks/dispatch-context) your gates and middleware filled, so read per-user details there. Return a `Notice` from both callbacks. If you return a plain `Error`, seedcord sends the generic fault card instead.

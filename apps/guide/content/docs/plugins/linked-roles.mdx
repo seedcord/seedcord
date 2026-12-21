@@ -3,9 +3,9 @@ title: Linked Roles
 description: Give members server roles from data your bot has outside Discord, like matches won in your game or a GitHub account, through Discord's Linked Roles.
 ---
 
-Discord's [Linked Roles](https://docs.discord.com/developers/tutorials/configuring-app-metadata-for-linked-roles) let a server put a requirement on a role that only your bot can answer, like "100 matches won or more" in your game. A member who meets it can claim the role. [`@seedcord/plugin-linked-roles`](ref:plugin-linked-roles) serves that whole flow from your bot.
+Discord's [Linked Roles](https://docs.discord.com/developers/tutorials/configuring-app-metadata-for-linked-roles) let a server put a requirement on a role that only your bot can answer, like "100 matches won or more" in your game. A member who meets it can claim the role.
 
-A record is one thing that a server can set a requirement on, like matches won or merged pull requests. By hand, you'd register your records with Discord and serve a verification route and a callback route. You'd also log each member in with OAuth2 and send their values in the string format that Discord takes for each type. The plugin does all of that, and it checks the values you return against the records you declared.
+A record is one thing that a server can set a requirement on, like matches won or merged pull requests. By hand, you'd have to register your records with Discord and serve a verification route and a callback route. You'd also log each member in with OAuth2 and send their values in the string format that Discord expects for each type. In seedcord, [`@seedcord/plugin-linked-roles`](ref:plugin-linked-roles) does all of that from your bot, and it checks the values you return against the records you declared.
 
 <Shell add="@seedcord/plugin-linked-roles" />
 
@@ -79,7 +79,7 @@ In `records`, you list what a server can set a requirement on. This bot has one 
 
 {/* prettier-ignore-end */}
 
-Copy the client secret from your application's **OAuth2** page in the [Developer Portal](https://discord.com/developers/applications).
+For `DISCORD_CLIENT_SECRET`, copy the client secret from your application's **OAuth2** page in the [Developer Portal](https://discord.com/developers/applications).
 
 <Callout type="warning">
 
@@ -87,24 +87,24 @@ Discord [only redirects to an address on your application's list](https://docs.d
 
 </Callout>
 
-If the address isn't on the list, the plugin logs a warning at startup with the exact address to paste.
+If your callback address isn't under **Redirects**, the plugin logs a warning at startup with the exact address to paste.
 
 ```txt output
 Nobody can connect until this address is under Redirects on your OAuth2 page
 https://bot.example.com/linked-roles/callback
 ```
 
-When your bot starts, the plugin also registers your records with Discord and sets your application's [Linked Roles Verification URL](https://docs.discord.com/developers/resources/application-role-connection-metadata) to `server.url` followed by `linked-roles/verify`. A later start skips those calls unless your records or `server.url` changed, or the last time it made them was more than a day ago.
+When your bot starts, the plugin also registers your records with Discord and sets your application's [Linked Roles Verification URL](https://docs.discord.com/developers/resources/application-role-connection-metadata) to `server.url` followed by `linked-roles/verify`.
 
 <Callout type="warning">
 
-Use a separate application for development. Under `seedcord dev`, the plugin sets the verification URL to your local or tunnel address. On your production application, every member's link would then open your development bot. The development application needs its own client secret, and its own callback address under **Redirects**.
+Use a separate application for development. Under `seedcord dev` without `server.url`, the plugin sets the verification URL to your local or tunnel address. On your production application, every member's link would then open your development bot. The development application needs its own client secret, and its own callback address under **Redirects**.
 
 </Callout>
 
 <Callout type="transport" only="edge">
 
-Set a `kv` driver on a worker, like [`D1Driver`](ref:core/D1Driver). After the plugin registers your records, it writes a note about that in `kv`. On the default driver every isolate starts with an empty `kv`, so each one registers them again.
+Set a `kv` driver on a worker, like [`D1Driver`](ref:core/D1Driver). The plugin stores a note in `kv` once it has registered your records, and with the default in-memory driver every isolate registers them with Discord again.
 
 </Callout>
 
@@ -122,11 +122,11 @@ You give each record a `type` from `RecordType`, a `name`, and a `description`. 
 
 {/* prettier-ignore-end */}
 
-`RecordType` is `ApplicationRoleConnectionMetadataType` from `discord-api-types` under a shorter name. Discord's docs explain [what each type compares](https://docs.discord.com/developers/resources/application-role-connection-metadata#application-role-connection-metadata-object-application-role-connection-metadata-type).
+Discord's docs explain [what each `RecordType` compares](https://docs.discord.com/developers/resources/application-role-connection-metadata#application-role-connection-metadata-object-application-role-connection-metadata-type).
 
-Discord [takes five records at most](https://docs.discord.com/developers/resources/application-role-connection-metadata#update-application-role-connection-metadata-records). A key can only use `a-z`, `0-9`, and `_`, and takes at most 50 characters. A name takes at most 100 characters and a description at most 200. If a record breaks one of these, your bot fails to compile, and the error message gives the limit. For a key or text that isn't a literal, like one you build from a variable, the bot stops at startup with `PluginOptionsRejected`.
+Discord [accepts five records at most](https://docs.discord.com/developers/resources/application-role-connection-metadata#update-application-role-connection-metadata-records). A key can only use `a-z`, `0-9`, and `_`, and can be at most 50 characters long. A name can have at most 100 characters, and a description can have at most 200. TS flags a record in `LinkedRoles.with()` that breaks one of these, and the error message gives the limit.
 
-To show a record in other languages, add `nameLocalizations` and `descriptionLocalizations`, keyed by Discord locale code. A translation takes the same limit as the text it translates, and the plugin checks it at startup. [`LinkedRoleRecords`](ref:plugin-linked-roles/LinkedRoleRecords) is the type of the whole `records` object.
+To show a record in other languages, add `nameLocalizations` and `descriptionLocalizations`, keyed by Discord locale code. Those translations get the same character limits as the name and description, which the plugin checks when the bot starts. If you keep the records in their own file, check their shape with `satisfies` [`LinkedRoleRecords`](ref:plugin-linked-roles/LinkedRoleRecords). TS then can't check the lengths, so the plugin checks them when the bot starts:
 
 ```ts twoslash
 import { RecordType } from '@seedcord/plugin-linked-roles';
@@ -206,14 +206,14 @@ export const Contributors = LinkedRoles.with({
 });
 ```
 
-`asUser.connections()` compiles because the sample lists `'connections'` in `scopes`. The consent screen asks for `identify` and `role_connections.write` on every visit, plus the `scopes` you list. `asUser` has the same calls as the OAuth plugin's `as()`, and [Scopes and calls](/plugins/oauth-calls#the-calls-for-your-scopes) lists every one.
+`asUser.connections()` compiles because the sample lists `'connections'` in `scopes`. The consent screen asks for `identify` and `role_connections.write` on every visit, plus the `scopes` you list. `asUser` has the same calls as the OAuth plugin's `as()`, so you can find every one in [the OAuth calls table](/plugins/oauth-calls#the-calls-for-your-scopes).
 
 From `values`, you return one of two things:
 
-- **The member's values**, a [`RoleConnection`](ref:plugin-linked-roles/RoleConnection). In `metadata`, you set a value for every record, of the kind its `type` takes. `platformName` and `platformUsername` are optional, and Discord shows them with the connection. `platformName` takes at most 50 characters and `platformUsername` at most 100.
+- **The member's values**, a [`RoleConnection`](ref:plugin-linked-roles/RoleConnection). In `metadata`, you set a value for every record, of the kind its `type` expects. `platformName` and `platformUsername` are optional, and Discord shows them with the connection. `platformName` can have at most 50 characters, and `platformUsername` can have at most 100.
 - **A refusal**, a [`Refusal`](ref:plugin-linked-roles/Refusal). If you return `{ refuse: 'your message' }`, the plugin doesn't write anything to Discord, and it shows the member your message.
 
-The plugin converts the values to the strings Discord takes. If a value doesn't fit, like a number with a fraction for an integer record, the plugin throws `PluginLinkedRolesValueRejected`. The member then gets the `failed` result [in the table below](#the-page-after-connecting).
+The plugin converts the values to the strings that Discord expects. If a value doesn't fit, like a number with a fraction for an integer record, the plugin throws `PluginLinkedRolesValueRejected`. The member then gets the `failed` result from [`onResult`'s table](#the-page-after-connecting).
 
 <Callout type="warning">
 
@@ -247,7 +247,7 @@ export const WithOwnPage = LinkedRoles.with({
 });
 ```
 
-`onResult` gets a [`LinkedRolesResult`](ref:plugin-linked-roles/LinkedRolesResult) and then the callback's `Request`. It runs for every kind of result, and it has to return a `Response` for each:
+`onResult` gets a [`LinkedRolesResult`](ref:plugin-linked-roles/LinkedRolesResult) as its first argument, and the callback's `Request` as its second. It runs for every kind of result, and it has to return a `Response` for each:
 
 {/* prettier-ignore-start */}
 
@@ -261,4 +261,4 @@ export const WithOwnPage = LinkedRoles.with({
 
 {/* prettier-ignore-end */}
 
-The plugin only writes a member's values when they connect. [Updating values](/plugins/linked-roles-updates) covers writing them again after they change, and what Discord does with the role then.
+The plugin only writes a member's values when they connect. [Updating values](/plugins/linked-roles-updates) shows how to write them again after they change. It also covers what Discord does with the role then.

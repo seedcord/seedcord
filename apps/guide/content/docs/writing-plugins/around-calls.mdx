@@ -5,13 +5,13 @@ description: Wrap the work that your bot does, like a web request, a REST call, 
 
 With only [`aroundDispatch`](/writing-plugins/around-dispatch), a tracing plugin can start one span for each dispatch. It can't show which REST call or kv read inside the handler was slow. Work outside a dispatch, like a request to a plugin's route or a scheduled task, doesn't get a span at all.
 
-These hooks wrap those calls. Each one works like `aroundDispatch`: seedcord passes your hook an event, and the wrapped call runs when your hook calls `next()`.
+The hooks in the table below wrap those calls. Each one works like `aroundDispatch`: seedcord passes your hook an event, and the wrapped call runs when your hook calls `next()`.
 
 {/* prettier-ignore-start */}
 
 | hook | what it wraps | what `next()` resolves with |
 | --- | --- | --- |
-| [`aroundRequest`](ref:core/Plugin.aroundRequest) | each request to a plugin's `fetch()` or to the interactions engine | the response's status and headers |
+| [`aroundRequest`](ref:core/Plugin.aroundRequest) | each request that reaches the plugins' `fetch()`, the interactions engine, or your webhook event handlers | the response's status and headers |
 | [`aroundRest`](ref:core/Plugin.aroundRest) | each Discord REST call | the response's status and headers |
 | [`aroundKv`](ref:core/Plugin.aroundKv) | each kv read, write, and delete | the call's result |
 | [`aroundWork`](ref:core/Plugin.aroundWork) | work that a plugin runs through `this.around()`, like each task in `@seedcord/plugin-tasks` | the work's result |
@@ -52,9 +52,9 @@ export class RequestLog extends Plugin {
 The hook's `event` holds the rest of what it can read:
 
 - `event.request` has the method, the url, and the headers. The headers can hold a cookie or an `Authorization` token, so leave them out of anything you send to another service.
-- `event.discord` is `'interaction'` or `'webhookEvent'` when a POST has Discord's signature headers and a body shaped like one of those, and `undefined` for any other request. seedcord sets it before it checks the signature, so a forged request can carry either value.
+- `event.discord` is `'interaction'` or `'webhookEvent'` when a POST has Discord's signature headers and a body shaped like one of those, and `undefined` for any other request.
 
-The web server answers the health check and the files in your `client` folder before the hook runs, so `RequestLog` doesn't log them. `RequestLog`'s time doesn't include sending the body because `next()` resolves once the response is ready to send. If a plugin's route streams its body, the stream keeps running after your hook returns.
+The web server answers the health check and the files in your `client` folder before the hook runs, so `RequestLog` doesn't log them. `RequestLog`'s time doesn't include sending the body because `next()` resolves once the response is ready to send.
 
 <Callout type="transport" only="http">
 
@@ -99,7 +99,7 @@ If the call fails, `next()` rejects with its error, like a `DiscordAPIError` for
 
 ## kv calls
 
-`aroundKv` wraps each kv read, write, and delete. That covers `core.kv`, every plugin's `this.kv`, and the records that seedcord's rate limits keep. The hook gets a [`KvEvent`](ref:core/KvEvent):
+`aroundKv` wraps each kv read, write, and delete. That covers `core.kv`, every plugin's `this.kv`, and the records that seedcord's rate limits keep. The hook skips only one call, a collection's `entries()` listing. The hook gets a [`KvEvent`](ref:core/KvEvent):
 
 - `operation` is `'read'`, `'write'`, or `'delete'`.
 - `collection` starts with who owns the records and ends with the collection's name. `core.kv.collection('profile')` gives `['app', 'profile']`, a plugin's `this.kv` gives `['plugins', 'tasks', 'job']`, and seedcord's rate limits use `['seedcord', 'rate-limit']`.
@@ -131,7 +131,7 @@ export class GuildSync extends Plugin {
 }
 ```
 
-`aroundWork` hooks get a [`WorkEvent`](ref:core/WorkEvent) with `plugin` set to `GuildSync`'s attach key, `name` set to `'guild-sync'`, and `attributes` set to `{ guilds: 3 }` for three guilds. A tracing plugin can use `name` as the span's name and `attributes` as its attributes, so pass a short name for the kind of work and the details of this run. An attribute takes a string, a number, or a boolean. Your plugin's own `aroundWork` runs around this work too. `this.around()` resolves with what `sync()` resolves with, and it rejects with the error if `sync()` throws.
+`aroundWork` hooks get a [`WorkEvent`](ref:core/WorkEvent) with `plugin` set to `GuildSync`'s attach key, `name` set to `'guild-sync'`, and `attributes` set to `{ guilds: 3 }` for three guilds. A tracing plugin can use `name` as the span's name and `attributes` as its attributes, so pass a short name for the kind of work and the details of this run. An attribute can be a string, a number, or a boolean. Your plugin's own `aroundWork` runs around this work too. `this.around()` resolves with what `sync()` resolves with, and it rejects with the error if `sync()` throws.
 
 [`@seedcord/plugin-tasks`](/plugins/tasks) runs each task's `execute()` this way, with `name` set to `'task'` and the task's `key` and `trigger` in `attributes`.
 
@@ -139,7 +139,7 @@ export class GuildSync extends Plugin {
 
 ### Calling next()
 
-Call `next()` exactly once and await it before the hook returns. seedcord throws [`CorePluginAroundNext`](ref:errors/SeedcordErrorCode) if the hook never calls `next()`, calls it twice, or returns before `next()` settles. If the hook throws an error of its own, seedcord wraps it in [`CorePluginAroundThrew`](ref:errors/SeedcordErrorCode) with the plugin's name in the message.
+Call `next()` exactly once and await it before the hook returns. seedcord throws [`CorePluginAroundNext`](ref:errors/SeedcordErrorCode) if the hook never calls `next()`, calls it twice, or returns before `next()` settles.
 
 If the hook breaks before it calls `next()`, the call never runs. The code that made the call gets the error:
 
@@ -149,7 +149,7 @@ If the hook breaks before it calls `next()`, the call never runs. The code that 
 
 So catch errors from your tracing or timing code inside the hook.
 
-For a dispatch, read [what a broken hook does](/writing-plugins/around-dispatch#when-the-hook-breaks).
+A broken `aroundDispatch` hook works a little differently, as [its own page](/writing-plugins/around-dispatch#when-the-hook-breaks) shows.
 
 If the hook breaks after `next()`, the call keeps its own result, and seedcord reports the hook's error on the `unknownException` bus event.
 
