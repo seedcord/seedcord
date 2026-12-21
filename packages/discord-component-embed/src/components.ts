@@ -1,5 +1,5 @@
 import type { EmbedElement, EmbedNode } from './element';
-import type { APIMessageComponentEmoji, ThumbnailSize } from 'discord-api-types/v10';
+import type { APIMessageComponentEmoji, SeparatorSpacingSize, ThumbnailSize } from 'discord-api-types/v10';
 
 export interface ContainerProps {
     /** The color of the bar on the left edge as an RGB integer like `0x5865f2`. */
@@ -26,7 +26,7 @@ export interface SectionProps {
     children: EmbedNode;
 }
 
-/** Props for {@link Thumbnail} and {@link MediaGalleryItem}. */
+/** Props for {@link MediaGalleryItem}. {@link ThumbnailProps} adds a size to them. */
 export interface MediaProps {
     /**
      * An `http` or `https` URL that Discord fetches when it builds the preview. A thumbnail takes a PNG, GIF, JPEG,
@@ -40,7 +40,7 @@ export interface MediaProps {
 }
 
 export interface ThumbnailProps extends MediaProps {
-    /** The thumbnail size. Discord uses `'largeResponsive'` if you leave it out. */
+    /** Discord uses `'largeResponsive'` if you leave it out. */
     size?: Uncapitalize<keyof typeof ThumbnailSize>;
 }
 
@@ -53,7 +53,7 @@ export interface SeparatorProps {
     /** Discord draws a line unless you pass `false`. */
     divider?: boolean;
     /** How much vertical space. Discord uses `'small'` when you leave it out. */
-    spacing?: 'small' | 'large';
+    spacing?: Uncapitalize<keyof typeof SeparatorSpacingSize>;
 }
 
 export interface ActionRowProps {
@@ -84,7 +84,7 @@ export interface LinkMenuItemProps {
     /** A second line under the label, up to 100 characters. */
     description?: string;
     /** Pass `id` for a custom emoji and `name` for a Unicode one. */
-    emoji?: LinkButtonEmoji;
+    emoji?: LinkEmoji;
     disabled?: boolean;
 }
 
@@ -112,13 +112,13 @@ interface LinkButtonBase {
     disabled?: boolean;
 }
 
-type LinkButtonEmoji = APIMessageComponentEmoji & ({ id: string } | { name: string });
+type LinkEmoji = APIMessageComponentEmoji & ({ id: string } | { name: string });
 
 /**
  * {@link LinkButton} needs a label, an emoji, or both. Pass `id` for a custom emoji and `name` for a Unicode one.
  */
 export type LinkButtonProps = LinkButtonBase &
-    ({ label: string; emoji?: LinkButtonEmoji } | { label?: string; emoji: LinkButtonEmoji });
+    ({ label: string; emoji?: LinkEmoji } | { label?: string; emoji: LinkEmoji });
 
 /**
  * The root of every component embed. Wrap everything else in one, then pass it to {@link toComponentEmbed}. It
@@ -159,7 +159,7 @@ export function TextDisplay(_props: TextDisplayProps): null {
 }
 
 /**
- * Text with a thumbnail or a link button beside it.
+ * Text with a thumbnail, a link button, or an overflow menu beside it.
  *
  * @example
  * ```tsx
@@ -229,7 +229,7 @@ export function Separator(_props: SeparatorProps): null {
 }
 
 /**
- * A row of link buttons.
+ * A row of link buttons and overflow menus.
  *
  * @example
  * ```tsx
@@ -274,7 +274,7 @@ export function OverflowMenu(_props: OverflowMenuProps): null {
 }
 
 /**
- * A labeled set of items in an {@link OverflowMenu}.
+ * A group of items in an {@link OverflowMenu}, with an optional heading.
  *
  * @example
  * ```tsx

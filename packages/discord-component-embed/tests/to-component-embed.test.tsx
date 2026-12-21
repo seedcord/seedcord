@@ -252,7 +252,7 @@ describe('toComponentEmbed', () => {
                         <Separator />
                     </Container>
                 ),
-            "This component embed has 41 components. Discord allows 40, and the <Container>, buttons, thumbnails, and menu items all count toward that. Gallery items, <CollapsibleItem>s, and <OverflowMenuGroup>s don't. Merge neighboring <TextDisplay>s into one, or remove some components."
+            "This component embed has 41 components. Discord allows 40, and the <Container>, buttons, thumbnails, and menu items all count toward that. Gallery items, collapsible items, and menu groups don't. Merge neighboring <TextDisplay>s into one, or remove some components."
         );
     });
 });
@@ -325,7 +325,7 @@ describe('toComponentEmbed with sections, galleries, and rows', () => {
 
     it('rejects a section without an accessory or with two of them', () => {
         const oneAccessory =
-            'A <Section> needs exactly one accessory, a <Thumbnail>, <LinkButton>, or <OverflowMenu>, got';
+            'A <Section> needs exactly one accessory (a <Thumbnail>, <LinkButton>, or <OverflowMenu>), got';
         const bare = (
             // @ts-expect-error a JS caller can still leave it out
             <Section>

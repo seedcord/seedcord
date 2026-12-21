@@ -254,7 +254,7 @@ function linkOf({ element, name, kind, style, props }: Link): Builder {
         if (node.style !== style) {
             throw new ComponentEmbedError(
                 'InvalidStructure',
-                `A component embed only takes ${kind}, which have style ${String(style)} and a url. This one has style ${describeValue(node.style)}.`,
+                `A component embed only takes ${kind}, which have style ${String(style)} and a url. ${node.style === undefined ? "This one doesn't have a style." : `This one has style ${describeValue(node.style)}.`}`,
                 { path }
             );
         }

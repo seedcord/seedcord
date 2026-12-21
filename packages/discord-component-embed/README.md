@@ -525,7 +525,7 @@ Discord doesn't report an invalid payload anywhere. It shows the Open Graph card
 - the tree holds an element from Vue's `h()`
 - `accentColor` is outside `0` to `0xFFFFFF`
 - a `LinkButton` has neither a `label` nor an `emoji`, has a label over 80 characters, or has a `url` that is over 512 characters or not `http` or `https`
-- a `LinkMenuItem` has a bad `url` (by the same rule as a `LinkButton`), a missing or empty `label`, a label over 80 characters, or a `description` that is empty or over 100 characters
+- a `LinkMenuItem` has a `url` that a `LinkButton` would reject, a missing or empty `label`, a label over 80 characters, or a `description` that is empty or over 100 characters
 - an `OverflowMenu` holds more than 8 items, mixes `LinkMenuItem` and `OverflowMenuGroup` children, or has a group `label` that is empty or over 80 characters
 - a `CollapsibleItem` has an empty or missing `label`, a label or `description` over 100 characters, an empty `description`, or no components
 - a media `url` is over 2048 characters or not `http` or `https`, or its `description` is over 1024 characters

@@ -1,4 +1,3 @@
-import type { SeparatorProps, ThumbnailProps } from './components';
 import type {
     ButtonStyle,
     ComponentType,
@@ -35,11 +34,15 @@ export const TYPE: { readonly [Name in UsedComponentType]: (typeof ComponentType
 };
 export const LINK_STYLE: ButtonStyle.Link = 5;
 export const MENU_LINK_STYLE: MenuActionItemStyle.Link = 3;
-export const SPACING: Readonly<Record<NonNullable<SeparatorProps['spacing']>, SeparatorSpacingSize>> = {
+type WireNames<Enum extends object> = {
+    readonly [Name in keyof Enum & string as Uncapitalize<Name>]: Enum[Name];
+};
+
+export const SPACING: WireNames<typeof SeparatorSpacingSize> = {
     small: 1,
     large: 2
 };
-export const THUMBNAIL_SIZE: Readonly<Record<NonNullable<ThumbnailProps['size']>, ThumbnailSize>> = {
+export const THUMBNAIL_SIZE: WireNames<typeof ThumbnailSize> = {
     largeResponsive: 0,
     large: 1,
     mediumResponsive: 2,

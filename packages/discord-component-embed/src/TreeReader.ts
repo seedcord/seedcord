@@ -198,7 +198,7 @@ export class TreeReader {
             const found = placed ? String(rest.length + 1) : 'none';
             throw new ComponentEmbedError(
                 'InvalidStructure',
-                `A <Section> needs exactly one accessory, a ${accessories}, got ${found}.`,
+                `A <Section> needs exactly one accessory (a ${accessories}), got ${found}.`,
                 { path: sectionPath }
             );
         }

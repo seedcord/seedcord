@@ -8,8 +8,8 @@ import {
     Container,
     LinkButton,
     LinkMenuItem,
-    OverflowMenuGroup,
     OverflowMenu,
+    OverflowMenuGroup,
     Section,
     TextDisplay,
     fromPayload,
@@ -305,8 +305,8 @@ describe('OverflowMenu', () => {
     });
 
     it.each([
-        ['a custom id item', { type: 26, style: 1, custom_id: 'pick', label: 'Pick' }, 'style 1'],
-        ['an item without a style', { type: 26, url: URL, label: 'Guide' }, 'style nothing']
+        ['a custom id item', { type: 26, style: 1, custom_id: 'pick', label: 'Pick' }, 'This one has style 1.'],
+        ['an item without a style', { type: 26, url: URL, label: 'Guide' }, "This one doesn't have a style."]
     ])('rejects %s in JSON', (_label, item, style) => {
         const fromJson = fromPayload as (payload: unknown) => EmbedElement;
         const payload = {
@@ -330,7 +330,7 @@ describe('OverflowMenu', () => {
             '0'
         ]);
         expect(error.message.split('\nFound at')[0]).toBe(
-            `A component embed only takes link menu items, which have style 3 and a url. This one has ${style}.`
+            `A component embed only takes link menu items, which have style 3 and a url. ${style}`
         );
     });
 });

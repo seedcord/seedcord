@@ -1,4 +1,4 @@
-import { WEB_SCHEMES, checkLength, checkOneOf, checkType, checkUrl } from './checks';
+import { checkLength, checkOneOf, checkType, checkUrl } from './checks';
 import { MAX_MEDIA_DESCRIPTION_LENGTH, MAX_MEDIA_URL_LENGTH } from './limits';
 import { THUMBNAIL_SIZE, TYPE } from './wire';
 
@@ -16,7 +16,7 @@ export function toThumbnail({ size, ...media }: ThumbnailProps, path: Path): API
 }
 
 export function toMedia({ url, description, spoiler }: MediaProps, path: Path): APIMediaGalleryItem {
-    checkUrl('The media url', url, WEB_SCHEMES, MAX_MEDIA_URL_LENGTH, path);
+    checkUrl('The media url', url, MAX_MEDIA_URL_LENGTH, path);
     checkType('The media description', description, 'string', path);
     checkType('The media spoiler', spoiler, 'boolean', path);
     if (description !== undefined) {

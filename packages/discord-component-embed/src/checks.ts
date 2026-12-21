@@ -87,9 +87,9 @@ export function joinList(words: readonly string[], conjunction: 'and' | 'or'): s
 }
 
 // discord: isn't in this list because an embed with a discord:// url shows the Open Graph card
-export const WEB_SCHEMES: readonly string[] = ['http:', 'https:'];
+const WEB_SCHEMES: readonly string[] = ['http:', 'https:'];
 
-export function checkUrl(what: string, url: string, schemes: readonly string[], max: number, path: Path): void {
+export function checkUrl(what: string, url: string, max: number, path: Path): void {
     checkType(what, url, 'string', path);
     // URL.parse accepts whitespace by stripping or encoding it
     if (/\s/.test(url)) {
@@ -99,9 +99,9 @@ export function checkUrl(what: string, url: string, schemes: readonly string[], 
     }
 
     const protocol = URL.parse(url)?.protocol;
-    if (protocol === undefined || !schemes.includes(protocol)) {
+    if (protocol === undefined || !WEB_SCHEMES.includes(protocol)) {
         const names = joinList(
-            schemes.map((scheme) => scheme.replace(':', '')),
+            WEB_SCHEMES.map((scheme) => scheme.replace(':', '')),
             'or'
         );
         throw new ComponentEmbedError('InvalidProp', `${what} must be an ${names} URL, got ${describeValue(url)}.`, {

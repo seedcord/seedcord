@@ -447,7 +447,7 @@ describe('fromPayload errors', () => {
 
         expect(error.path).toEqual(['component', 'components', '0']);
         expect(error.message).toBe(
-            'A <Section> needs exactly one accessory, a <Thumbnail>, <LinkButton>, or <OverflowMenu>, got none.\nFound at component > components > 0'
+            'A <Section> needs exactly one accessory (a <Thumbnail>, <LinkButton>, or <OverflowMenu>), got none.\nFound at component > components > 0'
         );
     });
 });

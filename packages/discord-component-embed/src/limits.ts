@@ -41,7 +41,7 @@ function checkComponentCount(component: APIContainerComponent): void {
     if (count > MAX_COMPONENTS) {
         throw new ComponentEmbedError(
             'OverLimit',
-            `This component embed has ${String(count)} components. Discord allows ${String(MAX_COMPONENTS)}, and the <Container>, buttons, thumbnails, and menu items all count toward that. Gallery items, <CollapsibleItem>s, and <OverflowMenuGroup>s don't. Merge neighboring <TextDisplay>s into one, or remove some components.`
+            `This component embed has ${String(count)} components. Discord allows ${String(MAX_COMPONENTS)}, and the <Container>, buttons, thumbnails, and menu items all count toward that. Gallery items, collapsible items, and menu groups don't. Merge neighboring <TextDisplay>s into one, or remove some components.`
         );
     }
 }
