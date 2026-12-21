@@ -57,7 +57,14 @@ export function checkLabel(owner: string, label: string | undefined, max: number
     checkLength(`The <${owner}> label`, label, max, path);
 }
 
-export function checkOptionalText(what: string, value: string | undefined, max: number, path: Path): void {
+export function checkOptionalText(
+    owner: string,
+    field: string,
+    value: string | undefined,
+    max: number,
+    path: Path
+): void {
+    const what = `The <${owner}> ${field}`;
     checkType(what, value, 'string', path);
     // discord doesn't render the preview when this is empty
     if (value === '') {

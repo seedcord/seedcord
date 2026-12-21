@@ -12,11 +12,10 @@ import {
     OverflowMenuGroup,
     Section,
     TextDisplay,
-    fromPayload,
     toComponentEmbed
 } from '#src/index';
 
-import { expectEmbedError, thrownBy } from './helpers';
+import { expectEmbedError } from './helpers';
 
 import type { EmbedElement } from '#src/index';
 import type { ReactElement } from 'react';
@@ -266,71 +265,5 @@ describe('OverflowMenu', () => {
 
         expect(() => toComponentEmbed(embed(29))).not.toThrow();
         expectEmbedError(() => toComponentEmbed(embed(30)), 'This component embed has 41 components.');
-    });
-
-    it('round-trips a menu through fromPayload', () => {
-        const payload = {
-            component: {
-                type: 17,
-                components: [
-                    {
-                        type: 1,
-                        components: [
-                            {
-                                type: 25,
-                                groups: [
-                                    {
-                                        label: 'Learn',
-                                        components: [
-                                            {
-                                                type: 26,
-                                                style: 3,
-                                                url: URL,
-                                                label: 'Guide',
-                                                description: 'Start here',
-                                                emoji: { name: 'seedcord', id: '1538077321318236281' },
-                                                disabled: true
-                                            }
-                                        ]
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                ]
-            }
-        };
-
-        expect(toComponentEmbed(fromPayload(payload))).toEqual(payload);
-    });
-
-    it.each([
-        ['a custom id item', { type: 26, style: 1, custom_id: 'pick', label: 'Pick' }, 'This one has style 1.'],
-        ['an item without a style', { type: 26, url: URL, label: 'Guide' }, "This one doesn't have a style."]
-    ])('rejects %s in JSON', (_label, item, style) => {
-        const fromJson = fromPayload as (payload: unknown) => EmbedElement;
-        const payload = {
-            component: {
-                type: 17,
-                components: [{ type: 1, components: [{ type: 25, groups: [{ components: [item] }] }] }]
-            }
-        };
-
-        const error = thrownBy(() => fromJson(payload));
-
-        expect(error.path).toEqual([
-            'component',
-            'components',
-            '0',
-            'components',
-            '0',
-            'groups',
-            '0',
-            'components',
-            '0'
-        ]);
-        expect(error.message.split('\nFound at')[0]).toBe(
-            `A component embed only takes link menu items, which have style 3 and a url. ${style}`
-        );
     });
 });

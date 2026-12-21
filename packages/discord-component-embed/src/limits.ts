@@ -2,6 +2,7 @@ import { ComponentEmbedError } from './ComponentEmbedError';
 import { TYPE } from './wire';
 
 import type { Collector } from './collector';
+import type { Path } from './tree';
 import type {
     APIComponentInContainer,
     APIComponentInMessageActionRow,
@@ -59,14 +60,32 @@ function sum(counts: readonly number[]): number {
 }
 
 function checkGalleryItemCount(component: APIContainerComponent): void {
-    const perGallery = itemsPerGallery(component);
-    const total = sum(perGallery);
-    if (total > MAX_ITEMS_ACROSS_GALLERIES) {
-        throw new ComponentEmbedError(
-            'OverLimit',
-            `The galleries in this component embed hold ${String(total)} items (${perGallery.join(' + ')}). Discord allows ${String(MAX_ITEMS_ACROSS_GALLERIES)} across all of them. Remove some, or show them as <Section> thumbnails, which don't count toward the ${String(MAX_ITEMS_ACROSS_GALLERIES)}.`
-        );
-    }
+    checkTotal({
+        counts: itemsPerGallery(component),
+        max: MAX_ITEMS_ACROSS_GALLERIES,
+        holder: 'The galleries in this component embed hold',
+        items: 'items',
+        fix: `Remove some, or show them as <Section> thumbnails, which don't count toward the ${String(MAX_ITEMS_ACROSS_GALLERIES)}.`
+    });
+}
+
+interface Total {
+    counts: readonly number[];
+    max: number;
+    holder: string;
+    items: string;
+    fix?: string;
+    path?: Path;
+}
+
+export function checkTotal({ counts, max, holder, items, fix, path = [] }: Total): void {
+    const total = sum(counts);
+    if (total <= max) return;
+    throw new ComponentEmbedError(
+        'OverLimit',
+        `${holder} ${String(total)} ${items} (${counts.join(' + ')}). Discord allows ${String(max)} across all of them.${fix === undefined ? '' : ` ${fix}`}`,
+        { path }
+    );
 }
 
 export function checkJsonSize(json: string): void {

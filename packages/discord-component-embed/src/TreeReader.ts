@@ -4,6 +4,7 @@ import {
     ActionRow,
     Collapsible,
     CollapsibleItem,
+    Container,
     LinkButton,
     LinkMenuItem,
     MediaGallery,
@@ -24,7 +25,8 @@ import {
     MAX_LABEL_LENGTH,
     MAX_MENU_ITEMS,
     MAX_ROW_COMPONENTS,
-    MAX_SECTION_TEXTS
+    MAX_SECTION_TEXTS,
+    checkTotal
 } from './limits';
 import { toLinkButton } from './toLinkButton';
 import { toLinkMenuItem } from './toLinkMenuItem';
@@ -67,14 +69,17 @@ import type {
     APITextDisplayComponent
 } from 'discord-api-types/v10';
 
+const IN_ROW_OR_ACCESSORY = 'Put it in an <ActionRow> or use it as a <Section> accessory';
+const IN_MENU = 'Put it in an <OverflowMenu>';
+
 const PLACEMENT_HINT = new Map<unknown, string>([
     [Thumbnail, 'Use it as a <Section> accessory'],
-    [LinkButton, 'Put it in an <ActionRow> or use it as a <Section> accessory'],
+    [LinkButton, IN_ROW_OR_ACCESSORY],
     [MediaGalleryItem, 'Put it in a <MediaGallery>'],
-    [OverflowMenu, 'Put it in an <ActionRow> or use it as a <Section> accessory'],
-    [OverflowMenuGroup, 'Put it in an <OverflowMenu>'],
-    [LinkMenuItem, 'Put it in an <OverflowMenu>'],
-    [CollapsibleItem, 'Put it in a <Collapsible>']
+    [OverflowMenu, IN_ROW_OR_ACCESSORY],
+    [OverflowMenuGroup, IN_MENU],
+    [LinkMenuItem, IN_MENU],
+    [CollapsibleItem, 'Put it in a <Collapsible> straight inside the <Container>']
 ]);
 
 const ROW_KINDS: readonly unknown[] = [LinkButton, OverflowMenu];
@@ -129,14 +134,17 @@ export class TreeReader {
             type: TYPE.Container,
             ...(accentColor !== undefined && { accent_color: accentColor }),
             ...(spoiler !== undefined && { spoiler }),
-            components: this.layout('Container', this.containerBuilders, children, path)
+            components: this.layout(Container, this.containerBuilders, children, path)
         };
     }
 
-    private layout<Out>(parent: string, builders: Builders<Out>, children: EmbedNode, path: Path): Out[] {
+    private layout<Out>(parent: unknown, builders: Builders<Out>, children: EmbedNode, path: Path): Out[] {
+        const parentName = nameOf(parent);
         const placed = place(children, path);
         if (placed.length === 0) {
-            throw new ComponentEmbedError('InvalidStructure', `<${parent}> needs at least one component.`, { path });
+            throw new ComponentEmbedError('InvalidStructure', `<${parentName}> needs at least one component.`, {
+                path
+            });
         }
         return this.collector.map(placed, (child) => {
             const build = builders.get(child.element.type);
@@ -147,8 +155,8 @@ export class TreeReader {
             throw new ComponentEmbedError(
                 'InvalidStructure',
                 hint
-                    ? `<${name}> can't go straight inside a <${parent}>. ${hint}.`
-                    : `<${name}> can't go inside a <${parent}>. Use a ${kindNames(builders)}.`,
+                    ? `<${name}> can't go straight inside a <${parentName}>. ${hint}.`
+                    : `<${name}> can't go inside a <${parentName}>. Use a ${kindNames(builders)}.`,
                 { path: child.path }
             );
         });
@@ -169,14 +177,14 @@ export class TreeReader {
         path: Path
     ): APICollapsibleItem {
         checkLabel('CollapsibleItem', label, MAX_COLLAPSIBLE_LABEL_LENGTH, path);
-        checkOptionalText('The <CollapsibleItem> description', description, MAX_ITEM_DESCRIPTION_LENGTH, path);
+        checkOptionalText('CollapsibleItem', 'description', description, MAX_ITEM_DESCRIPTION_LENGTH, path);
         checkType('The <CollapsibleItem> expanded', expanded, 'boolean', path);
 
         return {
             label,
             ...(description !== undefined && { description }),
             ...(expanded !== undefined && { expanded }),
-            components: this.layout('CollapsibleItem', this.layoutBuilders, children, path)
+            components: this.layout(CollapsibleItem, this.layoutBuilders, children, path)
         };
     }
 
@@ -256,20 +264,18 @@ export class TreeReader {
         const groups = this.collector.map(placed, (group) =>
             this.overflowMenuGroup(group.element.props as OverflowMenuGroupProps, group.path)
         );
-        const perGroup = groups.map((group) => group.components.length);
-        const total = perGroup.reduce((sum, count) => sum + count, 0);
-        if (total > MAX_MENU_ITEMS) {
-            throw new ComponentEmbedError(
-                'OverLimit',
-                `The <OverflowMenu> holds ${String(total)} <LinkMenuItem>s across its groups (${perGroup.join(' + ')}). Discord allows ${String(MAX_MENU_ITEMS)} across all of them.`,
-                { path }
-            );
-        }
+        checkTotal({
+            counts: groups.map((group) => group.components.length),
+            max: MAX_MENU_ITEMS,
+            holder: 'The <OverflowMenu> holds',
+            items: '<LinkMenuItem>s across its groups',
+            path
+        });
         return { type: TYPE.OverflowMenu, groups };
     }
 
     private overflowMenuGroup({ label, children }: OverflowMenuGroupProps, path: Path): APIOverflowMenuGroup {
-        checkOptionalText('The <OverflowMenuGroup> label', label, MAX_LABEL_LENGTH, path);
+        checkOptionalText('OverflowMenuGroup', 'label', label, MAX_LABEL_LENGTH, path);
         return {
             ...(label !== undefined && { label }),
             components: this.menuItems(childrenOf(OverflowMenuGroup, path, children, [LinkMenuItem], MAX_MENU_ITEMS))

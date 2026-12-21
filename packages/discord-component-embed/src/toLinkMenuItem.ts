@@ -13,7 +13,7 @@ export function toLinkMenuItem(
 ): APIMenuActionItemComponentWithURL {
     checkUrl('The <LinkMenuItem> url', url, MAX_LINK_URL_LENGTH, path);
     checkLabel('LinkMenuItem', label, MAX_LABEL_LENGTH, path);
-    checkOptionalText('The <LinkMenuItem> description', description, MAX_ITEM_DESCRIPTION_LENGTH, path);
+    checkOptionalText('LinkMenuItem', 'description', description, MAX_ITEM_DESCRIPTION_LENGTH, path);
     checkType('The <LinkMenuItem> disabled', disabled, 'boolean', path);
     const shownEmoji = toEmoji('LinkMenuItem', emoji, path);
 

@@ -13,7 +13,6 @@ import {
     Separator,
     TextDisplay,
     Thumbnail,
-    fromPayload,
     toComponentEmbed
 } from '#src/index';
 
@@ -141,6 +140,13 @@ describe('Collapsible', () => {
             "<Collapsible> can't go inside a <CollapsibleItem>. Use a <TextDisplay>, <Section>, <MediaGallery>, <Separator>, or <ActionRow>."
         ],
         [
+            'another item inside it',
+            <CollapsibleItem key="a" label="Details">
+                <CollapsibleItem label="Nested">{texts(1)}</CollapsibleItem>
+            </CollapsibleItem>,
+            "<CollapsibleItem> can't go straight inside a <CollapsibleItem>. Put it in a <Collapsible> straight inside the <Container>."
+        ],
+        [
             'a container inside it',
             <CollapsibleItem key="a" label="Details">
                 <Container>{texts(1)}</Container>
@@ -172,7 +178,7 @@ describe('Collapsible', () => {
                         <CollapsibleItem label="Details">{texts(1)}</CollapsibleItem>
                     </Container>
                 ),
-            "<CollapsibleItem> can't go straight inside a <Container>. Put it in a <Collapsible>."
+            "<CollapsibleItem> can't go straight inside a <Container>. Put it in a <Collapsible> straight inside the <Container>."
         );
     });
 
@@ -220,29 +226,5 @@ describe('Collapsible', () => {
             () => toComponentEmbed(embed(6)),
             'The galleries in this component embed hold 11 items (6 + 5).'
         );
-    });
-
-    it('round-trips a collapsible through fromPayload', () => {
-        const payload = {
-            component: {
-                type: 17,
-                components: [
-                    {
-                        type: 24,
-                        items: [
-                            {
-                                label: 'Details',
-                                description: 'More about it',
-                                expanded: true,
-                                components: [{ type: 10, content: 'inside' }]
-                            },
-                            { label: 'More', components: [{ type: 14, spacing: 2 }] }
-                        ]
-                    }
-                ]
-            }
-        };
-
-        expect(toComponentEmbed(fromPayload(payload))).toEqual(payload);
     });
 });

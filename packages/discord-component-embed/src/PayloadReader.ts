@@ -38,6 +38,30 @@ export class PayloadReader {
 
     private readonly toComponent: Convert = (node, path) => atJsonPath(this.build(node, path), path);
 
+    private readonly galleryItem = this.entryOf({
+        element: MediaGalleryItem,
+        name: 'A gallery item',
+        example: '{ "media": { "url": "https://..." } }',
+        keys: ['media', 'description', 'spoiler'],
+        props: (node, path) => toMediaProps(node, 'A gallery item', path)
+    });
+
+    private readonly collapsibleItem = this.entryOf({
+        element: CollapsibleItem,
+        name: 'A collapsible item',
+        example: '{ "label": "Details", "components": [...] }',
+        keys: ['label', 'description', 'expanded', 'components'],
+        props: (node) => ({ label: node.label, description: node.description, expanded: node.expanded })
+    });
+
+    private readonly overflowMenuGroup = this.entryOf({
+        element: OverflowMenuGroup,
+        name: 'An overflow menu group',
+        example: '{ "components": [...] }',
+        keys: ['label', 'components'],
+        props: (node) => ({ label: node.label })
+    });
+
     private readonly builders: Record<WireType, Builder> = {
         [TYPE.Container]: (node, path) => {
             checkKeys(node, 'A container', ['type', 'id', 'accent_color', 'spoiler', 'components'], path);
@@ -90,13 +114,9 @@ export class PayloadReader {
             });
         },
         [TYPE.ActionRow]: this.listOf(ActionRow, 'An action row', 'components', this.toComponent),
-        [TYPE.MediaGallery]: this.listOf(MediaGallery, 'A media gallery', 'items', toGalleryItem),
-        [TYPE.OverflowMenu]: this.listOf(OverflowMenu, 'An overflow menu', 'groups', (node, path) =>
-            this.overflowMenuGroup(node, path)
-        ),
-        [TYPE.Collapsible]: this.listOf(Collapsible, 'A collapsible', 'items', (node, path) =>
-            this.collapsibleItem(node, path)
-        ),
+        [TYPE.MediaGallery]: this.listOf(MediaGallery, 'A media gallery', 'items', this.galleryItem),
+        [TYPE.OverflowMenu]: this.listOf(OverflowMenu, 'An overflow menu', 'groups', this.overflowMenuGroup),
+        [TYPE.Collapsible]: this.listOf(Collapsible, 'A collapsible', 'items', this.collapsibleItem),
         [TYPE.Button]: linkOf({
             element: LinkButton,
             name: 'A button',
@@ -157,30 +177,22 @@ export class PayloadReader {
         );
     }
 
-    private overflowMenuGroup(value: unknown, path: Path): EmbedElement {
-        const node = entryObject(value, 'An overflow menu group', '{ "components": [...] }', path);
-        checkKeys(node, 'An overflow menu group', ['label', 'components'], path);
-        return atJsonPath(
-            createElement(
-                OverflowMenuGroup,
-                { label: node.label },
-                this.list({ node, name: 'An overflow menu group', path }, 'components', this.toComponent)
-            ),
-            path
-        );
-    }
-
-    private collapsibleItem(value: unknown, path: Path): EmbedElement {
-        const node = entryObject(value, 'A collapsible item', '{ "label": "Details", "components": [...] }', path);
-        checkKeys(node, 'A collapsible item', ['label', 'description', 'expanded', 'components'], path);
-        return atJsonPath(
-            createElement(
-                CollapsibleItem,
-                { label: node.label, description: node.description, expanded: node.expanded },
-                this.list({ node, name: 'A collapsible item', path }, 'components', this.toComponent)
-            ),
-            path
-        );
+    // reads list items that don't have a type, like gallery items, collapsible items, and menu groups
+    private entryOf({ element, name, example, keys, props }: Entry): Convert {
+        return (value, path) => {
+            if (!isObject(value)) {
+                throw new ComponentEmbedError(
+                    'InvalidStructure',
+                    `${name} has to be an object like ${example}, got ${describeValue(value)}.`,
+                    { path }
+                );
+            }
+            checkKeys(value, name, keys, path);
+            const children = keys.includes('components')
+                ? [this.list({ node: value, name, path }, 'components', this.toComponent)]
+                : [];
+            return atJsonPath(createElement(element, props(value, path), ...children), path);
+        };
     }
 
     private checkId(id: unknown, path: Path): void {
@@ -207,6 +219,14 @@ interface Parent {
     node: JsonObject;
     name: string;
     path: Path;
+}
+
+interface Entry {
+    element: unknown;
+    name: string;
+    example: string;
+    keys: readonly string[];
+    props: (node: JsonObject, path: Path) => Record<string, unknown>;
 }
 
 interface Link {
@@ -274,17 +294,6 @@ function linkOf({ element, name, kind, style, props }: Link): Builder {
     };
 }
 
-function entryObject(node: unknown, what: string, example: string, path: Path): JsonObject {
-    if (!isObject(node)) {
-        throw new ComponentEmbedError(
-            'InvalidStructure',
-            `${what} has to be an object like ${example}, got ${describeValue(node)}.`,
-            { path }
-        );
-    }
-    return node;
-}
-
 function nameFor(what: string, wire: unknown, names: Readonly<Record<string, number>>, path: Path): string | undefined {
     if (wire === undefined) return undefined;
     const entries = Object.entries(names);
@@ -298,12 +307,6 @@ function nameFor(what: string, wire: unknown, names: Readonly<Record<string, num
     throw new ComponentEmbedError('InvalidProp', `${what} has to be ${allowed}, got ${describeValue(wire)}.`, {
         path
     });
-}
-
-function toGalleryItem(value: unknown, path: Path): EmbedElement {
-    const node = entryObject(value, 'A gallery item', '{ "media": { "url": "https://..." } }', path);
-    checkKeys(node, 'A gallery item', ['media', 'description', 'spoiler'], path);
-    return atJsonPath(createElement(MediaGalleryItem, toMediaProps(node, 'A gallery item', path)), path);
 }
 
 function toMediaProps(node: JsonObject, what: string, path: Path): Record<string, unknown> {

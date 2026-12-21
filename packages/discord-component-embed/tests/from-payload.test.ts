@@ -77,6 +77,62 @@ describe('fromPayload', () => {
                     ]
                 }
             }
+        ],
+        [
+            'a collapsible',
+            {
+                component: {
+                    type: 17,
+                    components: [
+                        {
+                            type: 24,
+                            items: [
+                                {
+                                    label: 'Details',
+                                    description: 'More about it',
+                                    expanded: true,
+                                    components: [{ type: 10, content: 'inside' }]
+                                },
+                                { label: 'More', components: [{ type: 14, spacing: 2 }] }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ],
+        [
+            'an overflow menu',
+            {
+                component: {
+                    type: 17,
+                    components: [
+                        {
+                            type: 1,
+                            components: [
+                                {
+                                    type: 25,
+                                    groups: [
+                                        {
+                                            label: 'Learn',
+                                            components: [
+                                                {
+                                                    type: 26,
+                                                    style: 3,
+                                                    url: 'https://example.com',
+                                                    label: 'Guide',
+                                                    description: 'Start here',
+                                                    emoji: { name: 'seedcord', id: '1538077321318236281' },
+                                                    disabled: true
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
         ]
     ])('round-trips %s', (_label, payload) => {
         expect(toComponentEmbed(fromPayload(payload))).toEqual(payload);
@@ -301,6 +357,26 @@ describe('fromPayload errors', () => {
             inPayload({ type: 1, components: [{ type: 2, style: 1, custom_id: 'go', label: 'Go' }] }),
             ['component', 'components', '0', 'components', '0'],
             'A component embed only takes link buttons, which have style 5 and a url. This one has style 1.'
+        ],
+        [
+            'a menu item with a custom id',
+            inPayload({
+                type: 1,
+                components: [
+                    { type: 25, groups: [{ components: [{ type: 26, style: 1, custom_id: 'pick', label: 'Pick' }] }] }
+                ]
+            }),
+            ['component', 'components', '0', 'components', '0', 'groups', '0', 'components', '0'],
+            'A component embed only takes link menu items, which have style 3 and a url. This one has style 1.'
+        ],
+        [
+            'a menu item without a style',
+            inPayload({
+                type: 1,
+                components: [{ type: 25, groups: [{ components: [{ type: 26, url: IMAGE, label: 'Guide' }] }] }]
+            }),
+            ['component', 'components', '0', 'components', '0', 'groups', '0', 'components', '0'],
+            "A component embed only takes link menu items, which have style 3 and a url. This one doesn't have a style."
         ],
         [
             'a gallery item that is not an object',
