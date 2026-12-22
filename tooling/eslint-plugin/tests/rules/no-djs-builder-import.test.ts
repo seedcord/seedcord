@@ -1,7 +1,16 @@
+import { createRequire } from 'node:module';
+
 import dedent from 'dedent';
 
 import rule from '#src/rules/no-djs-builder-import';
 import { createRuleTester } from '#tests/typed-rule-tester';
+
+const requireHere = createRequire(import.meta.url);
+// justified: both packages are CommonJS modules, and the test only reads their export names
+const djs = requireHere('discord.js') as Record<string, unknown>;
+// discord.js re-exports its own copy of the builders
+const builders = createRequire(requireHere.resolve('discord.js'))('@discordjs/builders') as Record<string, unknown>;
+const REEXPORTED_BUILDERS = Object.keys(builders).filter((name) => /^[A-Z]\w*Builder$/.test(name) && name in djs);
 
 const ruleTester = createRuleTester();
 
@@ -41,17 +50,9 @@ ruleTester.run('no-djs-builder-import', rule, {
             errors: [{ messageId: 'useBuildersPkg' }, { messageId: 'useBuildersPkg' }]
         },
         {
-            code: dedent`
-                import {
-                    CollapsibleBuilder,
-                    CollapsibleItemBuilder,
-                    ColorPickerBuilder,
-                    MenuActionItemBuilder,
-                    OverflowMenuBuilder,
-                    OverflowMenuGroupBuilder
-                } from 'discord.js';
-            `,
-            errors: Array.from({ length: 6 }, () => ({ messageId: 'useBuildersPkg' as const }))
+            // fails once discord.js re-exports a builder that the rule doesn't know about
+            code: `import { ${REEXPORTED_BUILDERS.join(', ')} } from 'discord.js';`,
+            errors: REEXPORTED_BUILDERS.map(() => ({ messageId: 'useBuildersPkg' as const }))
         },
         {
             code: dedent`

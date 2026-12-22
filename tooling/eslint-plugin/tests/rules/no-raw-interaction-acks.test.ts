@@ -33,6 +33,16 @@ ruleTester.run('no-raw-interaction-acks', rule, {
                 }
             }
         `,
+        // replying to the clicked message is fine because a Message isn't an interaction
+        dedent`
+            import { ButtonHandler, CustomId } from 'seedcord';
+            const Ping = new CustomId('ping');
+            export class Pinged extends ButtonHandler<[typeof Ping]> {
+                async execute() {
+                    await this.event.message.reply('pong');
+                }
+            }
+        `,
         // respond through the base-class member is the autocomplete path
         dedent`
             import { AutocompleteHandler } from 'seedcord';

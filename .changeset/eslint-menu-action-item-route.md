@@ -2,4 +2,4 @@
 '@seedcord/eslint-plugin': minor
 ---
 
-`interaction-handler-missing-route` now flags a `MenuActionItemHandler` without `@MenuActionItemRoute`, and `no-raw-interaction-acks` covers its `this.event`.
+Added `MenuActionItemHandler` to `interaction-handler-missing-route`, so it flags one without `@MenuActionItemRoute`.

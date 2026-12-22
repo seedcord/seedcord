@@ -7,6 +7,7 @@ import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 // instanceof and toJSON break when one of these nests in an ESM seedcord component because discord.js re-exports a separate CJS copy of the builders
 const BUILDERS = new Set([
     'ActionRowBuilder',
+    'BaseSelectMenuBuilder',
     'ButtonBuilder',
     'ChannelSelectMenuBuilder',
     'CheckboxBuilder',
@@ -15,6 +16,7 @@ const BUILDERS = new Set([
     'CollapsibleBuilder',
     'CollapsibleItemBuilder',
     'ColorPickerBuilder',
+    'ComponentBuilder',
     'ContainerBuilder',
     'ContextMenuCommandBuilder',
     'EmbedBuilder',
@@ -32,6 +34,8 @@ const BUILDERS = new Set([
     'RadioGroupOptionBuilder',
     'RoleSelectMenuBuilder',
     'SectionBuilder',
+    'SelectMenuBuilder',
+    'SelectMenuOptionBuilder',
     'SeparatorBuilder',
     'SlashCommandBuilder',
     'SlashCommandSubcommandBuilder',
