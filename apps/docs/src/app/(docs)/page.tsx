@@ -1,4 +1,4 @@
-import { buildPackageBasePath, DEFAULT_VERSION } from '@seedcord/docs-engine/client';
+import { DEFAULT_VERSION } from '@seedcord/docs-engine/client';
 import { cn, tw } from '@seedcord/ui';
 import { HoverPrefetchLink } from '#components/HoverPrefetchLink';
 import { findCatalogVersion, loadDocsCatalog } from '#lib/docs/catalog';
@@ -6,6 +6,7 @@ import { DocsPage } from '#lib/docs/DocsPage';
 import { docsFrontPreview } from '#lib/docs/linkPreview';
 import { PreviewCard } from '@seedcord/ui/LinkPreview';
 import { ComponentEmbed } from 'discord-component-embed/react';
+import { latestPackagePath } from '#lib/site';
 import { getToneConfig, getToneTitle, TONE_ORDER } from '#lib/tonePresentation';
 
 import type { PackageCatalogEntry } from '#lib/docs/types';
@@ -28,7 +29,7 @@ interface PackageCard {
 
 function toCard(entry: PackageCatalogEntry): PackageCard {
     const latest = findCatalogVersion(entry, DEFAULT_VERSION);
-    return { entry, href: buildPackageBasePath(entry.manifestName, DEFAULT_VERSION), version: latest?.label ?? '' };
+    return { entry, href: latestPackagePath(entry.manifestName), version: latest?.label ?? '' };
 }
 
 function tonesOf(card: PackageCard): EntityTone[] {
