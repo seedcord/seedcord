@@ -2,4 +2,4 @@
 'create-seedcord': patch
 ---
 
-The button starter now builds its row with `RowComponent<'actions'>`.
+Updated the button starter to build its row with `RowComponent<'actions'>`.

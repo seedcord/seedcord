@@ -5,4 +5,4 @@
 'seedcord': minor
 ---
 
-**BREAKING:** seedcord now needs discord.js 14.29.0 and @discordjs/builders 1.16.0 or later, which add Discord's new components. Update both packages when you update seedcord.
+Raised the `@discordjs/builders` peer floor to 1.16.0 for overflow menus, collapsibles, and color pickers. `@seedcord/gateway` also needs discord.js 14.29.0 or later.

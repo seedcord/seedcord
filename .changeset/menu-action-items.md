@@ -4,4 +4,4 @@
 '@seedcord/http': minor
 ---
 
-Added overflow menus. Put `@MenuActionItemRoute` on a `MenuActionItemHandler` to run it when someone clicks a menu item with that custom ID. seedcord reports a fault in that handler with `interactionKind: 'menu-action-item'`.
+Added `MenuActionItemHandler` and `@MenuActionItemRoute` to handle clicks on overflow menu items. seedcord reports a fault in that handler with `interactionKind: 'menu-action-item'`.

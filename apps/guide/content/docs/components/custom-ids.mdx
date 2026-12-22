@@ -233,7 +233,7 @@ Set bounds on an integer whenever you know its range. `int('page')` writes its o
 
 ## Reading one back yourself
 
-A handler decodes the id for you, like for [buttons and overflow menus](/components/actions). Code outside a handler, like a discord.js collector, only gets the raw string, so you'll need to decode it yourself:
+A [button or overflow menu handler](/components/actions) decodes the id for you. Code outside a handler, like a discord.js collector, only gets the raw string, so you'll need to decode it yourself:
 
 ```ts twoslash
 import { CustomId, decodeFor } from '@seedcord/gateway';

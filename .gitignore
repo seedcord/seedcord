@@ -97,7 +97,3 @@ Thumbs.db
 # Turborepo
 .turbo
 .vitest/
-
-# Local installs for unreleased packages
-.tarballs/
-.pnpmfile.mjs

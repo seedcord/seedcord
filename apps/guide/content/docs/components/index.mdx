@@ -118,7 +118,7 @@ The `@seedcord/no-djs-builder-import` lint rule flags every runtime import of a 
 
 ## Collapsible sections
 
-A long message, like a server's rules or an FAQ, is easier to read when the reader opens only the parts they need. A collapsible shows a list of labels, and someone clicks a label to open the components under it.
+A long message, like a server's rules or an FAQ, is easier to read when people open only the parts they need. A collapsible shows a list of labels, and someone clicks a label to open the components under it.
 
 ```ts twoslash title="src/components/RulesCard.ts"
 import { CollapsibleItemBuilder } from '@discordjs/builders';
@@ -170,7 +170,7 @@ A `BuilderComponent` takes one of these keys in both its generic and its `super(
 
 {/* prettier-ignore-end */}
 
-`BuilderComponent` takes every key in that table. `RowComponent` wraps its children in an `ActionRowBuilder` and takes its own keys: `actions`, `menu_string`, `menu_user`, `menu_role`, `menu_channel`, and `menu_mentionable`. That's why `RowComponent<'actions'>` types `this.instance` as a whole row, and `BuilderComponent<'button'>` types it as the bare `ButtonBuilder` you would add to one.
+`RowComponent` wraps its children in an `ActionRowBuilder` and takes its own keys: `actions`, `menu_string`, `menu_user`, `menu_role`, `menu_channel`, and `menu_mentionable`. So `RowComponent<'actions'>` types `this.instance` as the whole row, and `BuilderComponent<'button'>` types it as one `ButtonBuilder`.
 
 ## Your bot color
 

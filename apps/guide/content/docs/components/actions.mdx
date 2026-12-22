@@ -5,7 +5,7 @@ description: Answer a click on a button or an overflow menu item with a handler 
 
 Discord sends your bot one string when someone clicks, so what they pressed and what it was for both have to be inside it.
 
-A click arrives as its own interaction with that custom id in it. [`ButtonHandler`](ref:gateway/ButtonHandler) decodes the id and puts the values on [`this.params`](ref:gateway/ButtonHandler.params). A click on an item in an [overflow menu](#overflow-menus) works the same way through its own handler.
+That string is the button's custom id, and each click arrives as its own interaction with it. [`ButtonHandler`](ref:gateway/ButtonHandler) decodes the id and puts the values on [`this.params`](ref:gateway/ButtonHandler.params). A click on an item in an [overflow menu](#overflow-menus) works the same way through its own handler.
 
 ```ts twoslash title="src/handlers/Appeal.ts"
 import {
@@ -34,7 +34,7 @@ A click is an interaction like any other, so every [reply method](/replying) is 
 
 <Callout type="transport" only="gateway">
 
-A gateway `ButtonHandler` or `MenuActionItemHandler` takes a second type argument, discord.js's `CacheType`, which defaults to `'cached'`. That default types `this.event.member` as a `GuildMember`, but seedcord doesn't check it at runtime. A click in a DM doesn't have a member, so pass `CacheType` for a handler that can get one. The http handlers take only the route tuple.
+A gateway `ButtonHandler` or `MenuActionItemHandler` takes a second type argument, discord.js's `CacheType`, which defaults to `'cached'`. That default types `this.event.member` as a `GuildMember`, but seedcord doesn't check it at runtime. A click in a DM doesn't have a member, so pass a `CacheType` to a handler that can run in a DM. The http handlers take only the route tuple.
 
 </Callout>
 
@@ -75,7 +75,7 @@ class Appeal extends ButtonHandler<[typeof AppealId]> {
 }
 ```
 
-That `update` call answers the click as well. Discord shows "This interaction failed" on a click that nobody answers [within three seconds](https://docs.discord.com/developers/interactions/receiving-and-responding#responding-to-an-interaction), and [`this.deferUpdate()`](ref:gateway/ButtonHandler.deferUpdate) answers one without changing the message. For slow work, call `deferUpdate()` first and `update()` once the work is done.
+That `update` call answers the click as well. Discord shows "This interaction failed" when nothing answers a click [within three seconds](https://docs.discord.com/developers/interactions/receiving-and-responding#responding-to-an-interaction). [`this.deferUpdate()`](ref:gateway/ButtonHandler.deferUpdate) answers it without changing the message. For slow work, call `deferUpdate()` first and `update()` once the work is done.
 
 <Callout type="transport">
     `update()` resolves to a discord.js `Message` on gateway and an
@@ -191,7 +191,7 @@ export class TicketActions extends RowComponent<'actions'> {
 }
 ```
 
-**Archive** and **Lock** encode the same `TicketMenuId` with a different `action`, so a click on either one reaches the handler on its [`@MenuActionItemRoute`](ref:core/MenuActionItemRoute). That decorator routes a [`MenuActionItemHandler`](ref:gateway/MenuActionItemHandler) the same way `@ButtonRoute` routes a `ButtonHandler`.
+**Archive** and **Lock** encode the same `TicketMenuId` with a different `action`, so a click on either one reaches the handler that [`@MenuActionItemRoute`](ref:core/MenuActionItemRoute) registers. That decorator routes a [`MenuActionItemHandler`](ref:gateway/MenuActionItemHandler) the same way `@ButtonRoute` routes a `ButtonHandler`.
 
 ```ts twoslash title="src/handlers/TicketMenu.ts"
 // ---cut-start---
@@ -323,8 +323,8 @@ export class ClaimReward extends ButtonHandler<
 }
 ```
 
-The sample only gives `ONE_CLAIM` a `windowMs`, so `limit` keeps its default of one use. The second click comes back `limited`, and [`deferUpdate()`](ref:gateway/ButtonHandler.deferUpdate) answers it without a reply. The [`buildKey`](ref:core/buildKey) key holds `rewardId`, which means each reward gets its own one use. If `rewards.give` throws, `reset` clears the charge and someone can try again.
+The sample only gives `ONE_CLAIM` a `windowMs`, so `limit` keeps its default of one use. The second click comes back `limited`, and [`deferUpdate()`](ref:gateway/ButtonHandler.deferUpdate) answers it without a reply. That one use counts per reward because the [`buildKey`](ref:core/buildKey) key holds `rewardId`. If `rewards.give` throws, `reset` clears the charge and someone can try again.
 
-The charge only lasts a minute, which stops a double click. To stop a second claim after that, keep a record of who claimed in your database or in [the kv store](/built-ins/).
+The charge expires after a minute, so it only stops a double click. To stop a second claim after that, keep a record of who claimed in your database or in [the kv store](/built-ins/).
 
 A [`Cooldown`](ref:core/Cooldown) gate also refuses the second click, but it shows a refusal card and counts every use of the route per user, server, or channel.

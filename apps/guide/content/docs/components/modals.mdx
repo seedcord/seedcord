@@ -1,6 +1,6 @@
 ---
 title: Modals
-description: Collect input like text, menu picks, files, etc from a user with a modal, then read the submission in a modal handler.
+description: Collect input of various kinds from a user with a modal, then read the submission in a modal handler.
 ---
 
 A button can't ask for text. A slash command option can, but only when someone runs the command. Its text box also only holds a single line, so a paragraph of feedback won't fit. A modal is a form that Discord opens on top of the client. One submit can carry a paragraph of feedback, a role picked from a menu, an uploaded screenshot, and a ticked checkbox.
@@ -142,7 +142,7 @@ A label wraps a text input or one of the other input kinds, and each kind has it
 
 {/* prettier-ignore-end */}
 
-`getCheckbox` returns a boolean. `getCheckboxGroup` returns the checked values, and `getPickedColor` returns the picked color as an RGB number, or `null` when someone skips an optional picker. Compare it with `null` because black is `0`, and `if (color)` would treat black as empty. `setDefaultColor` on the picker sets the color it opens on. `getSelectedChannels` accepts an optional list of allowed channel types and throws when someone picks outside it. Leave it out to accept any channel type.
+`getCheckbox` returns a boolean. `getCheckboxGroup` returns the checked values. `getPickedColor` returns an RGB number, or `null` when someone skips an optional picker. Compare it with `null` because black is `0`, and `if (color)` would treat black as empty. `setDefaultColor` on the picker sets the color it opens on. `getSelectedChannels` accepts an optional list of allowed channel types and throws when someone picks outside it. Leave it out to accept any channel type.
 
 Most getters that can return `null` take a `required` flag. Pass `true` to make the getter throw on an empty field. Its return type then doesn't include `null`. `getSelectedMembers` takes the custom id alone, so it can still return `null`.
 
