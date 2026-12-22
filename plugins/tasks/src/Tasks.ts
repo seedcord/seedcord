@@ -110,8 +110,8 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
      * @throws A **SeedcordError** with `CoreKvKeysUnsupported` when the `config.kv` driver can't list its keys.
      */
     public override async init(): Promise<void> {
+        await this.#cronTasks.load();
         await this.#reloader.load();
-        await this.#cronTasks.restore();
         await this.#scheduled.restore();
 
         const tasks = this.#registry.size;
@@ -145,7 +145,6 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
     /** @internal For use in dev mode */
     public override async onHmr(event: HmrUpdateEvent): Promise<void> {
         await this.#reloader.handle(event);
-        await this.#cronTasks.restore();
     }
 
     /**
@@ -303,6 +302,7 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
         };
 
         slot.load(loaded, meta.kind === 'cron' ? this.#cronTasks.build(loaded, meta) : undefined);
+        this.#cronTasks.sync(slot);
     }
 
     #unregister(Task: TaskClass): void {

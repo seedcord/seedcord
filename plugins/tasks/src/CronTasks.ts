@@ -3,6 +3,7 @@ import { SeedcordRangeError, SeedcordTypeError } from '@seedcord/errors/internal
 import { keepDefined, parseDuration } from '@seedcord/utils';
 import { asError } from '@seedcord/utils/internal';
 import { Cron, CronDate } from 'croner';
+import { omit } from 'es-toolkit';
 
 import { CronJob } from './CronJob';
 import { requireTimezone } from './requireTimezone';
@@ -20,7 +21,8 @@ const SECOND_MS = 1000;
 
 export class CronTasks {
     private started = false;
-    private readonly resumedInDev = new WeakSet<TaskSlot>();
+    // keeps the records across jobs because seedcord dev builds a new job each time it reloads a task file
+    private readonly saved = new Map<string, CronRecord>();
 
     constructor(
         private readonly registry: TaskRegistry,
@@ -32,6 +34,13 @@ export class CronTasks {
 
     public get size(): number {
         return this.registry.cronSlots().length;
+    }
+
+    public async load(): Promise<void> {
+        for await (const [key, record] of this.records.entries()) {
+            // a saved pause() or resume() doesn't apply under seedcord dev because dev holds every cron task at startup
+            this.saved.set(key, this.heldInDev ? omit(record, ['paused']) : record);
+        }
     }
 
     public build(loaded: LoadedTask, meta: CronMetadata): CronEntry {
@@ -79,16 +88,22 @@ export class CronTasks {
         };
 
         const save = (record: CronRecord): void => {
+            this.saved.set(key, record);
             const write = this.records.set(key, record).catch((error: unknown) => {
                 loaded.logger.error(`couldn't save the cron state for ${paint.sky(key)}`, error);
             });
             void this.runner.track(write);
         };
 
+        const previous = this.saved.get(key);
+        const record = previous?.pattern === pattern ? previous : freshRecord(pattern, previous?.paused);
+        // saved so that switching back to the old pattern starts its count at zero too
+        if (previous && record !== previous) save(record);
+
         let job: CronJob;
 
         try {
-            job = new CronJob(build, run, meta.maxRuns, pattern, save);
+            job = new CronJob(build, run, meta.maxRuns, record, save);
         } catch (error) {
             throw new SeedcordTypeError(
                 SeedcordErrorCode.PluginTasksInvalidPattern,
@@ -98,22 +113,6 @@ export class CronTasks {
         }
 
         return { job, pattern, timezone, startsPaused: (meta.paused ?? false) || this.heldInDev };
-    }
-
-    public async restore(): Promise<void> {
-        for (const slot of this.registry.cronSlots()) {
-            const { job, pattern } = slot.cron;
-            if (job.restored) continue;
-            const { key } = slot.loaded;
-            let record = await this.records.get(key);
-            if (record && record.pattern !== pattern) {
-                await this.records.delete(key);
-                record = undefined;
-            }
-            if (record && this.heldInDev && !this.resumedInDev.has(slot)) record.paused = true;
-            job.restore(record);
-            if (this.started) this.sync(slot);
-        }
     }
 
     public start(): void {
@@ -126,7 +125,7 @@ export class CronTasks {
         this.syncAll();
     }
 
-    private sync(slot: TaskSlot): void {
+    public sync(slot: TaskSlot): void {
         slot.sync(this.started);
     }
 
@@ -136,7 +135,6 @@ export class CronTasks {
     }
 
     public resume(slot: CronSlot): void {
-        if (this.heldInDev) this.resumedInDev.add(slot);
         slot.cron.job.paused = false;
         this.sync(slot);
     }
@@ -160,6 +158,11 @@ export class CronTasks {
     private syncAll(): void {
         for (const slot of this.registry.cronSlots()) this.sync(slot);
     }
+}
+
+// keeps an earlier pause() or resume() because someone called it on purpose, whatever the pattern
+function freshRecord(pattern: string, paused: boolean | undefined): CronRecord {
+    return { pattern, runs: 0, lastRun: null, intervalReset: false, ...keepDefined({ paused }) };
 }
 
 // strips croner's 'CronPattern: ' prefix. croner shows a bad day or month off by one, like 32 as 31,

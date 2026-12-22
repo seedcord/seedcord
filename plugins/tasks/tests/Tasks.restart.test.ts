@@ -4,13 +4,12 @@ import path from 'node:path';
 import { MemoryDriver } from '@seedcord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { Tasks } from '#src/Tasks';
 import { Spaced } from '#tests/fixtures/every/Spaced';
 import { Capped } from '#tests/fixtures/limited/Capped';
 import { Idle } from '#tests/fixtures/tasks/Idle';
 import { Slow } from '#tests/fixtures/tasks/Slow';
 import { Tick } from '#tests/fixtures/tasks/Tick';
-import { FakeDriver, TestHost, boot, start } from '#tests/utils/host';
+import { FakeDriver, boot, start } from '#tests/utils/host';
 import { tempFolder } from '#tests/utils/tempFolder';
 
 import type { TasksOptions } from '#src/types/Tasks';
@@ -21,27 +20,6 @@ const crons: TasksOptions = { path: taskFolder };
 
 const every: TasksOptions = { path: path.join(fixtures, 'every'), timezone: 'UTC' };
 const SECOND_MS = 1000;
-
-class SlowReads extends FakeDriver {
-    private readonly reads: { started: () => void; release: Promise<void> }[] = [];
-
-    public holdNextRead(): { started: Promise<void>; release: () => void } {
-        const started = Promise.withResolvers<undefined>();
-        const release = Promise.withResolvers<undefined>();
-        this.reads.push({ started: () => started.resolve(undefined), release: release.promise });
-        return { started: started.promise, release: () => release.resolve(undefined) };
-    }
-
-    public override async get(key: string): Promise<string | undefined> {
-        const value = await super.get(key);
-        const read = this.reads.shift();
-        if (read) {
-            read.started();
-            await read.release;
-        }
-        return value;
-    }
-}
 
 describe('Cron jobs after a restart', () => {
     beforeEach(() => {
@@ -111,7 +89,7 @@ describe('Cron jobs after a restart', () => {
         expect(restarted.host.runs.filter(({ task }) => task === 'Tick')).toHaveLength(1);
     });
 
-    it('keeps a missing task paused until its pattern changes', async () => {
+    it('keeps a pause and starts the runs over when the pattern changes', async () => {
         using driver = new FakeDriver();
         {
             await using first = await start(crons, driver);
@@ -140,70 +118,39 @@ describe('Cron jobs after a restart', () => {
         );
         {
             await using changed = await start({ path: folder.path }, driver);
-            expect(changed.tasks.crons()).toMatchObject([{ active: true, previousRun: null }]);
+            expect(changed.tasks.crons()).toMatchObject([{ active: false, previousRun: null }]);
         }
         await using original = await start(crons, driver);
-        expect(original.tasks.nextRun(Tick)).toEqual(new Date(Date.now() + SECOND_MS));
+        expect(original.tasks.crons().find(({ key }) => key === 'Tick')).toMatchObject({
+            active: false,
+            previousRun: null
+        });
     });
 
-    it.each(['pause', 'resume'] as const)('keeps %s and the run history during a slow reload', async (control) => {
-        using driver = new FakeDriver();
-        await using folder = await tempFolder(control);
-        const file = path.join(folder.path, 'tasks.ts');
-        await writeFile(file, "export { Capped } from '#tests/fixtures/limited/Capped';");
-        const lastRun = new Date(Date.now() + SECOND_MS);
-        {
-            await using bot = await start({ path: folder.path }, driver);
-            await vi.advanceTimersByTimeAsync(SECOND_MS);
-            if (control === 'resume') bot.tasks.pause(Capped);
-            const release = driver.holdReads();
-            const reload = bot.tasks.onHmr({ file, type: 'update' });
-            try {
-                await vi.waitFor(() => expect(bot.tasks.crons()[0]?.key).toBe('Capped'));
-                bot.tasks[control](Capped);
+    it.each(['pause', 'resume'] as const)(
+        'keeps %s and the run history when seedcord dev reloads the file',
+        async (control) => {
+            using driver = new FakeDriver();
+            await using folder = await tempFolder(control);
+            const file = path.join(folder.path, 'tasks.ts');
+            await writeFile(file, "export { Capped } from '#tests/fixtures/limited/Capped';");
+            const lastRun = new Date(Date.now() + SECOND_MS);
+            {
+                await using bot = await start({ path: folder.path }, driver);
                 await vi.advanceTimersByTimeAsync(SECOND_MS);
-                expect(bot.host.runs).toHaveLength(1);
-            } finally {
-                release();
-                await reload;
+                if (control === 'resume') bot.tasks.pause(Capped);
+                bot.tasks[control](Capped);
+                await bot.tasks.onHmr({ file, type: 'update' });
+                expect(bot.tasks.crons()[0]).toMatchObject({ previousRun: lastRun, active: control === 'resume' });
             }
-            expect(bot.tasks.crons()[0]?.active).toBe(control === 'resume');
+
+            await using restarted = await start({ path: folder.path }, driver);
+            expect(restarted.tasks.crons()[0]).toMatchObject({ previousRun: lastRun, active: control === 'resume' });
+            if (control === 'pause') restarted.tasks.resume(Capped);
+            await vi.advanceTimersByTimeAsync(2 * SECOND_MS);
+            expect(restarted.host.runs).toHaveLength(1);
         }
-
-        await using restarted = await start({ path: folder.path }, driver);
-        expect(restarted.tasks.crons()[0]).toMatchObject({ previousRun: lastRun, active: control === 'resume' });
-        if (control === 'pause') restarted.tasks.resume(Capped);
-        await vi.advanceTimersByTimeAsync(2 * SECOND_MS);
-        expect(restarted.host.runs).toHaveLength(1);
-    });
-
-    it('keeps the final run when a reload overlaps startup', async () => {
-        using driver = new SlowReads();
-        const options = { path: path.join(fixtures, 'limited'), runInDev: true };
-        {
-            await using _first = await start(options, driver);
-            await vi.advanceTimersByTimeAsync(SECOND_MS);
-        }
-
-        const host = new TestHost(driver);
-        const { tasks } = host.attach('tasks', Tasks, options);
-        await using _tasks = { [Symbol.asyncDispose]: () => tasks.dispose() };
-        const startup = driver.holdNextRead();
-        const stale = driver.holdNextRead();
-        const init = tasks.init();
-        await startup.started;
-        const reload = tasks.onHmr({ type: 'update', file: path.join(taskFolder, 'Tick.ts') });
-        await stale.started;
-        startup.release();
-        await init;
-        tasks.ready();
-        await vi.advanceTimersByTimeAsync(SECOND_MS);
-        expect(host.runs).toHaveLength(1);
-        stale.release();
-        await reload;
-        await vi.advanceTimersByTimeAsync(SECOND_MS);
-        expect(host.runs).toHaveLength(1);
-    });
+    );
 
     it('keeps the last run and stops at the limit across restarts', async () => {
         using driver = new FakeDriver();
