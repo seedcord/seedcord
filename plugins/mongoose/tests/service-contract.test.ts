@@ -6,7 +6,6 @@ import { RegisterMongooseService } from '#src/decorators/RegisterMongooseService
 import { MongooseService } from '#src/MongooseService';
 
 interface IUser {
-    _id: string;
     username: string;
 }
 
@@ -55,6 +54,8 @@ void WithoutSchema;
 type FoundUser = NonNullable<Awaited<ReturnType<WithSchema['model']['findOne']>>>;
 expectTypeOf<FoundUser>().toHaveProperty('id').toEqualTypeOf<string>();
 expectTypeOf<FoundUser>().toHaveProperty('username').toEqualTypeOf<string>();
+
+expectTypeOf<FoundUser>().toHaveProperty('_id').toEqualTypeOf<mongoose.Types.ObjectId>();
 
 describe('empty override', () => {
     it('rejects an empty modelName at decoration time', () => {

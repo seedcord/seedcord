@@ -37,3 +37,15 @@ void RegistersGenerated;
 void Unknown;
 
 expectTypeOf<MongooseServices['orders']>().toEqualTypeOf<Orders>();
+
+declare const untyped: MongooseService;
+expectTypeOf(untyped.model.findOne().lean().exec())
+    .resolves.exclude<null>()
+    .toHaveProperty('_id')
+    .toEqualTypeOf<mongoose.Types.ObjectId>();
+
+declare const orders: Orders;
+expectTypeOf(orders.model.findOne().lean().exec())
+    .resolves.exclude<null>()
+    .toHaveProperty('_id')
+    .toEqualTypeOf<string>();

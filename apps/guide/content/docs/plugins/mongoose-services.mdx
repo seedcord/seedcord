@@ -14,9 +14,7 @@ import {
 } from '@seedcord/plugin-mongoose';
 import mongoose from 'mongoose';
 
-import type { MongooseDocument } from '@seedcord/plugin-mongoose';
-
-interface IUser extends MongooseDocument {
+interface IUser {
     username: string;
     streak: number;
 }
@@ -34,7 +32,7 @@ export class Users extends MongooseService<IUser> {
 }
 ```
 
-- **`IUser`** lists the fields a user document has. It extends [`MongooseDocument`](ref:plugin-mongoose/MongooseDocument), which declares `_id: string`, the one field every document has.
+- **`IUser`** lists the fields of a user document. Mongoose adds `_id` as a `Types.ObjectId`, so call `toHexString()` on it when you need a string. If your schema stores string ids, declare `_id: string` in the interface.
 - **[`@RegisterMongooseService('users')`](ref:plugin-mongoose/RegisterMongooseService)** gives the class its key. You read the service from the plugin's [`services`](ref:plugin-mongoose/Mongoose.services) under that key, like `this.core.db.services.users`. It's typed as `Users` once [codegen has run](#typing-the-services).
 - **`MongooseService<IUser>`** is the base class. Passing `IUser` types `this.model` as `Model<IUser>`, so TypeScript checks the fields in every query on that model against `username` and `streak`. Without the type argument, the model's type only has `_id`.
 - **`schema`** is the Mongoose schema the plugin builds the model from. It has to be `static`. If it isn't, TS flags the decorator.
@@ -61,9 +59,7 @@ import {
 } from '@seedcord/plugin-mongoose';
 import mongoose from 'mongoose';
 
-import type { MongooseDocument } from '@seedcord/plugin-mongoose';
-
-interface IUser extends MongooseDocument {
+interface IUser {
     username: string;
 }
 
@@ -126,12 +122,9 @@ import {
 } from '@seedcord/plugin-mongoose';
 import mongoose from 'mongoose';
 
-import type {
-    Mongoose,
-    MongooseDocument
-} from '@seedcord/plugin-mongoose';
+import type { Mongoose } from '@seedcord/plugin-mongoose';
 
-interface IUser extends MongooseDocument {
+interface IUser {
     username: string;
 }
 
