@@ -7,7 +7,7 @@ import type { AnyCustomId } from '@seedcord/custom-id';
 import type { CacheType } from 'discord.js';
 
 /**
- * Base class for a handler of menu action items, the items in an overflow menu.
+ * Base class for an overflow menu item handler.
  *
  * Pass `@MenuActionItemRoute` the customId definitions of the items that this handler decodes, list the same
  * ones in the generic, then read `this.params` for a single route or `this.match` for several. Reply through the

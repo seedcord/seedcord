@@ -33,7 +33,6 @@ export type MenuKind = ExtractStrict<
     | InteractionKind.MentionableMenu
 >;
 
-// add a new kind here after a custom ID can route to it
 /** @internal */
 export type ComponentKind =
     | MenuKind

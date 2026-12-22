@@ -1,12 +1,8 @@
-// delete this whole thing once we move to djs 2.0 when it releases. well depends on err messages and
-// how helpful they are. might need to update this to "translate" the new zod ones
+// delete this once we're on @discordjs/builders 2, or rewrite it for its zod errors
 
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
-import { pluralize } from '@seedcord/utils/internal';
-
-const allOf = new Intl.ListFormat('en', { type: 'conjunction' });
-const oneOf = new Intl.ListFormat('en', { type: 'disjunction' });
+import { allOf, oneOf, pluralize } from '@seedcord/utils/internal';
 
 // the cap bounds the recursion because shapeshift aggregate errors nest
 const MAX_DEPTH = 8;
@@ -139,7 +135,6 @@ function detailOf(value: unknown, depth: number): string {
     return describeLeaf(record);
 }
 
-// a shapeshift throw becomes an actionable message with the cause kept, while anything else contributes its own message as the detail
 export function translateSerializationError(
     error: unknown,
     componentClass: string,

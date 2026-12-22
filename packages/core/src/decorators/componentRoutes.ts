@@ -37,9 +37,9 @@ type AssertComponentRoute<
  * Routes button interactions to handler classes.
  *
  * Pass the {@link CustomId} definition(s) that this handler decodes. List the same ones in the handler's
- * generic. Passing different definitions to the decorator and the generic is a compile error. The handler
- * still gets a click whose custom ID came from an older shape because routing matches the stable prefix.
- * Reading this.params there throws StaleCustomId. The controller boundary turns that error into a reply.
+ * generic. Passing different definitions to the decorator and the generic is a compile error. A click on a
+ * custom ID from an older shape still reaches the handler because routing matches the stable prefix. Reading
+ * `this.params` then throws `StaleCustomId`. seedcord turns that error into a reply.
  *
  * @param defs - The customId definition(s) this handler decodes, one per route.
  * @decorator
@@ -57,7 +57,7 @@ export function ButtonRoute<const Defs extends readonly AnyCustomId[]>(...defs: 
  *
  * Pass the {@link CustomId} definition(s) that this handler decodes. List the same ones in the handler's
  * generic. Passing different definitions to the decorator and the generic is a compile error. Routing
- * matches the stable prefix of the custom ID. `this.params` throws StaleCustomId when the custom ID came from an
+ * matches the stable prefix of the custom ID. `this.params` throws `StaleCustomId` when the custom ID came from an
  * older shape.
  *
  * @param defs - The customId definition(s) this handler decodes, one per route.
@@ -75,8 +75,8 @@ export function ModalRoute<const Defs extends readonly AnyCustomId[]>(...defs: D
  * Routes clicks on overflow menu items to a `MenuActionItemHandler`.
  *
  * Each item with a custom ID sends its own click. Pass the {@link CustomId} definition(s) of the items that
- * this handler decodes. List the same ones in the handler's generic. Discord doesn't send a click for a
- * link item.
+ * this handler decodes. List the same ones in the handler's generic. A link item doesn't need one because it
+ * doesn't send a click.
  *
  * @param defs - The customId definition(s) this handler decodes, one per route.
  * @decorator
@@ -128,7 +128,7 @@ export function StringMenuRoute<const Defs extends readonly AnyCustomId[]>(...de
  * Routes user select menu interactions to a `UserMenuHandler`.
  *
  * Pass the {@link CustomId} definition(s) that this handler decodes. List the same ones in the handler's
- * generic. Along with `this.values`, the handler declares `this.users` and `this.members`. Discord resolves
+ * generic. The handler also has `this.users` and `this.members`. Discord resolves
  * the members only inside a guild.
  *
  * @param defs - The customId definition(s) this handler decodes, one per route.
@@ -156,7 +156,7 @@ export function UserMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs
  * Routes role select menu interactions to a `RoleMenuHandler`.
  *
  * Pass the {@link CustomId} definition(s) that this handler decodes. List the same ones in the handler's
- * generic. Along with `this.values`, the handler declares `this.roles`.
+ * generic. The handler also has `this.roles`.
  *
  * @param defs - The customId definition(s) this handler decodes, one per route.
  * @decorator
@@ -182,7 +182,7 @@ export function RoleMenuRoute<const Defs extends readonly AnyCustomId[]>(...defs
  * Routes channel select menu interactions to a `ChannelMenuHandler`.
  *
  * Pass the {@link CustomId} definition(s) that this handler decodes. List the same ones in the handler's
- * generic. Along with `this.values`, the handler declares `this.channels`.
+ * generic. The handler also has `this.channels`.
  *
  * @param defs - The customId definition(s) this handler decodes, one per route.
  * @decorator

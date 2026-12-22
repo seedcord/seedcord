@@ -1,11 +1,12 @@
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
+import { oneOf } from '@seedcord/utils/internal';
 import { ENVIRONMENT_KEYS, Envapter, Environment } from 'envapt';
 import { loadEnv } from 'vite';
 
 const MODES: readonly string[] = Object.values(Environment);
 
-const MODE_LIST = new Intl.ListFormat('en', { type: 'disjunction' }).format(MODES);
+const MODE_LIST = oneOf.format(MODES);
 
 interface ShellVar {
     readonly key: (typeof ENVIRONMENT_KEYS)[number];

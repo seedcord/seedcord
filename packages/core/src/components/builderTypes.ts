@@ -86,8 +86,8 @@ export const BuilderTypes = {
 };
 
 /**
- * Available Discord.js action row classes for use with RowComponent. An `actions` row holds buttons and
- * overflow menus. Each `menu_*` row holds one select menu.
+ * The action row that each `RowComponent` key builds. An `actions` row holds buttons and overflow menus. A
+ * `menu_*` row holds one select menu.
  *
  * @internal
  */

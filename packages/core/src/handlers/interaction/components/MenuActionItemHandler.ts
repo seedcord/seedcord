@@ -14,7 +14,7 @@ import type { AnyCustomId } from '@seedcord/custom-id';
  *
  * @typeParam Defs - The custom ID definitions this handler decodes, e.g. `[typeof ArchiveId]`.
  * @typeParam Lens - The transport types this handler reads through. Each transport's class sets its own.
- * A plugin gets {@link SharedLens} by default, so one class can run on both transports.
+ * A plugin gets {@link SharedLens} by default. With that default, one class runs on both transports.
  */
 export abstract class MenuActionItemHandler<
     Defs extends readonly AnyCustomId[],
