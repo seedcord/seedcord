@@ -22,6 +22,7 @@ declare module '@seedcord/gateway' {
         ping: { options: { detailed: { kind: 'boolean'; required: false } }; cache: 'cached' };
         probe: { options: { query: { kind: 'string'; required: true; autocomplete: true }; count: { kind: 'integer'; required: false; autocomplete: true }; ratio: { kind: 'number'; required: false; autocomplete: true }; category: { kind: 'string'; required: false; choices: ['books', 'films'] }; exact: { kind: 'boolean'; required: false } }; cache: 'cached' };
         roster: { options: {}; cache: 'cached' };
+        showcase: { options: {}; cache: 'cached' };
         tag: { options: { name: { kind: 'string'; required: true; autocomplete: true } }; cache: 'cached' };
         'tag-save': { options: { name: { kind: 'string'; required: true }; text: { kind: 'string'; required: true } }; cache: 'cached' };
         'test/confirmable/v2': { options: {}; cache: 'cached' };
