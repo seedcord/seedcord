@@ -4,4 +4,4 @@
 '@seedcord/http': minor
 ---
 
-**BREAKING:** Renamed `'button'` to `'actions'` in `RowComponent` and its `super(...)` calls. Its `component` is now `ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>`.
+**BREAKING:** Renamed `'button'` to `'actions'` in `RowComponent`, its `super(...)` calls, and its `type` property. Its `component` is now `ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>`.

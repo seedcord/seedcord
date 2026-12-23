@@ -374,14 +374,14 @@ catalogs:
       specifier: ^2.0.1
       version: 2.0.3
     '@discordjs/builders':
-      specifier: ^1.15.0
-      version: 1.15.0
+      specifier: ^1.16.0
+      version: 1.16.0
     '@opentelemetry/api':
       specifier: ^1.10.0
       version: 1.10.0
     discord.js:
-      specifier: ^14.28.1
-      version: 14.28.1
+      specifier: ^14.29.0
+      version: 14.29.0
     envapt:
       specifier: ^9.2.0
       version: 9.2.0
@@ -437,7 +437,7 @@ catalogs:
       version: 31.0.1
 
 overrides:
-  discord-api-types: ^0.38.63
+  discord-api-types: ^0.38.64
   undici@7: ^7.30.5
   katex: ^0.19.1
   zod@4: ^4.6.7
@@ -733,7 +733,7 @@ importers:
     devDependencies:
       '@discordjs/builders':
         specifier: catalog:peer
-        version: 1.15.0
+        version: 1.16.0
       '@keyv/sqlite':
         specifier: 6.2.0
         version: 6.2.0(keyv@6.2.0)
@@ -825,11 +825,11 @@ importers:
         specifier: catalog:deps
         version: 10.1.0
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       discord.js:
         specifier: catalog:peer
-        version: 14.28.1
+        version: 14.29.0
       envapt:
         specifier: catalog:peer
         version: 9.2.0
@@ -1114,7 +1114,7 @@ importers:
         version: link:../../tooling/vite-config
       discord.js:
         specifier: catalog:peer
-        version: 14.28.1
+        version: 14.29.0
       handlebars:
         specifier: catalog:deps
         version: 4.7.10
@@ -1170,8 +1170,8 @@ importers:
         specifier: ^15.1.0
         version: 15.1.0
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       es-toolkit:
         specifier: catalog:deps
         version: 1.53.2
@@ -1226,7 +1226,7 @@ importers:
         version: 2.0.3(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))(workerd@1.20261208.1)
       '@discordjs/builders':
         specifier: catalog:peer
-        version: 1.15.0
+        version: 1.16.0
       '@eslint-react/eslint-plugin':
         specifier: catalog:eslint
         version: 5.30.8(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
@@ -1274,7 +1274,7 @@ importers:
         version: 1.1.0(@types/node@26.6.11)
       discord.js:
         specifier: catalog:peer
-        version: 14.28.1
+        version: 14.29.0
       envapt:
         specifier: catalog:peer
         version: 9.2.0
@@ -1295,7 +1295,7 @@ importers:
     dependencies:
       '@discordjs/builders':
         specifier: catalog:peer
-        version: 1.15.0
+        version: 1.16.0
       '@seedcord/http':
         specifier: workspace:^
         version: link:../../packages/http
@@ -1306,8 +1306,8 @@ importers:
         specifier: workspace:^
         version: link:../../plugins/otel
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       envapt:
         specifier: catalog:peer
         version: 9.2.0
@@ -1338,7 +1338,7 @@ importers:
     dependencies:
       '@discordjs/builders':
         specifier: catalog:peer
-        version: 1.15.0
+        version: 1.16.0
       '@seedcord/gateway':
         specifier: workspace:^
         version: link:../../packages/gateway
@@ -1353,7 +1353,7 @@ importers:
         version: link:../../plugins/otel
       discord.js:
         specifier: catalog:peer
-        version: 14.28.1
+        version: 14.29.0
       envapt:
         specifier: catalog:peer
         version: 9.2.0
@@ -1378,7 +1378,7 @@ importers:
     dependencies:
       '@discordjs/builders':
         specifier: catalog:peer
-        version: 1.15.0
+        version: 1.16.0
       '@seedcord/http':
         specifier: workspace:^
         version: link:../../packages/http
@@ -1401,8 +1401,8 @@ importers:
         specifier: catalog:deps
         version: 13.2.0
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       envapt:
         specifier: catalog:peer
         version: 9.2.0
@@ -1474,8 +1474,8 @@ importers:
         specifier: workspace:^
         version: link:../utils
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       es-toolkit:
         specifier: catalog:deps
         version: 1.53.2
@@ -1500,7 +1500,7 @@ importers:
         version: 5.20261210.1
       '@discordjs/builders':
         specifier: catalog:peer
-        version: 1.15.0
+        version: 1.16.0
       '@seedcord/eslint-config':
         specifier: workspace:^
         version: link:../../tooling/eslint-config
@@ -1541,8 +1541,8 @@ importers:
         specifier: workspace:^
         version: link:../errors
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       type-fest:
         specifier: catalog:deps
         version: 6.0.3
@@ -1590,8 +1590,8 @@ importers:
         specifier: catalog:react
         version: 19.3.0(@types/react@19.3.3)
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       preact:
         specifier: ^11.3.0
         version: 11.3.0
@@ -1690,7 +1690,7 @@ importers:
     devDependencies:
       '@discordjs/builders':
         specifier: catalog:peer
-        version: 1.15.0
+        version: 1.16.0
       '@seedcord/eslint-config':
         specifier: workspace:^
         version: link:../../tooling/eslint-config
@@ -1708,7 +1708,7 @@ importers:
         version: link:../../tooling/vite-config
       discord.js:
         specifier: catalog:peer
-        version: 14.28.1
+        version: 14.29.0
       envapt:
         specifier: catalog:peer
         version: 9.2.0
@@ -1743,8 +1743,8 @@ importers:
         specifier: workspace:^
         version: link:../utils
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       reflect-metadata:
         specifier: catalog:deps
         version: 0.2.2
@@ -1760,7 +1760,7 @@ importers:
         version: 1.11.1(@types/node@26.6.11)(vitest@5.1.2)
       '@discordjs/builders':
         specifier: catalog:peer
-        version: 1.15.0
+        version: 1.16.0
       '@seedcord/eslint-config':
         specifier: workspace:^
         version: link:../../tooling/eslint-config
@@ -1838,8 +1838,8 @@ importers:
         specifier: catalog:deps
         version: 2.6.3
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       type-fest:
         specifier: catalog:deps
         version: 6.0.3
@@ -1864,7 +1864,7 @@ importers:
         version: link:../../tooling/vite-config
       discord.js:
         specifier: catalog:peer
-        version: 14.28.1
+        version: 14.29.0
 
   packages/utils:
     dependencies:
@@ -1875,8 +1875,8 @@ importers:
         specifier: workspace:^
         version: link:../types
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       es-toolkit:
         specifier: catalog:deps
         version: 1.53.2
@@ -1916,7 +1916,7 @@ importers:
         version: 4.0.3
       discord.js:
         specifier: catalog:peer
-        version: 14.28.1
+        version: 14.29.0
 
   plugins/i18n:
     dependencies:
@@ -1933,8 +1933,8 @@ importers:
         specifier: workspace:^
         version: link:../../packages/utils
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       type-fest:
         specifier: catalog:deps
         version: 6.0.3
@@ -2046,8 +2046,8 @@ importers:
         specifier: workspace:^
         version: link:../../packages/utils
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       es-toolkit:
         specifier: catalog:deps
         version: 1.53.2
@@ -2165,8 +2165,8 @@ importers:
         specifier: workspace:^
         version: link:../../packages/utils
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       es-toolkit:
         specifier: catalog:deps
         version: 1.53.2
@@ -2273,7 +2273,7 @@ importers:
         version: 1.11.1(@types/node@26.6.11)(vitest@5.1.2)
       '@discordjs/builders':
         specifier: catalog:peer
-        version: 1.15.0
+        version: 1.16.0
       '@opentelemetry/api':
         specifier: catalog:peer
         version: 1.10.0
@@ -2302,8 +2302,8 @@ importers:
         specifier: workspace:^
         version: link:../../tooling/vite-config
       discord-api-types:
-        specifier: ^0.38.63
-        version: 0.38.63
+        specifier: ^0.38.64
+        version: 0.38.64
       envapt:
         specifier: catalog:peer
         version: 9.2.0
@@ -2863,7 +2863,7 @@ importers:
         version: 1.7.2
       discord.js:
         specifier: catalog:peer
-        version: 14.28.1
+        version: 14.29.0
       eslint:
         specifier: catalog:eslint
         version: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -2900,7 +2900,7 @@ importers:
         version: 1.7.2
       discord.js:
         specifier: catalog:peer
-        version: 14.28.1
+        version: 14.29.0
       eslint:
         specifier: catalog:eslint
         version: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -3644,8 +3644,8 @@ packages:
   '@dabh/diagnostics@2.0.9':
     resolution: {integrity: sha512-R6siwR65Hm+3yfgP7o8DKhNvputQAwfoz9zTc3kyDudnomj2/BcLmD+uGQQPICjuFUp8ounPBU+jmKsocwVVAg==}
 
-  '@discordjs/builders@1.15.0':
-    resolution: {integrity: sha512-AifaDWTw6WUDhKBn8E6mwwoyjDAcfsYq+ZE0nKSu1dMH1NLR22D3hGkNx+ctEv8NqHEHdAZnP5REteHDmn1lkA==}
+  '@discordjs/builders@1.16.0':
+    resolution: {integrity: sha512-QxXSh9U2iXKCRaNdzQasjJ/cDIellQ0V+NkKBgs6YZ8RB+cnw08nFQXPGqDki5rN+a9uO8rERjs73mhx59RzbQ==}
     engines: {node: '>=16.11.0'}
 
   '@discordjs/collection@1.5.3':
@@ -8188,11 +8188,11 @@ packages:
     resolution: {integrity: sha512-DPi0FmjiSU5EvQV0++GFDOJ9ASQUVFh5kD+OzOnYdi7n3Wpm9hWWGfB/O2blfHcMVTL5WkQXSnRiK9makhrcnw==}
     engines: {node: '>=0.3.1'}
 
-  discord-api-types@0.38.63:
-    resolution: {integrity: sha512-pF6Qq+htBYCFqIxUWdekF1at2kVVGJ5d1d6n3QkIdLyElofFUOsAsgmfdgs+W7qT5MqnQyLzJRgptJ5i3jDwHg==}
+  discord-api-types@0.38.64:
+    resolution: {integrity: sha512-86cY141WU4rnn8sa0wBrfth/p3k5fIxUSu4qAMD1R0gzDWlBfDGEhxT/mk7x4HXQ0SLSp8qpuYebbP6rUgydGg==}
 
-  discord.js@14.28.1:
-    resolution: {integrity: sha512-Je5OcqgurnIUQK4vR+gQnmzOf/lNQsD6d/UkV8ZOj+bFa5zJXPyiGXlbywp2EagwshVT18y7YNQNSRd3FjYkDw==}
+  discord.js@14.29.0:
+    resolution: {integrity: sha512-zx4AikaeHwGD5wePz4h7GO9cZ4mztuolSxkTurwbTkJPcVNeTj65na/oYE8SVskGHspi4ryvQeQq/HAkXw24PA==}
     engines: {node: '>=18'}
 
   doctrine@2.1.0:
@@ -11338,6 +11338,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   twoslash-protocol@0.3.9:
     resolution: {integrity: sha512-9/iwp+CXOnjFMPQuPL5PkuRbZnDoNpBvtJCLs9t8kDYkL3YHujbvnHfZA1i5fApDftVEdBw+T/4F+dH5kIzpYQ==}
@@ -12623,12 +12624,12 @@ snapshots:
       enabled: 2.0.0
       kuler: 2.0.0
 
-  '@discordjs/builders@1.15.0':
+  '@discordjs/builders@1.16.0':
     dependencies:
       '@discordjs/formatters': 0.6.2
       '@discordjs/util': 1.2.0
       '@sapphire/shapeshift': 4.0.0
-      discord-api-types: 0.38.63
+      discord-api-types: 0.38.64
       fast-deep-equal: 3.1.3
       ts-mixer: 6.0.4
       tslib: 2.8.1
@@ -12644,14 +12645,14 @@ snapshots:
       '@discordjs/ws': 2.0.4
       '@sapphire/snowflake': 3.5.5
       '@vladfrangu/async_event_emitter': 2.4.7
-      discord-api-types: 0.38.63
+      discord-api-types: 0.38.64
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
   '@discordjs/formatters@0.6.2':
     dependencies:
-      discord-api-types: 0.38.63
+      discord-api-types: 0.38.64
 
   '@discordjs/rest@2.6.3':
     dependencies:
@@ -12660,14 +12661,14 @@ snapshots:
       '@sapphire/async-queue': 1.5.5
       '@sapphire/snowflake': 3.5.5
       '@vladfrangu/async_event_emitter': 2.4.7
-      discord-api-types: 0.38.63
+      discord-api-types: 0.38.64
       magic-bytes.js: 1.13.1
       tslib: 2.8.1
       undici: 6.29.1
 
   '@discordjs/util@1.2.0':
     dependencies:
-      discord-api-types: 0.38.63
+      discord-api-types: 0.38.64
 
   '@discordjs/ws@1.2.3':
     dependencies:
@@ -12677,7 +12678,7 @@ snapshots:
       '@sapphire/async-queue': 1.5.5
       '@types/ws': 8.18.2
       '@vladfrangu/async_event_emitter': 2.4.7
-      discord-api-types: 0.38.63
+      discord-api-types: 0.38.64
       tslib: 2.8.1
       ws: 8.23.1
     transitivePeerDependencies:
@@ -12692,7 +12693,7 @@ snapshots:
       '@sapphire/async-queue': 1.5.5
       '@types/ws': 8.18.2
       '@vladfrangu/async_event_emitter': 2.4.7
-      discord-api-types: 0.38.63
+      discord-api-types: 0.38.64
       tslib: 2.8.1
       ws: 8.23.1
     transitivePeerDependencies:
@@ -16425,18 +16426,18 @@ snapshots:
 
   diff@8.0.4: {}
 
-  discord-api-types@0.38.63: {}
+  discord-api-types@0.38.64: {}
 
-  discord.js@14.28.1:
+  discord.js@14.29.0:
     dependencies:
-      '@discordjs/builders': 1.15.0
+      '@discordjs/builders': 1.16.0
       '@discordjs/collection': 1.5.3
       '@discordjs/formatters': 0.6.2
       '@discordjs/rest': 2.6.3
       '@discordjs/util': 1.2.0
       '@discordjs/ws': 1.2.3
       '@sapphire/snowflake': 3.5.5
-      discord-api-types: 0.38.63
+      discord-api-types: 0.38.64
       fast-deep-equal: 3.1.3
       lodash.snakecase: 4.1.1
       magic-bytes.js: 1.13.1
