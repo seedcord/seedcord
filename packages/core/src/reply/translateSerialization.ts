@@ -1,8 +1,8 @@
 // delete this once we're on @discordjs/builders 2, or rewrite it for its zod errors
 
 import { SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordError } from '@seedcord/errors/internal';
-import { allOf, oneOf, pluralize } from '@seedcord/utils/internal';
+import { allOf, oneOf, SeedcordError } from '@seedcord/errors/internal';
+import { pluralize } from '@seedcord/utils/internal';
 
 // the cap bounds the recursion because shapeshift aggregate errors nest
 const MAX_DEPTH = 8;

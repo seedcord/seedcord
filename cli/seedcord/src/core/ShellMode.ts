@@ -1,6 +1,5 @@
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordError } from '@seedcord/errors/internal';
-import { oneOf } from '@seedcord/utils/internal';
+import { oneOf, SeedcordError } from '@seedcord/errors/internal';
 import { ENVIRONMENT_KEYS, Envapter, Environment } from 'envapt';
 import { loadEnv } from 'vite';
 

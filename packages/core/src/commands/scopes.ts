@@ -1,4 +1,4 @@
-import { allOf } from '@seedcord/utils/internal';
+import { allOf } from '@seedcord/errors/internal';
 import { Routes } from 'discord-api-types/v10';
 
 import type { DeployTarget } from '#src/commands/deployTarget';

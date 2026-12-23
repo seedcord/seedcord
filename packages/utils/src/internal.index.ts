@@ -45,6 +45,5 @@ export type { IsDigits, StripZeros } from './numbers/IsDigits';
 export * from './objects/isPlainObject';
 export * from './objects/isStringArray';
 export * from './strings/buildSlashRoute';
-export * from './strings/listFormats';
 export * from './strings/pluralize';
 export * from './strings/routeLeavesOf';
