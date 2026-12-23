@@ -128,8 +128,8 @@ export async function searchPackages(): Promise<SearchPackage[]> {
         id,
         label,
         fullName: manifestName,
-        stable: versions.find((version) => version.channel === 'stable' && version.badge === 'latest')?.id ?? null,
-        prerelease: versions.find((version) => version.channel === 'prerelease')?.id ?? null
+        latest: versions.find((version) => version.isLatest)?.id ?? null,
+        prerelease: versions.find((version) => version.channel === 'prerelease' && !version.isLatest)?.id ?? null
     }));
 }
 

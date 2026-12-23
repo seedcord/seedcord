@@ -2,6 +2,11 @@ import { filterAsync } from 'es-toolkit';
 
 import type { DevEnvironment, EnvironmentModuleNode, Plugin } from 'vite';
 
+// vite also lists the file behind a ?url import as a node that only the ?url node imports
+function onlyItsOwnFileImports(mod: EnvironmentModuleNode): boolean {
+    return mod.importers.size > 0 && mod.importers.values().every((importer) => importer.file === mod.file);
+}
+
 export class ModuleCode {
     // vite empties transformResult before hotUpdate. the mappings are kept
     // because a blank line shifts the lines in a stack trace
@@ -25,7 +30,9 @@ export class ModuleCode {
 
     // a ?url import is just the file's path. editing the file doesn't change it
     public changed(environment: DevEnvironment, modules: EnvironmentModuleNode[]): Promise<EnvironmentModuleNode[]> {
-        return filterAsync(modules, async ({ id, url }) => {
+        // comparing its siblings' rebuilt code is enough because the bot loads the file only through them
+        const loaded = modules.filter((mod) => !onlyItsOwnFileImports(mod));
+        return filterAsync(loaded, async ({ id, url }) => {
             if (id === null) return true;
             const before = this.lastBuilt.get(id);
             if (!before) return true;

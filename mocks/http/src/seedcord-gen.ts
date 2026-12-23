@@ -21,6 +21,7 @@ declare module '@seedcord/http' {
         ping: { options: { detailed: { kind: 'boolean'; required: false } }; cache: 'cached' };
         roll: { options: { sides: { kind: 'integer'; required: false } }; cache: 'cached' };
         servers: { options: {}; cache: 'cached' };
+        showcase: { options: {}; cache: 'cached' };
     }
     interface UserContextMenuRegistry {
 

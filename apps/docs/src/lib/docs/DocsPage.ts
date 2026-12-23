@@ -1,11 +1,19 @@
 import { BRAND_COLORS } from '@seedcord/brand';
-import { buildPackageBasePath, DEFAULT_VERSION } from '@seedcord/docs-engine/client';
+import { buildPackageBasePath } from '@seedcord/docs-engine/client';
 import { ogPageCardAlt } from '@seedcord/ui/OgCard';
 
 import { CARD, TWIN } from '@seedcord/ui/PageAsset';
 import { plainSummary } from '#lib/docs/plainSummary';
 import { ENTITY_TONE_HEX } from '#lib/entityColors';
-import { canonicalUrl, OG_IMAGE_H, OG_IMAGE_W, OG_SITE_NAME, SITE_DESCRIPTION, SITE_NAME } from '#lib/site';
+import {
+    canonicalUrl,
+    latestPackagePath,
+    OG_IMAGE_H,
+    OG_IMAGE_W,
+    OG_SITE_NAME,
+    SITE_DESCRIPTION,
+    SITE_NAME
+} from '#lib/site';
 
 import type { EntityModel, PackageCatalogEntry, PackageVersionCatalog } from '#lib/docs/types';
 import type { OgPageCardProps } from '@seedcord/ui/OgCard';
@@ -71,8 +79,8 @@ interface PageFacts {
     image: string;
     markdownPath?: string;
     isArticle?: boolean;
-    // `undefined` marks the page noindex
     canonicalPath?: string | undefined;
+    indexed: boolean;
 }
 
 export class DocsPage {
@@ -92,20 +100,22 @@ export class DocsPage {
             title: `${SITE_NAME} API reference`,
             card: rootCard(),
             image: CARD.publicPath('/'),
-            canonicalPath: '/'
+            canonicalPath: '/',
+            indexed: true
         });
     }
 
     static forPackage(entry: PackageCatalogEntry, version: PackageVersionCatalog): DocsPage {
         const path = buildPackageBasePath(entry.manifestName, version.id);
-        const latestPath = buildPackageBasePath(entry.manifestName, DEFAULT_VERSION);
+        const latestPath = latestPackagePath(entry.manifestName);
         return new DocsPage({
             path,
             title: titleFor(`${entry.manifestName} ${version.label}`, entry.manifestName),
             card: packageCard(entry, version),
             image: CARD.publicPath(latestPath),
             markdownPath: TWIN.publicPath(path),
-            canonicalPath: latestPath
+            canonicalPath: latestPath,
+            indexed: true
         });
     }
 
@@ -120,16 +130,17 @@ export class DocsPage {
             title: titleFor(`${entity.name} · ${entity.manifestPackage}`, entity.manifestPackage),
             card: entityCard(entity, version),
             // only latest pages get a card
-            image: CARD.publicPath(canonicalPath ?? buildPackageBasePath(entity.manifestPackage, DEFAULT_VERSION)),
+            image: CARD.publicPath(canonicalPath ?? latestPackagePath(entity.manifestPackage)),
             markdownPath: TWIN.publicPath(path),
             isArticle: true,
-            canonicalPath
+            canonicalPath,
+            indexed: false
         });
     }
 
     // Next replaces the whole openGraph and twitter block per route
     metadata(): Metadata {
-        const { path, title, card, image, markdownPath, isArticle, canonicalPath } = this.facts;
+        const { path, title, card, image, markdownPath, isArticle, canonicalPath, indexed } = this.facts;
         const url = canonicalUrl(canonicalPath ?? path);
         // reduced to plain text because social embeds render markdown and newlines literally
         const description = truncate(plainSummary(card.description), DESCRIPTION_MAX);
@@ -144,8 +155,8 @@ export class DocsPage {
                 canonical: url,
                 ...(markdownPath && { types: { 'text/markdown': canonicalUrl(markdownPath) } })
             },
-            // google merges a canonical between near-duplicates. a symbol missing from latest doesn't have a page to merge into
-            ...(canonicalPath === undefined && { robots: { index: false, follow: true } }),
+            // google crawls only a few pages of seedcord.org each day, and we want it to crawl the guide
+            ...(!indexed && { robots: { index: false, follow: true } }),
             openGraph: {
                 type: isArticle ? 'article' : 'website',
                 siteName: OG_SITE_NAME,

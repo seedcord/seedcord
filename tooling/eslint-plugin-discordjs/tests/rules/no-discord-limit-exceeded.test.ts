@@ -175,9 +175,9 @@ ruleTester.run('no-discord-limit-exceeded', rule, {
             // seedcord row, this.instance resolves to ActionRowBuilder, over the 5 cap
             code: dedent`
                 import { RowComponent } from './seedcord';
-                class MyRow extends RowComponent<'button'> {
+                class MyRow extends RowComponent<'actions'> {
                     constructor() {
-                        super('button');
+                        super('actions');
                         this.instance.addComponents({}, {}, {}, {}, {}, {});
                     }
                 }

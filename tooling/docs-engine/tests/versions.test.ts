@@ -12,6 +12,7 @@ import type { PackageIndexEntry } from '#remote/index-json';
 
 const GATEWAY: PackageIndexEntry = {
     fullName: '@seedcord/gateway',
+    latest: '0.7.1',
     stable: {
         latest: '0.7.1',
         latestByMinor: { '0.5': '0.5.1', '0.6': '0.6.2', '0.7': '0.7.1' },
@@ -22,6 +23,7 @@ const GATEWAY: PackageIndexEntry = {
 
 const PAST_ONE: PackageIndexEntry = {
     fullName: 'seedcord',
+    latest: '4.3.1',
     stable: {
         latest: '4.3.1',
         latestByMinor: {
@@ -79,6 +81,7 @@ describe('versions', () => {
 
 const CORE: PackageIndexEntry = {
     fullName: '@seedcord/core',
+    latest: '0.9.2',
     stable: { latest: '0.9.2', latestByMinor: { '0.9': '0.9.2' }, latestByMajor: { '0': '0.9.2' } },
     prerelease: { latest: '0.2.1-next.0' }
 };
@@ -124,6 +127,7 @@ describe('replacementVersion', () => {
     it('keeps a prerelease when only another major has anything newer', () => {
         const entry: PackageIndexEntry = {
             fullName: 'seedcord',
+            latest: '1.8.0',
             stable: { latest: '1.8.0', latestByMinor: { '1.8': '1.8.0' }, latestByMajor: { '1': '1.8.0' } },
             prerelease: { latest: '2.0.0-next.1' }
         };
@@ -166,6 +170,7 @@ describe('replacementVersion', () => {
     it('moves a post-1.0 version to the newest of its major', () => {
         const entry: PackageIndexEntry = {
             fullName: 'seedcord',
+            latest: '2.1.0',
             stable: { latest: '2.1.0', latestByMinor: {}, latestByMajor: { '1': '1.4.2', '2': '2.1.0' } },
             prerelease: null
         };

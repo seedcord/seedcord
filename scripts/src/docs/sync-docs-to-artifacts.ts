@@ -2,17 +2,11 @@
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import {
-    buildIndex,
-    DocsEngine,
-    formatDisplayPackageName,
-    isPrerelease,
-    serializeProject
-} from '@seedcord/docs-engine';
+import { buildIndex, DocsEngine, formatDisplayPackageName, serializeProject } from '@seedcord/docs-engine';
 import { ApiDocsGenerator, documentedPackageNames } from '@seedcord/docs-generator';
 
 import { artifactKeys, isArtifactKey, versionDir } from '#src/docs/artifact-keys';
-import { deprecatedByPackage, withoutDeprecated } from '#src/docs/deprecated-versions';
+import { NpmRegistry } from '#src/docs/NpmRegistry';
 import { R2Bucket } from '#src/docs/R2Bucket';
 import { buildUnionInputs } from '#src/docs/union-inputs';
 import { workspaceOf } from '#src/docs/workspace-of';
@@ -94,7 +88,6 @@ async function emitVersionDir(engine: DocsEngine, pkg: PublishedPackage): Promis
         folder,
         fullName: pkg.name,
         version: pkg.version,
-        channel: isPrerelease(pkg.version) ? 'prerelease' : 'stable',
         entities: found.pages.toneMap(),
         description: found.manifest.description,
         workspace: workspaceOf(found.manifest.sources)
@@ -150,8 +143,12 @@ async function finalize(opts: Options, emitted: readonly EmittedEntry[]): Promis
     const bucket = R2Bucket.fromEnv(opts.bucket, opts.prefix);
 
     const remote = await bucket.getIndex();
-    const union = buildUnionInputs(remote, emitted);
-    const inputs = withoutDeprecated(union, await deprecatedByPackage(union, (message) => console.warn(message)));
+    const fullNames = new Set([
+        ...Object.values(remote?.packages ?? {}).map((entry) => entry.fullName),
+        ...emitted.map((entry) => entry.fullName)
+    ]);
+    const registry = await NpmRegistry.read(fullNames, (message) => console.warn(message));
+    const inputs = buildUnionInputs(remote, emitted, registry);
     const index = buildIndex(inputs, { updatedAt: new Date().toISOString() });
 
     // already-uploaded versions are immutable. skip them on a re-run.

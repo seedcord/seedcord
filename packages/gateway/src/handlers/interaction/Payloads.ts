@@ -6,6 +6,7 @@ import type {
     ChannelSelectMenuInteraction,
     ChatInputCommandInteraction,
     MentionableSelectMenuInteraction,
+    MenuActionItemInteraction,
     MessageContextMenuCommandInteraction,
     ModalSubmitInteraction,
     RoleSelectMenuInteraction,
@@ -25,6 +26,7 @@ export interface Payloads<Cache extends CacheType = CacheType> {
     readonly [InteractionKind.RoleMenu]: RoleSelectMenuInteraction<Cache>;
     readonly [InteractionKind.ChannelMenu]: ChannelSelectMenuInteraction<Cache>;
     readonly [InteractionKind.MentionableMenu]: MentionableSelectMenuInteraction<Cache>;
+    readonly [InteractionKind.MenuActionItem]: MenuActionItemInteraction<Cache>;
     readonly [InteractionKind.MessageContextMenu]: MessageContextMenuCommandInteraction<Cache>;
     readonly [InteractionKind.UserContextMenu]: UserContextMenuCommandInteraction<Cache>;
 }

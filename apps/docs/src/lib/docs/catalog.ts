@@ -9,6 +9,8 @@ import {
 } from '@seedcord/docs-engine';
 import { cache } from 'react';
 
+import { latestPackagePath } from '#lib/site';
+
 import { getDocsEngine } from './engine';
 
 import type { DocsCatalog, PackageCatalogEntry, PackageVersionCatalog } from './types';
@@ -32,17 +34,19 @@ function buildVersions(fullName: string, entry: PackageIndexEntry): PackageVersi
         categories: []
     });
 
-    const { stable } = entry;
+    const { stable, latest } = entry;
     const prerelease = servedPrerelease(entry);
     const stableVersions = stable
         ? servedStableVersions(stable).map((id) => {
-              const isLatest = id === stable.latest;
+              const isLatest = id === latest;
               return version(id, 'stable', isLatest, isLatest ? 'latest' : null);
           })
         : [];
 
-    // a package with only pre-releases serves its newest one at /latest/
-    const prereleaseVersions = prerelease ? [version(prerelease, 'prerelease', !stable, 'next')] : [];
+    const prereleaseIsLatest = prerelease === latest;
+    const prereleaseVersions = prerelease
+        ? [version(prerelease, 'prerelease', prereleaseIsLatest, prereleaseIsLatest ? 'latest' : 'next')]
+        : [];
 
     return [...stableVersions, ...prereleaseVersions];
 }
@@ -118,7 +122,7 @@ export async function findPackageVersion(packageId: string, versionId: string): 
 }
 
 export function servedAtLatest(version: PackageVersionCatalog, manifestName: string): PackageVersionCatalog {
-    return { ...version, basePath: buildPackageBasePath(manifestName, DEFAULT_VERSION) };
+    return { ...version, basePath: latestPackagePath(manifestName) };
 }
 
 export function withVersion(catalog: DocsCatalog, packageId: string, version: PackageVersionCatalog): DocsCatalog {

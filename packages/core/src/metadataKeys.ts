@@ -12,6 +12,7 @@ export enum InteractionKind {
     RoleMenu = 'roleMenu',
     ChannelMenu = 'channelMenu',
     MentionableMenu = 'mentionableMenu',
+    MenuActionItem = 'menuActionItem',
     MessageContextMenu = 'messageContextMenu',
     UserContextMenu = 'userContextMenu',
     Autocomplete = 'autocomplete'
@@ -22,12 +23,9 @@ export enum InteractionKind {
  */
 export type MiddlewareKind = ExcludeStrict<InteractionKind, InteractionKind.Autocomplete>;
 
-// Extract keeps a kind added to the enum out of here until a custom ID can route to it
 /** @internal */
-export type ComponentKind = ExtractStrict<
+export type MenuKind = ExtractStrict<
     InteractionKind,
-    | InteractionKind.Button
-    | InteractionKind.Modal
     | InteractionKind.StringMenu
     | InteractionKind.UserMenu
     | InteractionKind.RoleMenu
@@ -36,7 +34,9 @@ export type ComponentKind = ExtractStrict<
 >;
 
 /** @internal */
-export type MenuKind = ExcludeStrict<ComponentKind, InteractionKind.Button | InteractionKind.Modal>;
+export type ComponentKind =
+    | MenuKind
+    | ExtractStrict<InteractionKind, InteractionKind.Button | InteractionKind.Modal | InteractionKind.MenuActionItem>;
 
 // Symbol.for so a second copy of this module reads the same slots
 export const CommandMetadataKey = Symbol.for('seedcord:command:metadata');
@@ -60,6 +60,7 @@ export const InteractionRouteKeys: Record<InteractionKind, symbol> = {
     [InteractionKind.RoleMenu]: Symbol.for('seedcord:interaction:role-menu'),
     [InteractionKind.ChannelMenu]: Symbol.for('seedcord:interaction:channel-menu'),
     [InteractionKind.MentionableMenu]: Symbol.for('seedcord:interaction:mentionable-menu'),
+    [InteractionKind.MenuActionItem]: Symbol.for('seedcord:interaction:menu-action-item'),
     [InteractionKind.MessageContextMenu]: Symbol.for('seedcord:interaction:message-context-menu'),
     [InteractionKind.UserContextMenu]: Symbol.for('seedcord:interaction:user-context-menu'),
     [InteractionKind.Autocomplete]: Symbol.for('seedcord:interaction:autocomplete')

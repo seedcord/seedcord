@@ -7,10 +7,15 @@ import {
     tryParse
 } from 'verkit';
 
-import type { PackageIndexEntry } from '#remote/index-json';
+import type { Channel, PackageIndexEntry } from '#remote/index-json';
 
 export function isPrerelease(version: string): boolean {
     return versionIsPrerelease(version) === true;
+}
+
+// the sync stores a version in this channel's R2 folder, even when the index serves it as latest
+export function channelOf(version: string): Channel {
+    return isPrerelease(version) ? 'prerelease' : 'stable';
 }
 
 function sortVersionsDesc(versions: readonly string[]): string[] {

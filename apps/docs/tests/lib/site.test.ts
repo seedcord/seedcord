@@ -93,14 +93,18 @@ describe('DocsPage.metadata', () => {
         expect(images[0]?.alt).toBe('A seedcord card reading @seedcord/types, labelled package, 0.13.0');
     });
 
-    it("removes a page from the index once the latest version doesn't have a canonical for it", () => {
-        const meta = DocsPage.forEntity(ENTITY_PATH, entity('Gone', 'x'), VERSION, undefined).metadata();
-        expect(meta.robots).toEqual({ index: false, follow: true });
+    it('keeps symbol pages out of the index and follows their links', () => {
+        const pages = [
+            DocsPage.forEntity(ENTITY_PATH, entity('Here', 'x'), VERSION, ENTITY_PATH),
+            DocsPage.forEntity(ENTITY_PATH, entity('Gone', 'x'), VERSION, undefined)
+        ];
+        for (const page of pages) expect(page.metadata().robots).toEqual({ index: false, follow: true });
     });
 
-    it("doesn't set robots on a page that has a canonical", () => {
-        const meta = DocsPage.forEntity(ENTITY_PATH, entity('Here', 'x'), VERSION, ENTITY_PATH).metadata();
-        expect(meta.robots).toBeUndefined();
+    it('keeps the page at /docs and package overviews in the index', () => {
+        for (const page of [DocsPage.root(), DocsPage.forPackage(ENTRY, VERSION)]) {
+            expect(page.metadata().robots).toBeUndefined();
+        }
     });
 
     it('points an older page at its twin in the latest version', () => {

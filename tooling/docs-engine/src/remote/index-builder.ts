@@ -7,6 +7,7 @@ export interface PackageVersionsInput {
     folder: string;
     fullName: string;
     versions: readonly string[];
+    npmLatest?: string;
     entities?: Record<string, EntityTone>;
     description?: string;
     workspace?: string;
@@ -23,9 +24,9 @@ const DEFAULT_PATH_TEMPLATES = {
 } as const;
 
 /**
- * Assemble an {@link IndexJson} from each package's full version list. Stable versions set `latest`
- * and the per-minor and per-major line-head maps. The newest prerelease becomes `prerelease.latest`.
- * It skips invalid version strings.
+ * Assemble an {@link IndexJson} from each package's full version list. {@link latestOf} picks each
+ * entry's `latest`. Stable versions set `stable.latest` and the per-minor and per-major line-head maps.
+ * The newest prerelease becomes `prerelease.latest`. It skips invalid version strings.
  */
 export function buildIndex(packages: readonly PackageVersionsInput[], options: BuildIndexOptions): IndexJson {
     const entries: Record<string, PackageIndexEntry> = {};
@@ -48,6 +49,7 @@ function buildEntry(pkg: PackageVersionsInput): PackageIndexEntry {
 
     const entry: PackageIndexEntry = {
         fullName: pkg.fullName,
+        latest: latestOf(valids, pkg.npmLatest) ?? null,
         stable: buildStable(stable),
         prerelease: buildPrerelease(pre)
     };
@@ -67,10 +69,15 @@ function buildEntry(pkg: PackageVersionsInput): PackageIndexEntry {
     return entry;
 }
 
-/** The highest stable version in a list, ignoring prereleases and anything unparseable. */
-export function newestStable(versions: readonly string[]): string | undefined {
-    const stable = versions.filter((version) => isValid(version) && !isPrerelease(version));
-    return stable.sort(compareReversed)[0];
+/**
+ * The version `/latest/` serves: npm's latest tag when the docs have that version, otherwise the newest
+ * stable version, otherwise the newest prerelease. It ignores anything unparseable.
+ */
+export function latestOf(versions: readonly string[], npmLatest: string | undefined): string | undefined {
+    const valids = versions.filter((version) => isValid(version)).toSorted(compareReversed);
+    // the tag only counts once the docs have that version because npm can tag a version before its docs sync
+    if (npmLatest !== undefined && valids.includes(npmLatest)) return npmLatest;
+    return valids.find((version) => !isPrerelease(version)) ?? valids[0];
 }
 
 function buildStable(versions: readonly string[]): StableChannel | null {

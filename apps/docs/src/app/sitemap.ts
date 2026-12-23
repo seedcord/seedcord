@@ -1,18 +1,15 @@
-import { docsRoutes } from '#lib/docs/DocsRoute';
-import { canonicalUrl } from '#lib/site';
+import { loadDocsCatalog } from '#lib/docs/catalog';
+import { canonicalUrl, latestPackagePath } from '#lib/site';
 
 import type { MetadataRoute } from 'next';
 
 export const dynamic = 'force-static';
 
-// a versioned page has a canonical pointing to its latest url
+// symbol pages are missing here because DocsPage marks them noindex
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    const routes = await docsRoutes();
-    return routes.reduce<MetadataRoute.Sitemap>(
-        (entries, route) => {
-            if (route.isLatest) entries.push({ url: canonicalUrl(route.path) });
-            return entries;
-        },
-        [{ url: canonicalUrl('/') }]
-    );
+    const catalog = await loadDocsCatalog();
+    return [
+        { url: canonicalUrl('/') },
+        ...catalog.map((entry) => ({ url: canonicalUrl(latestPackagePath(entry.manifestName)) }))
+    ];
 }

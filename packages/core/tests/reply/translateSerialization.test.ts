@@ -63,7 +63,7 @@ describe('translateSerializationError', () => {
             new SectionBuilder().addTextDisplayComponents(new TextDisplayBuilder().setContent('hi')).toJSON()
         );
         const message = messageOf(thrown, 'SectionBuilder', 1);
-        expect(message).toContain('need a ButtonBuilder or ThumbnailBuilder, got nothing');
+        expect(message).toContain('need a ButtonBuilder, OverflowMenuBuilder, or ThumbnailBuilder, got nothing');
     });
 
     it('prefixes the failing property path from a keyed aggregate', () => {

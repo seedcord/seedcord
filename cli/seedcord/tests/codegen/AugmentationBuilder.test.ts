@@ -204,10 +204,10 @@ describe('AugmentationBuilder', () => {
                 .setName('req')
                 .setDescription('d')
                 .addStringOption((o) => o.setName('rs').setDescription('d').setRequired(true))
-                .addStringOption((o) => o.setName('os').setDescription('d'))
                 .addIntegerOption((o) => o.setName('ri').setDescription('d').setRequired(true))
-                .addBooleanOption((o) => o.setName('ob').setDescription('d'))
                 .addUserOption((o) => o.setName('ru').setDescription('d').setRequired(true))
+                .addStringOption((o) => o.setName('os').setDescription('d'))
+                .addBooleanOption((o) => o.setName('ob').setDescription('d'))
         );
 
         expect(tables).toEqual({

@@ -39,6 +39,7 @@ const RESOLVED = {
 
 const INDEX_ENTRY: PackageIndexEntry = {
     fullName: '@seedcord/gateway',
+    latest: '0.7.1',
     stable: { latest: '0.7.1', latestByMinor: { '0.5': '0.5.1', '0.7': '0.7.1' }, latestByMajor: { '0': '0.7.1' } },
     prerelease: null,
     entities: { gated: 'function' }

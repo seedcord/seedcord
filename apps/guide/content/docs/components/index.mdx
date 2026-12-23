@@ -24,7 +24,7 @@ export class BanCard extends BuilderComponent<'container'> {
 
 `'container'` appears twice in the sample because the `super()` argument picks which builder seedcord constructs, and the generic gives `this.instance` that builder's type. TS will show you red squiggles if they don't match.
 
-`name` and `reason` arrive through the constructor, so one `BanCard` covers every ban card your bot sends. Your ban handler passes its own values, and the next handler that needs a card just imports the same file.
+`name` and `reason` arrive through the constructor, so one `BanCard` covers every ban card your bot sends. Your ban handler can pass its own values, and the next handler that needs a card can just import the same file.
 
 To reword the card, you only change one line in `BanCard.ts`, and _every_ handler that sends one gets the new wording.
 
@@ -61,7 +61,7 @@ Reading `.component` also applies your [bot color](#your-bot-color). The color r
 
 seedcord imports your commands, handlers, events, and subscribers from the paths you set in your bot config. Your own code imports a component directly, so your config never mentions that folder. Make one anyway, at `src/components`, and think in building blocks.
 
-A container is a building block, and so is a text display, a row of buttons, a modal, or a row of inputs. So is a menu builder that creates its values dynamically or adds items conditionally. Each one is a `BuilderComponent` or `RowComponent` subclass in that folder. Your handlers import the ones they send.
+A container is a building block, and so is a text display, a row of buttons, a modal, or a row of inputs. So is a menu builder that creates its values dynamically or adds items conditionally. Each one is a `BuilderComponent` or `RowComponent` subclass in that folder. Then each handler can import the ones it sends.
 
 For example, you put a `BanCard` and a `BanActions` row of buttons in that folder, and your `Ban` handler imports both.
 
@@ -79,7 +79,7 @@ src/
 
 ## A row of buttons
 
-`ActionRowBuilder` is generic over the components inside it, so without seedcord you'd have to write the child builder into the type every time. [`RowComponent`](ref:core/RowComponent) takes a key and does that for you, typing `this.instance` to whatever the row holds. A row holds buttons or one select menu.
+`ActionRowBuilder` is generic over the components inside it, so without seedcord you'd have to write the child builder into the type every time. [`RowComponent`](ref:core/RowComponent) takes a key and does that for you, typing `this.instance` to whatever the row holds. An `actions` row holds buttons and [overflow menus](/components/actions#overflow-menus). A `menu_*` row holds one select menu.
 
 ```ts twoslash title="src/components/BanActions.ts"
 import { ButtonBuilder } from '@discordjs/builders';
@@ -88,9 +88,9 @@ import { ButtonStyle } from 'discord.js';
 // ---cut---
 export const AppealId = new CustomId('appeal').snowflake('userId');
 
-export class BanActions extends RowComponent<'button'> {
+export class BanActions extends RowComponent<'actions'> {
     constructor(userId: string) {
-        super('button');
+        super('actions');
 
         this.instance.addComponents(
             new ButtonBuilder()
@@ -102,7 +102,7 @@ export class BanActions extends RowComponent<'button'> {
 }
 ```
 
-`AppealId` sits outside the class, exported. The button encodes a `userId` into it. Discord sends that same string back when someone clicks, and your handler imports `AppealId` to decode it.
+`AppealId` sits outside the class, exported. The button encodes a `userId` into it. Discord sends that same string back when someone clicks, and your handler has to import `AppealId` to decode it.
 
 Keep that declaration in the file with the component that encodes it. Both sides read the field names off one [`CustomId`](ref:custom-id/CustomId), so a rename can't reach one and miss the other.
 
@@ -116,24 +116,61 @@ The `@seedcord/no-djs-builder-import` lint rule flags every runtime import of a 
 
 </Callout>
 
+## Collapsible sections
+
+A long message, like a server's rules or an FAQ, is easier to read when people open only the parts they need. A [collapsible](https://docs.discord.com/developers/components/reference#collapsible) shows a list of labels, and someone can click a label to open the components under it.
+
+```ts twoslash title="src/components/RulesCard.ts"
+import { CollapsibleItemBuilder } from '@discordjs/builders';
+import { BuilderComponent } from '@seedcord/gateway';
+
+export class RulesCard extends BuilderComponent<'collapsible'> {
+    constructor() {
+        super('collapsible');
+
+        this.instance.addItems(
+            this.rule(
+                'Be kind',
+                'No insults, no slurs.'
+            ).setExpanded(true),
+            this.rule('No spam', 'One message per question.')
+        );
+    }
+
+    private rule(
+        label: string,
+        body: string
+    ): CollapsibleItemBuilder {
+        return new CollapsibleItemBuilder()
+            .setLabel(label)
+            .addTextDisplayComponents((text) =>
+                text.setContent(body)
+            );
+    }
+}
+```
+
+You can send a collapsible at the top of a message or add it inside a container.
+
 ## Which builder each key wraps
 
-Both the generic and the `super()` call take one of these keys.
+A `BuilderComponent` takes one of these keys in both its generic and its `super()` call.
 
 {/* prettier-ignore-start */}
 
 | what you are building | keys |
 | --- | --- |
-| a message, ComponentsV2 | `container`, `text_display`, `section`, `separator`, `media`, `file` |
+| a message, ComponentsV2 | `container`, `text_display`, `section`, `separator`, `media`, `file`, `collapsible`, `collapsible_item` |
 | an embed | `embed` |
 | a command definition | `command`, `context_menu`, `subcommand`, `group` |
-| a modal | `modal`, `label`, `text_input`, `file_upload`, `checkbox`, `checkbox_group`, `checkbox_group_option`, `radio_group`, `radio_group_option` |
-| a row child | `button`, `menu_string`, `menu_user`, `menu_role`, `menu_channel`, `menu_mentionable` |
+| a modal | `modal`, `label`, `text_input`, `file_upload`, `checkbox`, `checkbox_group`, `checkbox_group_option`, `radio_group`, `radio_group_option`, `color_picker` |
+| a row child | `button`, `overflow_menu`, `menu_string`, `menu_user`, `menu_role`, `menu_channel`, `menu_mentionable` |
 | one option inside a string menu | `menu_option_string` |
+| a group or an item inside an overflow menu | `overflow_menu_group`, `menu_action_item` |
 
 {/* prettier-ignore-end */}
 
-`BuilderComponent` takes every key in that table. The six row-child keys also work with `RowComponent`, which wraps each one in an `ActionRowBuilder`. So `RowComponent<'button'>` types `this.instance` as a row of buttons. `BuilderComponent<'button'>` types it as the bare `ButtonBuilder` you would add to one.
+`RowComponent` wraps its children in an `ActionRowBuilder` and takes its own keys: `actions`, `menu_string`, `menu_user`, `menu_role`, `menu_channel`, and `menu_mentionable`. So `RowComponent<'actions'>` types `this.instance` as the whole row, and `BuilderComponent<'button'>` types it as one `ButtonBuilder`.
 
 ## Your bot color
 
@@ -270,9 +307,9 @@ import { ButtonBuilder } from '@discordjs/builders';
 import { Emojis, RowComponent } from '@seedcord/gateway';
 import { ButtonStyle } from 'discord.js';
 
-class ConfirmRow extends RowComponent<'button'> {
+class ConfirmRow extends RowComponent<'actions'> {
     constructor(confirmId: string) {
-        super('button');
+        super('actions');
         // ---cut---
         this.instance.addComponents(
             new ButtonBuilder()
@@ -286,7 +323,7 @@ class ConfirmRow extends RowComponent<'button'> {
 }
 ```
 
-seedcord stops startup when a name won't resolve, and the error lists every failure at once. For a file you haven't uploaded yet, it tells you to run `seedcord emojis push`. An edge bot gets its ids at [build time](/build/workers), so there `seedcord build` fails with the same error. `Emojis` throws when you read a key before startup fills it.
+seedcord stops startup when a name won't resolve, and the error lists every failure at once. For a file you haven't uploaded yet, it tells you to run `seedcord emojis push`. An edge bot gets its ids at [build time](/build/workers), so `seedcord build` fails with the same error there. `Emojis` throws when you read a key before startup fills it.
 
 <Callout type="transport" only="gateway">
 
@@ -351,4 +388,4 @@ Three things differ from a `BuilderComponent`:
 
 - **On Workers, keep renders out of the files that `bot.ts` imports.** Those files load at global scope, where Cloudflare blocks random values, and the renderer generates random ids. Handler files can render while they load.
 - **Set the color yourself.** `botColor` only applies when you read `.component`, so pass `accent_color` on each `Container`.
-- **Handle interactions with seedcord's [component handlers](/components/buttons).** Set each component's `custom_id` with `encode()` from a [`CustomId`](ref:custom-id/CustomId) because a handler's route only matches those. `onClick` on a dressed `Button` requires dressed's own callback handler, which seedcord doesn't run, so leave that out.
+- **Handle interactions with seedcord's [component handlers](/components/actions).** Set each component's `custom_id` with `encode()` from a [`CustomId`](ref:custom-id/CustomId) because a handler's route only matches those. `onClick` on a dressed `Button` requires dressed's own callback handler, which seedcord doesn't run, so leave that out.

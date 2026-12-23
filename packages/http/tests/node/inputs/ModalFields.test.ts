@@ -367,6 +367,38 @@ describe('radio groups and checkboxes', () => {
     });
 });
 
+describe('color pickers', () => {
+    const fields = new ModalFields(
+        submission([
+            labelled(1, { type: ComponentType.ColorPicker, id: 2, custom_id: 'accent', value: 0x45_a4_4f }),
+            labelled(3, { type: ComponentType.ColorPicker, id: 4, custom_id: 'black', value: 0 }),
+            labelled(5, { type: ComponentType.ColorPicker, id: 6, custom_id: 'skipped', value: null })
+        ])
+    );
+
+    it('reads the picked color as an rgb integer', () => {
+        expect(fields.getPickedColor('accent')).toBe(0x45_a4_4f);
+    });
+
+    it('reads black as 0 even when the color is required', () => {
+        expect(fields.getPickedColor('black', true)).toBe(0);
+    });
+
+    it('returns null for a skipped picker and throws on a required one', () => {
+        expect(fields.getPickedColor('skipped')).toBeNull();
+        expect(codeFrom(() => fields.getPickedColor('skipped', true))).toBe(SeedcordErrorCode.ModalFieldEmpty);
+    });
+
+    it('treats an absent color the same as a null one', () => {
+        // justified: discord.js guards this key against an absent value
+        const bare = { type: ComponentType.ColorPicker, id: 2, custom_id: 'accent' } as unknown as ModalSubmitComponent;
+        const empty = new ModalFields(submission([labelled(1, bare)]));
+
+        expect(empty.getPickedColor('accent')).toBeNull();
+        expect(codeFrom(() => empty.getPickedColor('accent', true))).toBe(SeedcordErrorCode.ModalFieldEmpty);
+    });
+});
+
 describe('payloads the pinned types forbid', () => {
     it('reports a component kind newer than the pinned discord-api-types', () => {
         // justified: no member of the union covers an unknown type

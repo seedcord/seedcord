@@ -36,7 +36,7 @@ export class RolesList extends SlashHandler<'roles'> {
 }
 ```
 
-`prefix` sets the route that every nav button has, the same way a [`CustomId`](ref:custom-id/CustomId) prefix sets one. A click routes by its prefix alone, so pick a name that nothing else in your bot uses.
+`prefix` sets the route that every nav button has, the same way a [`CustomId`](ref:custom-id/CustomId) prefix sets one. A click routes by its prefix alone, so pick a name that's unique in your bot.
 
 The paginator builds its own nav handler and puts it on [`Roles.Handler`](ref:gateway/Paginator.Handler). Extend that with an empty body, pass `Roles.cursor` to [`@ButtonRoute`](ref:core/ButtonRoute), and export it from wherever seedcord scans your handlers. Clicks don't route until that class exists.
 
@@ -82,7 +82,7 @@ The loader receives a [`PageContext`](ref:gateway/PageContext), which has `guild
 
 Every nav click edits the message that `start()` sent, and one `ephemeral` covers the whole run. Only the person who ran the command sees an ephemeral list, so each person browses their own copy.
 
-If you set `ephemeral: false`, or leave it out on a bot whose [default is public](/replying#make-replies-public-by-default), the list is public. Anyone who can see the message can then click a nav button, and the click changes the page for _everyone_. To keep the list public but let only one person click, you'll need to [page it yourself](/components/pagination-headless) with their id in the custom id. Then compare it to `this.user.id`, [like the ticket's close button does](/components/buttons#who-can-click-a-button).
+If you set `ephemeral: false`, or leave it out on a bot whose [default is public](/replying#make-replies-public-by-default), the list will be public. Anyone who can see the message can then click a nav button, and the click changes the page for _everyone_. To keep the list public but let only one person click, you'll need to [page it yourself](/components/pagination-headless) with their id in the custom id. Then compare it to `this.user.id`, [like the ticket's close button does](/components/actions#who-can-click-a-button).
 
 ## Rendering each item
 
@@ -121,14 +121,14 @@ export const Reports = new Paginator({
 
 <Callout type="warning">
 
-Make sure you return the `ReportRow` itself, without `.component`, because seedcord reads `.component` from it.
+Make sure you return the `ReportRow` itself (without `.component`) because seedcord reads `.component` from it.
 
 </Callout>
 
 One page can mix both forms. Each `ReportRow` breaks the run of text lines and renders as its own block, in the same order as your items.
 
-On the next three pages, you take over one of the jobs that seedcord was doing for you:
+On each of the next three pages, you take over one job that the paginator does for you:
 
-- [Sources](/components/pagination-sources) pages a list too large to load whole, and shows how to write your own source.
+- [Sources](/components/pagination-sources) shows how to page a list too large to load whole, and how to write your own source.
 - [Custom rendering](/components/pagination-render) replaces the message, nav buttons included.
 - [Paging it yourself](/components/pagination-headless) uses the page math without the paginator.

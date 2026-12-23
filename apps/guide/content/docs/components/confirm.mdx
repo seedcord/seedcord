@@ -111,9 +111,9 @@ import {
 } from '@seedcord/gateway';
 import { ButtonStyle } from 'discord.js';
 
-class GrantRow extends RowComponent<'button'> {
+class GrantRow extends RowComponent<'actions'> {
     constructor(ids: { confirm: string; cancel: string }) {
-        super('button');
+        super('actions');
 
         this.instance.addComponents(
             new ButtonBuilder()

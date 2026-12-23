@@ -91,7 +91,12 @@ export function fixtureEngine(
         updatedAt: '2026-10-02T00:00:00.000Z',
         pathTemplates: { stable: '{name}/{version}/project.json', prerelease: '{name}/next/{version}/project.json' },
         packages: {
-            [folder]: { fullName, stable: { latest, latestByMinor, latestByMajor: { '0': latest } }, prerelease: null }
+            [folder]: {
+                fullName,
+                latest,
+                stable: { latest, latestByMinor, latestByMajor: { '0': latest } },
+                prerelease: null
+            }
         }
     };
 

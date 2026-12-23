@@ -1,7 +1,7 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 import { extendsDjsType } from './typeUtils';
-import { propertyKeyIs } from './utils';
+import { collectChain, methodName, propertyKeyIs } from './utils';
 
 import type { ParserServicesWithTypeInformation, TSESTree } from '@typescript-eslint/utils';
 import type * as ts from 'typescript';
@@ -14,12 +14,54 @@ const V2_BUILDERS = new Set([
     'MediaGalleryBuilder',
     'FileBuilder',
     'SeparatorBuilder',
-    'ThumbnailBuilder'
+    'ThumbnailBuilder',
+    'CollapsibleBuilder'
 ]);
+
+const ACTION_ROW = 'ActionRowBuilder';
+const OVERFLOW_MENU = 'OverflowMenuBuilder';
+const ROW_REPLACER = 'setComponents';
+const ROW_FILLERS = new Set(['addComponents', ROW_REPLACER]);
+
+// a union like `ButtonBuilder | OverflowMenuBuilder` can still be a button at run time
+function isOnlyMenus(type: ts.Type, checker: ts.TypeChecker): boolean {
+    const members = type.isUnion() ? type.types : [type];
+    return members.every((member) => extendsDjsType(checker, member, OVERFLOW_MENU));
+}
+
+function rowTypeHoldsOnlyMenus(type: ts.Type, checker: ts.TypeChecker): boolean {
+    if (!extendsDjsType(checker, type, ACTION_ROW)) return false;
+    const components = type.getProperty('components');
+    if (components === undefined) return false;
+    const held = checker.getTypeOfSymbol(components).getNumberIndexType();
+    return held !== undefined && isOnlyMenus(held, checker);
+}
 
 // the base-chain walk also catches user subclasses of a v2 builder
 function isV2Type(type: ts.Type, checker: ts.TypeChecker): boolean {
-    return extendsDjsType(checker, type, V2_BUILDERS);
+    return extendsDjsType(checker, type, V2_BUILDERS) || rowTypeHoldsOnlyMenus(type, checker);
+}
+
+// only ActionRowBuilder's addComponents and setComponents accept an overflow menu
+function rowCallAddsMenu(
+    element: TSESTree.Node,
+    services: ParserServicesWithTypeInformation,
+    checker: ts.TypeChecker
+): boolean {
+    if (element.type !== AST_NODE_TYPES.CallExpression) return false;
+    // the loop reaches a setComponents before the calls that it replaced because collectChain lists the last call first
+    for (const call of collectChain(element)) {
+        const name = methodName(call);
+        if (name === undefined || !ROW_FILLERS.has(name)) continue;
+        const addsMenu = call.arguments.some((arg) => {
+            const argType = services.getTypeAtLocation(arg.type === AST_NODE_TYPES.SpreadElement ? arg.argument : arg);
+            // addComponents also takes an array
+            return isOnlyMenus(argType.getNumberIndexType() ?? argType, checker);
+        });
+        if (addsMenu) return true;
+        if (name === ROW_REPLACER) return false;
+    }
+    return false;
 }
 
 function arrayHoldsV2(type: ts.Type | undefined, checker: ts.TypeChecker): boolean {
@@ -38,7 +80,9 @@ function componentsValueIsV2(
             if (element.type === AST_NODE_TYPES.SpreadElement) {
                 return arrayHoldsV2(services.getTypeAtLocation(element.argument), checker);
             }
-            return isV2Type(services.getTypeAtLocation(element), checker);
+            return (
+                isV2Type(services.getTypeAtLocation(element), checker) || rowCallAddsMenu(element, services, checker)
+            );
         });
     }
     return arrayHoldsV2(services.getTypeAtLocation(value), checker);

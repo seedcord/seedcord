@@ -181,7 +181,7 @@ function entityFromEntry(entry: PackageIndexEntry, slug: string, activeVersion?:
     if (!tone) return null;
 
     // link to the version the reader is viewing
-    const version = activeVersion ?? entry.stable?.latest ?? entry.prerelease?.latest;
+    const version = activeVersion ?? entry.latest;
     if (!version) return null;
 
     const fragment = segments.length > 1 ? segments[1] : undefined;

@@ -23,7 +23,7 @@ export type FaultSource = InteractionFaultSource | EventFaultSource;
  */
 export interface InteractionFaultSource {
     readonly kind: 'interaction';
-    readonly interactionKind: 'slash' | 'context-menu' | 'button' | 'select' | 'modal';
+    readonly interactionKind: 'slash' | 'context-menu' | 'button' | 'select' | 'menu-action-item' | 'modal';
     /** Slash or context-menu command name, null for component and modal interactions. */
     readonly command: string | null;
     /** Component or modal customId, null for slash and context-menu interactions. */

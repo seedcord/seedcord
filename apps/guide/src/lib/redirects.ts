@@ -24,7 +24,8 @@ export const RENAMED_PAGES: Record<string, string> = {
     '/writing-plugins/local-testing': '/writing-plugins/publishing',
     '/tooling/build': '/build/server',
     '/tooling/logging': '/built-ins/logging',
-    '/tooling/logger-config': '/built-ins/logger-config'
+    '/tooling/logger-config': '/built-ins/logger-config',
+    '/components/buttons': '/components/actions'
 };
 
 function withoutTrailingSlash(pathname: string): string {

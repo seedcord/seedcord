@@ -46,6 +46,7 @@ export function emptyRouteMaps<Slots extends HandlerSlots, Extra extends object 
         [InteractionKind.RoleMenu]: new Map(),
         [InteractionKind.ChannelMenu]: new Map(),
         [InteractionKind.MentionableMenu]: new Map(),
+        [InteractionKind.MenuActionItem]: new Map(),
         [InteractionKind.Modal]: new Map()
     };
 }
@@ -66,6 +67,7 @@ export function unhandledSlots<Repliable, Autocomplete>(
         [InteractionKind.RoleMenu]: repliable,
         [InteractionKind.ChannelMenu]: repliable,
         [InteractionKind.MentionableMenu]: repliable,
+        [InteractionKind.MenuActionItem]: repliable,
         [InteractionKind.Modal]: repliable,
         [InteractionKind.Autocomplete]: autocomplete
     };

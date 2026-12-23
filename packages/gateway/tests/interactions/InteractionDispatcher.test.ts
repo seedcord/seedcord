@@ -91,6 +91,17 @@ function fakeButton(customId: string) {
     };
 }
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- the type is the literal below
+function fakeMenuActionItem(customId: string) {
+    return {
+        ...fakeSlash('unused'),
+        customId,
+        componentType: 26,
+        isChatInputCommand: () => false,
+        isMenuActionItem: () => true
+    };
+}
+
 // justified: the route maps are private on the dispatcher
 function controllerOf(instance: Seedcord): PrivateInteractionDispatcher {
     return interactionsOf(instance.bot) as unknown as PrivateInteractionDispatcher;
@@ -373,6 +384,28 @@ describe('InteractionDispatcher Integration', () => {
         expect(interaction.reply).toHaveBeenCalledWith(
             expect.objectContaining({ components: [expect.objectContaining({ content: 'nothing here yet' })] })
         );
+    });
+
+    it('routes a menu action item click to the class on its @MenuActionItemRoute', async ({ bootWith }) => {
+        const { controller } = await bootWith(`
+            import { CustomId, MenuActionItemHandler, MenuActionItemRoute } from '${seedcordPath}';
+
+            const ArchiveId = new CustomId('archive').snowflake('threadId');
+
+            @MenuActionItemRoute(ArchiveId)
+            export class Archive extends MenuActionItemHandler<[typeof ArchiveId]> {
+                public async execute() {
+                    await this.event.reply(\`archived \${this.params.threadId}\`);
+                }
+            }
+        `);
+
+        const interaction = fakeMenuActionItem(
+            new CustomId('archive').snowflake('threadId').encode({ threadId: '12' })
+        );
+        await controller.handleInteraction(interaction);
+
+        expect(interaction.reply).toHaveBeenCalledWith('archived 12');
     });
 
     it('routes a registered autocomplete to the handler respond', async ({ testEnv }) => {

@@ -126,6 +126,15 @@ ruleTester.run('interaction-handler-missing-route', rule, {
             errors: [{ messageId: 'missingRoute', data: { base: 'ButtonHandler', decorator: 'ButtonRoute' } }]
         },
         {
+            code: dedent`
+                import { MenuActionItemHandler } from '@seedcord/http';
+                export class Archive extends MenuActionItemHandler<[typeof ArchiveId]> {}
+            `,
+            errors: [
+                { messageId: 'missingRoute', data: { base: 'MenuActionItemHandler', decorator: 'MenuActionItemRoute' } }
+            ]
+        },
+        {
             // has a decorator, but not a route one
             code: dedent`
                 import { AutocompleteHandler } from 'seedcord';

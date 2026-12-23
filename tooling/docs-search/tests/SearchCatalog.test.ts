@@ -8,14 +8,14 @@ const seedcord: SearchPackage = {
     id: 'seedcord',
     label: 'seedcord',
     fullName: 'seedcord',
-    stable: '1.0.0',
+    latest: '1.0.0',
     prerelease: null
 };
 const logger: SearchPackage = {
     id: 'logger',
     label: 'logger',
     fullName: '@seedcord/logger',
-    stable: '2.1.0',
+    latest: '2.1.0',
     prerelease: '3.0.0-next.1'
 };
 
@@ -30,7 +30,7 @@ describe('SearchCatalog.targets', () => {
         });
     });
 
-    it('uses the stable head when the viewed version is unspecified', () => {
+    it('uses the latest head when the viewed version is unspecified', () => {
         const catalog = new SearchCatalog([logger]);
         expect(catalog.targets({ pkg: 'logger', version: null }, 'all', true)).toEqual([
             { id: 'logger', version: '2.1.0' }
@@ -48,7 +48,7 @@ describe('SearchCatalog.targets', () => {
     });
 
     it('falls back to the other channel when the toggled one is empty', () => {
-        expect(new SearchCatalog([{ ...logger, stable: null }]).targets(onSeedcord, 'all', false)).toEqual([
+        expect(new SearchCatalog([{ ...logger, latest: null }]).targets(onSeedcord, 'all', false)).toEqual([
             { id: 'logger', version: '3.0.0-next.1' }
         ]);
         expect(new SearchCatalog([{ ...logger, prerelease: null }]).targets(onSeedcord, 'all', true)).toEqual([
@@ -57,7 +57,7 @@ describe('SearchCatalog.targets', () => {
     });
 
     it('skips a package with nothing in either channel', () => {
-        const catalog = new SearchCatalog([seedcord, { ...logger, stable: null, prerelease: null }]);
+        const catalog = new SearchCatalog([seedcord, { ...logger, latest: null, prerelease: null }]);
         expect(catalog.targets(onSeedcord, 'all', false)).toEqual([{ id: 'seedcord', version: '1.0.0' }]);
     });
 
@@ -72,7 +72,7 @@ describe('SearchCatalog.hasPrerelease', () => {
         expect(new SearchCatalog([seedcord, logger]).hasPrerelease).toBe(true);
     });
 
-    it('is false when every package is stable only', () => {
+    it("is false when every package's newest version is on /latest/", () => {
         expect(new SearchCatalog([seedcord]).hasPrerelease).toBe(false);
     });
 });

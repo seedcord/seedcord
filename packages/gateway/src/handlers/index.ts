@@ -3,6 +3,7 @@ export {
     ButtonHandler,
     ChannelMenuHandler,
     MentionableMenuHandler,
+    MenuActionItemHandler,
     MessageContextMenuHandler,
     InteractionHandler,
     InteractionMiddleware,

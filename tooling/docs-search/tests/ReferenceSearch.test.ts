@@ -7,8 +7,8 @@ import { ReferenceSearch } from '#src/ReferenceSearch';
 import type { SearchIndexEntry, SearchPackage } from '#src/types';
 
 const packages: SearchPackage[] = [
-    { id: 'core', label: 'core', fullName: '@seedcord/core', stable: '1.0.0', prerelease: null },
-    { id: 'missing', label: 'missing', fullName: '@seedcord/missing', stable: '1.0.0', prerelease: null }
+    { id: 'core', label: 'core', fullName: '@seedcord/core', latest: '1.0.0', prerelease: null },
+    { id: 'missing', label: 'missing', fullName: '@seedcord/missing', latest: '1.0.0', prerelease: null }
 ];
 const bus: SearchIndexEntry = {
     name: 'Bus',

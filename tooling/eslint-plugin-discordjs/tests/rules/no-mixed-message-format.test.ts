@@ -58,7 +58,7 @@ ruleTester.run('no-mixed-message-format', rule, {
         // content next to a seedcord row accessory is fine. the accessory is an action row
         dedent`
             import { RowComponent } from './seedcord';
-            declare const row: RowComponent<'button'>;
+            declare const row: RowComponent<'actions'>;
             const payload = { content: 'hi', components: [row.component] };
         `,
         // the payload isn't mixed because an undefined value serializes to nothing
@@ -78,6 +78,17 @@ ruleTester.run('no-mixed-message-format', rule, {
             code: dedent`
                 import { ContainerBuilder } from 'discord.js';
                 const payload = { content: 'hi', components: [new ContainerBuilder()] };
+            `,
+            errors: [{ messageId: 'mixedFormat' }]
+        },
+        {
+            // Discord only takes an overflow menu in a v2 message and rejects content there
+            code: dedent`
+                import { ActionRowBuilder, OverflowMenuBuilder } from 'discord.js';
+                const payload = {
+                    content: 'hi',
+                    components: [new ActionRowBuilder().addComponents(new OverflowMenuBuilder())]
+                };
             `,
             errors: [{ messageId: 'mixedFormat' }]
         },

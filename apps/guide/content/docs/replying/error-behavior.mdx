@@ -113,9 +113,9 @@ declare const tickets: { open(uuid: string): Promise<void> };
 
 export const ReportFault = new CustomId('report').uuid('uuid');
 
-export class ReportRow extends RowComponent<'button'> {
+export class ReportRow extends RowComponent<'actions'> {
     constructor(uuid: string) {
-        super('button');
+        super('actions');
 
         this.instance.addComponents(
             new ButtonBuilder()

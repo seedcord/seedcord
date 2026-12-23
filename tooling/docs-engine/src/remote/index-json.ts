@@ -14,6 +14,8 @@ export interface IndexJson {
     packages: Record<string, PackageIndexEntry>;
 }
 
+export type Channel = keyof IndexJson['pathTemplates'];
+
 export interface StableChannel {
     latest: string;
     latestByMinor: Record<string, string>;
@@ -22,10 +24,13 @@ export interface StableChannel {
 
 export interface PackageIndexEntry {
     fullName: string;
+    // the version that /latest/ serves. null if every version string fails to parse. an index from before this
+    // field reads as null too until the next sync rebuilds it
+    latest: string | null;
     stable: StableChannel | null;
     prerelease: { latest: string } | null;
-    // Entity slug -> tone for the latest stable version (`logger` -> `class`). Only a stable publish
-    // rewrites it. The lazy engine reads this to build `/tone/version/slug` URLs for an unloaded
+    // Entity slug -> tone for the `latest` version (`logger` -> `class`). The sync rewrites it only when it
+    // publishes that version. The lazy engine reads this to build `/tone/version/slug` URLs for an unloaded
     // package and to omit links to non-entities (params, mis-attributed externals).
     entities?: Record<string, EntityTone>; // Absent on legacy indexes.
     // package.json description of the latest version.
@@ -64,6 +69,7 @@ function validateEntry(folder: string, value: unknown): PackageIndexEntry {
     const entry = asObject(value, where);
     const base: PackageIndexEntry = {
         fullName: asString(entry.fullName, `${where}.fullName`),
+        latest: isNullish(entry.latest) ? null : asString(entry.latest, `${where}.latest`),
         stable: isNullish(entry.stable) ? null : validateStable(where, entry.stable),
         prerelease: isNullish(entry.prerelease)
             ? null
