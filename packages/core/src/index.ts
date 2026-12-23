@@ -19,19 +19,17 @@ export type {
 
 export { RegisterCommand } from '#decorators/Command';
 export type { GuildTarget } from '#decorators/Command';
+export { AutocompleteRoute, MessageContextMenuRoute, SlashRoute, UserContextMenuRoute } from '#decorators/routes';
 export {
-    AutocompleteRoute,
     ButtonRoute,
     ChannelMenuRoute,
     MentionableMenuRoute,
-    MessageContextMenuRoute,
-    UserContextMenuRoute,
     ModalRoute,
+    MenuActionItemRoute,
     RoleMenuRoute,
-    SlashRoute,
     StringMenuRoute,
     UserMenuRoute
-} from '#decorators/routes';
+} from '#decorators/componentRoutes';
 
 export { InteractionKind } from '#src/metadataKeys';
 export type { MiddlewareKind } from '#src/metadataKeys';

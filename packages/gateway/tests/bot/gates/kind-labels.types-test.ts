@@ -6,6 +6,7 @@ import { EventHandler } from '#handlers/event/EventHandler';
 import { EventMiddleware } from '#handlers/event/EventMiddleware';
 import { AutocompleteHandler } from '#handlers/interaction/AutocompleteHandler';
 import { ButtonHandler } from '#handlers/interaction/components/ButtonHandler';
+import { MenuActionItemHandler } from '#handlers/interaction/components/MenuActionItemHandler';
 import { ModalHandler } from '#handlers/interaction/components/ModalHandler';
 import {
     ChannelMenuHandler,
@@ -102,6 +103,12 @@ class ProbeButton extends ButtonHandler<[typeof ProbeId]> {
     }
 }
 
+class ProbeMenuActionItem extends MenuActionItemHandler<[typeof ProbeId]> {
+    async execute(): Promise<void> {
+        await Promise.resolve();
+    }
+}
+
 class ProbeModal extends ModalHandler<[typeof ProbeId]> {
     async execute(): Promise<void> {
         await Promise.resolve();
@@ -143,6 +150,7 @@ function typeChecks(): void {
     expectTypeOf<LabelOf<typeof ProbeChannelSelect>>().toEqualTypeOf<Mismatch<'ChannelMenu'>>();
     expectTypeOf<LabelOf<typeof ProbeMentionableSelect>>().toEqualTypeOf<Mismatch<'MentionableMenu'>>();
     expectTypeOf<LabelOf<typeof ProbeButton>>().toEqualTypeOf<Mismatch<'Button'>>();
+    expectTypeOf<LabelOf<typeof ProbeMenuActionItem>>().toEqualTypeOf<Mismatch<'MenuActionItem'>>();
     expectTypeOf<LabelOf<typeof ProbeModal>>().toEqualTypeOf<Mismatch<'Modal'>>();
     expectTypeOf<LabelOf<typeof ProbeAutocomplete>>().toEqualTypeOf<Mismatch<'autocomplete'>>();
     expectTypeOf<LabelOf<typeof ProbeMemberEvent>>().toEqualTypeOf<Mismatch<'guildMemberAdd event'>>();
@@ -185,6 +193,7 @@ void [
     ProbeChannelSelect,
     ProbeMentionableSelect,
     ProbeButton,
+    ProbeMenuActionItem,
     ProbeModal,
     ProbeAutocomplete,
     ProbeMemberEvent,

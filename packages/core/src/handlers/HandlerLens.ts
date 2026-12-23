@@ -95,6 +95,7 @@ interface SharedInteractions {
     readonly [InteractionKind.RoleMenu]: SharedInteraction<InteractionType.MessageComponent>;
     readonly [InteractionKind.ChannelMenu]: SharedInteraction<InteractionType.MessageComponent>;
     readonly [InteractionKind.MentionableMenu]: SharedInteraction<InteractionType.MessageComponent>;
+    readonly [InteractionKind.MenuActionItem]: SharedInteraction<InteractionType.MessageComponent>;
 }
 
 interface SharedFields {

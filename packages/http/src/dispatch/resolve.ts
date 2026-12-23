@@ -25,6 +25,7 @@ import type {
     APIMessageApplicationCommandInteraction,
     APIMessageChannelSelectInteractionData,
     APIMessageComponentInteraction,
+    APIMessageComponentMenuActionItemInteraction,
     APIMessageComponentSelectMenuInteraction,
     APIMessageMentionableSelectInteractionData,
     APIMessageRoleSelectInteractionData,
@@ -67,6 +68,13 @@ function isSelect<Type extends keyof SelectData>(
     return interaction.data.component_type === type;
 }
 
+// remove when dapi utils gets this guard
+function isMenuActionItem(
+    interaction: APIMessageComponentInteraction
+): interaction is APIMessageComponentMenuActionItemInteraction {
+    return interaction.data.component_type === ComponentType.MenuActionItem;
+}
+
 function isUserCommand(
     interaction: APIApplicationCommandInteraction
 ): interaction is APIUserApplicationCommandInteraction {
@@ -106,6 +114,9 @@ function resolveComponent(routes: Routes, interaction: APIMessageComponentIntera
     const key = prefixOf(interaction.data.custom_id);
     if (isMessageComponentButtonInteraction(interaction)) {
         return resolved(routes, InteractionKind.Button, key, interaction);
+    }
+    if (isMenuActionItem(interaction)) {
+        return resolved(routes, InteractionKind.MenuActionItem, key, interaction);
     }
     if (!isMessageComponentSelectMenuInteraction(interaction)) return null;
     if (isSelect(interaction, ComponentType.StringSelect)) {

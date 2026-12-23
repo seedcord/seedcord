@@ -62,9 +62,9 @@ const TicketAction = new CustomId('ticket')
     .oneOf('action', ['close', 'reopen'])
     .bool('notify');
 // ---cut---
-export class TicketActions extends RowComponent<'button'> {
+export class TicketActions extends RowComponent<'actions'> {
     constructor(ownerId: string) {
-        super('button');
+        super('actions');
 
         const close = TicketAction.encode({
             ownerId,
@@ -221,7 +221,7 @@ notify   true                    2 possible values
                      o_DDcBfgAB    10 characters
 ```
 
-A token field sits after that number behind a separator. `str` writes its text as given, which makes it the most expensive kind. It's best to avoid it wherever another kind fits.
+A token field sits after that number behind a separator. Of the token kinds, `str` is the most expensive because it writes its text as given. It's best to avoid it wherever another kind fits.
 
 If the string runs past 100 characters, `encode` throws `CustomIdWireTooLong`. You call `encode` while you build the component, so you'll get that throw before anyone can _even click_.
 
@@ -233,7 +233,7 @@ Set bounds on an integer whenever you know its range. `int('page')` writes its o
 
 ## Reading one back yourself
 
-A [button handler](/components/buttons) decodes the id for you. Code outside a handler, like a discord.js collector, only gets the raw string, so you'll need to decode it yourself:
+A [button or overflow menu handler](/components/actions) decodes the id for you. Code outside a handler, like a discord.js collector, only gets the raw string, so you'll need to decode it yourself:
 
 ```ts twoslash
 import { CustomId, decodeFor } from '@seedcord/gateway';
@@ -267,7 +267,7 @@ A custom id you write by hand still compiles. `setCustomId('ticket:123')` skips 
 
 <Callout type="warning">
 
-`CustomId` comes from `@seedcord/custom-id`, and your transport package re-exports it, so import it from `@seedcord/gateway` or `@seedcord/http`. A separate `@seedcord/custom-id` in your own dependencies can resolve to a second copy, which skips the [stale and invalid cards](/components/stale) that seedcord sends.
+`CustomId` comes from `@seedcord/custom-id`, and your transport package re-exports it, so import it from `@seedcord/gateway` or `@seedcord/http`. If you add `@seedcord/custom-id` to your own dependencies, it can resolve to a second copy, which skips the [stale and invalid cards](/components/stale) that seedcord sends.
 
 </Callout>
 

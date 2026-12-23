@@ -1,8 +1,8 @@
-import { SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordError } from '@seedcord/errors/internal';
-import { pluralize } from '@seedcord/utils/internal';
+// delete this once we're on @discordjs/builders 2, or rewrite it for its zod errors
 
-const allOf = new Intl.ListFormat('en', { type: 'conjunction' });
+import { SeedcordErrorCode } from '@seedcord/errors';
+import { allOf, oneOf, SeedcordError } from '@seedcord/errors/internal';
+import { pluralize } from '@seedcord/utils/internal';
 
 // the cap bounds the recursion because shapeshift aggregate errors nest
 const MAX_DEPTH = 8;
@@ -112,7 +112,7 @@ function describeUnion(branches: unknown[], depth: number): string {
         else allInstances = false;
     }
     if (allInstances) {
-        return `need a ${[...new Set(names)].join(' or ')}, got ${gotPhrase(records[0]?.given)}`;
+        return `need a ${oneOf.format(new Set(names))}, got ${gotPhrase(records[0]?.given)}`;
     }
     return detailOf(branches[0], depth + 1);
 }
@@ -135,7 +135,6 @@ function detailOf(value: unknown, depth: number): string {
     return describeLeaf(record);
 }
 
-// a shapeshift throw becomes an actionable message with the cause kept, while anything else contributes its own message as the detail
 export function translateSerializationError(
     error: unknown,
     componentClass: string,

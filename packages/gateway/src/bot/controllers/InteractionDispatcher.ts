@@ -36,6 +36,21 @@ import type { InFlight } from '@seedcord/core/node/internal';
 import type { HmrAware, HmrUpdateEvent } from '@seedcord/types';
 import type { Interaction } from 'discord.js';
 
+const KIND_LABELS: Record<InteractionKind, string> = {
+    [InteractionKind.Slash]: 'slash',
+    [InteractionKind.Button]: 'buttons',
+    [InteractionKind.Modal]: 'modals',
+    [InteractionKind.StringMenu]: 'string selects',
+    [InteractionKind.UserMenu]: 'user selects',
+    [InteractionKind.RoleMenu]: 'role selects',
+    [InteractionKind.ChannelMenu]: 'channel selects',
+    [InteractionKind.MentionableMenu]: 'mentionable selects',
+    [InteractionKind.MenuActionItem]: 'menu action items',
+    [InteractionKind.MessageContextMenu]: 'message menus',
+    [InteractionKind.UserContextMenu]: 'user menus',
+    [InteractionKind.Autocomplete]: 'autocomplete'
+};
+
 export class InteractionDispatcher implements Initializeable, HmrAware {
     private readonly logger = new Logger('Interactions', { channel: 'interactions' });
     private isInitialized = false;
@@ -111,19 +126,11 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
             'Loaded interaction handlers',
             [
                 ...utils.entries(loadedHandlers),
-                ...utils.counts({
-                    slash: this.maps[InteractionKind.Slash].size,
-                    buttons: this.maps[InteractionKind.Button].size,
-                    modals: this.maps[InteractionKind.Modal].size,
-                    'string selects': this.maps[InteractionKind.StringMenu].size,
-                    'user selects': this.maps[InteractionKind.UserMenu].size,
-                    'role selects': this.maps[InteractionKind.RoleMenu].size,
-                    'channel selects': this.maps[InteractionKind.ChannelMenu].size,
-                    'mentionable selects': this.maps[InteractionKind.MentionableMenu].size,
-                    'message menus': this.maps[InteractionKind.MessageContextMenu].size,
-                    'user menus': this.maps[InteractionKind.UserContextMenu].size,
-                    autocomplete: this.maps[InteractionKind.Autocomplete].size
-                })
+                ...utils.counts(
+                    Object.fromEntries(
+                        Object.values(InteractionKind).map((kind) => [KIND_LABELS[kind], this.maps[kind].size])
+                    )
+                )
             ],
             'debug'
         );
@@ -184,6 +191,9 @@ export class InteractionDispatcher implements Initializeable, HmrAware {
         }
         if (interaction.isButton()) {
             return this.resolve(InteractionKind.Button, prefixOf(interaction.customId), interaction);
+        }
+        if (interaction.isMenuActionItem()) {
+            return this.resolve(InteractionKind.MenuActionItem, prefixOf(interaction.customId), interaction);
         }
         if (interaction.isStringSelectMenu()) {
             return this.resolve(InteractionKind.StringMenu, prefixOf(interaction.customId), interaction);

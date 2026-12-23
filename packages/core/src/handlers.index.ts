@@ -18,6 +18,7 @@ export { SlashHandler } from '#src/handlers/interaction/SlashHandler';
 export { ButtonHandler } from '#src/handlers/interaction/components/ButtonHandler';
 export { ComponentHandler } from '#src/handlers/interaction/components/ComponentHandler';
 export { ModalHandler } from '#src/handlers/interaction/components/ModalHandler';
+export { MenuActionItemHandler } from '#src/handlers/interaction/components/MenuActionItemHandler';
 export {
     ChannelMenuHandler,
     MentionableMenuHandler,

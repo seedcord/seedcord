@@ -6,6 +6,7 @@ import type {
     APIMessageApplicationCommandInteraction,
     APIMessageChannelSelectInteractionData,
     APIMessageComponentButtonInteraction,
+    APIMessageComponentMenuActionItemInteraction,
     APIMessageMentionableSelectInteractionData,
     APIMessageRoleSelectInteractionData,
     APIMessageStringSelectInteractionData,
@@ -25,6 +26,7 @@ export interface Payloads {
     readonly [InteractionKind.RoleMenu]: SelectInteraction<APIMessageRoleSelectInteractionData>;
     readonly [InteractionKind.ChannelMenu]: SelectInteraction<APIMessageChannelSelectInteractionData>;
     readonly [InteractionKind.MentionableMenu]: SelectInteraction<APIMessageMentionableSelectInteractionData>;
+    readonly [InteractionKind.MenuActionItem]: APIMessageComponentMenuActionItemInteraction;
     readonly [InteractionKind.MessageContextMenu]: APIMessageApplicationCommandInteraction;
     readonly [InteractionKind.UserContextMenu]: APIUserApplicationCommandInteraction;
 }

@@ -9,8 +9,8 @@ import type { Repliables } from '#src/handlers/interactionTypes';
  * autocomplete. It has the reply members and `showModal`.
  *
  * For a handler with a route, extend {@link SlashHandler}, {@link UserContextMenuHandler},
- * {@link MessageContextMenuHandler}, {@link ButtonHandler}, {@link ModalHandler}, or one of the select menu
- * handlers. Those classes type `this.options` or `this.params` for their route.
+ * {@link MessageContextMenuHandler}, {@link ButtonHandler}, {@link ModalHandler}, {@link MenuActionItemHandler},
+ * or one of the select menu handlers. Those classes type `this.options` or `this.params` for their route.
  *
  * @typeParam Repliable - The interaction type this handler processes
  */

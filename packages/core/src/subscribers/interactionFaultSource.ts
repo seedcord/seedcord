@@ -15,6 +15,7 @@ const FAULT_KINDS: Record<`${InteractionKind}`, FaultKind | null> = {
     roleMenu: 'select',
     channelMenu: 'select',
     mentionableMenu: 'select',
+    menuActionItem: 'menu-action-item',
     modal: 'modal',
     // an autocomplete throw doesn't have a typed source
     autocomplete: null

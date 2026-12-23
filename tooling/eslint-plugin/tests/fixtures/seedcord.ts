@@ -17,6 +17,7 @@ import type {
     ButtonInteraction,
     ChatInputCommandInteraction,
     ContextMenuCommandInteraction,
+    MenuActionItemInteraction,
     ModalSubmitInteraction
 } from 'discord.js';
 
@@ -45,7 +46,7 @@ export abstract class BuilderComponent<Key extends BuilderType> {
 }
 
 const RowTypes = {
-    button: ActionRowBuilder,
+    actions: ActionRowBuilder,
     menu_string: ActionRowBuilder
 } as const;
 
@@ -68,6 +69,7 @@ export abstract class RowComponent<Key extends RowType> {
 type Repliable =
     | ChatInputCommandInteraction
     | ButtonInteraction
+    | MenuActionItemInteraction
     | ModalSubmitInteraction
     | AnySelectMenuInteraction
     | ContextMenuCommandInteraction;
@@ -98,6 +100,8 @@ export abstract class ComponentHandler<Event extends Repliable, Defs> extends In
 }
 
 export abstract class ButtonHandler<Defs> extends ComponentHandler<ButtonInteraction, Defs> {}
+
+export abstract class MenuActionItemHandler<Defs> extends ComponentHandler<MenuActionItemInteraction, Defs> {}
 
 export abstract class ModalHandler<Defs> extends ComponentHandler<ModalSubmitInteraction, Defs> {}
 

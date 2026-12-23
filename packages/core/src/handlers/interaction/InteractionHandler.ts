@@ -12,9 +12,9 @@ type NonModal<Lens extends HandlerLens> = Exclude<Repliable<Lens>, Lens['interac
  * The handler that every repliable handler class extends. It adds `showModal` to the reply members.
  *
  * For a handler that runs on both transports, extend {@link SlashHandler}, {@link UserContextMenuHandler},
- * {@link MessageContextMenuHandler}, {@link ButtonHandler}, {@link ModalHandler}, or one of the select
- * menu handlers from `@seedcord/core/handlers`. Each one reads through {@link SharedLens}. That lens
- * keeps only the fields both transports have.
+ * {@link MessageContextMenuHandler}, {@link ButtonHandler}, {@link ModalHandler}, {@link MenuActionItemHandler},
+ * or one of the select menu handlers from `@seedcord/core/handlers`. Each one reads through
+ * {@link SharedLens}. That lens keeps only the fields both transports have.
  *
  * @typeParam Event - The interaction type this handler processes
  * @typeParam Lens - The transport types this handler reads through. Each transport's class sets its own.

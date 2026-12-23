@@ -24,9 +24,9 @@ export class LeaderboardCard extends BuilderComponent<'embed'> {
     }
 }
 
-export class LeaderboardControls extends RowComponent<'button'> {
+export class LeaderboardControls extends RowComponent<'actions'> {
     constructor(view: PageView<LeaderboardEntry>, prevId: string, nextId: string) {
-        super('button');
+        super('actions');
 
         this.instance.addComponents(
             new ButtonBuilder()

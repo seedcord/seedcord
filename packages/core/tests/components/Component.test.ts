@@ -1,8 +1,11 @@
+import { ButtonBuilder, OverflowMenuBuilder } from '@discordjs/builders';
+import { CustomId } from '@seedcord/custom-id';
+import { ButtonStyle, ComponentType } from 'discord-api-types/v10';
 import { describe, expect, it, beforeEach } from 'vite-plus/test';
 
 import { bindBotColor } from '#components/botColorHolder';
 import { Colors } from '#components/colors';
-import { BuilderComponent } from '#components/Component';
+import { BuilderComponent, RowComponent } from '#components/Component';
 import { resolveColor } from '#components/resolveColor';
 
 class TestEmbed extends BuilderComponent<'embed'> {
@@ -30,6 +33,32 @@ class PresetEmbed extends BuilderComponent<'embed'> {
         this.instance.setColor(0xef_48_60);
     }
 }
+
+describe('RowComponent actions', () => {
+    it('holds a button and an overflow menu in one row', () => {
+        class Controls extends RowComponent<'actions'> {
+            constructor() {
+                super('actions');
+                this.instance.addComponents(
+                    new ButtonBuilder()
+                        .setCustomId(new CustomId('save').encode({}))
+                        .setLabel('Save')
+                        .setStyle(ButtonStyle.Primary),
+                    new OverflowMenuBuilder().addGroups((group) =>
+                        group.addComponents((item) =>
+                            item.setCustomId(new CustomId('archive').encode({})).setLabel('Archive')
+                        )
+                    )
+                );
+            }
+        }
+
+        const row = new Controls().component.toJSON();
+
+        expect(row.type).toBe(ComponentType.ActionRow);
+        expect(row.components.map((child) => child.type)).toEqual([ComponentType.Button, ComponentType.OverflowMenu]);
+    });
+});
 
 describe('BuilderComponent bot color', () => {
     beforeEach(() => {

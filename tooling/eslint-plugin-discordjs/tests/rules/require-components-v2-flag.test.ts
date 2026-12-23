@@ -209,6 +209,45 @@ ruleTester.run('require-components-v2-flag', rule, {
             import { ChatInputCommandInteraction, ContainerBuilder, MessageFlags } from 'discord.js';
             declare const interaction: ChatInputCommandInteraction;
             interaction.reply({ components: [new ContainerBuilder()], flags: MessageFlags.IsComponentsV2 });
+        `,
+        // no report for a union row type because the row can hold only buttons
+        dedent`
+            import { TextChannel, ActionRowBuilder, type MessageActionRowComponentBuilder } from 'discord.js';
+            declare const channel: TextChannel;
+            declare const row: ActionRowBuilder<MessageActionRowComponentBuilder>;
+            channel.send({ content: 'pick one', components: [row] });
+        `,
+        // a row built in place with only buttons
+        dedent`
+            import { TextChannel, ActionRowBuilder, ButtonBuilder } from 'discord.js';
+            declare const channel: TextChannel;
+            channel.send({
+                content: 'pick one',
+                components: [new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder())]
+            });
+        `,
+        // no report because the button replaced the menu
+        dedent`
+            import { TextChannel, ActionRowBuilder, ButtonBuilder, OverflowMenuBuilder } from 'discord.js';
+            declare const channel: TextChannel;
+            channel.send({
+                content: 'pick one',
+                components: [
+                    new ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>()
+                        .addComponents(new OverflowMenuBuilder())
+                        .setComponents(new ButtonBuilder())
+                ]
+            });
+        `,
+        // no report because the union argument can be a button at run time
+        dedent`
+            import { TextChannel, ActionRowBuilder, ButtonBuilder, OverflowMenuBuilder } from 'discord.js';
+            declare const channel: TextChannel;
+            declare const item: ButtonBuilder | OverflowMenuBuilder;
+            channel.send({
+                content: 'pick one',
+                components: [new ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>().addComponents(item)]
+            });
         `
     ],
     invalid: [
@@ -218,6 +257,66 @@ ruleTester.run('require-components-v2-flag', rule, {
                 import { TextChannel, ContainerBuilder } from 'discord.js';
                 declare const channel: TextChannel;
                 channel.send({ components: [new ContainerBuilder()] });
+            `,
+            errors: [{ messageId: 'missingFlag' }]
+        },
+        {
+            // a collapsible without an IsComponentsV2 flag
+            code: dedent`
+                import { TextChannel, CollapsibleBuilder } from 'discord.js';
+                declare const channel: TextChannel;
+                channel.send({ components: [new CollapsibleBuilder()] });
+            `,
+            errors: [{ messageId: 'missingFlag' }]
+        },
+        {
+            // a row typed to hold only overflow menus
+            code: dedent`
+                import { TextChannel, ActionRowBuilder, OverflowMenuBuilder } from 'discord.js';
+                declare const channel: TextChannel;
+                declare const row: ActionRowBuilder<OverflowMenuBuilder>;
+                channel.send({ components: [row] });
+            `,
+            errors: [{ messageId: 'missingFlag' }]
+        },
+        {
+            // a row built in place with an overflow menu in it
+            code: dedent`
+                import { TextChannel, ActionRowBuilder, ButtonBuilder, OverflowMenuBuilder } from 'discord.js';
+                declare const channel: TextChannel;
+                channel.send({
+                    components: [
+                        new ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>().addComponents(
+                            new ButtonBuilder(),
+                            new OverflowMenuBuilder()
+                        )
+                    ]
+                });
+            `,
+            errors: [{ messageId: 'missingFlag' }]
+        },
+        {
+            // reports because addComponents gets a menu, though the union row type alone passes
+            code: dedent`
+                import { TextChannel, ActionRowBuilder, OverflowMenuBuilder, type MessageActionRowComponentBuilder } from 'discord.js';
+                declare const channel: TextChannel;
+                declare const row: ActionRowBuilder<MessageActionRowComponentBuilder>;
+                channel.send({ components: [row.addComponents(new OverflowMenuBuilder())] });
+            `,
+            errors: [{ messageId: 'missingFlag' }]
+        },
+        {
+            // reports because addComponents runs last and adds the menu
+            code: dedent`
+                import { TextChannel, ActionRowBuilder, ButtonBuilder, OverflowMenuBuilder } from 'discord.js';
+                declare const channel: TextChannel;
+                channel.send({
+                    components: [
+                        new ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>()
+                            .setComponents(new ButtonBuilder())
+                            .addComponents(new OverflowMenuBuilder())
+                    ]
+                });
             `,
             errors: [{ messageId: 'missingFlag' }]
         },
