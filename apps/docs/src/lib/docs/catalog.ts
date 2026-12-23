@@ -9,6 +9,8 @@ import {
 } from '@seedcord/docs-engine';
 import { cache } from 'react';
 
+import { latestPackagePath } from '#lib/site';
+
 import { getDocsEngine } from './engine';
 
 import type { DocsCatalog, PackageCatalogEntry, PackageVersionCatalog } from './types';
@@ -118,7 +120,7 @@ export async function findPackageVersion(packageId: string, versionId: string): 
 }
 
 export function servedAtLatest(version: PackageVersionCatalog, manifestName: string): PackageVersionCatalog {
-    return { ...version, basePath: buildPackageBasePath(manifestName, DEFAULT_VERSION) };
+    return { ...version, basePath: latestPackagePath(manifestName) };
 }
 
 export function withVersion(catalog: DocsCatalog, packageId: string, version: PackageVersionCatalog): DocsCatalog {
