@@ -15,6 +15,7 @@ const INDEX = {
     packages: {
         core: {
             fullName: '@seedcord/core',
+            latest: '0.9.2',
             stable: { latest: '0.9.2', latestByMinor: { '0.9': '0.9.2' }, latestByMajor: { '0': '0.9.2' } },
             prerelease: null
         }

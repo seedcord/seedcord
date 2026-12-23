@@ -38,6 +38,6 @@ export class SearchCatalog {
     }
 
     private static head(pkg: SearchPackage, prerelease: boolean): string | null {
-        return prerelease ? (pkg.prerelease ?? pkg.stable) : (pkg.stable ?? pkg.prerelease);
+        return prerelease ? (pkg.prerelease ?? pkg.latest) : (pkg.latest ?? pkg.prerelease);
     }
 }

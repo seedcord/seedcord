@@ -1,6 +1,7 @@
 import { buildIndex } from '@seedcord/docs-engine';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { NpmRegistry } from '#src/docs/NpmRegistry';
 import { buildUnionInputs, type EmittedEntry } from '#src/docs/union-inputs';
 
 import type { IndexJson, PackageVersionsInput } from '@seedcord/docs-engine';
@@ -11,6 +12,14 @@ const UPDATED_AT = '2026-06-06T00:00:00.000Z';
 // the additive merge relies on: heads -> versions -> heads.
 function remoteWith(...packages: PackageVersionsInput[]): IndexJson {
     return buildIndex(packages, { updatedAt: UPDATED_AT });
+}
+
+function union(
+    remote: IndexJson | null,
+    emitted: readonly EmittedEntry[],
+    registry = new NpmRegistry(new Map())
+): PackageVersionsInput[] {
+    return buildUnionInputs(remote, emitted, registry);
 }
 
 function emit(
@@ -27,7 +36,6 @@ function emit(
         folder,
         fullName: opts.fullName ?? folder,
         version,
-        channel: version.includes('-') ? 'prerelease' : 'stable',
         entities: opts.entities,
         description: opts.description,
         workspace: opts.workspace
@@ -40,7 +48,7 @@ function versionSet(inputs: readonly PackageVersionsInput[], folder: string): Se
 
 describe('buildUnionInputs', () => {
     it('returns only the emitted versions when the remote index is missing (first publish)', () => {
-        const inputs = buildUnionInputs(null, [emit('seedcord', '0.11.0-next.0')]);
+        const inputs = union(null, [emit('seedcord', '0.11.0-next.0')]);
 
         expect(inputs).toHaveLength(1);
         expect(inputs[0]).toMatchObject({ folder: 'seedcord', fullName: 'seedcord', versions: ['0.11.0-next.0'] });
@@ -49,7 +57,7 @@ describe('buildUnionInputs', () => {
     it('unions every remote line head with the newly emitted version, keeping every remote version', () => {
         const remote = remoteWith({ folder: 'seedcord', fullName: 'seedcord', versions: ['0.8.7', '0.9.4', '0.10.6'] });
 
-        const inputs = buildUnionInputs(remote, [emit('seedcord', '0.11.0-next.0')]);
+        const inputs = union(remote, [emit('seedcord', '0.11.0-next.0')]);
 
         expect(versionSet(inputs, 'seedcord')).toEqual(new Set(['0.8.7', '0.9.4', '0.10.6', '0.11.0-next.0']));
     });
@@ -57,7 +65,7 @@ describe('buildUnionInputs', () => {
     it('round-trips: rebuilding the index from the union advances the head and keeps prior minors', () => {
         const remote = remoteWith({ folder: 'seedcord', fullName: 'seedcord', versions: ['0.8.7', '0.9.4', '0.10.6'] });
 
-        const rebuilt = buildIndex(buildUnionInputs(remote, [emit('seedcord', '0.10.7')]), { updatedAt: UPDATED_AT });
+        const rebuilt = buildIndex(union(remote, [emit('seedcord', '0.10.7')]), { updatedAt: UPDATED_AT });
 
         expect(rebuilt.packages.seedcord?.stable?.latest).toBe('0.10.7');
         expect(rebuilt.packages.seedcord?.stable?.latestByMinor).toEqual({
@@ -70,7 +78,7 @@ describe('buildUnionInputs', () => {
     it('does not duplicate a version that is already a remote head (idempotent re-run)', () => {
         const remote = remoteWith({ folder: 'seedcord', fullName: 'seedcord', versions: ['0.10.6'] });
 
-        const inputs = buildUnionInputs(remote, [emit('seedcord', '0.10.6')]);
+        const inputs = union(remote, [emit('seedcord', '0.10.6')]);
 
         expect(versionSet(inputs, 'seedcord')).toEqual(new Set(['0.10.6']));
     });
@@ -82,7 +90,7 @@ describe('buildUnionInputs', () => {
             versions: ['0.10.6', '0.11.0-next.0']
         });
 
-        const inputs = buildUnionInputs(remote, [emit('seedcord', '0.11.0-next.1')]);
+        const inputs = union(remote, [emit('seedcord', '0.11.0-next.1')]);
 
         expect(versionSet(inputs, 'seedcord')).toEqual(new Set(['0.10.6', '0.11.0-next.0', '0.11.0-next.1']));
 
@@ -91,15 +99,26 @@ describe('buildUnionInputs', () => {
         expect(rebuilt.packages.seedcord?.stable?.latest).toBe('0.10.6');
     });
 
+    it('keeps the version /latest/ served when a newer prerelease replaces it as the prerelease head', () => {
+        const registry = new NpmRegistry(
+            new Map([['@seedcord/core', { deprecated: new Set<string>(), latestTag: '1.0.0-rc.0' }]])
+        );
+        const remote = buildIndex(union(null, [emit('core', '1.0.0-rc.0', { fullName: '@seedcord/core' })], registry), {
+            updatedAt: UPDATED_AT
+        });
+
+        const inputs = union(remote, [emit('core', '1.1.0-next.0', { fullName: '@seedcord/core' })], registry);
+
+        expect(versionSet(inputs, 'core')).toContain('1.0.0-rc.0');
+    });
+
     it('keeps packages that were not republished, with their remote entities intact', () => {
         const remote = remoteWith(
             { folder: 'seedcord', fullName: 'seedcord', versions: ['0.10.6'], entities: { client: 'class' } },
             { folder: 'utils', fullName: '@seedcord/utils', versions: ['1.0.0'], entities: { chunk: 'function' } }
         );
 
-        const inputs = buildUnionInputs(remote, [
-            emit('seedcord', '0.10.7', { entities: { client: 'class', boot: 'function' } })
-        ]);
+        const inputs = union(remote, [emit('seedcord', '0.10.7', { entities: { client: 'class', boot: 'function' } })]);
 
         expect(inputs.find((input) => input.folder === 'utils')).toMatchObject({
             fullName: '@seedcord/utils',
@@ -116,7 +135,7 @@ describe('buildUnionInputs', () => {
             entities: { stale: 'class' }
         });
 
-        const inputs = buildUnionInputs(remote, [emit('seedcord', '0.10.7', { entities: { fresh: 'interface' } })]);
+        const inputs = union(remote, [emit('seedcord', '0.10.7', { entities: { fresh: 'interface' } })]);
 
         expect(inputs.find((input) => input.folder === 'seedcord')?.entities).toEqual({ fresh: 'interface' });
     });
@@ -124,7 +143,7 @@ describe('buildUnionInputs', () => {
     it('adds a brand-new package that is absent from the remote index, without touching the others', () => {
         const remote = remoteWith({ folder: 'seedcord', fullName: 'seedcord', versions: ['0.10.6'] });
 
-        const inputs = buildUnionInputs(remote, [
+        const inputs = union(remote, [
             emit('plugin-mongoose', '0.1.0', {
                 fullName: '@seedcord/plugin-mongoose',
                 entities: { mongoose: 'class' }
@@ -140,7 +159,7 @@ describe('buildUnionInputs', () => {
     });
 
     it('omits the entities key when neither remote nor emitted supply a tone map', () => {
-        const inputs = buildUnionInputs(null, [emit('seedcord', '0.11.0-next.0')]);
+        const inputs = union(null, [emit('seedcord', '0.11.0-next.0')]);
 
         expect(inputs[0]).not.toHaveProperty('entities');
     });
@@ -151,7 +170,7 @@ describe('buildUnionInputs', () => {
             { folder: 'utils', fullName: '@seedcord/utils', versions: ['1.0.0'], description: 'Utility helpers.' }
         );
 
-        const inputs = buildUnionInputs(remote, [emit('seedcord', '0.10.7')]);
+        const inputs = union(remote, [emit('seedcord', '0.10.7')]);
 
         expect(inputs.find((input) => input.folder === 'utils')?.description).toBe('Utility helpers.');
     });
@@ -164,7 +183,7 @@ describe('buildUnionInputs', () => {
             description: 'Stale blurb.'
         });
 
-        const inputs = buildUnionInputs(remote, [
+        const inputs = union(remote, [
             emit('utils', '1.0.1', { fullName: '@seedcord/utils', description: 'Fresh blurb.' })
         ]);
 
@@ -172,7 +191,7 @@ describe('buildUnionInputs', () => {
     });
 
     it('omits the description key when neither remote nor emitted supply one', () => {
-        const inputs = buildUnionInputs(null, [emit('seedcord', '0.11.0-next.0')]);
+        const inputs = union(null, [emit('seedcord', '0.11.0-next.0')]);
 
         expect(inputs[0]).not.toHaveProperty('description');
     });
@@ -183,13 +202,13 @@ describe('buildUnionInputs', () => {
             { folder: 'utils', fullName: '@seedcord/utils', versions: ['1.0.0'], workspace: 'packages' }
         );
 
-        const inputs = buildUnionInputs(remote, [emit('seedcord', '0.10.7')]);
+        const inputs = union(remote, [emit('seedcord', '0.10.7')]);
 
         expect(inputs.find((input) => input.folder === 'utils')?.workspace).toBe('packages');
     });
 
     it('passes the emitted workspace through to the rebuilt index', () => {
-        const inputs = buildUnionInputs(null, [
+        const inputs = union(null, [
             emit('mongoose', '0.1.0', { fullName: '@seedcord/plugin-mongoose', workspace: 'plugins' })
         ]);
 
@@ -205,15 +224,13 @@ describe('buildUnionInputs', () => {
             workspace: 'tooling'
         });
 
-        const inputs = buildUnionInputs(remote, [
-            emit('utils', '1.0.1', { fullName: '@seedcord/utils', workspace: 'packages' })
-        ]);
+        const inputs = union(remote, [emit('utils', '1.0.1', { fullName: '@seedcord/utils', workspace: 'packages' })]);
 
         expect(inputs.find((input) => input.folder === 'utils')?.workspace).toBe('packages');
     });
 
     it('omits the workspace key when neither remote nor emitted supply one', () => {
-        const inputs = buildUnionInputs(null, [emit('seedcord', '0.11.0-next.0')]);
+        const inputs = union(null, [emit('seedcord', '0.11.0-next.0')]);
 
         expect(inputs[0]).not.toHaveProperty('workspace');
     });
@@ -226,7 +243,7 @@ describe('buildUnionInputs', () => {
             entities: { logger: 'class' }
         });
 
-        const inputs = buildUnionInputs(remote, [
+        const inputs = union(remote, [
             emit('core', '0.8.0-next.0', { fullName: '@seedcord/core', entities: { 'new-thing': 'interface' } })
         ]);
 
@@ -241,7 +258,7 @@ describe('buildUnionInputs', () => {
             entities: { logger: 'class' }
         });
 
-        const inputs = buildUnionInputs(remote, [
+        const inputs = union(remote, [
             emit('core', '0.8.1', { fullName: '@seedcord/core', entities: { 'old-thing': 'interface' } })
         ]);
 
@@ -256,10 +273,55 @@ describe('buildUnionInputs', () => {
             entities: { logger: 'class' }
         });
 
-        const inputs = buildUnionInputs(remote, [
+        const inputs = union(remote, [
             emit('core', '0.8.0', { fullName: '@seedcord/core', entities: { logger: 'interface' } })
         ]);
 
         expect(inputs.find((input) => input.folder === 'core')?.entities).toEqual({ logger: 'interface' });
+    });
+
+    it("takes the entity map from a release candidate that npm's latest tag points at", () => {
+        const remote = remoteWith({
+            folder: 'core',
+            fullName: '@seedcord/core',
+            versions: ['0.15.0'],
+            entities: { logger: 'class' }
+        });
+        const registry = new NpmRegistry(
+            new Map([['@seedcord/core', { deprecated: new Set<string>(), latestTag: '1.0.0-rc.0' }]])
+        );
+
+        const inputs = union(
+            remote,
+            [emit('core', '1.0.0-rc.0', { fullName: '@seedcord/core', entities: { logger: 'interface' } })],
+            registry
+        );
+
+        expect(inputs.find((input) => input.folder === 'core')).toMatchObject({
+            npmLatest: '1.0.0-rc.0',
+            entities: { logger: 'interface' }
+        });
+    });
+
+    it('moves the index head down to the newest version that npm has not deprecated', () => {
+        const registry = new NpmRegistry(
+            new Map([
+                ['@seedcord/plugin-mongoose', { deprecated: new Set(['1.0.0', '1.0.1-next.0']), latestTag: undefined }]
+            ])
+        );
+
+        const inputs = union(
+            remoteWith({
+                folder: 'plugin-mongoose',
+                fullName: '@seedcord/plugin-mongoose',
+                versions: ['1.0.0', '0.2.1', '0.1.4', '1.0.1-next.0']
+            }),
+            [],
+            registry
+        );
+        const index = buildIndex(inputs, { updatedAt: UPDATED_AT });
+
+        expect(index.packages['plugin-mongoose']?.latest).toBe('0.2.1');
+        expect(index.packages['plugin-mongoose']?.stable?.latestByMajor).toEqual({ '0': '0.2.1' });
     });
 });

@@ -84,6 +84,67 @@ describe('buildIndex', () => {
         expect(index.packages.x).not.toHaveProperty('description');
     });
 
+    it("serves the version that npm's latest tag points at, even a release candidate", () => {
+        const index = buildIndex(
+            [
+                {
+                    folder: 'core',
+                    fullName: '@seedcord/core',
+                    versions: ['0.15.0', '1.0.0-rc.0'],
+                    npmLatest: '1.0.0-rc.0'
+                }
+            ],
+            { updatedAt: UPDATED_AT }
+        );
+
+        expect(index.packages.core?.latest).toBe('1.0.0-rc.0');
+        expect(index.packages.core?.stable?.latest).toBe('0.15.0');
+    });
+
+    it("keeps /latest/ on the newest stable when npm's latest tag points at a version without docs", () => {
+        const index = buildIndex(
+            [
+                {
+                    folder: 'core',
+                    fullName: '@seedcord/core',
+                    versions: ['0.15.0', '1.0.0-rc.0'],
+                    npmLatest: '1.0.0-rc.1'
+                }
+            ],
+            { updatedAt: UPDATED_AT }
+        );
+
+        expect(index.packages.core?.latest).toBe('0.15.0');
+    });
+
+    it('serves the newest prerelease when a package has only prereleases', () => {
+        const index = buildIndex([{ folder: 'x', fullName: '@s/x', versions: ['1.0.0-next.0', '1.0.0-next.1'] }], {
+            updatedAt: UPDATED_AT
+        });
+
+        expect(index.packages.x?.latest).toBe('1.0.0-next.1');
+    });
+
+    it('preserves latest through a validateIndex round-trip', () => {
+        const built = buildIndex(
+            [{ folder: 'x', fullName: '@s/x', versions: ['0.15.0', '1.0.0-rc.0'], npmLatest: '1.0.0-rc.0' }],
+            { updatedAt: UPDATED_AT }
+        );
+
+        // eslint-disable-next-line unicorn/prefer-structured-clone -- tests the JSON wire round-trip the remote docs format uses
+        expect(validateIndex(JSON.parse(JSON.stringify(built))).packages.x?.latest).toBe('1.0.0-rc.0');
+    });
+
+    it('reads an index written before entries had latest', () => {
+        const built = buildIndex([{ folder: 'x', fullName: '@s/x', versions: ['1.0.0'] }], { updatedAt: UPDATED_AT });
+        const { latest, ...older } = built.packages.x!;
+
+        const reparsed = validateIndex({ ...built, packages: { x: older } });
+
+        expect(latest).toBe('1.0.0');
+        expect(reparsed.packages.x?.latest).toBeNull();
+    });
+
     it('preserves the description through a validateIndex round-trip', () => {
         const built = buildIndex(
             [{ folder: 'x', fullName: '@s/x', versions: ['1.0.0'], description: 'Survives serialize + re-read.' }],

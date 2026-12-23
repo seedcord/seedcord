@@ -2,15 +2,15 @@ import { isDocumentedPackage } from '#packages/identity';
 import { IndexFetchError } from '#remote/errors';
 import { validateIndex } from '#remote/index-json';
 import { projectBaseFromIndexUrl, resolveIndexUrl } from '#src/constants';
-import { stableLineHeads } from '#src/versions';
+import { channelOf, stableLineHeads } from '#src/versions';
 
-import type { IndexJson, PackageIndexEntry } from '#remote/index-json';
+import type { Channel, IndexJson, PackageIndexEntry } from '#remote/index-json';
 
 export type Fetcher = (url: string) => Promise<Response>;
 
 export interface ResolvedVersion {
     version: string;
-    channel: 'stable' | 'prerelease';
+    channel: Channel;
 }
 
 const defaultFetcher: Fetcher = (url) => globalThis.fetch(url);
@@ -69,11 +69,9 @@ export class IndexLoader {
             return { version: selector, channel: 'prerelease' };
         }
 
-        // a 0-stable package has only a prerelease head to fall back to
         if (selector === 'latest') {
-            if (entry.stable) return { version: entry.stable.latest, channel: 'stable' };
-            if (entry.prerelease) return { version: entry.prerelease.latest, channel: 'prerelease' };
-            return null;
+            const { latest } = entry;
+            return latest === null ? null : { version: latest, channel: channelOf(latest) };
         }
 
         // only the stable channel indexes by major and minor
@@ -97,7 +95,7 @@ export class IndexLoader {
         return stableLineHeads(stable).includes(selector) ? { version: selector, channel: 'stable' } : null;
     }
 
-    buildProjectUrl(index: IndexJson, folder: string, version: string, channel: 'stable' | 'prerelease'): string {
+    buildProjectUrl(index: IndexJson, folder: string, version: string, channel: Channel): string {
         const relative = index.pathTemplates[channel].replace('{name}', folder).replace('{version}', version);
         return `${projectBaseFromIndexUrl(this.indexUrl)}/${relative}`;
     }

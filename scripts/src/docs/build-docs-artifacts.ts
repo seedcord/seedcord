@@ -4,16 +4,17 @@ import path from 'node:path';
 
 import {
     buildIndex,
+    channelOf,
     DocsEngine,
     findReexportsMissingFromOwner,
     formatDisplayPackageName,
-    isPrerelease,
     serializeProject
 } from '@seedcord/docs-engine';
 
 import { workspaceOf } from './workspace-of';
 
 import type {
+    Channel,
     DocProjectFile,
     IndexJson,
     PackageReexports,
@@ -28,7 +29,7 @@ const ARTIFACTS_ROOT = path.join(GENERATED_ROOT, 'artifacts');
 interface ProjectArtifact {
     folder: string;
     version: string;
-    channel: 'stable' | 'prerelease';
+    channel: Channel;
     file: DocProjectFile;
     apiSource: string;
 }
@@ -93,7 +94,7 @@ async function main(): Promise<void> {
             ...(pkg.manifest.description && { description: pkg.manifest.description }),
             ...(workspace && { workspace })
         });
-        projects.push({ folder, version, channel: isPrerelease(version) ? 'prerelease' : 'stable', file, apiSource });
+        projects.push({ folder, version, channel: channelOf(version), file, apiSource });
 
         ownership.push({
             name: fullName,

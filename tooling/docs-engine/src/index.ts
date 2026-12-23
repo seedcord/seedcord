@@ -25,8 +25,8 @@ export { VersionedDocsEngine } from '#remote/VersionedDocsEngine';
 export { IndexLoader, type Fetcher, type ResolvedVersion } from '#remote/IndexLoader';
 export { ProjectLoader } from '#remote/ProjectLoader';
 export { serializeProject, deserializeProject, validateProjectFile, type DocProjectFile } from '#remote/project-file';
-export { type PackageIndexEntry, type StableChannel } from '#remote/index-json';
-export { buildIndex, newestStable, type PackageVersionsInput, type BuildIndexOptions } from '#remote/index-builder';
+export { type Channel, type PackageIndexEntry, type StableChannel } from '#remote/index-json';
+export { buildIndex, latestOf, type PackageVersionsInput, type BuildIndexOptions } from '#remote/index-builder';
 export { IndexFetchError, ProjectFetchError, PackageVersionNotFoundError } from '#remote/errors';
 
 export const version = process.env.PACKAGE_VERSION ?? '0.0.0';

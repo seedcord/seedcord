@@ -1,12 +1,16 @@
-import { isPrerelease } from '@seedcord/docs-engine';
+import { channelOf } from '@seedcord/docs-engine';
+
+import type { Channel } from '@seedcord/docs-engine';
 
 interface VersionedPackage {
     folder: string;
     versions: readonly string[];
 }
 
+const CHANNEL_FOLDER = { stable: 'releases', prerelease: 'prerelease' } satisfies Record<Channel, string>;
+
 export function versionDir(folder: string, version: string): string {
-    return `packages/${folder}/${isPrerelease(version) ? 'prerelease' : 'releases'}/${version}`;
+    return `packages/${folder}/${CHANNEL_FOLDER[channelOf(version)]}/${version}`;
 }
 
 export function artifactKeys(packages: readonly VersionedPackage[]): Set<string> {

@@ -8,7 +8,7 @@ import type { RenderHookResult } from '@testing-library/react';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/docs' }));
 
 const PACKAGES: SearchPackage[] = [
-    { id: 'core', label: 'core', fullName: '@seedcord/core', stable: '0.9.2', prerelease: '1.0.0-next.1' }
+    { id: 'core', label: 'core', fullName: '@seedcord/core', latest: '0.9.2', prerelease: '1.0.0-next.1' }
 ];
 
 // referenceSearch keeps each download for the life of the module

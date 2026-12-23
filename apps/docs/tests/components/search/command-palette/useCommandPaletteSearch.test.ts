@@ -10,8 +10,8 @@ const router = vi.hoisted(() => ({ pathname: '/' }));
 vi.mock('next/navigation', () => ({ usePathname: () => router.pathname }));
 
 const PACKAGES: SearchPackage[] = [
-    { id: 'seedcord', label: 'seedcord', fullName: 'seedcord', stable: '1.0.0', prerelease: null },
-    { id: 'utils', label: 'utils', fullName: '@seedcord/utils', stable: '2.0.0', prerelease: null }
+    { id: 'seedcord', label: 'seedcord', fullName: 'seedcord', latest: '1.0.0', prerelease: null },
+    { id: 'utils', label: 'utils', fullName: '@seedcord/utils', latest: '2.0.0', prerelease: null }
 ];
 
 function entry(name: string, packageName: string): SearchIndexEntry {
