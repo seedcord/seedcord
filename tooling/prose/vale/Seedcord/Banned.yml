@@ -32,6 +32,7 @@ tokens:
   - 'underpins?'
   - 'intuitive(?:ly)?'
   - 'harden(?:s|ed|ing)?'
+  - 'tighten(?:s|ed|ing)?'
   # the hype sense only. "enable autocomplete" and "leaves Next enabled" are exact
   - 'enables? (?:you|users)'
   - 'powerful'
