@@ -1,3 +1,4 @@
+import { allOf } from '@seedcord/errors/internal';
 import { Routes } from 'discord-api-types/v10';
 
 import type { DeployTarget } from '#src/commands/deployTarget';
@@ -5,8 +6,6 @@ import type { Snowflake } from 'discord-api-types/v10';
 import type { LiteralUnion } from 'type-fest';
 
 export const GLOBAL_ID = 'global';
-
-const allOf = new Intl.ListFormat('en', { type: 'conjunction' });
 
 // discord's guild ids are all digits
 export type ScopeId = LiteralUnion<typeof GLOBAL_ID, Snowflake>;
