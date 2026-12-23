@@ -15,5 +15,5 @@
         }
     },
     "include": ["src/**/*.ts", "tests/**/*.ts", "eslint.config.ts", "vite.config.ts"],
-    "exclude": ["node_modules", "dist", "generated"]
+    "exclude": ["node_modules", "dist", "generated", "tests/mock", "tests/mock-base"]
 }
