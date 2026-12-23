@@ -82,6 +82,17 @@ ruleTester.run('no-mixed-message-format', rule, {
             errors: [{ messageId: 'mixedFormat' }]
         },
         {
+            // Discord only takes an overflow menu in a v2 message and rejects content there
+            code: dedent`
+                import { ActionRowBuilder, OverflowMenuBuilder } from 'discord.js';
+                const payload = {
+                    content: 'hi',
+                    components: [new ActionRowBuilder().addComponents(new OverflowMenuBuilder())]
+                };
+            `,
+            errors: [{ messageId: 'mixedFormat' }]
+        },
+        {
             // content and a v2 component each arrive through a separate spread
             code: dedent`
                 import { ContainerBuilder } from 'discord.js';
