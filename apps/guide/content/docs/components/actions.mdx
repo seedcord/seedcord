@@ -127,9 +127,9 @@ seedcord decodes the id when you call `this.match`, before it runs any case. If 
 
 ## Overflow menus
 
-An overflow menu appears as one button that opens a list of more actions. Use it for actions that don't need a button of their own, like archiving a ticket. Each item in the menu sends its own click, so you can handle an item the same way as a button.
+An [overflow menu](https://docs.discord.com/developers/components/reference#overflow-menu) appears as one button that opens a list of more actions. Use it for actions that don't need a button of their own, like archiving a ticket. Each item in the menu sends its own click, so you can handle an item the same way as a button.
 
-Add the menu to a [`RowComponent<'actions'>`](ref:core/RowComponent) next to your buttons, and give each item a custom id with `setCustomId` as you would a button. A link item takes `MenuActionItemStyle.Link` and a `setURL` call. Discord opens that link without sending your bot a click.
+Add the menu to a [`RowComponent<'actions'>`](ref:core/RowComponent) next to your buttons, and give each item a custom id with `setCustomId` as you would a button. A [link item](https://docs.discord.com/developers/components/reference#menu-action-item) takes `MenuActionItemStyle.Link` and a `setURL` call. Discord opens that link without sending your bot a click.
 
 ```ts twoslash title="src/components/TicketActions.ts"
 import {
