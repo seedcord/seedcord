@@ -115,7 +115,7 @@ jobs:
       RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
 
   docs-publish:
-    needs: npm-publish
+    needs: [npm-publish, dist-tags]
     if: ${{ needs.npm-publish.outputs.published == 'true' }}
     cache-mode: read
     uses: $/.github/workflows/docs-publish.yml

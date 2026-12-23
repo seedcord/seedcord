@@ -47,7 +47,12 @@ beforeEach(() => {
     vi.resetAllMocks();
     engineStub.ready.mockResolvedValue(undefined);
     engineStub.listPackages.mockResolvedValue([{ folder: 'seedcord', fullName: 'seedcord' }]);
-    engineStub.getEntry.mockResolvedValue({ fullName: 'seedcord', stable: stableAt('1.0.0'), prerelease: null });
+    engineStub.getEntry.mockResolvedValue({
+        fullName: 'seedcord',
+        latest: '1.0.0',
+        stable: stableAt('1.0.0'),
+        prerelease: null
+    });
     engineStub.setVersion.mockResolvedValue(undefined);
     engineStub.getNodeByGlobalSlug.mockReturnValue(null);
     engineStub.getNodeBySlug.mockReturnValue(null);
@@ -55,16 +60,31 @@ beforeEach(() => {
 });
 
 describe('searchPackages', () => {
-    it('lists each package with its stable and pre-release heads', async () => {
+    it('lists each package with its latest and pre-release heads', async () => {
         engineStub.listPackages.mockResolvedValue([{ folder: 'logger', fullName: '@seedcord/logger' }]);
         engineStub.getEntry.mockResolvedValue({
             fullName: '@seedcord/logger',
+            latest: '2.1.0',
             stable: stableAt('2.1.0'),
             prerelease: { latest: '3.0.0-next.1' }
         });
 
         await expect(searchPackages()).resolves.toEqual([
-            { id: 'logger', label: 'logger', fullName: '@seedcord/logger', stable: '2.1.0', prerelease: '3.0.0-next.1' }
+            { id: 'logger', label: 'logger', fullName: '@seedcord/logger', latest: '2.1.0', prerelease: '3.0.0-next.1' }
+        ]);
+    });
+
+    it("doesn't offer a pre-release toggle for a release candidate that /latest/ already serves", async () => {
+        engineStub.listPackages.mockResolvedValue([{ folder: 'core', fullName: '@seedcord/core' }]);
+        engineStub.getEntry.mockResolvedValue({
+            fullName: '@seedcord/core',
+            latest: '1.0.0-rc.0',
+            stable: stableAt('0.15.0'),
+            prerelease: { latest: '1.0.0-rc.0' }
+        });
+
+        await expect(searchPackages()).resolves.toEqual([
+            { id: 'core', label: 'core', fullName: '@seedcord/core', latest: '1.0.0-rc.0', prerelease: null }
         ]);
     });
 });

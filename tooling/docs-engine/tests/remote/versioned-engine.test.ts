@@ -23,7 +23,7 @@ function jsonResponse(body: unknown): Response {
     return new Response(JSON.stringify(body));
 }
 
-// default to a fresh per-engine cache so each test gets its own cache, while the model-cache test shares one.
+// each test gets a fresh cache. the model-cache test passes in a shared one
 function makeEngine(fetcher: Fetcher, modelCache = new Map<string, DocPackageModel>()): VersionedDocsEngine {
     return new VersionedDocsEngine(new IndexLoader(INDEX_URL, fetcher, () => true), fetcher, modelCache);
 }
@@ -49,6 +49,7 @@ describe('VersionedDocsEngine', () => {
             packages: {
                 [MOCK_FOLDER]: {
                     fullName: MOCK_PACKAGE_FULL_NAME,
+                    latest: '0.0.0',
                     stable: { latest: '0.0.0', latestByMinor: { '0.0': '0.0.0' }, latestByMajor: {} },
                     prerelease: null
                 },
@@ -56,6 +57,7 @@ describe('VersionedDocsEngine', () => {
                 // reads its entity map to build a correct URL without loading it.
                 logger: {
                     fullName: '@seedcord/logger',
+                    latest: '0.0.0',
                     stable: { latest: '0.0.0', latestByMinor: { '0.0': '0.0.0' }, latestByMajor: {} },
                     prerelease: null,
                     entities: { logger: 'class' }
@@ -63,6 +65,7 @@ describe('VersionedDocsEngine', () => {
                 // Known but doesn't declare entities here: a ref mis-attributed to it re-homes elsewhere.
                 types: {
                     fullName: '@seedcord/types',
+                    latest: '0.0.0',
                     stable: { latest: '0.0.0', latestByMinor: { '0.0': '0.0.0' }, latestByMajor: {} },
                     prerelease: null,
                     entities: {}

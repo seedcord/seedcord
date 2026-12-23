@@ -57,6 +57,6 @@ export interface SearchPackage {
     id: string;
     label: string;
     fullName: string;
-    stable: string | null;
+    latest: string | null;
     prerelease: string | null;
 }

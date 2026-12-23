@@ -23,6 +23,7 @@ const indexJson: IndexJson = {
     packages: {
         utils: {
             fullName: '@seedcord/utils',
+            latest: '1.3.2',
             stable: { latest: '1.3.2', latestByMinor: { '0.2': '0.2.4' }, latestByMajor: { '1': '1.3.2' } },
             prerelease: { latest: '2.0.0-alpha.1' }
         }

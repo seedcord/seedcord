@@ -34,17 +34,19 @@ function buildVersions(fullName: string, entry: PackageIndexEntry): PackageVersi
         categories: []
     });
 
-    const { stable } = entry;
+    const { stable, latest } = entry;
     const prerelease = servedPrerelease(entry);
     const stableVersions = stable
         ? servedStableVersions(stable).map((id) => {
-              const isLatest = id === stable.latest;
+              const isLatest = id === latest;
               return version(id, 'stable', isLatest, isLatest ? 'latest' : null);
           })
         : [];
 
-    // a package with only pre-releases serves its newest one at /latest/
-    const prereleaseVersions = prerelease ? [version(prerelease, 'prerelease', !stable, 'next')] : [];
+    const prereleaseIsLatest = prerelease === latest;
+    const prereleaseVersions = prerelease
+        ? [version(prerelease, 'prerelease', prereleaseIsLatest, prereleaseIsLatest ? 'latest' : 'next')]
+        : [];
 
     return [...stableVersions, ...prereleaseVersions];
 }

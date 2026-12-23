@@ -20,6 +20,7 @@ const fixture: IndexJson = {
     packages: {
         utils: {
             fullName: '@seedcord/utils',
+            latest: '1.3.2',
             stable: {
                 latest: '1.3.2',
                 latestByMinor: { '0.2': '0.2.4' },
@@ -71,6 +72,7 @@ describe('IndexLoader', () => {
                 ...fixture.packages,
                 kit: {
                     fullName: '@seedcord/kit',
+                    latest: '0.2.0',
                     stable: { latest: '0.2.0', latestByMinor: {}, latestByMajor: {} },
                     prerelease: null
                 }
@@ -91,6 +93,14 @@ describe('IndexLoader', () => {
         it('resolves latest and prerelease channel heads', () => {
             expect(loader.resolveVersion(entry, 'latest')).toEqual({ version: '1.3.2', channel: 'stable' });
             expect(loader.resolveVersion(entry, 'prerelease')).toEqual({
+                version: '2.0.0-alpha.1',
+                channel: 'prerelease'
+            });
+        });
+
+        it("resolves 'latest' to a release candidate from the prerelease folder", () => {
+            const candidate: PackageIndexEntry = { ...entry, latest: '2.0.0-alpha.1' };
+            expect(loader.resolveVersion(candidate, 'latest')).toEqual({
                 version: '2.0.0-alpha.1',
                 channel: 'prerelease'
             });
@@ -117,10 +127,16 @@ describe('IndexLoader', () => {
         describe('0-stable (prerelease-only) package', () => {
             const prereleaseOnly: PackageIndexEntry = {
                 fullName: '@seedcord/gateway',
+                latest: '0.11.0-next.0',
                 stable: null,
                 prerelease: { latest: '0.11.0-next.0' }
             };
-            const empty: PackageIndexEntry = { fullName: '@seedcord/empty', stable: null, prerelease: null };
+            const empty: PackageIndexEntry = {
+                fullName: '@seedcord/empty',
+                latest: null,
+                stable: null,
+                prerelease: null
+            };
 
             it("resolves 'latest' to the prerelease head when the stable channel is missing", () => {
                 expect(loader.resolveVersion(prereleaseOnly, 'latest')).toEqual({

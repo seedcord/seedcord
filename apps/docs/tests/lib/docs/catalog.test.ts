@@ -83,14 +83,16 @@ describe('findCatalogVersion', () => {
 });
 
 describe('loadDocsCatalog version badges', () => {
-    it("badges the stable head 'latest' and the prerelease head 'next', keeping the prerelease the default head on a 0-stable package", async () => {
+    it("gives the /latest/ version the 'latest' badge and any other prerelease the 'next' badge", async () => {
         const prereleaseOnly: PackageIndexEntry = {
             fullName: '@seedcord/gateway',
+            latest: '0.11.0-next.0',
             stable: null,
             prerelease: { latest: '0.11.0-next.0' }
         };
         const stableAndPre: PackageIndexEntry = {
             fullName: '@seedcord/utils',
+            latest: '1.2.0',
             stable: { latest: '1.2.0', latestByMinor: { '1.2': '1.2.0' }, latestByMajor: { '1': '1.2.0' } },
             prerelease: { latest: '2.0.0-next.0' }
         };
@@ -112,7 +114,7 @@ describe('loadDocsCatalog version badges', () => {
             id: '0.11.0-next.0',
             channel: 'prerelease',
             isLatest: true,
-            badge: 'next'
+            badge: 'latest'
         });
 
         const stableHead = utils?.versions.find((version) => version.id === '1.2.0');
@@ -121,9 +123,30 @@ describe('loadDocsCatalog version badges', () => {
         expect(preHead).toMatchObject({ channel: 'prerelease', isLatest: false, badge: 'next' });
     });
 
+    it('serves a release candidate at /latest/ once npm tags it latest', async () => {
+        const candidate: PackageIndexEntry = {
+            fullName: '@seedcord/core',
+            latest: '1.0.0-rc.0',
+            stable: { latest: '0.15.0', latestByMinor: { '0.15': '0.15.0' }, latestByMajor: { '0': '0.15.0' } },
+            prerelease: { latest: '1.0.0-rc.0' }
+        };
+        engineStub.ready.mockResolvedValue(undefined);
+        engineStub.listPackages.mockResolvedValue([{ folder: 'core', fullName: '@seedcord/core' }]);
+        engineStub.getEntry.mockResolvedValue(candidate);
+
+        const [core] = await loadDocsCatalog();
+
+        expect(core && findCatalogVersion(core, 'latest')).toMatchObject({ id: '1.0.0-rc.0', badge: 'latest' });
+        expect(core?.versions.find((version) => version.id === '0.15.0')).toMatchObject({
+            isLatest: false,
+            badge: null
+        });
+    });
+
     it("doesn't list a prerelease that a newer stable release passed", async () => {
         const passed: PackageIndexEntry = {
             fullName: '@seedcord/core',
+            latest: '0.9.2',
             stable: { latest: '0.9.2', latestByMinor: { '0.9': '0.9.2' }, latestByMajor: { '0': '0.9.2' } },
             prerelease: { latest: '0.2.1-next.0' }
         };
@@ -139,6 +162,7 @@ describe('loadDocsCatalog version badges', () => {
     it('lists the current minor and the one before it', async () => {
         const threeLines: PackageIndexEntry = {
             fullName: '@seedcord/core',
+            latest: '0.9.2',
             stable: {
                 latest: '0.9.2',
                 latestByMinor: { '0.7': '0.7.0', '0.8': '0.8.0', '0.9': '0.9.2' },
@@ -161,11 +185,12 @@ describe('loadDocsCatalog descriptions', () => {
         const stable = { latest: '1.0.0', latestByMinor: { '1.0': '1.0.0' }, latestByMajor: { '1': '1.0.0' } };
         const withDesc: PackageIndexEntry = {
             fullName: '@seedcord/utils',
+            latest: '1.0.0',
             stable,
             prerelease: null,
             description: 'Utility helpers for seedcord packages.'
         };
-        const noDesc: PackageIndexEntry = { fullName: '@seedcord/gateway', stable, prerelease: null };
+        const noDesc: PackageIndexEntry = { fullName: '@seedcord/gateway', latest: '1.0.0', stable, prerelease: null };
         const entries: Record<string, PackageIndexEntry> = { utils: withDesc, gateway: noDesc };
 
         engineStub.ready.mockResolvedValue(undefined);
@@ -198,7 +223,7 @@ describe('loadDocsCatalog package filter', () => {
             packages.map((fullName) => ({ folder: fullName.slice('@seedcord/'.length), fullName }))
         );
         engineStub.getEntry.mockImplementation((folder) =>
-            Promise.resolve({ fullName: `@seedcord/${folder}`, stable, prerelease: null })
+            Promise.resolve({ fullName: `@seedcord/${folder}`, latest: '1.0.0', stable, prerelease: null })
         );
 
         vi.stubEnv('DOCS_PACKAGES', 'utils, http');
