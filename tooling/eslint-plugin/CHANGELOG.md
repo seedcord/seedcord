@@ -1,5 +1,20 @@
 # @seedcord/eslint-plugin
 
+## 0.6.0-rc.0
+
+### ✨ Minor
+
+- Added `MenuActionItemHandler` to `interaction-handler-missing-route`, so it flags one without `@MenuActionItemRoute`. ([#506](https://github.com/seedcord/seedcord/pull/506))
+
+### 🩹 Patch
+
+- Fixed `no-raw-interaction-acks` so it flags a raw ack on any discord.js interaction in a handler, like an overflow menu click. ([#506](https://github.com/seedcord/seedcord/pull/506))
+- Fixed `no-djs-builder-import` so it flags every builder that `discord.js` re-exports, like the overflow menu, collapsible, color picker, and `SelectMenuBuilder`. ([#506](https://github.com/seedcord/seedcord/pull/506))
+
+#### 📦 Seedcord packages
+
+- `eslint-plugin-discordjs` 0.2.3 → 0.3.0-rc.0
+
 ## 0.5.3
 
 ### 🩹 Patch

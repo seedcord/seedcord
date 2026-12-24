@@ -1,5 +1,30 @@
 # @seedcord/http
 
+## 1.0.0-rc.1
+
+### 💥 Major (breaking)
+
+- Renamed `'button'` to `'actions'` in `RowComponent`, its `super(...)` calls, and its `type` property. Its `component` is now `ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>`. ([#506](https://github.com/seedcord/seedcord/pull/506))
+
+### ✨ Minor
+
+- Raised the `@discordjs/builders` peer floor to 1.16.0 for overflow menus, collapsibles, and color pickers. ([#506](https://github.com/seedcord/seedcord/pull/506))
+- Added `this.fields.getPickedColor()` to read the color picker from a modal submit. It returns the color as an RGB integer, or `null` when someone skips an optional picker. ([#506](https://github.com/seedcord/seedcord/pull/506))
+- Added `MenuActionItemHandler` and `@MenuActionItemRoute` to handle clicks on overflow menu items. seedcord reports a fault in that handler with `interactionKind: 'menu-action-item'`. ([#506](https://github.com/seedcord/seedcord/pull/506))
+- Added `overflow_menu`, `overflow_menu_group`, `menu_action_item`, `collapsible`, `collapsible_item`, and `color_picker` keys to `BuilderComponent`. ([#506](https://github.com/seedcord/seedcord/pull/506))
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `@seedcord/core` 1.0.0-rc.0 → 1.0.0-rc.1
+- `@seedcord/errors` 1.0.0-rc.0 → 1.0.0-rc.1
+- `@seedcord/custom-id` 1.0.0-rc.0 → 1.0.0-rc.1
+- `@seedcord/event-emitter` 1.0.0-rc.0 → 1.0.0-rc.1
+- `@seedcord/logger` 1.0.0-rc.0 → 1.0.0-rc.1
+- `@seedcord/types` 1.0.0-rc.0 → 1.0.0-rc.1
+- `@seedcord/utils` 1.0.0-rc.0 → 1.0.0-rc.1
+
 ## 1.0.0-rc.0
 
 ### 💥 Major (breaking)

@@ -1,5 +1,11 @@
 # create-seedcord
 
+## 0.8.1-rc.1
+
+### 🩹 Patch
+
+- Updated the button starter to build its row with `RowComponent<'actions'>`. ([#506](https://github.com/seedcord/seedcord/pull/506))
+
 ## 0.8.1-rc.0
 
 ### 🩹 Patch

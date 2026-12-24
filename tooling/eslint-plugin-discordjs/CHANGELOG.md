@@ -1,5 +1,11 @@
 # eslint-plugin-discordjs
 
+## 0.3.0-rc.0
+
+### ✨ Minor
+
+- Added collapsibles and action rows with overflow menus to the components v2 that `require-components-v2-flag` and `no-mixed-message-format` check. ([#506](https://github.com/seedcord/seedcord/pull/506))
+
 ## 0.2.3
 
 ### 🩹 Patch

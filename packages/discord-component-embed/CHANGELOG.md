@@ -1,5 +1,15 @@
 # discord-component-embed
 
+## 1.2.0-rc.0
+
+### ✨ Minor
+
+- Added `<Collapsible>` (with `<CollapsibleItem>`) and `<OverflowMenu>` (with `<OverflowMenuGroup>` & `<LinkMenuItem>`), and a `size` on `<Thumbnail>`. ([#512](https://github.com/seedcord/seedcord/pull/512))
+
+### 🩹 Patch
+
+- Fixed `<LinkButton>` accepting a `discord://` url. Discord shows the Open Graph card for an embed with one, so `toComponentEmbed` now throws on it, the same as for any url that isn't `http` or `https`. ([#512](https://github.com/seedcord/seedcord/pull/512))
+
 ## 1.1.2
 
 ### 🩹 Patch

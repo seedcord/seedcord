@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/types",
-    "version": "1.0.0-rc.0",
+    "version": "1.0.0-rc.1",
     "description": "Config shapes and shared types for seedcord bots",
     "keywords": [
         "discord-bot",

@@ -1,5 +1,16 @@
 # @seedcord/docs
 
+## 0.1.24-rc.1
+
+### 🩹 Patch
+
+#### 📦 Seedcord packages
+
+- `discord-component-embed` 1.1.2 → 1.2.0-rc.0
+- `@seedcord/eslint-config` 3.1.0 → 3.1.1-rc.0
+- `@seedcord/ui` 0.2.5-rc.0 → 0.2.5-rc.1
+- `@seedcord/utils` 1.0.0-rc.0 → 1.0.0-rc.1
+
 ## 0.1.24-rc.0
 
 ### 🩹 Patch

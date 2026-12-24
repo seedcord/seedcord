@@ -1,5 +1,11 @@
 # @seedcord/errors
 
+## 1.0.0-rc.1
+
+### 🩹 Patch
+
+- `@seedcord/core` and `seedcord` import more internals from here. ([`f4d1683`](https://github.com/seedcord/seedcord/commit/f4d16831120519a310746591e89f0a269953d9f6))
+
 ## 1.0.0-rc.0
 
 ### 💥 Major (breaking)

@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/docs",
-    "version": "0.1.24-rc.0",
+    "version": "0.1.24-rc.1",
     "private": true,
     "type": "module",
     "scripts": {
