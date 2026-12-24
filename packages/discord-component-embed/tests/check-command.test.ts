@@ -44,7 +44,7 @@ describe('discord-component-embed check', () => {
                 '✘ embed.json  2 problems',
                 '  1. A separator spacing has to be 1 (small) or 2 (large), got 3.',
                 '     Found at component > components > 0',
-                "  2. Type 3 can't go in a component embed. It takes types 1, 2, 9, 10, 11, 12, 14, and 17.",
+                "  2. Type 3 can't go in a component embed. It takes types 1, 2, 9, 10, 11, 12, 14, 17, 24, 25, and 26.",
                 '     Found at component > components > 1',
                 ''
             ].join('\n')

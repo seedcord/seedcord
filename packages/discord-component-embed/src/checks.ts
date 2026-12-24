@@ -51,6 +51,37 @@ export function checkLength(what: string, value: string, max: number, path: Path
     }
 }
 
+export function checkLabel(owner: string, label: string | undefined, max: number, path: Path): void {
+    checkType(`The <${owner}> label`, label, 'string', path);
+    if (!isFilled(label)) throw new ComponentEmbedError('InvalidProp', `<${owner}> needs a label.`, { path });
+    checkLength(`The <${owner}> label`, label, max, path);
+}
+
+export function checkOptionalText(
+    owner: string,
+    field: string,
+    value: string | undefined,
+    max: number,
+    path: Path
+): void {
+    const what = `The <${owner}> ${field}`;
+    checkType(what, value, 'string', path);
+    // discord doesn't render the preview when this is empty
+    if (value === '') {
+        throw new ComponentEmbedError('InvalidProp', `${what} is empty. Give it some text or leave it out.`, { path });
+    }
+    if (value !== undefined) checkLength(what, value, max, path);
+}
+
+export function checkOneOf(what: string, value: unknown, names: Readonly<Record<string, number>>, path: Path): void {
+    if (value === undefined || (typeof value === 'string' && Object.hasOwn(names, value))) return;
+    const allowed = joinList(
+        Object.keys(names).map((name) => `'${name}'`),
+        'or'
+    );
+    throw new ComponentEmbedError('InvalidProp', `${what} must be ${allowed}, got ${describeValue(value)}.`, { path });
+}
+
 export function isFilled(value: string | undefined): value is string {
     return value !== undefined && value !== '';
 }
@@ -62,7 +93,10 @@ export function joinList(words: readonly string[], conjunction: 'and' | 'or'): s
         : words.join(` ${conjunction} `);
 }
 
-export function checkUrl(what: string, url: string, schemes: readonly string[], max: number, path: Path): void {
+// discord: isn't in this list because an embed with a discord:// url shows the Open Graph card
+const WEB_SCHEMES: readonly string[] = ['http:', 'https:'];
+
+export function checkUrl(what: string, url: string, max: number, path: Path): void {
     checkType(what, url, 'string', path);
     // URL.parse accepts whitespace by stripping or encoding it
     if (/\s/.test(url)) {
@@ -72,9 +106,9 @@ export function checkUrl(what: string, url: string, schemes: readonly string[], 
     }
 
     const protocol = URL.parse(url)?.protocol;
-    if (protocol === undefined || !schemes.includes(protocol)) {
+    if (protocol === undefined || !WEB_SCHEMES.includes(protocol)) {
         const names = joinList(
-            schemes.map((scheme) => scheme.replace(':', '')),
+            WEB_SCHEMES.map((scheme) => scheme.replace(':', '')),
             'or'
         );
         throw new ComponentEmbedError('InvalidProp', `${what} must be an ${names} URL, got ${describeValue(url)}.`, {

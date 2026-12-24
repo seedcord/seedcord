@@ -2,10 +2,15 @@ import { describeValue, isIterable, messageOf } from './checks';
 import { ComponentEmbedError } from './ComponentEmbedError';
 import {
     ActionRow,
+    Collapsible,
+    CollapsibleItem,
     Container,
     LinkButton,
+    LinkMenuItem,
     MediaGallery,
     MediaGalleryItem,
+    OverflowMenu,
+    OverflowMenuGroup,
     Section,
     Separator,
     TextDisplay,
@@ -18,10 +23,15 @@ import type { EmbedElement, EmbedNode } from './element';
 // a user's bundler can minify the .name of these functions
 const NAMES = new Map<unknown, string>([
     [ActionRow, 'ActionRow'],
+    [Collapsible, 'Collapsible'],
+    [CollapsibleItem, 'CollapsibleItem'],
     [Container, 'Container'],
     [LinkButton, 'LinkButton'],
+    [LinkMenuItem, 'LinkMenuItem'],
     [MediaGallery, 'MediaGallery'],
     [MediaGalleryItem, 'MediaGalleryItem'],
+    [OverflowMenuGroup, 'OverflowMenuGroup'],
+    [OverflowMenu, 'OverflowMenu'],
     [Section, 'Section'],
     [Separator, 'Separator'],
     [TextDisplay, 'TextDisplay'],
@@ -173,27 +183,4 @@ function renderUserComponent({ type, props }: EmbedElement, path: Path): EmbedNo
 // instanceof Promise is false for a promise made in an iframe or a vm context
 function isThenable(value: unknown): value is PromiseLike<unknown> {
     return typeof value === 'object' && value !== null && 'then' in value && typeof value.then === 'function';
-}
-
-export function childrenOf(parent: unknown, path: Path, children: EmbedNode, kind: unknown, max: number): Placed[] {
-    const placed = place(children, path);
-
-    const stray = placed.find(({ element }) => element.type !== kind);
-    if (stray) {
-        throw new ComponentEmbedError(
-            'InvalidStructure',
-            `<${nameOf(parent)}> only takes <${nameOf(kind)}> children, got <${nameOf(stray.element.type)}>.`,
-            { path: stray.path }
-        );
-    }
-
-    if (placed.length === 0 || placed.length > max) {
-        throw new ComponentEmbedError(
-            'InvalidStructure',
-            `<${nameOf(parent)}> needs 1 to ${String(max)} <${nameOf(kind)}> children, got ${String(placed.length)}.`,
-            { path }
-        );
-    }
-
-    return placed;
 }

@@ -33,7 +33,7 @@ describe('checkTarget on a file', () => {
             status: 'fail',
             problems: [
                 'A separator spacing has to be 1 (small) or 2 (large), got 3.\nFound at component > components > 1',
-                "Type 3 can't go in a component embed. It takes types 1, 2, 9, 10, 11, 12, 14, and 17.\nFound at component > components > 2",
+                "Type 3 can't go in a component embed. It takes types 1, 2, 9, 10, 11, 12, 14, 17, 24, 25, and 26.\nFound at component > components > 2",
                 'A gallery item\'s media doesn\'t take "width". It takes url.\nFound at component > components > 3 > items > 0'
             ]
         });
@@ -87,7 +87,7 @@ describe('checkTarget on a file', () => {
             status: 'fail',
             problems: [
                 `This component embed's JSON is ${String(text.length)} bytes, over Discord's limit of 3000. Shorten its text or its URLs.`,
-                "Type 3 can't go in a component embed. It takes types 1, 2, 9, 10, 11, 12, 14, and 17.\nFound at component > components > 1"
+                "Type 3 can't go in a component embed. It takes types 1, 2, 9, 10, 11, 12, 14, 17, 24, 25, and 26.\nFound at component > components > 1"
             ],
             hint: `Minified, the JSON is ${String(JSON.stringify(payload).length)} bytes.`
         });

@@ -20,6 +20,8 @@ describe('LinkButton', () => {
     const bare = <LinkButton key="none" url="https://example.com" />;
     // @ts-expect-error an emoji needs a name or an id
     const emptyEmoji = <LinkButton key="b" url="https://example.com" emoji={{}} />;
+    // @ts-expect-error a JS caller can still pass the emoji as a string
+    const stringEmoji = <LinkButton key="i" url="https://example.com" label="go" emoji="📖" />;
 
     it.each([
         ['neither a label nor an emoji', bare, 'needs a label, an emoji, or both. Its url is https://example.com.'],
@@ -29,6 +31,11 @@ describe('LinkButton', () => {
             'needs a label, an emoji, or both'
         ],
         ['an empty emoji', emptyEmoji, 'needs a label, an emoji, or both'],
+        [
+            'a string as the emoji',
+            stringEmoji,
+            'The <LinkButton> emoji must be an object like { "name": "📖" }, got "📖".'
+        ],
         [
             'an emoji with an empty name',
             <LinkButton key="f" url="https://example.com" emoji={{ name: '' }} />,
@@ -48,7 +55,12 @@ describe('LinkButton', () => {
             'a javascript url',
             // eslint-disable-next-line no-script-url -- the test checks that this url is rejected
             <LinkButton key="e" url="javascript:alert(1)" label="go" />,
-            'The <LinkButton> url must be an http, https, or discord URL, got "javascript:alert(1)".'
+            'The <LinkButton> url must be an http or https URL, got "javascript:alert(1)".'
+        ],
+        [
+            'a discord url',
+            <LinkButton key="h" url="discord://-/channels/@me" label="Open Discord" />,
+            'The <LinkButton> url must be an http or https URL, got "discord://-/channels/@me".'
         ],
         [
             'a url with a space in it',
@@ -57,15 +69,6 @@ describe('LinkButton', () => {
         ]
     ])('rejects a link button with %s', (_label, button, message) => {
         expectEmbedError(() => toComponentEmbed(inRow(button)), message);
-    });
-
-    it('accepts a discord url', () => {
-        const embed = toComponentEmbed(inRow(<LinkButton url="discord://-/channels/@me" label="Open Discord" />));
-
-        expect(embed.component.components[0]).toEqual({
-            type: 1,
-            components: [{ type: 2, style: 5, url: 'discord://-/channels/@me', label: 'Open Discord' }]
-        });
     });
 
     it('passes custom emoji through in text and on a button', () => {

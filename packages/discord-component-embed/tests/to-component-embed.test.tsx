@@ -252,7 +252,7 @@ describe('toComponentEmbed', () => {
                         <Separator />
                     </Container>
                 ),
-            "This component embed has 41 components. Discord allows 40, and the <Container>, buttons, and thumbnails all count toward that. Gallery items don't. Merge neighboring <TextDisplay>s into one, or remove some components."
+            "This component embed has 41 components. Discord allows 40, and the <Container>, buttons, thumbnails, and menu items all count toward that. Gallery items, collapsible items, and menu groups don't. Merge neighboring <TextDisplay>s into one, or remove some components."
         );
     });
 });
@@ -278,7 +278,7 @@ describe('toComponentEmbed with sections, galleries, and rows', () => {
         });
     });
 
-    it('rejects a section accessory other than a thumbnail or a link button', () => {
+    it('rejects a section accessory other than a thumbnail, a link button, or a menu', () => {
         expectEmbedError(
             () =>
                 toComponentEmbed(
@@ -288,12 +288,44 @@ describe('toComponentEmbed with sections, galleries, and rows', () => {
                         </Section>
                     </Container>
                 ),
-            'A <Section> accessory must be a <Thumbnail> or a <LinkButton>, got <TextDisplay>.'
+            'A <Section> accessory must be a <Thumbnail>, <LinkButton>, or <OverflowMenu>, got <TextDisplay>.'
+        );
+    });
+
+    it("writes a thumbnail's size as the number that discord reads", () => {
+        const embed = toComponentEmbed(
+            <Container>
+                <Section accessory={<Thumbnail url={IMAGE} size="small" />}>
+                    <TextDisplay>hi</TextDisplay>
+                </Section>
+            </Container>
+        );
+
+        expect(embed.component.components[0]).toEqual({
+            type: 9,
+            components: [{ type: 10, content: 'hi' }],
+            accessory: { type: 11, media: { url: IMAGE }, size: 4 }
+        });
+    });
+
+    it("rejects a thumbnail size outside discord's five", () => {
+        expectEmbedError(
+            () =>
+                toComponentEmbed(
+                    <Container>
+                        {/* @ts-expect-error a JS caller can pass any string */}
+                        <Section accessory={<Thumbnail url={IMAGE} size="huge" />}>
+                            <TextDisplay>hi</TextDisplay>
+                        </Section>
+                    </Container>
+                ),
+            `The <Thumbnail> size must be 'largeResponsive', 'large', 'mediumResponsive', 'medium', or 'small', got "huge".`
         );
     });
 
     it('rejects a section without an accessory or with two of them', () => {
-        const oneAccessory = 'A <Section> needs exactly one accessory, a <Thumbnail> or a <LinkButton>, got';
+        const oneAccessory =
+            'A <Section> needs exactly one accessory (a <Thumbnail>, <LinkButton>, or <OverflowMenu>), got';
         const bare = (
             // @ts-expect-error a JS caller can still leave it out
             <Section>
@@ -334,7 +366,7 @@ describe('toComponentEmbed with sections, galleries, and rows', () => {
         );
     });
 
-    it('rejects an action row holding anything but link buttons', () => {
+    it('rejects an action row holding anything but link buttons and menus', () => {
         expectEmbedError(
             () =>
                 toComponentEmbed(
@@ -344,7 +376,7 @@ describe('toComponentEmbed with sections, galleries, and rows', () => {
                         </ActionRow>
                     </Container>
                 ),
-            '<ActionRow> only takes <LinkButton> children, got <TextDisplay>.'
+            '<ActionRow> only takes <LinkButton> or <OverflowMenu> children, got <TextDisplay>.'
         );
     });
 
