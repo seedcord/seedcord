@@ -154,7 +154,7 @@ export class Digest extends Task {
 
 ## Task options
 
-After the pattern, `@RegisterTask` accepts these options. Each one is optional.
+You can pass these options after the pattern to control when a cron job runs.
 
 {/* prettier-ignore-start */}
 
@@ -164,12 +164,20 @@ After the pattern, `@RegisterTask` accepts these options. Each one is optional.
 | [`timezone`](ref:plugin-tasks/TaskOptions.timezone) | sets the timezone for this task. Defaults to the plugin's `timezone` |
 | [`protect`](ref:plugin-tasks/TaskOptions.protect) | skips a run if the last one hasn't finished. Defaults to `true`. See [When a run takes too long](#when-a-run-takes-too-long) |
 | [`paused`](ref:plugin-tasks/TaskOptions.paused) | starts the task paused. Defaults to `false`. To start it, [call `resume()`](/plugins/tasks-control#pausing-a-task) |
-| [`maxRuns`](ref:plugin-tasks/TaskOptions.maxRuns) | stops the task after this many runs. A match that `protect` skipped doesn't count |
+| [`maxRuns`](ref:plugin-tasks/TaskOptions.maxRuns) | stops the pattern after this many runs. Skipped matches, `trigger()` and scheduled jobs don't count |
 | [`every`](ref:plugin-tasks/TaskOptions.every) | sets the shortest gap between two runs, in whole seconds, like `'90s'` or `'5m'`. [Spacing runs](#spacing-runs) has a sample |
 | [`startAt`](ref:plugin-tasks/TaskOptions.startAt) | a `Date` or date string. The task doesn't run before it |
 | [`stopAt`](ref:plugin-tasks/TaskOptions.stopAt) | a `Date` or date string. The task doesn't run after it |
 
 {/* prettier-ignore-end */}
+
+### Restarting your bot
+
+With the default [`MemoryDriver`](ref:core/MemoryDriver), each task starts from its `paused` option and a run count of zero. To keep the task's state across restarts, set `kv` in your bot's config to a [driver](/built-ins/drivers) that keeps its data.
+
+The plugin stores your last call to `pause()` or `resume()`, the number of runs and the time of the last run. If a task with `maxRuns: 2` ran once before the restart, it runs just once more.
+
+The plugin looks up that state by the key you passed to `attach()` (`'tasks'` here) and the task's key. Keep both keys unchanged across restarts. Changing the pattern clears the saved state. Removing a task leaves its state in kv, so you can bring it back with the same key and pattern.
 
 ### Spacing runs
 
@@ -190,13 +198,15 @@ export class Poll extends Task {
 
 `every` only sets the shortest gap, and the task still waits for a match. That's why the pattern has six fields. With five, it would only match second 0 of each minute, and `Poll` would run every 2 minutes.
 
+When your [driver keeps the last run](#restarting-your-bot), time offline counts toward `every`. Say you restart the bot 5 hours after a task with `every: '6h'` ran. It waits one more hour, then runs at the next match. If you pause the task and call `resume()`, it runs at the next match and the gap starts over.
+
 ## Tasks in development
 
-The plugin pauses every cron job under `seedcord dev` and doesn't run scheduled jobs, so a task only changes the data you're debugging when you run it. [`schedule()`](ref:plugin-tasks/Tasks.schedule) still stores a job, and the job runs once you start the bot outside dev.
+The plugin pauses every cron job under `seedcord dev` and doesn't run scheduled jobs, so a task only changes the data you're debugging when you run it. [`schedule()`](ref:plugin-tasks/Tasks.schedule) still stores a job. If you start the bot outside dev with the same persistent store, the job runs when it's due or right away if it's overdue.
 
 To run a task without data while you test it, call [`trigger()`](ref:plugin-tasks/Tasks.trigger). [`resume()`](ref:plugin-tasks/Tasks.resume) lets a paused cron job run on its pattern until the bot restarts.
 
-`trigger()` can't run a task that declares data. To run those under dev, pass `runInDev: true` to the plugin, which runs every task on its own:
+`trigger()` can't run a task that declares data. To run those under dev, pass `runInDev: true` to the plugin so it starts the same timers as it would outside dev:
 
 ```ts twoslash
 import { Seedcord } from '@seedcord/gateway';
@@ -287,11 +297,11 @@ If a task can run longer than 10 seconds, raise `timeout` so shutdown waits for 
 
 ## Running more than one process
 
-Each process of your bot sets its own timers, and the plugin doesn't share tasks between processes.
+Each process of your bot sets its own timers. Even if both processes use the same kv store, `protect` only checks for a run in the same process.
 
 <Callout type="warning">
 
-If two processes attach the plugin, every cron job runs twice. So if you run shards in separate processes, make sure you attach the plugin in only one of them.
+If two processes attach the plugin, both can run the same cron job at the same time. So if you run shards in separate processes, make sure you attach the plugin in only one of them.
 
 </Callout>
 

@@ -20,12 +20,11 @@ export interface CronEntry {
     readonly startsPaused: boolean;
 }
 
-// holds the run in flight and the pause state for one key. A save registers the key again and reuses this slot
+// seedcord dev reuses this slot because a run can outlast the class that started it
 export class TaskSlot {
     public readonly state = new TaskState();
     private current: LoadedTask | undefined;
     private entry: CronEntry | undefined;
-    private pausedByCall: boolean | undefined;
 
     public get loaded(): LoadedTask | undefined {
         return this.current;
@@ -36,7 +35,7 @@ export class TaskSlot {
     }
 
     public get paused(): boolean {
-        return this.pausedByCall ?? this.entry?.startsPaused ?? false;
+        return this.entry?.job.paused ?? this.entry?.startsPaused ?? false;
     }
 
     public load(loaded: LoadedTask, cron: CronEntry | undefined): void {
@@ -48,14 +47,6 @@ export class TaskSlot {
         this.entry?.job.stop();
         this.entry = undefined;
         this.current = undefined;
-    }
-
-    public pause(): void {
-        this.pausedByCall = true;
-    }
-
-    public resume(): void {
-        this.pausedByCall = false;
     }
 
     public sync(started: boolean): void {
