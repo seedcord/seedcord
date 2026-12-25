@@ -2,6 +2,10 @@
 
 Disallow a message that mixes builder components with content, embeds, poll, or stickers.
 
+❗ Set to Error by the recommended config
+
+## Rule Details
+
 A Discord message uses one of two formats, never both: components v2 (the ones [require-components-v2-flag](./require-components-v2-flag.md) lists), or the content fields (`content`, `embeds`, `poll`, `stickers` / `sticker_ids`). Set both on one payload and Discord rejects it. A row of buttons or select menus uses the older component format, so it can sit alongside `content`.
 
 The rule reads types and finds each side wherever it comes from:

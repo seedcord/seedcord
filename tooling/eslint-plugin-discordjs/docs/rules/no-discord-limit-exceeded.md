@@ -2,6 +2,10 @@
 
 Disallow exceeding a Discord builder limit with a statically-known number of items.
 
+❗ Set to Error by the recommended config
+
+## Rule Details
+
 Some builders have a hard cap that Discord rejects, an action row holds 5 components, a select menu 25 options, an embed 25 fields, a slash option 25 choices. This rule counts the items only when they are all literal on a chain built from a fresh `new <Builder>()`.
 
 It also covers the seedcord form. A `this.instance` chain inside a `RowComponent` or `BuilderComponent<'embed' | 'menu_string'>` resolves to the same cap through the class's generic.

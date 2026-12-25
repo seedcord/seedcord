@@ -60,23 +60,29 @@ If your config already sets up typed linting, leave out the `languageOptions` bl
 
 <!-- prettier-ignore-start -->
 
-| Rule | Catches |
-| --- | --- |
-| [no-mixed-message-format](docs/rules/no-mixed-message-format.md) | components v2 builders in the same message as `content`, `embeds`, `poll`, or `stickers` |
-| [require-components-v2-flag](docs/rules/require-components-v2-flag.md) | v2 components without `MessageFlags.IsComponentsV2` |
-| [select-menu-min-exceeds-max](docs/rules/select-menu-min-exceeds-max.md) | a select menu whose minimum is above its maximum |
-| [no-discord-limit-exceeded](docs/rules/no-discord-limit-exceeded.md) | more items than Discord allows on a builder, like a sixth component in a row or a 26th choice |
-| [no-conflicting-button-props](docs/rules/no-conflicting-button-props.md) | button props that don't go together, like a `customId` with a `url` |
-| [require-button-props](docs/rules/require-button-props.md) | a button missing its style or a prop that its style needs |
-| [no-choices-and-autocomplete](docs/rules/no-choices-and-autocomplete.md) | autocomplete and static choices on one slash option |
-| [required-option-before-optional](docs/rules/required-option-before-optional.md) | a required slash option after an optional one |
-| [valid-command-name](docs/rules/valid-command-name.md) | slash command and option names Discord rejects |
-| [prefer-ephemeral-flag](docs/rules/prefer-ephemeral-flag.md) | the deprecated `ephemeral: true` reply option. Its autofix writes `MessageFlags.Ephemeral` |
-| [prefer-v2-component](docs/rules/prefer-v2-component.md) | an embed that components v2 can replace |
+### Emoji Guide
+
+❗ Error. Set to error in the recommended configuration.
+
+⚠️ Warning. Set to warn in the recommended configuration.
+
+🛠️ Auto Fix. Automatically fixable by the `--fix` CLI option.
+
+| Rule | Catches | Recommended| 🛠️ |
+| --- | --- | --- | --- |
+| [no-mixed-message-format](docs/rules/no-mixed-message-format.md) | components v2 builders in the same message as `content`, `embeds`, `poll`, or `stickers` | ❗ | |
+| [require-components-v2-flag](docs/rules/require-components-v2-flag.md) | v2 components without `MessageFlags.IsComponentsV2` | ❗ | |
+| [select-menu-min-exceeds-max](docs/rules/select-menu-min-exceeds-max.md) | a select menu whose minimum is above its maximum | ❗ | |
+| [no-discord-limit-exceeded](docs/rules/no-discord-limit-exceeded.md) | more items than Discord allows on a builder, like a sixth component in a row or a 26th choice | ❗ | |
+| [no-conflicting-button-props](docs/rules/no-conflicting-button-props.md) | button props that don't go together, like a `customId` with a `url` | ❗ | |
+| [require-button-props](docs/rules/require-button-props.md) | a button missing its style or a prop that its style needs | ❗ | |
+| [no-choices-and-autocomplete](docs/rules/no-choices-and-autocomplete.md) | autocomplete and static choices on one slash option | ❗ | |
+| [required-option-before-optional](docs/rules/required-option-before-optional.md) | a required slash option after an optional one | ❗ | |
+| [valid-command-name](docs/rules/valid-command-name.md) | slash command and option names Discord rejects | ❗ | |
+| [prefer-ephemeral-flag](docs/rules/prefer-ephemeral-flag.md) | the deprecated `ephemeral: true` reply option. Its autofix writes `MessageFlags.Ephemeral` | ⚠️ | 🛠️ |
+| [prefer-v2-component](docs/rules/prefer-v2-component.md) | an embed that components v2 can replace | ⚠️ | |
 
 <!-- prettier-ignore-end -->
-
-All rules run at `error` except the two `prefer-*` style rules, which warn.
 
 ## seedcord
 
