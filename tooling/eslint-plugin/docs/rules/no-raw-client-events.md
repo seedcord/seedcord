@@ -2,6 +2,10 @@
 
 Disallow raw client.on handlers for gateway events. Route them through `@RegisterEvent`.
 
+❗ Set to Error by the recommended config
+
+## Rule Details
+
 A raw `client.on('messageCreate', ...)` runs outside seedcord. It bypasses the event dispatcher and the middleware chain that an `@RegisterEvent` handler runs through.
 
 This rule resolves the receiver's type and reports only when it is a discord.js `Client`. It reads the event name from the argument's type, so `client.on('guildCreate', ...)` and `client.on(Events.GuildCreate, ...)` are treated the same. It does not flag:
