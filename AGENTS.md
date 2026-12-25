@@ -1,6 +1,6 @@
 # seedcord agent guidelines
 
-Rules for anyone working in this repo with an AI coding tool. `CLAUDE.md` symlinks to this file.
+Rules for anyone working in this repo with an AI coding tool. `CLAUDE.md` imports this file.
 
 Two things live elsewhere. [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) covers setup, PR mechanics, and where AI-generated code stands. Each package's `README.md` describes that package.
 
@@ -10,7 +10,7 @@ seedcord is pre-1.0. Breaking changes go in minor versions. Pick the cleanest de
 
 ## Load these skills first
 
-Before any work, load the four skills in [`.agents/skills`](.agents/skills): `code-quality` and `tdd` with every file in their folders, plus `code-commenting-guidelines` and `writing-voice`. Load `guide-voice`, `changeset-guidelines`, `envapt`, `release-version`, `test-performance`, or `pre-handover` when the task touches what each covers. [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) lists when.
+Before you write or review code, load four skills from [`.agents/skills`](.agents/skills): `code-quality` and `tdd` with the files in their folders, plus `code-commenting-guidelines` and `writing-voice`. In `code-quality`, read `REACT19.md` only for React code and `TAILWIND.md` only for styling. Work that only touches prose needs `writing-voice` alone. Load `guide-voice`, `changeset-guidelines`, `envapt`, `release-version`, `test-performance`, or `pre-handover` when the task touches what each covers. [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) lists when.
 
 The design rules apply to every change: @.agents/skills/code-quality/DESIGN.md
 

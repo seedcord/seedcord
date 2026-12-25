@@ -46,7 +46,7 @@ Everything the current branch changes against its base: `git diff $(git merge-ba
 
 ## Ground truth, read these first, top to bottom
 
-- The repo's `AGENTS.md` (CLAUDE.md symlinks to it), plus `packages/AGENTS.md` and `apps/AGENTS.md`.
+- The repo's `AGENTS.md` (`CLAUDE.md` imports it), plus `packages/AGENTS.md` and `apps/AGENTS.md`.
 - The skills under `.agents/skills/`: `code-quality/` (every file in it), `code-commenting-guidelines/SKILL.md`, `writing-voice/SKILL.md`, `guide-voice/SKILL.md` (and its PROSE-REVIEW.md), `tdd/` (every file in it), `test-performance/SKILL.md`, `changeset-guidelines/SKILL.md`.
 - For code structure claims (who calls what, whether an export has consumers), find the callers and importers, then read both ends before you report.
 - The package's own README and its `package.json` exports map define the public surface.
