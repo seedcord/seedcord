@@ -2,6 +2,10 @@
 
 Require the IsComponentsV2 flag on a message that uses v2 builder components.
 
+❗ Set to Error by the recommended config
+
+## Rule Details
+
 Discord rejects a message that uses components v2 without `flags: MessageFlags.IsComponentsV2`. The rule counts these as components v2:
 
 <!-- prettier-ignore-start -->
