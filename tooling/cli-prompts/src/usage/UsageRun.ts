@@ -6,7 +6,7 @@ import { unlessCancelled } from '#src/unlessCancelled';
 import { seeWhatGetsSent } from './seeWhatGetsSent';
 import { formatEvent, UsageReport } from './UsageReport';
 
-import type { Ask, UsageConsent } from './UsageConsent';
+import type { UsageConsent } from './UsageConsent';
 import type { ProjectFacts, UsageReportOptions } from './UsageReport';
 
 export const USAGE_ANSWER_LABEL = 'usage data';
@@ -37,30 +37,18 @@ export class UsageRun {
         this.report.describeProject(facts);
     }
 
-    // Ctrl+C here means skip the question. The command still has to run
-    public async ask(first: Ask, output: UsageOutput): Promise<void> {
-        await unlessCancelled(output, () => this.askOnce(first, output));
+    public async ask(output: UsageOutput): Promise<void> {
+        if (!this.consent.shouldAsk()) return;
+        // without this, Ctrl+C on the question would also stop the command
+        await unlessCancelled(output, async () => {
+            const accepted = await this.askForConsent();
+            output.answer(USAGE_ANSWER_LABEL, accepted ? 'yes' : 'no');
+        });
     }
 
     public finish(): Promise<void> {
         this.consent.refresh();
         return this.report.finish(this.consent);
-    }
-
-    private async askOnce(first: Ask, output: UsageOutput): Promise<void> {
-        const asking = this.consent.asking(first);
-        if (asking === 'none') return;
-        if (asking === 'note') {
-            output.line(
-                `Want to help make seedcord better? Run ${paint.bold('seedcord telemetry enable')} to share anonymous usage data.`
-            );
-            output.line(seeWhatGetsSent(this.version));
-            output.line();
-            this.consent.noted();
-            return;
-        }
-        const accepted = await this.askForConsent();
-        output.answer(USAGE_ANSWER_LABEL, accepted ? 'yes' : 'no');
     }
 
     private async askForConsent(): Promise<boolean> {

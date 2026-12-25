@@ -25,6 +25,9 @@ export class DevCommand extends BaseCommand {
 
     public register(program: Command): CommandUnknownOpts {
         return this.define(program).action(async () => {
+            // keep this before dev starts because a bot can print logs on top of the question when it shuts down
+            await CliUsage.ask(new StepPrinter({ command: this.name, labels: [], verbose: false }));
+
             profileStdout();
             const store = new DevStore();
             const stateFolder = StateFolder.inProject(process.cwd(), this.logger);
@@ -49,8 +52,6 @@ export class DevCommand extends BaseCommand {
 
             // the in-ui logs went with the unmount
             await this.printLogLocation();
-            // the TUI would draw over a note printed before it starts
-            await CliUsage.ask(new StepPrinter({ command: this.name, labels: [], verbose: false }));
 
             // ink's raw stdin and vite's dev server keep the event loop alive after teardown
             await CliUsage.exit();

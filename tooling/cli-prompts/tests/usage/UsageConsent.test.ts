@@ -109,10 +109,10 @@ describe('UsageConsent', () => {
 
     it("honors a newer CLI's saved decline, and neither asks nor sends for a newer CLI's yes", async () => {
         await storedAnswer({ status: 'declined', version: 99 });
-        expect([consent().reason(), consent().asking('note')]).toEqual(['declined', 'none']);
+        expect([consent().reason(), consent().shouldAsk()]).toEqual(['declined', false]);
 
         await storedAnswer({ status: 'accepted', version: 99, machineId: crypto.randomUUID() });
-        expect([consent().sends(), consent().asking('note')]).toEqual([false, 'none']);
+        expect([consent().sends(), consent().shouldAsk()]).toEqual([false, false]);
     });
 
     it('turns off in a project whose config sets telemetry to false, unless the shell turns it on', () => {
@@ -134,30 +134,25 @@ describe('UsageConsent', () => {
         await storedAnswer({ status: 'accepted', version: 0, machineId: crypto.randomUUID() });
 
         expect(consent().sends()).toBe(false);
-        expect(consent().asking('note')).toBe('prompt');
+        expect(consent().shouldAsk()).toBe(true);
     });
 
     it.each([
         ['without a machine id', { status: 'accepted', version: 1 }],
-        ['with a machine id that is not a UUID', { status: 'accepted', version: 1, machineId: 'abc' }]
-    ])('treats a consent file %s as no answer', async (_, contents) => {
+        ['with a machine id that is not a UUID', { status: 'accepted', version: 1, machineId: 'abc' }],
+        ['from the note that 0.25 printed', { status: 'noted' }]
+    ])('treats a consent file %s as no answer and asks', async (_, contents) => {
         await storedAnswer(contents);
 
-        expect(consent().reason()).toBe('unanswered');
+        expect([consent().reason(), consent().shouldAsk()]).toEqual(['unanswered', true]);
     });
 
-    it('shows the note once, and create-seedcord still asks after it', () => {
-        expect(consent().asking('note')).toBe('note');
+    it('asks until the current version is answered', () => {
+        expect(consent().shouldAsk()).toBe(true);
 
-        consent().noted();
-
-        expect([consent().asking('note'), consent().asking('prompt')]).toEqual(['none', 'prompt']);
-    });
-
-    it("doesn't ask once the current version is answered", () => {
         consent().answer(false);
 
-        expect([consent().asking('note'), consent().asking('prompt')]).toEqual(['none', 'none']);
+        expect(consent().shouldAsk()).toBe(false);
     });
 
     it.each([
@@ -169,6 +164,6 @@ describe('UsageConsent', () => {
     ])("doesn't ask %s", (_, arrange) => {
         arrange();
 
-        expect([consent().asking('note'), consent().asking('prompt')]).toEqual(['none', 'none']);
+        expect(consent().shouldAsk()).toBe(false);
     });
 });

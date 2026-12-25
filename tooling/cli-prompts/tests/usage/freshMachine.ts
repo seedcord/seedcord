@@ -26,7 +26,7 @@ export async function freshMachine(): Promise<string> {
     return configHome.path;
 }
 
-// fakes a terminal because UsageConsent.asking() returns 'none' without one
+// fakes a terminal because UsageConsent.shouldAsk() returns false without one
 export function onTerminal(): void {
     const { stdin, stdout } = process;
     const original = { stdin: stdin.isTTY, stdout: stdout.isTTY, columns: stdout.columns };

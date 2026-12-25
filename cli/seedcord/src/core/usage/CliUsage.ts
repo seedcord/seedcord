@@ -52,7 +52,7 @@ export class CliUsage {
     }
 
     public static async ask(output: UsageOutput): Promise<void> {
-        await CliUsage.active?.run.ask('note', output);
+        await CliUsage.active?.run.ask(output);
     }
 
     // a second instance doesn't reread the saved answer. The run would still send the event after `seedcord telemetry disable`

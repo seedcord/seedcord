@@ -11,15 +11,8 @@ const CONSENT_VERSION = 1;
 
 type Answer = { status: 'declined'; version: number } | { status: 'accepted'; version: number; machineId: string };
 
-type StoredConsent = { status: 'noted' } | Answer;
-
-// 'note' prints how to opt in and never waits. 'prompt' shows the full question
-export type Ask = 'prompt' | 'note';
-
-function parseConsent(raw: unknown): StoredConsent | undefined {
-    if (!isPlainObject(raw)) return undefined;
-    if (raw.status === 'noted') return { status: 'noted' };
-    if (typeof raw.version !== 'number') return undefined;
+function parseAnswer(raw: unknown): Answer | undefined {
+    if (!isPlainObject(raw) || typeof raw.version !== 'number') return undefined;
     if (raw.status === 'declined') return { status: 'declined', version: raw.version };
     if (raw.status !== 'accepted' || typeof raw.machineId !== 'string' || !UUID.test(raw.machineId)) return undefined;
     return { status: 'accepted', version: raw.version, machineId: raw.machineId };
@@ -36,10 +29,10 @@ function shellSwitch(): 'shellOn' | 'shellOff' | undefined {
     return Envapter.getAs('SEEDCORD_TELEMETRY', Converters.Boolean) === true ? 'shellOn' : 'shellOff';
 }
 
-const consentFile: StateFile<StoredConsent | undefined> = {
+const consentFile: StateFile<Answer | undefined> = {
     name: 'telemetry.json',
     defaults: undefined,
-    parse: parseConsent,
+    parse: parseAnswer,
     serialize: (consent) => consent
 };
 
@@ -55,7 +48,7 @@ export type ConsentReason =
 const SHELL_REASONS: ReadonlySet<ConsentReason> = new Set(['doNotTrack', 'shellOff', 'shellOn']);
 
 export class UsageConsent {
-    private stored: StoredConsent | undefined;
+    private stored: Answer | undefined;
     private isProjectOff = false;
 
     constructor(private readonly folder: StateFolder) {
@@ -92,13 +85,10 @@ export class UsageConsent {
         return this.current.machineId;
     }
 
-    public asking(first: Ask): Ask | 'none' {
-        if (SHELL_REASONS.has(this.reason()) || !isInteractive() || ranBy() === 'agent') return 'none';
-        if (this.stored === undefined) return first;
-        // the note only said how to opt in. create-seedcord still prompts on a machine that showed it
-        if (this.stored.status === 'noted') return first === 'prompt' ? 'prompt' : 'none';
+    public shouldAsk(): boolean {
+        if (SHELL_REASONS.has(this.reason()) || !isInteractive() || ranBy() === 'agent') return false;
         // answer() would save the older version over a newer CLI's answer. Then the two CLIs would keep asking
-        return this.stored.version < CONSENT_VERSION ? 'prompt' : 'none';
+        return this.stored === undefined || this.stored.version < CONSENT_VERSION;
     }
 
     public answer(accepted: boolean): void {
@@ -111,19 +101,14 @@ export class UsageConsent {
         this.save({ status: 'accepted', version: CONSENT_VERSION, machineId });
     }
 
-    public noted(): void {
-        if (this.stored === undefined) this.save({ status: 'noted' });
-    }
-
-    private save(consent: StoredConsent): boolean {
-        this.stored = consent;
-        return this.folder.write(consentFile, consent);
+    private save(answer: Answer): boolean {
+        this.stored = answer;
+        return this.folder.write(consentFile, answer);
     }
 
     // the CLI honors a decline from any version. A yes applies only to the fields of the version it was given for
     private get current(): Answer | undefined {
-        if (this.stored === undefined || this.stored.status === 'noted') return undefined;
-        if (this.stored.status === 'declined') return this.stored;
+        if (this.stored?.status !== 'accepted') return this.stored;
         return this.stored.version === CONSENT_VERSION ? this.stored : undefined;
     }
 }

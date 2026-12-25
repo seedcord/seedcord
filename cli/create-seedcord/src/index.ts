@@ -40,8 +40,7 @@ function flowMode(interactive: boolean, output: CreateOutput): FlowMode {
 
 async function askAboutUsage(usage: UsageRun, answers: ScaffoldAnswers, output: CreateOutput): Promise<void> {
     usage.describeProject({ transport: answers.transport, runtime: runtimeOf(answers), plugins: [] });
-    // create-seedcord asks the full question because most people start with it
-    await usage.ask('prompt', output);
+    await usage.ask(output);
 }
 
 async function main(output: CreateOutput, usage: UsageRun, argv: string[]): Promise<void> {

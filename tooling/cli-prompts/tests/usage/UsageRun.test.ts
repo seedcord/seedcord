@@ -30,21 +30,12 @@ beforeEach(async () => {
 });
 
 describe('UsageRun.ask', () => {
-    it('prints the note once before an answer is saved for this machine', async () => {
-        const output = new RecordedOutput();
-
-        await new UsageRun(consent(), OPTIONS).ask('note', output);
-        await new UsageRun(consent(), OPTIONS).ask('note', output);
-
-        expect(output.lines.filter((line) => line.includes('seedcord telemetry enable'))).toHaveLength(1);
-    });
-
     it('shows a sample event, then saves the answer and writes its row', async () => {
         await using stdin = new KeyboardStdin();
         await using stdout = new ScreenStdout({ rows: 40, columns: 100 });
         const output = new RecordedOutput();
 
-        const asked = new UsageRun(consent(), OPTIONS, new Prompter({ stdin, stdout })).ask('prompt', output);
+        const asked = new UsageRun(consent(), OPTIONS, new Prompter({ stdin, stdout })).ask(output);
         await vi.waitFor(async () => expect(await stdout.screen()).toContain('"command": "build"'));
         await stdin.press(KEY.down);
         await stdin.press(KEY.enter);
@@ -58,7 +49,7 @@ describe('UsageRun.ask', () => {
         await using stdout = new ScreenStdout({ rows: 40, columns: 100 });
         const output = new RecordedOutput();
 
-        const asked = new UsageRun(consent(), OPTIONS, new Prompter({ stdin, stdout })).ask('prompt', output);
+        const asked = new UsageRun(consent(), OPTIONS, new Prompter({ stdin, stdout })).ask(output);
         await vi.waitFor(async () => expect(await stdout.screen()).toContain('No thanks'));
         await stdin.press(KEY.enter);
         await asked;
@@ -67,11 +58,17 @@ describe('UsageRun.ask', () => {
     });
 
     it('links the next guide from a prerelease', async () => {
-        const output = new RecordedOutput();
+        await using stdin = new KeyboardStdin();
+        // the link has to fit on one line for the assertion to match it
+        await using stdout = new ScreenStdout({ rows: 40, columns: 200 });
+        const prerelease = { command: 'build', version: '0.25.0-next.2' } as const;
 
-        await new UsageRun(consent(), { command: 'build', version: '0.25.0-next.2' }).ask('note', output);
-
-        expect(output.lines.join('\n')).toContain('next.seedcord.org/guide/tooling/telemetry');
+        const asked = new UsageRun(consent(), prerelease, new Prompter({ stdin, stdout })).ask(new RecordedOutput());
+        await vi.waitFor(async () =>
+            expect(await stdout.screen()).toContain('next.seedcord.org/guide/tooling/telemetry')
+        );
+        await stdin.press(KEY.enter);
+        await asked;
     });
 
     it("skips the question on Ctrl+C and doesn't save an answer", async () => {
@@ -79,7 +76,7 @@ describe('UsageRun.ask', () => {
         await using stdout = new ScreenStdout({ rows: 40, columns: 100 });
         const output = new RecordedOutput();
 
-        const asked = new UsageRun(consent(), OPTIONS, new Prompter({ stdin, stdout })).ask('prompt', output);
+        const asked = new UsageRun(consent(), OPTIONS, new Prompter({ stdin, stdout })).ask(output);
         await vi.waitFor(async () => expect(await stdout.screen()).toContain('Yes, share'));
         await stdin.press(KEY.ctrlC);
         await asked;
