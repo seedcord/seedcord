@@ -2,6 +2,10 @@
 
 Disallow raw discord.js ack calls on a handler interaction. Reply through the base-class members.
 
+❗ Set to Error by the recommended config
+
+## Rule Details
+
 Inside a seedcord handler, calling `this.event.reply(...)` and the other djs ack methods answers Discord directly. That skips seedcord's ack-state machine and its error translation. The ack-state machine no longer tracks whether the interaction was answered, and a djs throw reaches the consumer untranslated. The base class defines `this.reply()`, `this.defer()`, `this.edit()`, `this.followUp()`, `this.update()`, `this.deferUpdate()`, `this.delete()`, and `this.showModal()`, each calling through that machine. An `AutocompleteHandler` defines `this.respond()` for the same reason.
 
 The rule reports on a class whose instance type extends `InteractionHandler` (the slash, context-menu, button, select, and modal handler bases) or `AutocompleteHandler`. It resolves the receiver's type and reports only when it is a discord.js repliable interaction, or an `AutocompleteInteraction` for `respond`. The direct `this.event.reply(...)` and the alias `const e = this.event; e.reply(...)` share that receiver type, so both forms are reported. Middleware is out of scope, and the destructured form `const { reply } = this.event` is a known gap.

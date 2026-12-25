@@ -2,6 +2,10 @@
 
 Disallow importing component builders from discord.js. Import them from @discordjs/builders.
 
+❗ Set to Error by the recommended config
+
+## Rule Details
+
 `discord.js` re-exports its own CJS copy of the component builders (`EmbedBuilder`, `ButtonBuilder`, `ContainerBuilder`, and the rest). When one of those is nested inside a seedcord component, which pulls the builders from `@discordjs/builders` (ESM), the two copies are different classes. `instanceof` returns false and `toJSON` misbehaves. Import the builders from `@discordjs/builders`.
 
 This rule covers every way the discord.js copy can enter a module:
