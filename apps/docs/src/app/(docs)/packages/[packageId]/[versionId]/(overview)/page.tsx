@@ -3,10 +3,12 @@ import { PackageVersionOverview } from '#components/docs/PackageVersionOverview'
 import { ReadmeBlock } from '#components/docs/ReadmeBlock';
 import { loadActiveVersion } from '#lib/docs/ActiveVersion';
 import { DocsPage } from '#lib/docs/DocsPage';
-import { packagePreview } from '#lib/docs/linkPreview';
 import { PreviewCard } from '@seedcord/ui/LinkPreview';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import { getCatalogContext } from '#lib/docs/pageContext';
+import { GuideLinks } from '#lib/docs/preview/GuideLinks';
+import { packagePreview } from '#lib/docs/preview/linkPreview';
+import { otherPackageVersions } from '#lib/docs/preview/otherVersions';
 import { renderReadme } from '#lib/docs/renderReadme';
 
 import type { PageParams } from '#lib/docs/pageContext';
@@ -22,20 +24,28 @@ export async function generateMetadata({ params }: { params: Promise<PageParams>
 }
 
 async function PackageOverviewPage({ params }: { params: Promise<PageParams> }): Promise<ReactElement> {
-    const { entry, version, versionSegment } = await getCatalogContext(await params);
+    const context = await getCatalogContext(await params);
+    const { entry, version, versionSegment } = context;
 
-    const active = await loadActiveVersion(entry.id, versionSegment);
-    const readmeMarkdown = active?.readme;
-    const readmeHtml = readmeMarkdown ? await renderReadme(readmeMarkdown, active.folderUrl) : null;
+    const [active, guideLinks] = await Promise.all([loadActiveVersion(entry.id, versionSegment), GuideLinks.load()]);
+    const readme = active?.readme ?? '';
+    const readmeHtml = readme === '' ? null : await renderReadme(readme, active?.folderUrl);
 
     const categories = active?.categories ?? [];
+    const card = packagePreview({
+        entry,
+        version,
+        versionCategories: categories,
+        folderUrl: active?.folderUrl,
+        readme,
+        guideLinks: guideLinks.forReadme(readme),
+        otherVersions: otherPackageVersions(context)
+    });
 
     return (
         <>
             <ComponentEmbed>
-                <PreviewCard
-                    {...packagePreview({ entry, version, versionCategories: categories, folderUrl: active?.folderUrl })}
-                />
+                <PreviewCard {...card} />
             </ComponentEmbed>
             <PackageOverviewTabs
                 title={entry.label}

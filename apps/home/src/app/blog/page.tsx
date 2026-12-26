@@ -13,7 +13,7 @@ import { BLOG_DESCRIPTION } from '#lib/blog/about';
 import { listedPosts } from '#lib/blog/posts';
 import { FEED_PATH } from '#lib/blog/paths';
 import { BLOG_METADATA, blogJsonLd } from '#lib/blog/seo';
-import { BLOG_PREVIEW } from '#lib/linkPreview';
+import { blogPreview } from '#lib/linkPreview';
 
 import type { PostSummary } from '#lib/blog/summary';
 import type { Metadata } from 'next';
@@ -62,7 +62,7 @@ export default async function BlogPage(): Promise<ReactNode> {
     return (
         <>
             <ComponentEmbed>
-                <PreviewCard {...BLOG_PREVIEW} />
+                <PreviewCard {...blogPreview(posts)} />
             </ComponentEmbed>
             <script
                 type="application/ld+json"

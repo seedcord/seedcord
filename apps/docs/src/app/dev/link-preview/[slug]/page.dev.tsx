@@ -12,7 +12,7 @@ const BASE: PreviewCardProps = {
     titleEmoji: PREVIEW_EMOJI.function,
     body: '',
     subtext: ['function', '2 parameters'],
-    links: [{ emoji: PREVIEW_EMOJI.markdown, label: 'Markdown', url: 'https://seedcord.org/docs' }]
+    menu: [{ links: [{ emoji: PREVIEW_EMOJI.markdown, label: 'Markdown', url: 'https://seedcord.org/docs' }] }]
 };
 
 const CASES: Record<string, Partial<PreviewCardProps>> = {

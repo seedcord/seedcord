@@ -59,7 +59,7 @@
         },
         "@seedcord/docs#build": {
             "dependsOn": ["^build", "//#docs:artifacts"],
-            "inputs": ["$TURBO_DEFAULT$", ".env*"],
+            "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/apps/guide/content/docs/**"],
             "outputs": ["dist/**"],
             "env": ["SEEDCORD_DOCS_INDEX_URL"]
         },

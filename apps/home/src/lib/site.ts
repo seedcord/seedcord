@@ -1,5 +1,6 @@
 import { HOME } from '@seedcord/ui';
 import { OG_SIZE } from '@seedcord/ui/og';
+import { upperFirst } from 'es-toolkit';
 
 export { DISCORD_URL } from '@seedcord/brand';
 export { AUTHOR_GITHUB_URL, AUTHOR_URL, GUIDE_URL, NPM_ORG_URL, REPO_URL } from '@seedcord/ui';
@@ -8,8 +9,8 @@ export const SITE_URL = HOME.url;
 export const SITE_NAME = 'seedcord';
 export const SITE_KIND = 'the TypeScript framework for Discord bots';
 const SITE_HEADLINE = 'The whole Discord bot, typed end to end';
-export const SITE_TAGLINE = 'A TypeScript framework and library for Discord bots, typed end to end';
-export const SITE_DESCRIPTION = `${SITE_TAGLINE}, with generated slash-option types, typed customIds, reusable checks, any Vite plugin, hot reload, and a lot more.`;
+export const SITE_OPENING = upperFirst(SITE_KIND);
+export const SITE_DESCRIPTION = `${SITE_OPENING}, typed end to end, with generated slash-option types, typed customIds, reusable checks, any Vite plugin, hot reload, and a lot more.`;
 export const NPM_URL = 'https://www.npmjs.com/package/seedcord';
 export const ROADMAP_URL = 'https://github.com/orgs/seedcord/projects/1';
 export const CDN_URL = 'https://cdn.seedcord.org';

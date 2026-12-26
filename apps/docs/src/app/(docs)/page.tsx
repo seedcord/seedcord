@@ -3,7 +3,7 @@ import { cn, tw } from '@seedcord/ui';
 import { HoverPrefetchLink } from '#components/HoverPrefetchLink';
 import { findCatalogVersion, loadDocsCatalog } from '#lib/docs/catalog';
 import { DocsPage } from '#lib/docs/DocsPage';
-import { docsFrontPreview } from '#lib/docs/linkPreview';
+import { docsFrontPreview } from '#lib/docs/preview/linkPreview';
 import { PreviewCard } from '@seedcord/ui/LinkPreview';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import { latestPackagePath } from '#lib/site';
