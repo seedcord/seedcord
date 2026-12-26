@@ -46,7 +46,7 @@ allowBuilds:
 
 catalogs:
   deps:
-    '@cloudflare/workers-types': ^5.20261208.1
+    '@cloudflare/workers-types': ^5.20261217.1
     '@discordjs/rest': ^2.6.3
     '@leeoniya/ufuzzy': ^1.0.19
     '@mdx-js/mdx': ^3.1.1
@@ -55,9 +55,9 @@ catalogs:
     '@types/hast': ^3.0.5
     '@types/mdast': ^4.0.4
     '@types/mdx': ^2.0.14
-    '@types/node': ^26.6.11
+    '@types/node': ^26.6.12
     better-sqlite3: ^13.2.0
-    cf: ^1.0.0
+    cf: ^1.3.0
     chalk: ^6.0.1
     cli-spinners: ^3.4.0
     cross-env: ^10.1.0
@@ -68,17 +68,17 @@ catalogs:
     ink: ^8.0.0
     jsonc-parser: ^3.3.1
     keyv: 6.2.0
-    lucide-react: ^1.89.0
+    lucide-react: ^1.96.0
     mdast-util-to-hast: ^13.2.2
     motion: ^14.14.0
-    next: ^16.5.1
+    next: ^16.5.3
     package-manager-detector: ^1.10.0
-    prettier: ^3.10.2
+    prettier: ^3.10.3
     prettier-plugin-tailwindcss: ^0.8.1
     reflect-metadata: ^0.2.2
     remark-parse: ^11.0.0
     std-env: ^4.3.0
-    takumi-js: 2.22.1
+    takumi-js: 2.23.2
     tailwindcss: ^4.3.5
     type-fest: ^6.0.3
     unified: ^11.0.5
@@ -87,56 +87,56 @@ catalogs:
     vfile: ^6.0.3
     yaml: ^2.9.1
     verkit: ^0.5.0
-    es-toolkit: ^1.53.2
+    es-toolkit: ^1.54.0
     vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
     vite-plus: 1.10.0
     zod: ^4.6.7
   eslint:
-    '@eslint-react/eslint-plugin': ^5.30.8
-    '@typescript-eslint/rule-tester': ^8.75.0
-    '@typescript-eslint/utils': ^8.75.0
-    '@typescript-eslint/parser': ^8.75.0
-    eslint: ^10.16.0
-    eslint-config-next: ^16.5.1
+    '@eslint-react/eslint-plugin': ^5.30.9
+    '@typescript-eslint/rule-tester': ^8.77.0
+    '@typescript-eslint/utils': ^8.77.0
+    '@typescript-eslint/parser': ^8.77.0
+    eslint: ^10.17.0
+    eslint-config-next: ^16.5.3
     eslint-config-prettier: ^10.2.0
     eslint-import-resolver-typescript: ^4.4.6
     eslint-plugin-better-tailwindcss: ^4.12.0
-    eslint-plugin-import-x: ^4.19.0
-    eslint-plugin-mdx: ^3.10.1
+    eslint-plugin-import-x: ^4.20.4
+    eslint-plugin-mdx: ^3.10.2
     eslint-plugin-react-hooks: ^7.1.1
     eslint-plugin-security: ^4.2.1
     eslint-plugin-tailwind-canonical-classes: ^1.6.1
     eslint-plugin-tsdoc: ^0.5.4
     eslint-plugin-unicorn: ^80.0.0
-    typescript-eslint: ^8.75.0
+    typescript-eslint: ^8.77.0
   peer:
-    '@cloudflare/vite-plugin': ^2.0.1
+    '@cloudflare/vite-plugin': ^2.2.3
     '@discordjs/builders': ^1.16.0
     '@opentelemetry/api': ^1.10.0
     discord.js: ^14.29.0
     envapt: ^9.2.0
-    kysely: ^0.29.9
-    mongoose: ^9.13.4
+    kysely: ^0.29.10
+    mongoose: ^9.13.6
     typescript: ^6.0.3
-    vite: ^8.4.2
-    wrangler: ^4.172.1
+    vite: ^8.4.5
+    wrangler: ^4.177.0
   consumerTypes:
     typescript: ^5.9.3 || ^6.0.0 || ^7.0.0
   # typescript-eslint supports typescript below 6.1
   consumerLint:
     typescript: '>=5.9.3 <6.1.0'
   test:
-    '@cloudflare/vitest-plugin': ^1.11.1
+    '@cloudflare/vitest-plugin': ^1.13.2
     dedent: ^1.7.2
     '@testing-library/dom': ^10.4.2
     '@testing-library/jest-dom': ^8.0.0
     '@testing-library/react': ^16.3.3
-    '@testing-library/user-event': ^14.6.14
+    '@testing-library/user-event': ^14.6.15
     '@vitest/coverage-v8': 5.1.2
-    jsdom: ^31.0.1
+    jsdom: ^31.3.0
     vitest: 5.1.2
   react:
-    '@types/react': ^19.3.3
+    '@types/react': ^19.3.4
     '@types/react-dom': ^19.3.0
     react: ^19.3.1
     react-dom: ^19.3.1
