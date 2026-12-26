@@ -1,13 +1,15 @@
 import { DEFAULT_VERSION, parseEntityPathSegments } from '@seedcord/docs-engine';
-import { serializeJsonLd } from '@seedcord/ui';
+import { PreviewCard } from '@seedcord/ui/cards';
+import { serializeJsonLd } from '@seedcord/ui/site';
 import { notFound } from 'next/navigation';
 
 import { EntityContent } from '#components/docs/entity/EntityContent';
 import { DocsPage } from '#lib/docs/DocsPage';
 import { getDocsEngine } from '#lib/docs/engine';
 import { entityJsonLd, entityPagePath, entityPath } from '#lib/docs/entityJsonLd';
-import { symbolPreview } from '#lib/docs/linkPreview';
-import { PreviewCard } from '@seedcord/ui/LinkPreview';
+import { GuideLinks } from '#lib/docs/preview/GuideLinks';
+import { symbolPreview } from '#lib/docs/preview/linkPreview';
+import { otherSymbolVersions } from '#lib/docs/preview/otherVersions';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import { resolveEntity } from '#lib/docs/resolveEntity';
 import { ENTITY_TONE_HEX } from '#lib/entityColors';
@@ -61,11 +63,13 @@ async function PackageEntityPage({ params }: { params: Promise<PageParams> }): P
     if (!resolved) notFound();
     const latestPath = await pathInLatest(resolved);
     const jsonLd = entityJsonLd(resolved, resolved.version.isLatest ? latestPath : undefined);
+    const [guide, otherVersions] = await Promise.all([GuideLinks.load(), otherSymbolVersions(resolved, latestPath)]);
+    const guideLinks = guide.forSymbol(resolved.entry.id, resolved.entity.name);
 
     return (
         <>
             <ComponentEmbed>
-                <PreviewCard {...symbolPreview(resolved, latestPath)} />
+                <PreviewCard {...symbolPreview({ resolved, latestPath, guideLinks, otherVersions })} />
             </ComponentEmbed>
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
             <EntityContent model={resolved.entity} />

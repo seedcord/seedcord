@@ -1,4 +1,5 @@
-import { cn, CopyAnchorButton } from '@seedcord/ui';
+import { cn, CopyAnchorButton, ANCHOR_REVEAL } from '@seedcord/ui';
+import { PreviewCard } from '@seedcord/ui/cards';
 import { notFound } from 'next/navigation';
 
 import { GuidePage } from '#components/GuidePage';
@@ -7,12 +8,11 @@ import { PageNav } from '#components/PageNav';
 import { ANCHOR_DROP, ANCHOR_SIZE, mdxComponents } from '#lib/mdxComponents';
 import { guidePreview } from '#lib/linkPreview';
 import { guideOrder } from '#lib/nav';
-import { ANCHOR_REVEAL } from '@seedcord/ui/AnchoredHeading';
-import { PreviewCard } from '@seedcord/ui/LinkPreview';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import { neighboursOf } from '#lib/neighbours';
 import { pillFor } from '#lib/og/card';
 import { pageActionsFor } from '#lib/pageActions';
+import { pageText } from '#lib/pageTwin';
 import { pageMetadata } from '#lib/site';
 import { source } from '#lib/source';
 
@@ -32,7 +32,7 @@ export default async function Page(props: PageParams): Promise<ReactNode> {
     const order = guideOrder();
     const neighbours = neighboursOf(order, page.url);
     const actions = pageActionsFor(page);
-    const twinMarkdown = await page.data.getText('processed');
+    const { body: twinMarkdown } = await pageText(page);
 
     return (
         <GuidePage toc={page.data.toc} neighbours={neighbours} pageTitle={page.data.title} actions={actions}>

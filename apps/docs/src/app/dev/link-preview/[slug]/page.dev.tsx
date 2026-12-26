@@ -1,7 +1,7 @@
-import { PREVIEW_EMOJI, PreviewCard, SITE_ACCENT } from '@seedcord/ui/LinkPreview';
+import { PREVIEW_EMOJI, PreviewCard, SITE_ACCENT } from '@seedcord/ui/cards';
 import { ComponentEmbed } from 'discord-component-embed/react';
 
-import type { PreviewCardProps } from '@seedcord/ui/LinkPreview';
+import type { PreviewCardProps } from '@seedcord/ui/cards';
 import type { ReactElement } from 'react';
 
 const BASE: PreviewCardProps = {
@@ -12,7 +12,7 @@ const BASE: PreviewCardProps = {
     titleEmoji: PREVIEW_EMOJI.function,
     body: '',
     subtext: ['function', '2 parameters'],
-    links: [{ emoji: PREVIEW_EMOJI.markdown, label: 'Markdown', url: 'https://seedcord.org/docs' }]
+    menu: [{ links: [{ emoji: PREVIEW_EMOJI.markdown, label: 'Markdown', url: 'https://seedcord.org/docs' }] }]
 };
 
 const CASES: Record<string, Partial<PreviewCardProps>> = {

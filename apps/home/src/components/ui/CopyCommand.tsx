@@ -1,7 +1,6 @@
 'use client';
 
-import { Icon, LabelSwap, cn, pressable, useTimedToggle } from '@seedcord/ui';
-import { easeOutStrong, layoutSpring } from '@seedcord/ui/lib/motion';
+import { Icon, LabelSwap, cn, pressable, useTimedToggle, easeOutStrong, layoutSpring } from '@seedcord/ui';
 import { Copy, DollarSign } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useRef, useState } from 'react';

@@ -1,5 +1,6 @@
 import { BRAND_COLORS } from '@seedcord/brand';
-import { AgentLinks, cn, HOME_URL, MotionProvider, ScrollToTopButton, seedcordJsonLd, SkipLink } from '@seedcord/ui';
+import { AgentLinks, cn, MotionProvider, ScrollToTopButton, SkipLink } from '@seedcord/ui';
+import { HOME_URL, seedcordJsonLd } from '@seedcord/ui/site';
 import { JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 
 import './globals.css';

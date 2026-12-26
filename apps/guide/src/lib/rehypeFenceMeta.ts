@@ -1,4 +1,4 @@
-import { languageOf, visitFences } from '@seedcord/ui/fence';
+import { languageOf, visitFences } from '@seedcord/ui/code';
 import { parseCodeBlockAttributes } from 'fumadocs-core/mdx-plugins/codeblock-utils';
 
 import type { Properties, Root } from 'hast';

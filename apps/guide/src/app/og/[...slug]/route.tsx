@@ -1,8 +1,6 @@
 import { BRAND_COLORS } from '@seedcord/brand';
-import { GUIDE } from '@seedcord/ui';
-import { OgPageCard } from '@seedcord/ui/OgCard';
-import { loadOgFonts, OG_SIZE } from '@seedcord/ui/og';
-import { CARD } from '@seedcord/ui/PageAsset';
+import { loadOgFonts, OG_SIZE, OgPageCard } from '@seedcord/ui/cards';
+import { CARD, GUIDE } from '@seedcord/ui/site';
 import { notFound } from 'next/navigation';
 import { ImageResponse } from 'takumi-js/response';
 

@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'apps/docs/**'
+      - 'apps/guide/content/docs/**'
       - 'tooling/docs-engine/**'
       - 'tooling/docs-search/**'
       - 'tooling/docs-generator/**'

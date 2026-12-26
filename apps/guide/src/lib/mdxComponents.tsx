@@ -1,7 +1,6 @@
-import { Card, CodeBlock, GUIDE, cn, isSitePath, tw } from '@seedcord/ui';
-import { AnchoredHeading } from '@seedcord/ui/AnchoredHeading';
-import { readFenceElement } from '@seedcord/ui/fence';
-import { highlightInlineToHtml } from '@seedcord/ui/shiki';
+import { Card, CodeBlock, cn, tw, AnchoredHeading } from '@seedcord/ui';
+import { highlightInlineToHtml, readFenceElement } from '@seedcord/ui/code';
+import { GUIDE, isSitePath } from '@seedcord/ui/site';
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 
@@ -16,7 +15,7 @@ import { twoslashBlock } from '#lib/twoslash';
 
 import type { FenceMode } from '#lib/twoslash';
 import type { MDXComponents } from 'mdx/types';
-import type { HighlightLanguage } from '@seedcord/ui/shiki';
+import type { HighlightLanguage } from '@seedcord/ui/code';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 
 interface FenceProps {

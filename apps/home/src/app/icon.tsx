@@ -1,5 +1,5 @@
 import { BRAND_COLORS } from '@seedcord/brand';
-import { FAVICON_SIZE, MaterwelonFavicon } from '@seedcord/ui/MaterwelonFavicon';
+import { FAVICON_SIZE, MaterwelonFavicon } from '@seedcord/ui/brand';
 import { ImageResponse } from 'takumi-js/response';
 
 export const dynamic = 'force-static';
@@ -11,4 +11,4 @@ export default function Icon(): ImageResponse {
     return new ImageResponse(<MaterwelonFavicon ring={BRAND_COLORS.pith} />, FAVICON_SIZE);
 }
 
-export { FAVICON_SIZE as size } from '@seedcord/ui/MaterwelonFavicon';
+export { FAVICON_SIZE as size } from '@seedcord/ui/brand';

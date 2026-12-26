@@ -1,7 +1,6 @@
 'use client';
 
-import { SegmentedControl, cn } from '@seedcord/ui';
-import { easeOutStrong } from '@seedcord/ui/lib/motion';
+import { SegmentedControl, cn, easeOutStrong } from '@seedcord/ui';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 

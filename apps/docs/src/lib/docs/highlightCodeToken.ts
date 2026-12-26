@@ -1,4 +1,4 @@
-import { highlightFenceToHtml } from '@seedcord/ui/shiki';
+import { highlightFenceToHtml } from '@seedcord/ui/code';
 
 import type { Token, Tokens } from 'marked';
 

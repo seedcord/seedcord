@@ -1,5 +1,4 @@
-import { GUIDE } from '@seedcord/ui';
-import { TWIN } from '@seedcord/ui/PageAsset';
+import { GUIDE, TWIN } from '@seedcord/ui/site';
 
 import { markdownUrl, REPO_URL, SITE_NAME } from '#lib/site';
 

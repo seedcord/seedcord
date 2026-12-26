@@ -1,11 +1,11 @@
 import { formatRenderedSignaturePretty, type RenderedSignature, type ResolveHref } from '@seedcord/docs-engine';
 import { CodeBlock, cn } from '@seedcord/ui';
+import { highlightSignatureToHtml, type CodeLink } from '@seedcord/ui/code';
 
 import { CommentParagraphs } from '#components/docs/entity/comments/CommentParagraphs';
 import { decorateProseLinks } from '#lib/docs/comments/renderers/decorateProseLinks';
 import { opensInNewTab } from '#lib/docs/crossPackage';
 import { sanitizeHtml } from '#lib/sanitizeHtml';
-import { highlightSignatureToHtml, type CodeLink } from '@seedcord/ui/shiki';
 
 import type { CodeRepresentation } from '@seedcord/ui';
 import type { ReactElement } from 'react';

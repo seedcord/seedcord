@@ -4,7 +4,7 @@ import { markdownFence } from '#lib/docs/comments/fence';
 import { resolveInlineHref } from '#lib/docs/comments/resolvers';
 import { highlightCodeToken } from '#lib/docs/highlightCodeToken';
 import { sanitizeHtml } from '#lib/sanitizeHtml';
-import { highlightInlineToHtml } from '@seedcord/ui/shiki';
+import { highlightInlineToHtml } from '@seedcord/ui/code';
 
 import { decorateProseLinks } from './decorateProseLinks';
 

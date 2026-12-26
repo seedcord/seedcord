@@ -1,7 +1,8 @@
 import { PRODUCTION_SITES } from '@seedcord/brand';
-import { AgentLinks, SkipLink, ThemeProvider, TooltipProvider, cn, seedcordJsonLd } from '@seedcord/ui';
-import { FAVICON_SIZE } from '@seedcord/ui/MaterwelonFavicon';
-import { ogPageCardAlt } from '@seedcord/ui/OgCard';
+import { AgentLinks, SkipLink, ThemeProvider, TooltipProvider, cn } from '@seedcord/ui';
+import { FAVICON_SIZE } from '@seedcord/ui/brand';
+import { OG_SIZE, ogPageCardAlt } from '@seedcord/ui/cards';
+import { CARD, seedcordJsonLd } from '@seedcord/ui/site';
 import { Space_Grotesk } from 'next/font/google';
 import Script from 'next/script';
 import { preconnect } from 'react-dom';
@@ -12,9 +13,8 @@ import { Navbar } from '#components/header/Navbar';
 import { CommandPaletteProvider } from '#components/providers/CommandPaletteProvider';
 import { MotionProvider } from '#components/providers/MotionProvider';
 import { CommandPalette } from '#components/search/command-palette';
-import { CARD } from '@seedcord/ui/PageAsset';
 import { FOREGROUND_HEX } from '#lib/entityColors';
-import { OG_IMAGE_H, OG_IMAGE_W, OG_SITE_NAME, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '#lib/site';
+import { OG_SITE_NAME, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '#lib/site';
 
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
         locale: 'en_US',
         title: 'seedcord docs',
         description: SITE_DESCRIPTION,
-        images: [{ url: ROOT_CARD, width: OG_IMAGE_W, height: OG_IMAGE_H, alt: ROOT_CARD_ALT }]
+        images: [{ url: ROOT_CARD, ...OG_SIZE, alt: ROOT_CARD_ALT }]
     },
     twitter: {
         card: 'summary_large_image',

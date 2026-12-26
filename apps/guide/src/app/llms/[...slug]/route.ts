@@ -1,4 +1,4 @@
-import { TWIN } from '@seedcord/ui/PageAsset';
+import { TWIN } from '@seedcord/ui/site';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { PageAssetRoute } from '#lib/PageAssetRoute';

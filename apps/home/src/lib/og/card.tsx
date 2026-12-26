@@ -1,6 +1,5 @@
 import { BRAND_COLORS } from '@seedcord/brand';
-import { OgFooter, OgFrame, OgMark } from '@seedcord/ui/OgCard';
-import { SUB_TEXT } from '@seedcord/ui/palette';
+import { OgFooter, OgFrame, OgMark, SUB_TEXT } from '@seedcord/ui/cards';
 
 import type { ReactElement } from 'react';
 

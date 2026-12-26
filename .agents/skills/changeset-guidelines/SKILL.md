@@ -1,6 +1,6 @@
 ---
 name: changeset-guidelines
-description: Use this when writing or reviewing a changeset in `.changeset/*.md`. Covers how behavior sets the release type, the opening verb for each kind of entry, how much of a mechanism one sentence should carry, and how to scope a migration step. It's drawn from a real review where one changeset needed ten corrections before it merged.
+description: Use this when writing or reviewing a changeset in `.changeset/*.md`. Covers how behavior sets the release type, the opening verb for each kind of entry, how much of a mechanism one sentence should carry, and how to scope a migration step.
 ---
 
 # Changesets

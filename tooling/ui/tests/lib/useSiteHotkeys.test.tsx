@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { useSiteHotkeys } from '#src/lib/useSiteHotkeys';
-import { SiteSwitcher } from '#src/SiteSwitcher';
-import { TooltipProvider } from '#src/Tooltip';
+import { SiteSwitcher } from '#src/nav/SiteSwitcher';
+import { TooltipProvider } from '#src/primitives/Tooltip';
 
 import type { Hotkey } from '#src/lib/useHotkeys';
 import type { ReactElement } from 'react';

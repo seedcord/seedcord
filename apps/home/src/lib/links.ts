@@ -1,5 +1,5 @@
 import { DISCORD_URL, PRODUCTION_ORIGIN, PRODUCTION_SITES } from '@seedcord/brand';
-import { GUIDE, HOME_URL, isSitePath } from '@seedcord/ui/sites';
+import { GUIDE, HOME_URL, isSitePath } from '@seedcord/ui/site';
 
 const SAME_SITE = new Set([PRODUCTION_ORIGIN, new URL(HOME_URL).origin]);
 const OTHER_APPS = [GUIDE.path, PRODUCTION_SITES.docs.path];

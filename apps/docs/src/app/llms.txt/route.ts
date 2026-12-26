@@ -1,5 +1,5 @@
-import { GUIDE_URL, REPO_URL } from '@seedcord/ui';
 import { agentRules } from '@seedcord/ui/agents';
+import { GUIDE_URL, REPO_URL } from '@seedcord/ui/site';
 
 import { loadDocsCatalog } from '#lib/docs/catalog';
 import { SITE_DESCRIPTION, SITE_NAME, canonicalUrl } from '#lib/site';

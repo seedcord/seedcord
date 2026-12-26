@@ -1,5 +1,6 @@
-import { cn, MAIN_CONTENT_ID, serializeJsonLd } from '@seedcord/ui';
-import { PreviewCard } from '@seedcord/ui/LinkPreview';
+import { cn, MAIN_CONTENT_ID } from '@seedcord/ui';
+import { PreviewCard } from '@seedcord/ui/cards';
+import { serializeJsonLd } from '@seedcord/ui/site';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -90,13 +91,13 @@ export async function generateMetadata(route: PostParams): Promise<Metadata> {
 
 export default async function PostPage(route: PostParams): Promise<ReactNode> {
     const page = await postFromParams(route);
-    const post = await page.summary();
+    const [post, twinMarkdown] = await Promise.all([page.summary(), page.markdown()]);
     const Body = page.body;
 
     return (
         <>
             <ComponentEmbed>
-                <PreviewCard {...postPreview(post)} />
+                <PreviewCard {...postPreview(post, twinMarkdown)} />
             </ComponentEmbed>
             <script
                 type="application/ld+json"

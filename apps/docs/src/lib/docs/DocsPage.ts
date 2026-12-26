@@ -1,22 +1,14 @@
 import { BRAND_COLORS } from '@seedcord/brand';
 import { buildPackageBasePath } from '@seedcord/docs-engine/client';
-import { ogPageCardAlt } from '@seedcord/ui/OgCard';
+import { OG_SIZE, ogPageCardAlt } from '@seedcord/ui/cards';
+import { CARD, TWIN } from '@seedcord/ui/site';
 
-import { CARD, TWIN } from '@seedcord/ui/PageAsset';
 import { plainSummary } from '#lib/docs/plainSummary';
 import { ENTITY_TONE_HEX } from '#lib/entityColors';
-import {
-    canonicalUrl,
-    latestPackagePath,
-    OG_IMAGE_H,
-    OG_IMAGE_W,
-    OG_SITE_NAME,
-    SITE_DESCRIPTION,
-    SITE_NAME
-} from '#lib/site';
+import { canonicalUrl, latestPackagePath, OG_SITE_NAME, SITE_DESCRIPTION, SITE_NAME } from '#lib/site';
 
 import type { EntityModel, PackageCatalogEntry, PackageVersionCatalog } from '#lib/docs/types';
-import type { OgPageCardProps } from '@seedcord/ui/OgCard';
+import type { OgPageCardProps } from '@seedcord/ui/cards';
 import type { Metadata } from 'next';
 import type { Except } from 'type-fest';
 
@@ -76,7 +68,7 @@ interface PageFacts {
     path: string;
     title: string;
     card: DocsCard;
-    image: string;
+    latestPath: string;
     markdownPath?: string;
     isArticle?: boolean;
     canonicalPath?: string | undefined;
@@ -90,6 +82,14 @@ export class DocsPage {
         return this.facts.card;
     }
 
+    get url(): string {
+        return canonicalUrl(this.facts.canonicalPath ?? this.facts.path);
+    }
+
+    get latestUrl(): string {
+        return canonicalUrl(this.facts.latestPath);
+    }
+
     get markdownUrl(): string | undefined {
         return this.facts.markdownPath === undefined ? undefined : canonicalUrl(this.facts.markdownPath);
     }
@@ -99,7 +99,7 @@ export class DocsPage {
             path: '/',
             title: `${SITE_NAME} API reference`,
             card: rootCard(),
-            image: CARD.publicPath('/'),
+            latestPath: '/',
             canonicalPath: '/',
             indexed: true
         });
@@ -112,7 +112,7 @@ export class DocsPage {
             path,
             title: titleFor(`${entry.manifestName} ${version.label}`, entry.manifestName),
             card: packageCard(entry, version),
-            image: CARD.publicPath(latestPath),
+            latestPath,
             markdownPath: TWIN.publicPath(path),
             canonicalPath: latestPath,
             indexed: true
@@ -129,8 +129,7 @@ export class DocsPage {
             path,
             title: titleFor(`${entity.name} · ${entity.manifestPackage}`, entity.manifestPackage),
             card: entityCard(entity, version),
-            // only latest pages get a card
-            image: CARD.publicPath(canonicalPath ?? latestPackagePath(entity.manifestPackage)),
+            latestPath: canonicalPath ?? latestPackagePath(entity.manifestPackage),
             markdownPath: TWIN.publicPath(path),
             isArticle: true,
             canonicalPath,
@@ -140,12 +139,13 @@ export class DocsPage {
 
     // Next replaces the whole openGraph and twitter block per route
     metadata(): Metadata {
-        const { path, title, card, image, markdownPath, isArticle, canonicalPath, indexed } = this.facts;
-        const url = canonicalUrl(canonicalPath ?? path);
+        const { title, card, latestPath, markdownPath, isArticle, indexed } = this.facts;
+        const { url } = this;
         // reduced to plain text because social embeds render markdown and newlines literally
         const description = truncate(plainSummary(card.description), DESCRIPTION_MAX);
-        const imageUrl = canonicalUrl(image);
-        const images = [{ url: imageUrl, width: OG_IMAGE_W, height: OG_IMAGE_H, alt: ogPageCardAlt(card) }];
+        // uses latestPath because the build draws images only for latest pages
+        const imageUrl = canonicalUrl(CARD.publicPath(latestPath));
+        const images = [{ url: imageUrl, ...OG_SIZE, alt: ogPageCardAlt(card) }];
 
         return {
             // the root layout's template would add the site name again

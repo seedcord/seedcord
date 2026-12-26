@@ -1,7 +1,7 @@
+import { SymbolRef } from '@seedcord/docs-engine/client';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
 
 import { DocsLinks } from '#lib/DocsLinks';
-import { SymbolRef } from '#lib/SymbolRef';
 
 import { DOCS_INDEX_FIXTURE } from '#tests/test-setup';
 

@@ -179,12 +179,12 @@ The lint config is strict. `lint:fix` fixes what it can and reports the rest.
 
 The rules for AI-assisted contributions are in the [AI policy](../AI_POLICY.md). This section is about setting your agent up.
 
-Point your agent at `AGENTS.md`, and have it load these four skills from [`.agents/skills`](../.agents/skills) before any work:
+Point your agent at `AGENTS.md`, and have it load these four skills from [`.agents/skills`](../.agents/skills) before it writes or reviews code:
 
-- [`code-quality`](../.agents/skills/code-quality/SKILL.md), plus every file in its folder
+- [`code-quality`](../.agents/skills/code-quality/SKILL.md), plus the files in its folder. `REACT19.md` is only for React code, and `TAILWIND.md` is only for styling
 - [`code-commenting-guidelines`](../.agents/skills/code-commenting-guidelines/SKILL.md)
-- [`writing-voice`](../.agents/skills/writing-voice/SKILL.md)
-- [`tdd`](../.agents/skills/tdd/SKILL.md), plus every file in its folder
+- [`writing-voice`](../.agents/skills/writing-voice/SKILL.md), also for work that only touches prose
+- [`tdd`](../.agents/skills/tdd/SKILL.md), plus the files in its folder
 
 Have it load the others only for these tasks:
 

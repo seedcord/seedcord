@@ -30,24 +30,11 @@ export async function renderExamples(comment: DocComment): Promise<CommentExampl
 }
 
 function extractExample(example: DocCommentExample): { code: string; language: string } {
-    const raw = example.content.trim();
-    if (!raw.startsWith('```')) {
-        return {
-            code: raw,
-            language: (example.language ?? DEFAULT_INLINE_LANG).toLowerCase()
-        };
-    }
-
+    // editors read an unescaped @ at the start of a line as a TSDoc tag, even inside a fence
+    const raw = example.content.trim().replaceAll(String.raw`\@`, '@');
     const fenceEnd = raw.lastIndexOf(FENCE_SUFFIX);
-    if (fenceEnd === -1) {
-        return {
-            code: raw,
-            language: (example.language ?? DEFAULT_INLINE_LANG).toLowerCase()
-        };
-    }
-
     const firstNewline = raw.indexOf('\n');
-    if (firstNewline === -1) {
+    if (!raw.startsWith('```') || fenceEnd === -1 || firstNewline === -1) {
         return {
             code: raw,
             language: (example.language ?? DEFAULT_INLINE_LANG).toLowerCase()

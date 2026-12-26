@@ -1,5 +1,4 @@
-import { skillResponse } from '@seedcord/ui/skills';
-import { SEEDCORD_SKILL } from '@seedcord/ui/skills/seedcord';
+import { SEEDCORD_SKILL, skillResponse } from '@seedcord/ui/agents';
 
 export const dynamic = 'force-static';
 

@@ -1,4 +1,4 @@
-import { highlightToHtml } from '@seedcord/ui/shiki';
+import { highlightToHtml } from '@seedcord/ui/code';
 
 import { ShellTabs } from '#components/ShellTabs';
 import { commandLines, MANAGERS, VERBS } from '#lib/packageManager';

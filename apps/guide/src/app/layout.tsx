@@ -1,15 +1,7 @@
 import { BRAND_COLORS } from '@seedcord/brand';
-import { APPLE_ICON_SIZE, FAVICON_SIZE } from '@seedcord/ui/MaterwelonFavicon';
-import {
-    AgentLinks,
-    GUIDE,
-    MotionProvider,
-    SkipLink,
-    ThemeProvider,
-    TooltipProvider,
-    cn,
-    seedcordJsonLd
-} from '@seedcord/ui';
+import { AgentLinks, MotionProvider, SkipLink, ThemeProvider, TooltipProvider, cn } from '@seedcord/ui';
+import { APPLE_ICON_SIZE, FAVICON_SIZE } from '@seedcord/ui/brand';
+import { GUIDE, seedcordJsonLd } from '@seedcord/ui/site';
 import { Space_Grotesk } from 'next/font/google';
 
 import './globals.css';

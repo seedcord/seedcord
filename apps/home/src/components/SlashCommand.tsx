@@ -2,7 +2,7 @@
 
 import { PRODUCTION_SITES } from '@seedcord/brand';
 import { cn, useTimedToggle } from '@seedcord/ui';
-import { Materwelon } from '@seedcord/ui/Materwelon';
+import { Materwelon } from '@seedcord/ui/brand';
 import { useEffect, useRef, useState } from 'react';
 
 import { linkKind } from '#lib/links';

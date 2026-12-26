@@ -1,7 +1,8 @@
 import { dirname, resolve } from 'node:path';
 
 import { defaultHoverInfoProcessor, rendererRich, transformerTwoslash } from '@shikijs/twoslash';
-import { highlightToHtml } from '@seedcord/ui/shiki';
+import { SymbolRef } from '@seedcord/docs-engine/client';
+import { highlightToHtml } from '@seedcord/ui/code';
 import ts from 'typescript';
 import { createTwoslasher } from 'twoslash';
 import { removeCodeRanges, resolveNodePositions, splitLines } from 'twoslash-protocol';
@@ -11,7 +12,6 @@ import { DocsLinks } from '#lib/DocsLinks';
 import { cleanFence } from '#lib/fence';
 import { formatHoverType } from '#lib/formatHoverType';
 import { SAMPLE_AUGMENTATION } from '#lib/sampleTypes';
-import { SymbolRef } from '#lib/SymbolRef';
 
 import type {
     TwoslashRenderer,
@@ -20,7 +20,7 @@ import type {
     TwoslashTypesCache
 } from '@shikijs/twoslash';
 import type { CodeRepresentation } from '@seedcord/ui';
-import type { HighlightLanguage } from '@seedcord/ui/shiki';
+import type { HighlightLanguage } from '@seedcord/ui/code';
 import type { NodeHover, Range } from 'twoslash-protocol';
 
 type HoverWithRef = NodeHover & { ref?: SymbolRef };

@@ -23,9 +23,11 @@
         "@seedcord/ui": "workspace:^",
         "@seedcord/utils": "workspace:^",
         "@tailwindcss/postcss": "catalog:deps",
+        "discord-api-types": "catalog:deps",
         "discord-component-embed": "workspace:^",
         "envapt": "catalog:peer",
         "es-toolkit": "catalog:deps",
+        "fumadocs-core": "catalog:deps",
         "github-slugger": "^2.0.0",
         "isomorphic-dompurify": "^4.10.0",
         "lucide-react": "catalog:deps",
@@ -39,6 +41,7 @@
         "tailwindcss": "catalog:deps",
         "takumi-js": "catalog:deps",
         "type-fest": "catalog:deps",
+        "unist-util-visit": "catalog:deps",
         "zustand": "^5.1.0"
     },
     "devDependencies": {

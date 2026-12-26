@@ -186,7 +186,7 @@ export default defineConfig({
             },
             {
                 // a malformed NEXT_PUBLIC_SITE_ORIGIN should stop the build
-                files: ['src/sites.ts'],
+                files: ['src/site/sites.ts'],
                 rules: ['react-doctor/no-unguarded-throwing-parse-call']
             },
             {

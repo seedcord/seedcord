@@ -15,6 +15,3 @@ export function canonicalUrl(path: string): string {
 export function latestPackagePath(manifestName: string): string {
     return buildPackageBasePath(manifestName, DEFAULT_VERSION);
 }
-
-export const OG_IMAGE_W = 1200;
-export const OG_IMAGE_H = 630;

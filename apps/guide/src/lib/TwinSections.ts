@@ -1,44 +1,23 @@
-import { remarkHeading } from 'fumadocs-core/mdx-plugins/remark-heading';
-import remarkParse from 'remark-parse';
-import { unified } from 'unified';
+import { twinBlocks } from '@seedcord/ui/markdown';
 
 import type { HeadingSection, PageSections } from '#lib/pageSections';
 import type { PageText } from '#lib/pageTwin';
 import type { SectionText } from '@seedcord/docs-search';
-import type { RootContent } from 'mdast';
-
-// a twin heading gets its page heading's id because the page's anchors come from this same plugin
-const parser = unified().use(remarkParse).use(remarkHeading, { generateToc: false });
-
-interface Block {
-    start: number;
-    end: number;
-    heading?: { id: string; depth: number };
-}
+import type { TwinBlock } from '@seedcord/ui/markdown';
 
 interface Fitted {
     section: SectionText;
     nextBlock: number;
 }
 
-function blockOf(node: RootContent): Block {
-    const { start, end } = node.position ?? {};
-    if (start?.offset === undefined || end?.offset === undefined) throw new Error('remark-parse left a block unplaced');
-    if (node.type !== 'heading') return { start: start.offset, end: end.offset };
-
-    const id = node.data?.hProperties?.id;
-    if (typeof id !== 'string') throw new TypeError('remarkHeading left a heading without an id');
-    return { start: start.offset, end: end.offset, heading: { id, depth: node.depth } };
-}
-
 export class TwinSections {
-    private readonly blocks: Block[];
+    private readonly blocks: TwinBlock[];
 
     constructor(
         private readonly page: Pick<PageText, 'description' | 'body'>,
         private readonly maxChars: number
     ) {
-        this.blocks = parser.runSync(parser.parse(page.body)).children.map(blockOf);
+        this.blocks = twinBlocks(page.body);
     }
 
     cut(): PageSections {

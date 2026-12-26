@@ -1,4 +1,6 @@
-import { twinDocument } from '@seedcord/ui/twin';
+import { twinDocument, withPageUrl } from '@seedcord/ui/markdown';
+
+import { canonicalUrl } from '#lib/site';
 
 import type { source } from '#lib/source';
 import type { InferPageType } from 'fumadocs-core/source';
@@ -13,7 +15,8 @@ export interface PageText {
 
 export async function pageText(page: GuidePage): Promise<PageText> {
     const { title, description } = page.data;
-    return { title, description, body: await page.data.getText('processed') };
+    const body = withPageUrl(await page.data.getText('processed'), canonicalUrl(page.url));
+    return { title, description, body };
 }
 
 export async function pageTwin(page: GuidePage): Promise<string> {

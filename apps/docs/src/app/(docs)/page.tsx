@@ -1,10 +1,10 @@
 import { DEFAULT_VERSION } from '@seedcord/docs-engine/client';
 import { cn, tw } from '@seedcord/ui';
+import { PreviewCard } from '@seedcord/ui/cards';
 import { HoverPrefetchLink } from '#components/HoverPrefetchLink';
 import { findCatalogVersion, loadDocsCatalog } from '#lib/docs/catalog';
 import { DocsPage } from '#lib/docs/DocsPage';
-import { docsFrontPreview } from '#lib/docs/linkPreview';
-import { PreviewCard } from '@seedcord/ui/LinkPreview';
+import { docsFrontPreview } from '#lib/docs/preview/linkPreview';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import { latestPackagePath } from '#lib/site';
 import { getToneConfig, getToneTitle, TONE_ORDER } from '#lib/tonePresentation';

@@ -64,6 +64,18 @@ describe('what an agent reads instead of the page', () => {
         expect(link?.title).toBe('C:\\dir\\');
     });
 
+    it('turns a picture into its full url', async () => {
+        const twin = await twinOf('![The dev screen](/dev-narrow-layout.webp)\n');
+
+        expect(twin).toBe('![The dev screen](https://seedcord.org/guide/dev-narrow-layout.webp)\n');
+    });
+
+    it('removes MDX comments', async () => {
+        const twin = await twinOf('{/* prettier-ignore-start */}\n\nPick a gate.\n\n{/* prettier-ignore-end */}\n');
+
+        expect(twin.trim()).toBe('Pick a gate.');
+    });
+
     it('writes a callout as a blockquote a reader of plain text can follow', async () => {
         const twin = await twinOf('<Callout type="warning">\n\nMind the cap.\n\n</Callout>\n');
 

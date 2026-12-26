@@ -3,8 +3,7 @@ import { workspaceIndexLoader } from '@seedcord/docs-engine/workspace';
 
 import { DOCS_URL } from './site';
 
-import type { SymbolRef } from './SymbolRef';
-import type { IndexJson } from '@seedcord/docs-engine/client';
+import type { IndexJson, SymbolRef } from '@seedcord/docs-engine/client';
 
 // the reference site renders each symbol under its kind's directory, with a member as an anchor on its owner
 export class DocsLinks {
