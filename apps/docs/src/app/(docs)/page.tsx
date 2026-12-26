@@ -4,7 +4,7 @@ import { HoverPrefetchLink } from '#components/HoverPrefetchLink';
 import { findCatalogVersion, loadDocsCatalog } from '#lib/docs/catalog';
 import { DocsPage } from '#lib/docs/DocsPage';
 import { docsFrontPreview } from '#lib/docs/preview/linkPreview';
-import { PreviewCard } from '@seedcord/ui/LinkPreview';
+import { PreviewCard } from '@seedcord/ui/cards/LinkPreview';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import { latestPackagePath } from '#lib/site';
 import { getToneConfig, getToneTitle, TONE_ORDER } from '#lib/tonePresentation';

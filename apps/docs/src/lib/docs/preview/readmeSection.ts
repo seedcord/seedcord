@@ -1,8 +1,8 @@
 import { takeWhile } from 'es-toolkit';
 
-import { twinBlocks } from '@seedcord/ui/twinBlocks';
+import { twinBlocks } from '@seedcord/ui/markdown/twinBlocks';
 
-import type { TwinBlock } from '@seedcord/ui/twinBlocks';
+import type { TwinBlock } from '@seedcord/ui/markdown/twinBlocks';
 
 /** The blocks under a README's `##` heading with this exact text. */
 export function readmeSection(readme: string, title: string): TwinBlock[] {

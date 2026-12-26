@@ -1,4 +1,4 @@
-import { PREVIEW_EMOJI, PreviewCard } from '@seedcord/ui/LinkPreview';
+import { PREVIEW_EMOJI, PreviewCard } from '@seedcord/ui/cards/LinkPreview';
 import { toComponentEmbed } from 'discord-component-embed';
 import { ComponentType } from 'discord-api-types/v10';
 import { describe, expect, it } from 'vite-plus/test';
@@ -9,7 +9,7 @@ import type { VersionPage } from '#lib/docs/preview/otherVersions';
 import type { ResolvedEntity } from '#lib/docs/resolveEntity';
 import type { NavigationCategory, PackageCatalogEntry, PackageVersionCatalog } from '#lib/docs/types';
 import type { EntityTone } from '@seedcord/docs-engine/client';
-import type { PreviewCardProps, PreviewLink } from '@seedcord/ui/LinkPreview';
+import type { PreviewCardProps, PreviewLink } from '@seedcord/ui/cards/LinkPreview';
 
 // justified: the builders read id, label and isLatest off a version
 const LATEST = { id: '0.9.2', label: 'v0.9.2', isLatest: true } as PackageVersionCatalog;

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { BRAND_COLORS } from '@seedcord/brand';
-import { OgPageCard } from '@seedcord/ui/OgCard';
-import { loadOgFonts, OG_SIZE } from '@seedcord/ui/og';
+import { OgPageCard } from '@seedcord/ui/cards/OgCard';
+import { loadOgFonts, OG_SIZE } from '@seedcord/ui/cards/og';
 import { ImageResponse } from 'takumi-js/response';
 import { describe, expect, it } from 'vite-plus/test';
 

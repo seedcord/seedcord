@@ -9,7 +9,7 @@ import { entityJsonLd, entityPagePath, entityPath } from '#lib/docs/entityJsonLd
 import { GuideLinks } from '#lib/docs/preview/GuideLinks';
 import { symbolPreview } from '#lib/docs/preview/linkPreview';
 import { otherSymbolVersions } from '#lib/docs/preview/otherVersions';
-import { PreviewCard } from '@seedcord/ui/LinkPreview';
+import { PreviewCard } from '@seedcord/ui/cards/LinkPreview';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import { resolveEntity } from '#lib/docs/resolveEntity';
 import { ENTITY_TONE_HEX } from '#lib/entityColors';

@@ -2,17 +2,17 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { SymbolRef } from '@seedcord/docs-engine/client';
-import { PREVIEW_EMOJI } from '@seedcord/ui/LinkPreview';
-import { GUIDE } from '@seedcord/ui/sites';
-import { twinBlocks } from '@seedcord/ui/twinBlocks';
+import { PREVIEW_EMOJI } from '@seedcord/ui/cards/LinkPreview';
+import { GUIDE } from '@seedcord/ui/site/sites';
+import { twinBlocks } from '@seedcord/ui/markdown/twinBlocks';
 import { once, sumBy, takeWhile } from 'es-toolkit';
 import { frontmatter } from 'fumadocs-core/content/md/frontmatter';
 import { visit } from 'unist-util-visit';
 
 import { readmeSection } from './readmeSection';
 
-import type { PreviewLink } from '@seedcord/ui/LinkPreview';
-import type { TwinBlock } from '@seedcord/ui/twinBlocks';
+import type { PreviewLink } from '@seedcord/ui/cards/LinkPreview';
+import type { TwinBlock } from '@seedcord/ui/markdown/twinBlocks';
 
 const MAX_LINKS = 2;
 

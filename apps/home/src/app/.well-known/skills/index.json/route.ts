@@ -1,5 +1,5 @@
-import { skillsIndex } from '@seedcord/ui/skills';
-import { SEEDCORD_SKILL } from '@seedcord/ui/skills/seedcord';
+import { skillsIndex } from '@seedcord/ui/agents/skills';
+import { SEEDCORD_SKILL } from '@seedcord/ui/agents/skills/seedcord';
 
 export const dynamic = 'force-static';
 

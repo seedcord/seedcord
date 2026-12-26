@@ -1,5 +1,5 @@
 import { cn, MAIN_CONTENT_ID, serializeJsonLd } from '@seedcord/ui';
-import { PreviewCard } from '@seedcord/ui/LinkPreview';
+import { PreviewCard } from '@seedcord/ui/cards/LinkPreview';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import Image from 'next/image';
 import Link from 'next/link';

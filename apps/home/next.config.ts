@@ -1,7 +1,7 @@
 import path from 'node:path';
 
-import { HOME } from '@seedcord/ui/sites';
-import { staticExport } from '@seedcord/ui/staticExport';
+import { HOME } from '@seedcord/ui/site/sites';
+import { staticExport } from '@seedcord/ui/site/staticExport';
 import { createMDX } from 'fumadocs-mdx/next';
 
 import type { NextConfig } from 'next';

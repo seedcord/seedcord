@@ -1,4 +1,4 @@
-import { twinOptions } from '@seedcord/ui/twin';
+import { twinOptions } from '@seedcord/ui/markdown/twin';
 import { parseCodeBlockAttributes } from 'fumadocs-core/mdx-plugins/codeblock-utils';
 
 import { CALLOUT_LABELS, TRANSPORT_LABELS } from '#lib/callout';

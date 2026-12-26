@@ -1,4 +1,4 @@
-import { twinDocument } from '@seedcord/ui/twin';
+import { twinDocument } from '@seedcord/ui/markdown/twin';
 
 import type { source } from '#lib/source';
 import type { InferPageType } from 'fumadocs-core/source';

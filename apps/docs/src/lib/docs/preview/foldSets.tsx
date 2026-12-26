@@ -3,7 +3,7 @@ import { range } from 'es-toolkit';
 
 import { codeNames } from './discordMarkdown';
 
-import type { PreviewFold } from '@seedcord/ui/LinkPreview';
+import type { PreviewFold } from '@seedcord/ui/cards/LinkPreview';
 
 export interface SizedFold {
     label: string;

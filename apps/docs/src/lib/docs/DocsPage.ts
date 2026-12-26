@@ -1,8 +1,8 @@
 import { BRAND_COLORS } from '@seedcord/brand';
 import { buildPackageBasePath } from '@seedcord/docs-engine/client';
-import { ogPageCardAlt } from '@seedcord/ui/OgCard';
+import { ogPageCardAlt } from '@seedcord/ui/cards/OgCard';
 
-import { CARD, TWIN } from '@seedcord/ui/PageAsset';
+import { CARD, TWIN } from '@seedcord/ui/site/PageAsset';
 import { plainSummary } from '#lib/docs/plainSummary';
 import { ENTITY_TONE_HEX } from '#lib/entityColors';
 import {
@@ -16,7 +16,7 @@ import {
 } from '#lib/site';
 
 import type { EntityModel, PackageCatalogEntry, PackageVersionCatalog } from '#lib/docs/types';
-import type { OgPageCardProps } from '@seedcord/ui/OgCard';
+import type { OgPageCardProps } from '@seedcord/ui/cards/OgCard';
 import type { Metadata } from 'next';
 import type { Except } from 'type-fest';
 

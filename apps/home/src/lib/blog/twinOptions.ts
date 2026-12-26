@@ -1,4 +1,4 @@
-import { twinOptions } from '@seedcord/ui/twin';
+import { twinOptions } from '@seedcord/ui/markdown/twin';
 
 import { canonicalUrl } from '#lib/site';
 

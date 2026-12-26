@@ -2,7 +2,7 @@ import path from 'node:path';
 
 // next loads this file with require. each package below needs a bare default export condition
 import { PRODUCTION_SITES } from '@seedcord/brand';
-import { staticExport } from '@seedcord/ui/staticExport';
+import { staticExport } from '@seedcord/ui/site/staticExport';
 
 import type { NextConfig } from 'next';
 

@@ -1,7 +1,7 @@
 import { cn, CopyButton, tw } from '@seedcord/ui';
-import { highlightToHtml } from '@seedcord/ui/shiki';
+import { highlightToHtml } from '@seedcord/ui/code/shiki';
 
-import type { HighlightLanguage } from '@seedcord/ui/shiki';
+import type { HighlightLanguage } from '@seedcord/ui/code/shiki';
 import type { ReactNode } from 'react';
 
 const SAMPLE_INDENT = 4;

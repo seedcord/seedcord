@@ -2,7 +2,7 @@ import { PRODUCTION_SITES } from '@seedcord/brand';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { GUIDE } from '@seedcord/ui/sites';
+import { GUIDE } from '@seedcord/ui/site/sites';
 
 import { DocsWorker } from '#lib/worker/DocsWorker';
 

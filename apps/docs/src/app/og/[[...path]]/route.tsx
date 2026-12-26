@@ -1,7 +1,7 @@
 import { PRODUCTION_SITES } from '@seedcord/brand';
-import { OgPageCard } from '@seedcord/ui/OgCard';
-import { OG_SIZE } from '@seedcord/ui/og';
-import { CARD } from '@seedcord/ui/PageAsset';
+import { OgPageCard } from '@seedcord/ui/cards/OgCard';
+import { OG_SIZE } from '@seedcord/ui/cards/og';
+import { CARD } from '@seedcord/ui/site/PageAsset';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { ImageResponse } from 'takumi-js/response';
 

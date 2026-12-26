@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { slugifySegment, SymbolRef } from '@seedcord/docs-engine/client';
 import { PRODUCTION_SITES } from '@seedcord/brand';
-import { TWIN } from '@seedcord/ui/PageAsset';
+import { TWIN } from '@seedcord/ui/site/PageAsset';
 import { remarkGfm } from 'fumadocs-core/mdx-plugins/remark-gfm';
 import { remarkHeading } from 'fumadocs-core/mdx-plugins/remark-heading';
 import remarkMdx from 'remark-mdx';

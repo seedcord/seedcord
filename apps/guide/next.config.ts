@@ -1,8 +1,8 @@
 import path from 'node:path';
 
 // next loads this file under the require condition. ./sites and ./static-export export a bare default which also matches it
-import { GUIDE } from '@seedcord/ui/sites';
-import { staticExport } from '@seedcord/ui/staticExport';
+import { GUIDE } from '@seedcord/ui/site/sites';
+import { staticExport } from '@seedcord/ui/site/staticExport';
 import { createMDX } from 'fumadocs-mdx/next';
 
 import type { NextConfig } from 'next';

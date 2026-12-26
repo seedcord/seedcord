@@ -1,5 +1,5 @@
 import { BRAND_COLORS } from '@seedcord/brand';
-import { APPLE_ICON_SIZE, FAVICON_SIZE } from '@seedcord/ui/MaterwelonFavicon';
+import { APPLE_ICON_SIZE, FAVICON_SIZE } from '@seedcord/ui/brand/MaterwelonFavicon';
 import {
     AgentLinks,
     GUIDE,

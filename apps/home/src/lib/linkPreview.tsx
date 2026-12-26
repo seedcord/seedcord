@@ -7,9 +7,9 @@ import {
     SITE_ACCENT,
     SITE_LINK,
     textFold
-} from '@seedcord/ui/LinkPreview';
-import { readTimeLabel } from '@seedcord/ui/readingTime';
-import { sectionFolds } from '@seedcord/ui/sectionFolds';
+} from '@seedcord/ui/cards/LinkPreview';
+import { readTimeLabel } from '@seedcord/ui/markdown/readingTime';
+import { sectionFolds } from '@seedcord/ui/cards/sectionFolds';
 import { Section, TextDisplay, Thumbnail } from 'discord-component-embed';
 
 import { BLOG_DESCRIPTION, BLOG_NAME } from '#lib/blog/about';
@@ -19,7 +19,7 @@ import { canonicalUrl, CDN_URL, SITE_NAME, SITE_OPENING } from '#lib/site';
 import { ERROR_CODE_COUNT, LINT_RULE_COUNT } from '#lib/volume';
 
 import type { PostSummary } from '#lib/blog/summary';
-import type { PreviewCardProps, PreviewFold, PreviewLink } from '@seedcord/ui/LinkPreview';
+import type { PreviewCardProps, PreviewFold, PreviewLink } from '@seedcord/ui/cards/LinkPreview';
 import type { ReactElement } from 'react';
 
 const guideLink = (label: string, path: string): string => `[${label}](${GUIDE.at(path)})`;

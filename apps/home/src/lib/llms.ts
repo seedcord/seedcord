@@ -2,7 +2,7 @@ import { PRODUCTION_SITES } from '@seedcord/brand';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { agentRules, readmeFeatures } from '@seedcord/ui/agents';
+import { agentRules, readmeFeatures } from '@seedcord/ui/agents/agents';
 
 import { FEED_PATH, twinPath } from '#lib/blog/paths';
 import { canonicalUrl, GUIDE_URL, REPO_URL, SITE_DESCRIPTION, SITE_URL } from '#lib/site';

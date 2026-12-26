@@ -1,5 +1,5 @@
 import { HOME } from '@seedcord/ui';
-import { OG_SIZE } from '@seedcord/ui/og';
+import { OG_SIZE } from '@seedcord/ui/cards/og';
 import { upperFirst } from 'es-toolkit';
 
 export { DISCORD_URL } from '@seedcord/brand';

@@ -1,4 +1,4 @@
-import { PageAsset } from '@seedcord/ui/PageAsset';
+import { PageAsset } from '@seedcord/ui/site/PageAsset';
 
 import type { SectionText } from '@seedcord/docs-search';
 

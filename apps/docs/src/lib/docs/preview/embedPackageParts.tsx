@@ -1,9 +1,9 @@
-import { codeBlock, PREVIEW_EMOJI, PreviewCard, textFold } from '@seedcord/ui/LinkPreview';
+import { codeBlock, PREVIEW_EMOJI, PreviewCard, textFold } from '@seedcord/ui/cards/LinkPreview';
 import { toComponentEmbed } from 'discord-component-embed';
 
 import { cardJsx } from './cardJsx';
 
-import type { PreviewCardProps, PreviewFold } from '@seedcord/ui/LinkPreview';
+import type { PreviewCardProps, PreviewFold } from '@seedcord/ui/cards/LinkPreview';
 import type { Except } from 'type-fest';
 
 const YOU_ARE_HERE = '{/* you are here */}';

@@ -1,11 +1,11 @@
-import { codeBlock } from '@seedcord/ui/LinkPreview';
+import { codeBlock } from '@seedcord/ui/cards/LinkPreview';
 import { range } from 'es-toolkit';
 
 import { discordMarkdown } from './discordMarkdown';
 import { foldSets, nameTexts } from './foldSets';
 
 import type { ClassLikeModel, CommentParagraph, EntityModel, EnumModel, FunctionModel } from '#lib/docs/types';
-import type { PreviewFold } from '@seedcord/ui/LinkPreview';
+import type { PreviewFold } from '@seedcord/ui/cards/LinkPreview';
 import type { SizedFold } from './foldSets';
 
 const codeFold = (label: string, code: string): SizedFold => ({ label, texts: [codeBlock(code)] });

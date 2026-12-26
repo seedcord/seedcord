@@ -1,6 +1,6 @@
 import { source } from '#lib/source';
 
-import type { PageAsset } from '@seedcord/ui/PageAsset';
+import type { PageAsset } from '@seedcord/ui/site/PageAsset';
 import type { InferPageType } from 'fumadocs-core/source';
 
 interface SlugParams {

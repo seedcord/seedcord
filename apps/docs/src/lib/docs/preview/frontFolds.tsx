@@ -1,5 +1,5 @@
-import { codeBlock, textFold } from '@seedcord/ui/LinkPreview';
-import { GUIDE } from '@seedcord/ui/sites';
+import { codeBlock, textFold } from '@seedcord/ui/cards/LinkPreview';
+import { GUIDE } from '@seedcord/ui/site/sites';
 import { TextDisplay } from 'discord-component-embed';
 
 import { canonicalUrl, latestPackagePath } from '#lib/site';
@@ -7,7 +7,7 @@ import { canonicalUrl, latestPackagePath } from '#lib/site';
 import { codeNames } from './discordMarkdown';
 
 import type { DocsCatalog, PackageCatalogEntry } from '#lib/docs/types';
-import type { PreviewFold } from '@seedcord/ui/LinkPreview';
+import type { PreviewFold } from '@seedcord/ui/cards/LinkPreview';
 
 const START_FOLD: PreviewFold = {
     label: 'Start a new bot',

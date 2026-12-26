@@ -1,4 +1,4 @@
-import { accentColor, markdownLink, PREVIEW_EMOJI, SITE_ACCENT, SITE_LINK } from '@seedcord/ui/LinkPreview';
+import { accentColor, markdownLink, PREVIEW_EMOJI, SITE_ACCENT, SITE_LINK } from '@seedcord/ui/cards/LinkPreview';
 import { pluralize } from '@seedcord/utils/internal';
 import { chunk, sum, sumBy } from 'es-toolkit';
 
@@ -17,7 +17,7 @@ import { symbolFolds } from './symbolFolds';
 import type { CatalogContext } from '#lib/docs/catalog';
 import type { ResolvedEntity } from '#lib/docs/resolveEntity';
 import type { DocsCatalog, EntityModel, NavigationCategory } from '#lib/docs/types';
-import type { OldVersion, PreviewCardProps, PreviewLink, PreviewMenuGroup } from '@seedcord/ui/LinkPreview';
+import type { OldVersion, PreviewCardProps, PreviewLink, PreviewMenuGroup } from '@seedcord/ui/cards/LinkPreview';
 import type { VersionPage } from './otherVersions';
 
 // a fourth kind would wrap to a new line on a phone

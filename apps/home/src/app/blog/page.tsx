@@ -1,5 +1,5 @@
 import { cn, MAIN_CONTENT_ID, PosterButton, PosterSection, SECTION_HEADING_LG, serializeJsonLd } from '@seedcord/ui';
-import { PreviewCard } from '@seedcord/ui/LinkPreview';
+import { PreviewCard } from '@seedcord/ui/cards/LinkPreview';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import { Rss } from 'lucide-react';
 import Image from 'next/image';

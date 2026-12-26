@@ -8,7 +8,7 @@ import {
     readJson,
     SectionIndex
 } from '@seedcord/docs-search';
-import { GUIDE } from '@seedcord/ui/sites';
+import { GUIDE } from '@seedcord/ui/site/sites';
 
 import { ERROR_CODES } from '#lib/errorCodes';
 import { PAGE_SECTIONS } from '#lib/pageSections';
@@ -17,7 +17,7 @@ import { SectionedHits } from '#lib/SectionedHits';
 import type { PageSections } from '#lib/pageSections';
 
 import type { GuideAnswer, GuideHit, GuideService, Question, SectionedHit } from '@seedcord/docs-search';
-import type { Assets } from '@seedcord/ui/fetchAsset';
+import type { Assets } from '@seedcord/ui/site/fetchAsset';
 import type { ExtractStrict } from 'type-fest';
 
 export interface AnswerEnv {

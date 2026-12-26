@@ -6,9 +6,9 @@ import {
     SITE_ACCENT,
     SITE_LINK,
     textFold
-} from '@seedcord/ui/LinkPreview';
-import { readingMinutes, readTimeLabel } from '@seedcord/ui/readingTime';
-import { sectionFolds } from '@seedcord/ui/sectionFolds';
+} from '@seedcord/ui/cards/LinkPreview';
+import { readingMinutes, readTimeLabel } from '@seedcord/ui/markdown/readingTime';
+import { sectionFolds } from '@seedcord/ui/cards/sectionFolds';
 import { Section, TextDisplay } from 'discord-component-embed';
 
 import { neighboursOf } from '#lib/neighbours';
@@ -17,7 +17,7 @@ import { canonicalUrl, isFrontPage, markdownUrl, shownTitle, SITE_DESCRIPTION } 
 
 import type { OrderedPage } from '#lib/neighbours';
 import type { GuidePage } from '#lib/pageActions';
-import type { PreviewCardProps, PreviewFold, PreviewLink } from '@seedcord/ui/LinkPreview';
+import type { PreviewCardProps, PreviewFold, PreviewLink } from '@seedcord/ui/cards/LinkPreview';
 
 interface GuidePreviewSource {
     page: GuidePage & { data: { description?: string | undefined } };

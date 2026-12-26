@@ -1,7 +1,7 @@
 import { PRODUCTION_SITES } from '@seedcord/brand';
 import { GUIDE } from '@seedcord/ui';
-import { ogPageCardAlt } from '@seedcord/ui/OgCard';
-import { CARD, TWIN } from '@seedcord/ui/PageAsset';
+import { ogPageCardAlt } from '@seedcord/ui/cards/OgCard';
+import { CARD, TWIN } from '@seedcord/ui/site/PageAsset';
 
 import { withTrailingSlash } from './trailingSlash';
 

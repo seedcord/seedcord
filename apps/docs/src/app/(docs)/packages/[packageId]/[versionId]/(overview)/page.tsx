@@ -3,7 +3,7 @@ import { PackageVersionOverview } from '#components/docs/PackageVersionOverview'
 import { ReadmeBlock } from '#components/docs/ReadmeBlock';
 import { loadActiveVersion } from '#lib/docs/ActiveVersion';
 import { DocsPage } from '#lib/docs/DocsPage';
-import { PreviewCard } from '@seedcord/ui/LinkPreview';
+import { PreviewCard } from '@seedcord/ui/cards/LinkPreview';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import { getCatalogContext } from '#lib/docs/pageContext';
 import { GuideLinks } from '#lib/docs/preview/GuideLinks';

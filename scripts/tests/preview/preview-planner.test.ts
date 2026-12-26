@@ -44,7 +44,7 @@ describe('PreviewPlanner', () => {
     it.each([
         { path: 'apps/home/content/blog/post/index.mdx', apps: ['home'] },
         { path: 'apps/guide/content/docs/index.mdx', apps: ['guide'] },
-        { path: 'tooling/ui/src/Button.tsx', apps: ['home', 'guide'] },
+        { path: 'tooling/ui/src/primitives/Button.tsx', apps: ['home', 'guide'] },
         { path: 'packages/core/src/index.ts', apps: [] }
     ])('previews $apps for a push touching $path', async ({ path, apps }) => {
         await expect(pushTouching(path).forPush(9)).resolves.toEqual({

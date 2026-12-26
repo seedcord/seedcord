@@ -1,6 +1,6 @@
 import { PRODUCTION_SITES } from '@seedcord/brand';
 import { cn, PosterButton } from '@seedcord/ui';
-import { Materwelon } from '@seedcord/ui/Materwelon';
+import { Materwelon } from '@seedcord/ui/brand/Materwelon';
 
 import { HeroStart } from '#components/home/HeroStart';
 import { SiteLink } from '#components/ui/SiteLink';

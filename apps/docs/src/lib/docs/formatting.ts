@@ -19,7 +19,7 @@ import {
     highlightToHtml,
     highlightTypeParamToHtml,
     type CodeLink
-} from '@seedcord/ui/shiki';
+} from '@seedcord/ui/code/shiki';
 
 import { opensInNewTab } from './crossPackage';
 import { toPageHref } from './pageHref';

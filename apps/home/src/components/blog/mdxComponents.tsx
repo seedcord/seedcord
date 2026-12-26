@@ -1,7 +1,7 @@
 import { cn, tw } from '@seedcord/ui';
-import { AnchoredHeading } from '@seedcord/ui/AnchoredHeading';
-import { readFenceElement } from '@seedcord/ui/fence';
-import { isShellLanguage } from '@seedcord/ui/shiki';
+import { AnchoredHeading } from '@seedcord/ui/primitives/AnchoredHeading';
+import { readFenceElement } from '@seedcord/ui/code/fence';
+import { isShellLanguage } from '@seedcord/ui/code/shiki';
 import Image from 'next/image';
 
 import { CodeCard } from '#components/code/CodeCard';
@@ -9,7 +9,7 @@ import { Code } from '#components/ui/Code';
 import { SiteLink } from '#components/ui/SiteLink';
 import { CODE_MARK_PROSE } from '#lib/code/marks';
 
-import type { HighlightLanguage } from '@seedcord/ui/shiki';
+import type { HighlightLanguage } from '@seedcord/ui/code/shiki';
 import type { MDXComponents } from 'mdx/types';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 
