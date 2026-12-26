@@ -1,7 +1,7 @@
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordRangeError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { keepDefined } from '@seedcord/utils';
-import { difference } from 'es-toolkit';
+import { difference, sortBy } from 'es-toolkit';
 
 import { DISCORD_LIMITS, KEY_CHARACTERS, KEY_CHARACTERS_RULE, RECORD_KINDS } from './LinkedRoleRecord';
 
@@ -14,7 +14,9 @@ import type {
     RoleConnection,
     RoleMetadata
 } from './LinkedRoleRecord';
+import type { CoreBase } from '@seedcord/core';
 import type {
+    LocalizationMap,
     RESTPutAPIApplicationRoleConnectionMetadataJSONBody,
     RESTPutAPICurrentUserApplicationRoleConnectionJSONBody
 } from 'discord-api-types/v10';
@@ -92,11 +94,25 @@ const LOCALIZATIONS = {
 // the plugin checks a translation against its field's limit because discord's docs don't give a limit
 // for translations
 function fieldProblem(key: string, record: LinkedRoleRecord, field: LimitedRecordField): string | undefined {
-    const texts = Object.entries({ '': record[field], ...record[LOCALIZATIONS[field]] });
-    for (const [locale, text] of texts) {
+    const translations = record[LOCALIZATIONS[field]];
+    return (
+        lengthProblem(
+            `The ${paint.bold(field)} of the record ${paint.sky(key)}`,
+            record[field],
+            DISCORD_LIMITS[field]
+        ) ?? (typeof translations === 'function' ? undefined : translationProblem(key, field, translations))
+    );
+}
+
+function translationProblem(
+    key: string,
+    field: LimitedRecordField,
+    translations: LocalizationMap | undefined
+): string | undefined {
+    for (const [locale, text] of Object.entries(translations ?? {})) {
         // discord-api-types lets a locale's text be null
         if (typeof text !== 'string') continue;
-        const which = locale === '' ? paint.bold(field) : `${locale} ${paint.bold(field)}`;
+        const which = `${locale} ${paint.bold(field)}`;
         const problem = lengthProblem(`The ${which} of the record ${paint.sky(key)}`, text, DISCORD_LIMITS[field]);
         if (problem !== undefined) return problem;
     }
@@ -125,15 +141,23 @@ export class RecordSet<TRecords extends LinkedRoleRecords> {
         return undefined;
     }
 
-    public recordsBody(): RESTPutAPIApplicationRoleConnectionMetadataJSONBody {
-        return Object.entries(this.records).map(([key, record]) => ({
-            key,
-            type: record.type,
-            name: record.name,
-            description: record.description,
-            ...(record.nameLocalizations && { name_localizations: record.nameLocalizations }),
-            ...(record.descriptionLocalizations && { description_localizations: record.descriptionLocalizations })
-        }));
+    public async recordsBody(core: CoreBase): Promise<RESTPutAPIApplicationRoleConnectionMetadataJSONBody | string> {
+        const records: RESTPutAPIApplicationRoleConnectionMetadataJSONBody = [];
+        for (const [key, record] of Object.entries(this.records)) {
+            const { type, name, description } = record;
+            const entry: RESTPutAPIApplicationRoleConnectionMetadataJSONBody[number] = { key, type, name, description };
+            for (const field of ['name', 'description'] as const) {
+                const source = record[LOCALIZATIONS[field]];
+                if (!source) continue;
+                const translations = typeof source === 'function' ? await source(core) : source;
+                const problem = translationProblem(key, field, translations);
+                if (problem !== undefined) return problem;
+                // A different locale order changes the JSON that the sync check compares.
+                entry[`${field}_localizations`] = Object.fromEntries(sortBy(Object.entries(translations), [0]));
+            }
+            records.push(entry);
+        }
+        return records;
     }
 
     public connectionBody(

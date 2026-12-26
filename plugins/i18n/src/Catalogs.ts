@@ -3,7 +3,7 @@ import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { asError } from '@seedcord/utils/internal';
 
-import { fallbackChain } from './locales';
+import { fallbackChain, isDiscordLocale } from './locales';
 import { splitKey } from './messageKey';
 
 import type { MessageTable, VariableKind } from './catalog/checkCatalog';
@@ -17,7 +17,7 @@ type ArgOf<Kind extends VariableKind> = Kind extends 'number'
       ? LiteralUnion<Key, string>
       : string | number;
 
-type ArgsOf<Variables extends MessageTable[string]> = keyof Variables extends never
+export type ArgsOf<Variables extends MessageTable[string]> = keyof Variables extends never
     ? []
     : [args: { readonly [Name in keyof Variables]: ArgOf<Variables[Name]> }];
 
@@ -36,6 +36,10 @@ export class Catalogs {
         private readonly sources: ReadonlyMap<string, string>,
         private readonly base: LocaleCode
     ) {}
+
+    public get locales(): LocaleCode[] {
+        return this.sources.keys().filter(isDiscordLocale).toArray();
+    }
 
     public translator<Messages extends MessageTable>(wanted: LocaleCode): Translate<Messages> {
         const locale = fallbackChain(wanted, this.base).find((code) => this.sources.has(code)) ?? this.base;

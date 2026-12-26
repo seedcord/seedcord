@@ -51,7 +51,7 @@ export interface LinkedRolesOptions<
     TKeep extends boolean = false
 > {
     /** The values that a server can set role requirements on, by key. Discord takes 5 at most. */
-    records: TRecords & RecordProblems<TRecords>;
+    records: TRecords & NoInfer<RecordProblems<TRecords>>;
     /**
      * Scopes to request when a user connects, like `'connections'` to read their GitHub account. The
      * plugin always adds `identify` and `role_connections.write`.
@@ -239,7 +239,8 @@ export abstract class LinkedRoles<
 
     async #syncRecords(portal: KvCollection<string>, verifyUrl: string): Promise<void> {
         const { applicationId } = this.core;
-        const records = this.#records().recordsBody();
+        const records = await this.#records().recordsBody(this.core);
+        if (typeof records === 'string') this.rejectOptions(records);
         const wanted = JSON.stringify({ applicationId, records, verifyUrl });
         if ((await portal.get('synced')) === wanted) return;
 

@@ -1,7 +1,10 @@
 import { ApplicationRoleConnectionMetadataType as RecordType } from 'discord-api-types/v10';
 
+import type { CoreBase } from '@seedcord/core';
 import type { LocalizationMap } from 'discord-api-types/v10';
-import type { GreaterThan, IsStringLiteral, Simplify, Split, StringLength, UnionLength } from 'type-fest';
+import type { GreaterThan, IsStringLiteral, Promisable, Simplify, Split, StringLength, UnionLength } from 'type-fest';
+
+type Localizations = LocalizationMap | ((core: CoreBase) => Promisable<LocalizationMap>);
 
 /**
  * One value that Discord compares for a Linked Role, like matches won or a "verified" flag. A server admin
@@ -21,10 +24,10 @@ export interface LinkedRoleRecord {
     name: string;
     /** A longer explanation of the record. 200 characters at most. */
     description: string;
-    /** The name in other languages, by Discord locale code. */
-    nameLocalizations?: LocalizationMap | undefined;
-    /** The description in other languages, by Discord locale code. */
-    descriptionLocalizations?: LocalizationMap | undefined;
+    /** Names by Discord locale, or a function that returns them after all plugins initialize. */
+    nameLocalizations?: Localizations | undefined;
+    /** Descriptions by Discord locale, or a function that returns them after all plugins initialize. */
+    descriptionLocalizations?: Localizations | undefined;
 }
 
 /** The `records` of a Linked Roles plugin, by key. Discord takes 5 at most. */
