@@ -69,7 +69,7 @@
         "verkit": "catalog:deps"
     },
     "peerDependencies": {
-        "react-devtools-core": ">=6.1.2"
+        "react-devtools-core": ">=6.1.5"
     },
     "peerDependenciesMeta": {
         "react-devtools-core": {
