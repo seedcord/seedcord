@@ -66,7 +66,7 @@ const markdownLinks = ({ markdownUrl }: DocsPage): PreviewLink[] =>
     markdownUrl === undefined ? [] : [markdownLink(markdownUrl)];
 
 const versionsGroup = (pages: readonly VersionPage[]): PreviewMenuGroup => ({
-    label: 'Versions',
+    label: 'Other versions',
     links: pages.slice(0, MAX_VERSION_LINKS).map(({ version, path }) => ({
         emoji: PREVIEW_EMOJI.version,
         label: version.isLatest ? `Latest, ${version.label}` : version.label,
@@ -124,6 +124,7 @@ export function packagePreview(source: PackagePreviewSource): PreviewCardProps {
 
     const base = {
         accent: SITE_ACCENT.docs,
+        breadcrumb: ['docs', 'packages', version.label],
         breadcrumbEmoji: PREVIEW_EMOJI.docs,
         title: entry.manifestName,
         body: entry.description
@@ -131,7 +132,6 @@ export function packagePreview(source: PackagePreviewSource): PreviewCardProps {
     if (oldVersion) {
         return {
             ...base,
-            breadcrumb: ['docs', 'packages', version.label],
             extraText: kindRows(versionCategories),
             menu: [versions, { links }],
             oldVersion
@@ -140,7 +140,6 @@ export function packagePreview(source: PackagePreviewSource): PreviewCardProps {
 
     const card = {
         ...base,
-        breadcrumb: ['docs', 'packages'],
         menu: [{ links: [...guideLinks, ...links, ...markdownLinks(page)] }, versions]
     };
     if (entry.manifestName === 'discord-component-embed') return withEmbedPackageParts(card);

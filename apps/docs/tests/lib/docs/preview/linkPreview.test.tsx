@@ -305,7 +305,7 @@ describe('packagePreview', () => {
 
         expect(menuOf(card)).toEqual([['Cooldowns', 'npm', 'Source', 'Markdown'], ['v0.8.0']]);
         expect(card.menu[0]?.links[1]?.url).toBe('https://www.npmjs.com/package/@seedcord/core');
-        expect(card.breadcrumb).toEqual(['docs', 'packages']);
+        expect(card.breadcrumb).toEqual(['docs', 'packages', 'v0.9.2']);
     });
 
     it('gives an old version its own npm page, its kinds three to a row, and a link to the latest', () => {
@@ -335,7 +335,9 @@ describe('packagePreview', () => {
         const fold = foldsOf(packageCard({ entry }))['How this card is made'] ?? '';
         const source = /^```tsx\n([^`]+)\n```$/.exec(fold)?.[1] ?? '';
 
-        expect(source).toMatch(/^<Container accentColor=\{0x[\da-f]+\}>\n {2}<TextDisplay>-# docs › packages</);
+        expect(source).toMatch(
+            /^<Container accentColor=\{0x[\da-f]+\}>\n {2}<TextDisplay>-# docs › packages › v0\.9\.2</
+        );
         expect(source).toContain('<TextDisplay>{/* you are here */}</TextDisplay>');
         expect(syntaxErrorsIn(source)).toEqual([]);
     });
