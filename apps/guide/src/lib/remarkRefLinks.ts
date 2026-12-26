@@ -1,5 +1,6 @@
+import { SymbolRef } from '@seedcord/docs-engine/client';
+
 import { DocsLinks } from './DocsLinks';
-import { SymbolRef } from './SymbolRef';
 
 const FORM = 'Write [text](ref:<package>/<Symbol>) for a symbol, or [text](ref:<package>) for a package.';
 

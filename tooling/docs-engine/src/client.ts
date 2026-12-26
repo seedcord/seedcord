@@ -1,6 +1,7 @@
 // client components import this entry. a value import of node:*, prettier or api-extractor-model breaks next build
 export * from '#src/anchors';
 export { slugifySegment } from '#src/Slugger';
+export { SymbolRef } from '#src/SymbolRef';
 export * from '#src/tones';
 export * from '#routing/url-builder';
 export * from '#packages/identity';

@@ -1,6 +1,7 @@
 import { dirname, resolve } from 'node:path';
 
 import { defaultHoverInfoProcessor, rendererRich, transformerTwoslash } from '@shikijs/twoslash';
+import { SymbolRef } from '@seedcord/docs-engine/client';
 import { highlightToHtml } from '@seedcord/ui/shiki';
 import ts from 'typescript';
 import { createTwoslasher } from 'twoslash';
@@ -11,7 +12,6 @@ import { DocsLinks } from '#lib/DocsLinks';
 import { cleanFence } from '#lib/fence';
 import { formatHoverType } from '#lib/formatHoverType';
 import { SAMPLE_AUGMENTATION } from '#lib/sampleTypes';
-import { SymbolRef } from '#lib/SymbolRef';
 
 import type {
     TwoslashRenderer,

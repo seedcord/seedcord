@@ -5,7 +5,7 @@ const INSTALLED = /\/node_modules\/@seedcord\/([^/]+)\//;
 // plugins/mongoose publishes as @seedcord/plugin-mongoose
 const WORKSPACE = /\/(packages|plugins|tooling|cli)\/([^/]+)\//;
 
-// the checker writes a module in front of a name it had to disambiguate
+// typescript writes the quoted module path in front of some names
 const QUOTED_MODULE = /^"[^"]*"\./;
 
 // typescript gives an anonymous declaration a __ name, like __type for an inline payload type

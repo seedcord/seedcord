@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { slugifySegment } from '@seedcord/docs-engine/client';
+import { slugifySegment, SymbolRef } from '@seedcord/docs-engine/client';
 import { PRODUCTION_SITES } from '@seedcord/brand';
 import { TWIN } from '@seedcord/ui/PageAsset';
 import { remarkGfm } from 'fumadocs-core/mdx-plugins/remark-gfm';
@@ -11,7 +11,6 @@ import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
 import { redirectFor } from '#lib/redirects';
-import { SymbolRef } from '#lib/SymbolRef';
 
 import type { Nodes, Root } from 'mdast';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { SymbolRef } from '#lib/SymbolRef';
+import { SymbolRef } from '#src/SymbolRef';
 
 const parts = (ref: SymbolRef | string | null): object | string | null =>
     ref instanceof SymbolRef ? { pkg: ref.pkg, symbol: ref.symbol, owner: ref.owner, member: ref.member } : ref;
@@ -34,7 +34,7 @@ describe('a ref: link', () => {
     });
 });
 
-describe('the symbol a hover points at', () => {
+describe('fromDeclaration', () => {
     const gateway = '/repo/packages/gateway/dist/index.d.mts';
 
     it('takes the package and the symbol', () => {
@@ -52,7 +52,7 @@ describe('the symbol a hover points at', () => {
         expect([ref?.owner, ref?.member]).toEqual(['SlashHandler', 'options']);
     });
 
-    it('strips the quoted module the checker prefixes onto some names', () => {
+    it('removes a quoted module from the start of a name', () => {
         expect(
             SymbolRef.fromDeclaration('/repo/packages/core/dist/index.d.mts', '"@seedcord/core".Notice')?.symbol
         ).toBe('Notice');
@@ -83,7 +83,7 @@ describe('the symbol a hover points at', () => {
         expect(SymbolRef.fromDeclaration(file, name)).toBeNull();
     });
 
-    // the checker calls an inline object type __type. the reference site doesn't have a page for one
+    // these give null because the reference site doesn't have a page for an inline type
     it.each([
         ['__type.durationMs', 'a field on an inline payload type'],
         ['__type', 'the inline type itself'],
