@@ -18,7 +18,7 @@ import { SlashCommand } from '#components/SlashCommand';
 import { FEATURES } from '#lib/features';
 import { HOME_PREVIEW } from '#lib/linkPreview';
 import { MAIN_CONTENT_ID } from '@seedcord/ui';
-import { PreviewCard } from '@seedcord/ui/cards/LinkPreview';
+import { PreviewCard } from '@seedcord/ui/cards';
 import { ComponentEmbed } from 'discord-component-embed/react';
 
 import type { ReactNode } from 'react';

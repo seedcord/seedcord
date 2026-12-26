@@ -1,10 +1,10 @@
-import { PreviewCard } from '@seedcord/ui/cards/LinkPreview';
+import { PreviewCard } from '@seedcord/ui/cards';
 import { toComponentEmbedJson } from 'discord-component-embed';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { guidePreview } from '#lib/linkPreview';
 
-import type { PreviewCardProps } from '@seedcord/ui/cards/LinkPreview';
+import type { PreviewCardProps } from '@seedcord/ui/cards';
 
 const ORDER = [
     { label: 'Start here', href: '/', tab: 'Start' },

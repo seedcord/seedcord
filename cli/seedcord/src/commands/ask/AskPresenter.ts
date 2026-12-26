@@ -1,6 +1,6 @@
 import { errorCodeQuestion, guideAnchor, QUESTION_LENGTH } from '@seedcord/docs-search';
 import { paint } from '@seedcord/errors';
-import { TWIN } from '@seedcord/ui/site/PageAsset';
+import { TWIN } from '@seedcord/ui/site';
 
 import { StepsPresenter } from '#core/output/StepsPresenter';
 

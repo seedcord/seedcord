@@ -1,4 +1,4 @@
-import { HOME_URL } from '@seedcord/ui/site/sites';
+import { HOME_URL } from '@seedcord/ui/site';
 
 import { FENCED_BLOCK } from '#lib/docs/comments/fence';
 

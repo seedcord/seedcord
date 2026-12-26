@@ -1,22 +1,14 @@
 import { BRAND_COLORS } from '@seedcord/brand';
 import { buildPackageBasePath } from '@seedcord/docs-engine/client';
-import { ogPageCardAlt } from '@seedcord/ui/cards/OgCard';
+import { OG_SIZE, ogPageCardAlt } from '@seedcord/ui/cards';
+import { CARD, TWIN } from '@seedcord/ui/site';
 
-import { CARD, TWIN } from '@seedcord/ui/site/PageAsset';
 import { plainSummary } from '#lib/docs/plainSummary';
 import { ENTITY_TONE_HEX } from '#lib/entityColors';
-import {
-    canonicalUrl,
-    latestPackagePath,
-    OG_IMAGE_H,
-    OG_IMAGE_W,
-    OG_SITE_NAME,
-    SITE_DESCRIPTION,
-    SITE_NAME
-} from '#lib/site';
+import { canonicalUrl, latestPackagePath, OG_SITE_NAME, SITE_DESCRIPTION, SITE_NAME } from '#lib/site';
 
 import type { EntityModel, PackageCatalogEntry, PackageVersionCatalog } from '#lib/docs/types';
-import type { OgPageCardProps } from '@seedcord/ui/cards/OgCard';
+import type { OgPageCardProps } from '@seedcord/ui/cards';
 import type { Metadata } from 'next';
 import type { Except } from 'type-fest';
 
@@ -153,7 +145,7 @@ export class DocsPage {
         const description = truncate(plainSummary(card.description), DESCRIPTION_MAX);
         // uses latestPath because the build draws images only for latest pages
         const imageUrl = canonicalUrl(CARD.publicPath(latestPath));
-        const images = [{ url: imageUrl, width: OG_IMAGE_W, height: OG_IMAGE_H, alt: ogPageCardAlt(card) }];
+        const images = [{ url: imageUrl, ...OG_SIZE, alt: ogPageCardAlt(card) }];
 
         return {
             // the root layout's template would add the site name again

@@ -8,7 +8,7 @@ import {
     readJson,
     SectionIndex
 } from '@seedcord/docs-search';
-import { GUIDE } from '@seedcord/ui/site/sites';
+import { GUIDE } from '@seedcord/ui/site';
 
 import { ERROR_CODES } from '#lib/errorCodes';
 import { PAGE_SECTIONS } from '#lib/pageSections';

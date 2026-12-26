@@ -1,4 +1,4 @@
-import { agentLinkHeader } from '@seedcord/ui/agents/agents';
+import { agentLinkHeader } from '@seedcord/ui/agents';
 import { fetchAsset, type Assets } from '@seedcord/ui/site/fetchAsset';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 

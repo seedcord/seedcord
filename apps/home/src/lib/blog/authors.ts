@@ -1,4 +1,4 @@
-import { AUTHOR_URL } from '@seedcord/ui';
+import { AUTHOR_URL } from '@seedcord/ui/site';
 
 export interface Author {
     name: string;

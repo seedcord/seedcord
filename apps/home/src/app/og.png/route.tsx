@@ -1,4 +1,4 @@
-import { loadOgFonts, OG_SIZE } from '@seedcord/ui/cards/og';
+import { loadOgFonts, OG_SIZE } from '@seedcord/ui/cards';
 import { ImageResponse } from 'takumi-js/response';
 
 import { OgCard } from '#lib/og/card';

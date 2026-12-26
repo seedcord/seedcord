@@ -1,5 +1,5 @@
 import { PRODUCTION_SITES } from '@seedcord/brand';
-import { GUIDE, IS_PRODUCTION } from '@seedcord/ui';
+import { GUIDE, IS_PRODUCTION } from '@seedcord/ui/site';
 
 import { canonicalUrl } from '#lib/site';
 

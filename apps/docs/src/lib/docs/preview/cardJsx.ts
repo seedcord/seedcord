@@ -1,4 +1,4 @@
-import { PREVIEW_EMOJI } from '@seedcord/ui/cards/LinkPreview';
+import { PREVIEW_EMOJI } from '@seedcord/ui/cards';
 import { ComponentType } from 'discord-api-types/v10';
 
 import type { ComponentEmbedPayload } from 'discord-component-embed';

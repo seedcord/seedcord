@@ -10,13 +10,11 @@ import {
     SearchIconButton,
     SearchTrigger,
     SiteSwitcher,
-    GUIDE_URL,
-    HOME_URL,
-    REPO_URL,
     ThemeToggle,
     cn,
     useSiteHotkeys
 } from '@seedcord/ui';
+import { GUIDE_URL, HOME_URL, REPO_URL } from '@seedcord/ui/site';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 

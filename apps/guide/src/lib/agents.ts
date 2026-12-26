@@ -1,7 +1,6 @@
-import { agentRules } from '@seedcord/ui/agents/agents';
+import { agentRules } from '@seedcord/ui/agents';
+import { TWIN } from '@seedcord/ui/site';
 import { llms } from 'fumadocs-core/source/llms';
-
-import { TWIN } from '@seedcord/ui/site/PageAsset';
 
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '#lib/site';
 

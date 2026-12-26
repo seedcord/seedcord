@@ -1,4 +1,5 @@
-import { cn, CopyAnchorButton } from '@seedcord/ui';
+import { cn, CopyAnchorButton, ANCHOR_REVEAL } from '@seedcord/ui';
+import { PreviewCard } from '@seedcord/ui/cards';
 import { notFound } from 'next/navigation';
 
 import { GuidePage } from '#components/GuidePage';
@@ -7,8 +8,6 @@ import { PageNav } from '#components/PageNav';
 import { ANCHOR_DROP, ANCHOR_SIZE, mdxComponents } from '#lib/mdxComponents';
 import { guidePreview } from '#lib/linkPreview';
 import { guideOrder } from '#lib/nav';
-import { ANCHOR_REVEAL } from '@seedcord/ui/primitives/AnchoredHeading';
-import { PreviewCard } from '@seedcord/ui/cards/LinkPreview';
 import { ComponentEmbed } from 'discord-component-embed/react';
 import { neighboursOf } from '#lib/neighbours';
 import { pillFor } from '#lib/og/card';

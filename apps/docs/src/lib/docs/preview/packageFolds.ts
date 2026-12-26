@@ -1,4 +1,4 @@
-import { codeBlock, PREVIEW_EMOJI } from '@seedcord/ui/cards/LinkPreview';
+import { codeBlock, PREVIEW_EMOJI } from '@seedcord/ui/cards';
 
 import { canonicalUrl } from '#lib/site';
 
@@ -6,7 +6,7 @@ import { foldSets, nameTexts } from './foldSets';
 import { readmeSamples } from './readmeSamples';
 
 import type { NavigationCategory } from '#lib/docs/types';
-import type { PreviewFold } from '@seedcord/ui/cards/LinkPreview';
+import type { PreviewFold } from '@seedcord/ui/cards';
 import type { SizedFold } from './foldSets';
 
 function kindFold({ title, tone, items }: NavigationCategory): SizedFold {

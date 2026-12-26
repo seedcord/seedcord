@@ -1,5 +1,5 @@
 import { BRAND_COLORS } from '@seedcord/brand';
-import { APPLE_ICON_SIZE, MaterwelonFavicon } from '@seedcord/ui/brand/MaterwelonFavicon';
+import { APPLE_ICON_SIZE, MaterwelonFavicon } from '@seedcord/ui/brand';
 import { ImageResponse } from 'takumi-js/response';
 
 export const dynamic = 'force-static';

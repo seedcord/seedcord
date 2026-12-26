@@ -1,8 +1,8 @@
 import { PRODUCTION_SITES } from '@seedcord/brand';
 import { DEFAULT_VERSION, replacementVersion, validateIndex } from '@seedcord/docs-engine/client';
-import { agentLinkHeader } from '@seedcord/ui/agents/agents';
-import { PageAsset, TWIN } from '@seedcord/ui/site/PageAsset';
-import { wantsMarkdown } from '@seedcord/ui/markdown/wantsMarkdown';
+import { agentLinkHeader } from '@seedcord/ui/agents';
+import { wantsMarkdown } from '@seedcord/ui/markdown';
+import { PageAsset, TWIN } from '@seedcord/ui/site';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import type { IndexJson } from '@seedcord/docs-engine/client';

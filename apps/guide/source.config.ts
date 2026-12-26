@@ -1,5 +1,5 @@
-import { rehypeFenceTitle } from '@seedcord/ui/code/fence';
-import { remarkHeadingRange } from '@seedcord/ui/markdown/remarkHeadingRange';
+import { rehypeFenceTitle } from '@seedcord/ui/code';
+import { remarkHeadingRange } from '@seedcord/ui/markdown';
 import { defineConfig } from 'fumadocs-mdx/config';
 
 import { cleanFence } from './src/lib/fence';

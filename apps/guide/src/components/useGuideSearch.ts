@@ -8,7 +8,7 @@ import {
     SearchUnavailable,
     SiteUnreachable
 } from '@seedcord/docs-search';
-import { GUIDE } from '@seedcord/ui/site/sites';
+import { GUIDE } from '@seedcord/ui/site';
 import { useEffect, useMemo, useState } from 'react';
 
 import { ERROR_CODES } from '#lib/errorCodes';

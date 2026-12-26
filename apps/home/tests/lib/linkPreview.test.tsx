@@ -1,4 +1,4 @@
-import { PreviewCard } from '@seedcord/ui/cards/LinkPreview';
+import { PreviewCard } from '@seedcord/ui/cards';
 import { toComponentEmbedJson } from 'discord-component-embed';
 import { describe, expect, it } from 'vite-plus/test';
 
@@ -6,7 +6,7 @@ import { blogPreview, HOME_PREVIEW, postPreview } from '#lib/linkPreview';
 import { POST } from '#tests/fixtures/post';
 
 import type { PostSummary } from '#lib/blog/summary';
-import type { PreviewCardProps } from '@seedcord/ui/cards/LinkPreview';
+import type { PreviewCardProps } from '@seedcord/ui/cards';
 
 const dayIn = (timeZone: string, seconds: number): string =>
     new Date(seconds * 1000).toLocaleDateString('en-CA', { timeZone });

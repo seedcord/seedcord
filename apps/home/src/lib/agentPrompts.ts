@@ -1,5 +1,4 @@
-import { skillUrl } from '@seedcord/ui/agents/skills';
-import { SEEDCORD_SKILL } from '@seedcord/ui/agents/skills/seedcord';
+import { SEEDCORD_SKILL, skillUrl } from '@seedcord/ui/agents';
 
 import { canonicalUrl } from '#lib/site';
 

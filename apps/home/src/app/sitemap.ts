@@ -1,4 +1,4 @@
-import { IS_PRODUCTION } from '@seedcord/ui';
+import { IS_PRODUCTION } from '@seedcord/ui/site';
 
 import { lastChanged, newestChange, postDate } from '#lib/blog/summary';
 import { listedPosts } from '#lib/blog/posts';

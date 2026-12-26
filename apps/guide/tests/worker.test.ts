@@ -9,7 +9,7 @@ import {
     GUIDE_VECTORS_PATH,
     QUESTION_RULE
 } from '@seedcord/docs-search';
-import { GUIDE as guideSite } from '@seedcord/ui/site/sites';
+import { GUIDE as guideSite } from '@seedcord/ui/site';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { parse } from 'jsonc-parser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';

@@ -1,9 +1,9 @@
-import { HOME } from '@seedcord/ui';
-import { OG_SIZE } from '@seedcord/ui/cards/og';
+import { OG_SIZE } from '@seedcord/ui/cards';
+import { HOME } from '@seedcord/ui/site';
 import { upperFirst } from 'es-toolkit';
 
 export { DISCORD_URL } from '@seedcord/brand';
-export { AUTHOR_GITHUB_URL, AUTHOR_URL, GUIDE_URL, NPM_ORG_URL, REPO_URL } from '@seedcord/ui';
+export { AUTHOR_GITHUB_URL, AUTHOR_URL, GUIDE_URL, NPM_ORG_URL, REPO_URL } from '@seedcord/ui/site';
 
 export const SITE_URL = HOME.url;
 export const SITE_NAME = 'seedcord';

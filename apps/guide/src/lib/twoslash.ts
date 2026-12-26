@@ -2,7 +2,7 @@ import { dirname, resolve } from 'node:path';
 
 import { defaultHoverInfoProcessor, rendererRich, transformerTwoslash } from '@shikijs/twoslash';
 import { SymbolRef } from '@seedcord/docs-engine/client';
-import { highlightToHtml } from '@seedcord/ui/code/shiki';
+import { highlightToHtml } from '@seedcord/ui/code';
 import ts from 'typescript';
 import { createTwoslasher } from 'twoslash';
 import { removeCodeRanges, resolveNodePositions, splitLines } from 'twoslash-protocol';
@@ -20,7 +20,7 @@ import type {
     TwoslashTypesCache
 } from '@shikijs/twoslash';
 import type { CodeRepresentation } from '@seedcord/ui';
-import type { HighlightLanguage } from '@seedcord/ui/code/shiki';
+import type { HighlightLanguage } from '@seedcord/ui/code';
 import type { NodeHover, Range } from 'twoslash-protocol';
 
 type HoverWithRef = NodeHover & { ref?: SymbolRef };

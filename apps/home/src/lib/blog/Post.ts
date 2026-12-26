@@ -1,7 +1,6 @@
 import path from 'node:path';
 
-import { readingMinutes } from '@seedcord/ui/markdown/readingTime';
-import { twinDocument } from '@seedcord/ui/markdown/twin';
+import { readingMinutes, twinDocument } from '@seedcord/ui/markdown';
 
 import { REPO_URL } from '#lib/site';
 

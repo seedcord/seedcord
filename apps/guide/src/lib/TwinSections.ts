@@ -1,9 +1,9 @@
-import { twinBlocks } from '@seedcord/ui/markdown/twinBlocks';
+import { twinBlocks } from '@seedcord/ui/markdown';
 
 import type { HeadingSection, PageSections } from '#lib/pageSections';
 import type { PageText } from '#lib/pageTwin';
 import type { SectionText } from '@seedcord/docs-search';
-import type { TwinBlock } from '@seedcord/ui/markdown/twinBlocks';
+import type { TwinBlock } from '@seedcord/ui/markdown';
 
 interface Fitted {
     section: SectionText;

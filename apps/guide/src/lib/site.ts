@@ -1,7 +1,6 @@
 import { PRODUCTION_SITES } from '@seedcord/brand';
-import { GUIDE } from '@seedcord/ui';
-import { ogPageCardAlt } from '@seedcord/ui/cards/OgCard';
-import { CARD, TWIN } from '@seedcord/ui/site/PageAsset';
+import { OG_SIZE, ogPageCardAlt } from '@seedcord/ui/cards';
+import { CARD, GUIDE, TWIN } from '@seedcord/ui/site';
 
 import { withTrailingSlash } from './trailingSlash';
 
@@ -10,16 +9,13 @@ import type { Metadata, MetadataRoute } from 'next';
 export const SITE_URL = GUIDE.url;
 export const SITE_NAME = 'seedcord guide';
 export const SITE_DESCRIPTION = 'The guide to building Discord bots with seedcord.';
-export { HOME_URL, REPO_URL } from '@seedcord/ui';
+export { HOME_URL, REPO_URL } from '@seedcord/ui/site';
 
 // run the docs app on 3001 next to the guide to check docs links in dev mode
 const { docs } = PRODUCTION_SITES;
 const DOCS_FALLBACK = process.env.NODE_ENV === 'development' ? `http://localhost:3001${docs.path}` : docs.url;
 
 export const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL ?? DOCS_FALLBACK;
-
-const OG_IMAGE_W = 1200;
-const OG_IMAGE_H = 630;
 
 export function canonicalUrl(path: string): string {
     return GUIDE.at(withTrailingSlash(path));
@@ -77,7 +73,7 @@ export function pageMetadata({ title, description, path, pill }: PageMetadataOpt
     const url = canonicalUrl(path);
     const summary = description ?? SITE_DESCRIPTION;
     const alt = ogPageCardAlt({ pill, name: title, meta: [] });
-    const images = [{ url: ogImageUrl(path), width: OG_IMAGE_W, height: OG_IMAGE_H, alt }];
+    const images = [{ url: ogImageUrl(path), ...OG_SIZE, alt }];
     const heading = isFrontPage(path) ? FRONT_PAGE_TITLE : title;
 
     return {

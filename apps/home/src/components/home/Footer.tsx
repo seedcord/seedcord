@@ -1,7 +1,6 @@
 import { PRODUCTION_SITES } from '@seedcord/brand';
 import { cn, PosterFooter } from '@seedcord/ui';
-import { skillUrl } from '@seedcord/ui/agents/skills';
-import { SEEDCORD_SKILL } from '@seedcord/ui/agents/skills/seedcord';
+import { SEEDCORD_SKILL, skillUrl } from '@seedcord/ui/agents';
 
 import { SiteLink } from '#components/ui/SiteLink';
 import { BLOG_PATH } from '#lib/blog/paths';

@@ -1,5 +1,5 @@
 import { cn } from '@seedcord/ui';
-import { readTimeLabel } from '@seedcord/ui/markdown/readingTime';
+import { readTimeLabel } from '@seedcord/ui/markdown';
 import Image from 'next/image';
 
 import { SiteLink } from '#components/ui/SiteLink';

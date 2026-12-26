@@ -1,10 +1,9 @@
 import { PRODUCTION_ORIGIN } from '@seedcord/brand';
 import { GUIDE_ASK_PATH } from '@seedcord/docs-search';
-import { agentLinkHeader } from '@seedcord/ui/agents/agents';
+import { agentLinkHeader } from '@seedcord/ui/agents';
+import { MARKDOWN, wantsMarkdown } from '@seedcord/ui/markdown';
+import { GUIDE, PageAsset, TWIN } from '@seedcord/ui/site';
 import { fetchAsset } from '@seedcord/ui/site/fetchAsset';
-import { PageAsset, TWIN } from '@seedcord/ui/site/PageAsset';
-import { GUIDE } from '@seedcord/ui/site/sites';
-import { MARKDOWN, wantsMarkdown } from '@seedcord/ui/markdown/wantsMarkdown';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
 import { ask, type GuideEnv, type WorkerContext } from './src/lib/ask';

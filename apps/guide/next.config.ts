@@ -1,7 +1,7 @@
 import path from 'node:path';
 
-// next loads this file under the require condition. ./sites and ./static-export export a bare default which also matches it
-import { GUIDE } from '@seedcord/ui/site/sites';
+// don't import @seedcord/utils here, even through another package. next loads this file with require, which fails on utils because it only has esm exports
+import { GUIDE } from '@seedcord/ui/site';
 import { staticExport } from '@seedcord/ui/site/staticExport';
 import { createMDX } from 'fumadocs-mdx/next';
 

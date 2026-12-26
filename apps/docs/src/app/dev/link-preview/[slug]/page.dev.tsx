@@ -1,7 +1,7 @@
-import { PREVIEW_EMOJI, PreviewCard, SITE_ACCENT } from '@seedcord/ui/cards/LinkPreview';
+import { PREVIEW_EMOJI, PreviewCard, SITE_ACCENT } from '@seedcord/ui/cards';
 import { ComponentEmbed } from 'discord-component-embed/react';
 
-import type { PreviewCardProps } from '@seedcord/ui/cards/LinkPreview';
+import type { PreviewCardProps } from '@seedcord/ui/cards';
 import type { ReactElement } from 'react';
 
 const BASE: PreviewCardProps = {

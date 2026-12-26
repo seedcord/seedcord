@@ -1,4 +1,4 @@
-import { IS_PRODUCTION } from '@seedcord/ui';
+import { IS_PRODUCTION } from '@seedcord/ui/site';
 
 import { sitemapEntries } from '#lib/site';
 import { source } from '#lib/source';

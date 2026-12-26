@@ -1,4 +1,4 @@
-import { PageAsset } from '@seedcord/ui/site/PageAsset';
+import { PageAsset } from '@seedcord/ui/site';
 
 // Add a line here whenever a page's slug changes. Nothing detects a rename.
 export const RENAMED_PAGES: Record<string, string> = {

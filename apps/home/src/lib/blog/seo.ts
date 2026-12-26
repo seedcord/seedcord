@@ -1,4 +1,4 @@
-import { ORG_ID, SOFTWARE_ID } from '@seedcord/ui';
+import { ORG_ID, SOFTWARE_ID } from '@seedcord/ui/site';
 
 import { canonicalUrl, DEFAULT_OG_IMAGE, SITE_NAME } from '#lib/site';
 
