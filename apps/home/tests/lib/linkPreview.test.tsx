@@ -81,9 +81,10 @@ describe('blogPreview', () => {
 
 describe('HOME_PREVIEW', () => {
     it('fits every fold in the card', () => {
-        const labels = HOME_PREVIEW.folds?.[0]?.map(({ label }) => label) ?? [];
+        const labels = HOME_PREVIEW.folds.flat().map(({ label }) => label);
         const json = cardJson(HOME_PREVIEW);
 
+        expect(labels).not.toHaveLength(0);
         expect(labels.filter((label) => !json.includes(`"label":"${label}"`))).toEqual([]);
     });
 });

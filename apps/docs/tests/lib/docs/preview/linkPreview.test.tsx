@@ -1,6 +1,7 @@
 import { PREVIEW_EMOJI, PreviewCard } from '@seedcord/ui/cards';
 import { toComponentEmbed } from 'discord-component-embed';
 import { ComponentType } from 'discord-api-types/v10';
+import ts from 'typescript';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { docsFrontPreview, packagePreview, symbolPreview } from '#lib/docs/preview/linkPreview';
@@ -10,6 +11,15 @@ import type { ResolvedEntity } from '#lib/docs/resolveEntity';
 import type { NavigationCategory, PackageCatalogEntry, PackageVersionCatalog } from '#lib/docs/types';
 import type { EntityTone } from '@seedcord/docs-engine/client';
 import type { PreviewCardProps, PreviewLink } from '@seedcord/ui/cards';
+
+function syntaxErrorsIn(tsx: string): string[] | undefined {
+    const { diagnostics } = ts.transpileModule(tsx, {
+        fileName: 'card.tsx',
+        reportDiagnostics: true,
+        compilerOptions: { jsx: ts.JsxEmit.Preserve }
+    });
+    return diagnostics?.map(({ messageText }) => ts.flattenDiagnosticMessageText(messageText, '\n'));
+}
 
 // justified: the builders read id, label and isLatest off a version
 const LATEST = { id: '0.9.2', label: 'v0.9.2', isLatest: true } as PackageVersionCatalog;
@@ -322,11 +332,12 @@ describe('packagePreview', () => {
 
     it('shows the JSX of its own card on the discord-component-embed page', () => {
         const entry = { ...ENTRY, id: 'discord-component-embed', manifestName: 'discord-component-embed' };
-        const source = foldsOf(packageCard({ entry }))['How this card is made'];
+        const fold = foldsOf(packageCard({ entry }))['How this card is made'] ?? '';
+        const source = /^```tsx\n([^`]+)\n```$/.exec(fold)?.[1] ?? '';
 
-        expect(source).toMatch(/^```tsx\n<Container accentColor=\{0x[\da-f]+\}>\n {2}<TextDisplay>-# docs > packages</);
+        expect(source).toMatch(/^<Container accentColor=\{0x[\da-f]+\}>\n {2}<TextDisplay>-# docs › packages</);
         expect(source).toContain('<TextDisplay>{/* you are here */}</TextDisplay>');
-        expect(source?.match(/```/g)).toHaveLength(2);
+        expect(syntaxErrorsIn(source)).toEqual([]);
     });
 });
 

@@ -1,8 +1,8 @@
 import path from 'node:path';
 
-import { readingMinutes, twinDocument } from '@seedcord/ui/markdown';
+import { readingMinutes, twinDocument, withPageUrl } from '@seedcord/ui/markdown';
 
-import { REPO_URL } from '#lib/site';
+import { canonicalUrl, REPO_URL } from '#lib/site';
 
 import { AUTHORS_BY_HANDLE } from './authors';
 import { postFolderName, postPath } from './paths';
@@ -73,7 +73,9 @@ export class Post {
     }
 
     private text(): Promise<string> {
-        this.processed ??= this.page.data.getText('processed');
+        this.processed ??= this.page.data
+            .getText('processed')
+            .then((markdown) => withPageUrl(markdown, canonicalUrl(postPath(this.slug))));
         return this.processed;
     }
 

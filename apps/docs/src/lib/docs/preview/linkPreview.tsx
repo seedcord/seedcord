@@ -9,10 +9,10 @@ import { canonicalUrl, SITE_DESCRIPTION, SITE_NAME } from '#lib/site';
 import { getToneTitle } from '#lib/tonePresentation';
 
 import { discordMarkdown } from './discordMarkdown';
-import { withEmbedPackageParts } from './embedPackageParts';
 import { frontFolds } from './frontFolds';
 import { packageFolds } from './packageFolds';
 import { symbolFolds } from './symbolFolds';
+import { withEmbedPackageParts } from './withEmbedPackageParts';
 
 import type { CatalogContext } from '#lib/docs/catalog';
 import type { ResolvedEntity } from '#lib/docs/resolveEntity';

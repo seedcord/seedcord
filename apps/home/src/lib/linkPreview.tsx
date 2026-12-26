@@ -61,7 +61,7 @@ const HOME_FOLDS: readonly PreviewFold[] = [
 
 const BLOG_LINK: PreviewLink = { emoji: PREVIEW_EMOJI.blog, label: 'Blog', url: canonicalUrl(BLOG_PATH) };
 
-export const HOME_PREVIEW: PreviewCardProps = {
+export const HOME_PREVIEW = {
     accent: SITE_ACCENT.home,
     title: SITE_NAME,
     titleEmoji: PREVIEW_EMOJI.seedcord,
@@ -69,7 +69,7 @@ export const HOME_PREVIEW: PreviewCardProps = {
     menu: [{ links: [SITE_LINK.guide, SITE_LINK.docs, BLOG_LINK, SITE_LINK.github] }],
     bannerUrl: `${CDN_URL}/assets/banner-2.webp`,
     folds: [HOME_FOLDS]
-};
+} satisfies PreviewCardProps;
 
 const BLOG_CRUMB = { accent: SITE_ACCENT.home, breadcrumb: ['blog'], breadcrumbEmoji: PREVIEW_EMOJI.home } as const;
 

@@ -3,7 +3,7 @@ import { toString } from 'mdast-util-to-string';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
-import type { Nodes, RootContent } from 'mdast';
+import type { Nodes, Root, RootContent } from 'mdast';
 
 // uses remarkHeading because the page makes its heading ids with the same plugin
 const parser = unified().use(remarkParse).use(remarkHeading, { generateToc: false });
@@ -36,7 +36,9 @@ function blockOf(node: RootContent): TwinBlock {
     return { ...block, heading: { id, depth: node.depth, text: toString(node) } };
 }
 
+export const parseTwin = (markdown: string): Root => parser.parse(markdown);
+
 /** The top-level blocks of a page's Markdown copy, with their offsets in it. */
 export function twinBlocks(markdown: string): TwinBlock[] {
-    return parser.runSync(parser.parse(markdown)).children.map(blockOf);
+    return parser.runSync(parseTwin(markdown)).children.map(blockOf);
 }

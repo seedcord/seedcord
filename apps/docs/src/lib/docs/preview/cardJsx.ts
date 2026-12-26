@@ -15,7 +15,8 @@ function shortText(content: string): string {
     if (content.startsWith('```')) return '...';
 
     const [first = '', ...more] = content.split('\n');
-    const line = first.replaceAll(PREVIEW_EMOJI.caret, ' > ').replaceAll(EMOJI, '');
+    // JSX text can't have a plain > in it
+    const line = first.replaceAll(PREVIEW_EMOJI.caret, ' › ').replaceAll(EMOJI, '');
     return line.length > MAX_TEXT || more.length > 0 ? `${line.slice(0, MAX_TEXT).trim()}...` : line;
 }
 

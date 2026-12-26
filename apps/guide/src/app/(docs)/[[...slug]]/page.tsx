@@ -12,6 +12,7 @@ import { ComponentEmbed } from 'discord-component-embed/react';
 import { neighboursOf } from '#lib/neighbours';
 import { pillFor } from '#lib/og/card';
 import { pageActionsFor } from '#lib/pageActions';
+import { pageText } from '#lib/pageTwin';
 import { pageMetadata } from '#lib/site';
 import { source } from '#lib/source';
 
@@ -31,7 +32,7 @@ export default async function Page(props: PageParams): Promise<ReactNode> {
     const order = guideOrder();
     const neighbours = neighboursOf(order, page.url);
     const actions = pageActionsFor(page);
-    const twinMarkdown = await page.data.getText('processed');
+    const { body: twinMarkdown } = await pageText(page);
 
     return (
         <GuidePage toc={page.data.toc} neighbours={neighbours} pageTitle={page.data.title} actions={actions}>
