@@ -55,7 +55,6 @@
         "eslint-plugin-better-tailwindcss": "catalog:eslint",
         "eslint-plugin-tailwind-canonical-classes": "catalog:eslint",
         "mdast-util-to-hast": "catalog:deps",
-        "mdast-util-to-markdown": "catalog:deps",
         "prettier": "catalog:deps",
         "prettier-plugin-tailwindcss": "catalog:deps",
         "schema-dts": "^2.1.0",

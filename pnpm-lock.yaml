@@ -263,9 +263,6 @@ catalogs:
     mdast-util-to-hast:
       specifier: ^13.2.2
       version: 13.2.2
-    mdast-util-to-markdown:
-      specifier: ^2.2.6
-      version: 2.2.6
     motion:
       specifier: ^14.14.0
       version: 14.14.0
@@ -284,6 +281,9 @@ catalogs:
     reflect-metadata:
       specifier: ^0.2.2
       version: 0.2.2
+    remark-parse:
+      specifier: ^11.0.0
+      version: 11.0.0
     std-env:
       specifier: ^4.3.0
       version: 4.3.0
@@ -296,6 +296,9 @@ catalogs:
     type-fest:
       specifier: ^6.0.3
       version: 6.0.3
+    unified:
+      specifier: ^11.0.5
+      version: 11.0.5
     unist-util-visit:
       specifier: ^5.2.0
       version: 5.2.0
@@ -709,9 +712,6 @@ importers:
       react-dom:
         specifier: catalog:react
         version: 19.3.1(react@19.3.1)
-      remark-parse:
-        specifier: ^11.0.0
-        version: 11.0.0(supports-color@10.2.2)
       takumi-js:
         specifier: catalog:deps
         version: 2.22.1(csstype@3.2.3)(preact@11.3.0)(react@19.3.1)
@@ -724,9 +724,6 @@ importers:
       type-fest:
         specifier: catalog:deps
         version: 6.0.3
-      unified:
-        specifier: ^11.0.5
-        version: 11.0.5
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -860,9 +857,6 @@ importers:
       mdast-util-mdx:
         specifier: ^3.0.0
         version: 3.0.0(supports-color@10.2.2)
-      mdast-util-to-markdown:
-        specifier: catalog:deps
-        version: 2.2.6
       mongoose:
         specifier: catalog:peer
         version: 9.13.4
@@ -875,6 +869,9 @@ importers:
       remark-mdx:
         specifier: ^3.1.1
         version: 3.1.1(supports-color@10.2.2)
+      remark-parse:
+        specifier: catalog:deps
+        version: 11.0.0(supports-color@10.2.2)
       seedcord:
         specifier: workspace:^
         version: link:../../cli/seedcord
@@ -884,6 +881,9 @@ importers:
       typescript:
         specifier: catalog:peer
         version: 6.0.3
+      unified:
+        specifier: catalog:deps
+        version: 11.0.5
       unstorage:
         specifier: catalog:deps
         version: 2.0.0-beta.0
@@ -1011,9 +1011,6 @@ importers:
       mdast-util-to-hast:
         specifier: catalog:deps
         version: 13.2.2
-      mdast-util-to-markdown:
-        specifier: catalog:deps
-        version: 2.2.6
       prettier:
         specifier: catalog:deps
         version: 3.10.2
@@ -3069,6 +3066,12 @@ importers:
       lucide-react:
         specifier: catalog:deps
         version: 1.90.0(@types/react@19.3.3)(react@19.3.1)
+      mdast-util-to-markdown:
+        specifier: ^2.2.6
+        version: 2.2.6
+      mdast-util-to-string:
+        specifier: ^4.0.0
+        version: 4.0.0
       motion:
         specifier: catalog:deps
         version: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3081,6 +3084,9 @@ importers:
       react-dom:
         specifier: catalog:react
         version: 19.3.1(react@19.3.1)
+      remark-parse:
+        specifier: catalog:deps
+        version: 11.0.0(supports-color@10.2.2)
       shiki:
         specifier: ^4.6.1
         version: 4.6.1
@@ -3090,6 +3096,9 @@ importers:
       type-fest:
         specifier: catalog:deps
         version: 6.0.3
+      unified:
+        specifier: catalog:deps
+        version: 11.0.5
       unist-util-visit:
         specifier: catalog:deps
         version: 5.2.0

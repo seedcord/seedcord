@@ -1,6 +1,5 @@
-import { absoluteUrl } from '@seedcord/ui';
+import { twinOptions } from '@seedcord/ui/twin';
 import { parseCodeBlockAttributes } from 'fumadocs-core/mdx-plugins/codeblock-utils';
-import { defaultHandlers } from 'mdast-util-to-markdown';
 
 import { CALLOUT_LABELS, TRANSPORT_LABELS } from '#lib/callout';
 import { cleanFence } from '#lib/fence';
@@ -46,12 +45,7 @@ function isJsx(node: Nodes): node is JsxNode {
 }
 
 export const TWIN_OPTIONS: LLMsOptions = {
-    headingIds: false,
-    handlers: {
-        link(node, parent, state, info) {
-            return defaultHandlers.link({ ...node, url: absoluteUrl(node.url, canonicalUrl) }, parent, state, info);
-        }
-    },
+    ...twinOptions(canonicalUrl),
     stringify(node, _parent, state, info) {
         if (node.type === 'code') {
             const { rest } = parseCodeBlockAttributes(node.meta ?? '', FENCE_MODES);
