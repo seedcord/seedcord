@@ -47,7 +47,7 @@ export class PauseDigest extends SlashHandler<'pause-digest'> {
 }
 ```
 
-`pause()` accepts the `Digest` class, which you import from the task's file. `resume()`, `trigger()`, and `nextRun()` work the same way.
+`pause()` accepts the `Digest` class, which you import from the task's file. `resume()`, `trigger()`, `nextRun()`, and [`reset()`](#starting-a-task-over) work the same way.
 
 A paused task doesn't run at its [matches](/plugins/tasks#writing-a-pattern), the times that its pattern picks. Call `resume()` to start it again. It runs at its next match and skips the ones that it missed.
 
@@ -114,6 +114,12 @@ In `DigestNext`, you put the time in a [Discord timestamp](https://discord.com/d
 
 If the task has [`protect`](/plugins/tasks#when-a-run-takes-too-long) on and it's already running, the plugin skips this run. It calls the task's [`onOverrun()`](ref:plugin-tasks/Task.onOverrun) instead.
 
+## Starting a task over
+
+A task with [`maxRuns`](/plugins/tasks#task-options) stops running on its pattern after its last run. If your bot uses a [kv driver that keeps its data](/plugins/tasks#restarting-your-bot), restarting the bot doesn't change that. To let the task run again, call [`reset()`](ref:plugin-tasks/Tasks.reset) with its class, like `this.core.tasks.reset(Digest)`.
+
+`reset()` sets the run count back to zero. It also clears your last call to `pause()` or `resume()`, so the task follows its `paused` option again. Under [`seedcord dev`](/plugins/tasks#tasks-in-development), you need to call `resume()` after it because dev pauses every cron job.
+
 ## Listing every cron job
 
 [`crons()`](ref:plugin-tasks/Tasks.crons) returns an array with a [`CronStatus`](ref:plugin-tasks/CronStatus) for each cron job, for example to list them in a `/tasks` command.
@@ -168,10 +174,10 @@ export class ReportTaskFailure extends Subscriber<'taskRan'> {
 
 | error | when |
 | --- | --- |
-| `PluginTasksPatternMissing` | you pass a task without a pattern to `pause()`, `resume()`, or `nextRun()` |
+| `PluginTasksPatternMissing` | you pass a task without a pattern to `pause()`, `resume()`, `reset()`, or `nextRun()` |
 | `PluginTasksNotLoaded` | you pass a class that the plugin didn't load from its `path` |
 | `PluginTasksKeyTaken` | you pass a class whose key belongs to a different task that the plugin loaded, like a class with the same name in another folder |
 
 {/* prettier-ignore-end */}
 
-`pause()`, `resume()`, `nextRun()`, and `trigger()` don't pass data to the task. So they only accept a task that doesn't declare data, and TS flags one that does.
+`pause()`, `resume()`, `reset()`, `nextRun()`, and `trigger()` don't pass data to the task. So they only accept a task that doesn't declare data, and TS flags one that does.

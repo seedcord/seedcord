@@ -5,7 +5,7 @@ import { asError } from '@seedcord/utils/internal';
 import { Cron, CronDate } from 'croner';
 import { omit } from 'es-toolkit';
 
-import { CronJob } from './CronJob';
+import { CronJob, freshRecord } from './CronJob';
 import { requireTimezone } from './requireTimezone';
 
 import type { CronRecord } from './CronJob';
@@ -98,6 +98,7 @@ export class CronTasks {
 
         const previous = this.saved.get(key);
         const patternChanged = previous !== undefined && previous.pattern !== pattern;
+        // copies paused because a new pattern would otherwise start a paused task
         const record = !previous || patternChanged ? freshRecord(pattern, previous?.paused) : previous;
         const startsPaused = (meta.paused ?? false) || this.heldInDev;
 
@@ -144,6 +145,11 @@ export class CronTasks {
         this.sync(slot);
     }
 
+    public reset(slot: CronSlot): void {
+        slot.cron.job.reset();
+        this.sync(slot);
+    }
+
     public nextRun(slot: CronSlot): Date | null {
         return slot.paused ? null : slot.cron.job.nextRun();
     }
@@ -163,11 +169,6 @@ export class CronTasks {
     private syncAll(): void {
         for (const slot of this.registry.cronSlots()) this.sync(slot);
     }
-}
-
-// keeps an earlier pause() or resume() because someone called it on purpose, whatever the pattern
-function freshRecord(pattern: string, paused: CronRecord['paused']): CronRecord {
-    return { pattern, runs: 0, lastRun: null, gapFrom: null, ...keepDefined({ paused }) };
 }
 
 // strips croner's 'CronPattern: ' prefix. croner shows a bad day or month off by one, like 32 as 31,

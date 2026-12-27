@@ -72,6 +72,9 @@ describe('Tasks under seedcord dev', () => {
         tasks.resume(Quiet);
         await vi.advanceTimersByTimeAsync(SECOND_MS);
         expect(host.runs).toContainEqual({ task: 'Quiet', trigger: 'cron', data: undefined });
+
+        tasks.reset(Quiet);
+        expect(tasks.nextRun(Quiet)).toBeNull();
     });
 
     it('holds a task again when dev restarts after resume', async () => {

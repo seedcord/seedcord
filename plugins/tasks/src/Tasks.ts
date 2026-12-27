@@ -243,6 +243,19 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
     }
 
     /**
+     * Clears a cron job's saved state: its `maxRuns` count, its last run, and any `pause()` or `resume()` call.
+     * A job can then run again after it reached `maxRuns`. It runs at its next match unless its `paused` option
+     * is on. `seedcord dev` holds it until {@link Tasks.resume} unless you set `runInDev`.
+     *
+     * @throws A **SeedcordError** with `PluginTasksNotLoaded` when the plugin did not load `Task`.
+     * @throws A **SeedcordTypeError** with `PluginTasksKeyTaken` when a different class loaded under `Task`'s key.
+     * @throws A **SeedcordTypeError** with `PluginTasksPatternMissing` when `Task` doesn't have a cron pattern.
+     */
+    public reset(Task: NoDataTaskClass): void {
+        this.#cronTasks.reset(this.#cronSlot(Task));
+    }
+
+    /**
      * Runs a task now, outside its schedule, even while it's paused. If a `protect`ed task is
      * mid-run, it skips this run and calls `onOverrun()`.
      *

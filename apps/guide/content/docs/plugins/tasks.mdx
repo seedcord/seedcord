@@ -177,6 +177,12 @@ With the default [`MemoryDriver`](ref:core/MemoryDriver), each task starts from 
 
 The plugin stores your last call to `pause()` or `resume()`, the number of runs and the time of the last run. If a task with `maxRuns: 2` ran once before the restart, it runs just once more.
 
+<Callout type="tip">
+
+If you want that task to get all of its runs back, call [`reset()`](/plugins/tasks-control#starting-a-task-over). Restarting the bot won't do that because the plugin reads the old count back from kv.
+
+</Callout>
+
 The plugin looks up that state by the key you passed to `attach()` (`'tasks'` here) and the task's key. Keep both keys unchanged across restarts. Changing the pattern clears the saved state. Removing a task leaves its state in kv, so you can bring it back with the same key and pattern.
 
 ### Spacing runs

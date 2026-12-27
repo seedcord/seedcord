@@ -1,3 +1,5 @@
+import { keepDefined } from '@seedcord/utils';
+
 import type { TaskOptions } from './types/Tasks';
 import type { Cron } from 'croner';
 
@@ -9,6 +11,10 @@ export interface CronRecord {
     lastRun: number | null;
     // the task's `every` wait starts at this time. resume() sets null because a resumed task skips that wait
     gapFrom: number | null;
+}
+
+export function freshRecord(pattern: string, paused?: CronRecord['paused']): CronRecord {
+    return { pattern, runs: 0, lastRun: null, gapFrom: null, ...keepDefined({ paused }) };
 }
 
 // stop() stops the croner job because croner's pause() keeps a timer that keeps the process alive.
@@ -55,6 +61,12 @@ export class CronJob {
 
         this.scheduled = false;
         this.cron.stop();
+    }
+
+    public reset(): void {
+        // a running croner job still counts its interval from the last run
+        this.stop();
+        this.write(freshRecord(this.record.pattern));
     }
 
     public nextRun(): Date | null {

@@ -165,10 +165,18 @@ describe('Cron jobs after a restart', () => {
             await vi.advanceTimersByTimeAsync(3 * SECOND_MS);
             expect(restarted.host.runs.filter(({ task }) => task === 'Capped')).toHaveLength(1);
         }
-        await using exhausted = await start(options, driver);
-        expect(exhausted.tasks.crons()[0]?.nextRun).toBeNull();
-        await vi.advanceTimersByTimeAsync(SECOND_MS);
-        expect(exhausted.host.runs).toEqual([]);
+        {
+            await using exhausted = await start(options, driver);
+            expect(exhausted.tasks.crons()[0]?.nextRun).toBeNull();
+            await vi.advanceTimersByTimeAsync(SECOND_MS);
+            expect(exhausted.host.runs).toEqual([]);
+
+            exhausted.tasks.reset(Capped);
+        }
+        await using reset = await start(options, driver);
+        expect(reset.tasks.crons()[0]?.previousRun).toBeNull();
+        await vi.advanceTimersByTimeAsync(3 * SECOND_MS);
+        expect(reset.host.runs).toHaveLength(2);
     });
 
     it('runs at the next match if the interval ends while the bot logs in', async () => {
