@@ -57,7 +57,7 @@ A paused task doesn't run at its [matches](/plugins/tasks#writing-a-pattern), th
 
 </Callout>
 
-With the default memory driver, the task starts from its [`paused` option](/plugins/tasks#task-options) after a restart. To keep the last call to `pause()` or `resume()`, [use a kv driver that keeps its data](/plugins/tasks#restarting-your-bot).
+Without a [kv driver](/plugins/tasks#restarting-your-bot), the task follows its [`paused` option](/plugins/tasks#task-options) again after a restart. Set one up if you want a task that you paused to still be paused.
 
 ## Showing when a task runs next
 
@@ -116,7 +116,7 @@ If the task has [`protect`](/plugins/tasks#when-a-run-takes-too-long) on and it'
 
 ## Starting a task over
 
-A task with [`maxRuns`](/plugins/tasks#task-options) stops running on its pattern after its last run. If your bot uses a [kv driver that keeps its data](/plugins/tasks#restarting-your-bot), restarting the bot doesn't change that. To let the task run again, call [`reset()`](ref:plugin-tasks/Tasks.reset) with its class, like `this.core.tasks.reset(Digest)`.
+A task with [`maxRuns`](/plugins/tasks#task-options) stops running on its pattern after its last run. If your bot uses a [kv driver](/plugins/tasks#restarting-your-bot), restarting the bot doesn't change that. To let the task run again, call [`reset()`](ref:plugin-tasks/Tasks.reset) with its class, like `this.core.tasks.reset(Digest)`.
 
 `reset()` sets the run count back to zero. It also clears your last call to `pause()` or `resume()`, so the task follows its `paused` option again. Under [`seedcord dev`](/plugins/tasks#tasks-in-development), you need to call `resume()` after it because dev pauses every cron job.
 
@@ -131,10 +131,10 @@ A task with [`maxRuns`](/plugins/tasks#task-options) stops running on its patter
 | [`key`](ref:plugin-tasks/CronStatus.key) | the task's key |
 | [`pattern`](ref:plugin-tasks/CronStatus.pattern) | the task's pattern |
 | [`timezone`](ref:plugin-tasks/CronStatus.timezone) | the task's timezone, or the plugin's. `undefined` if neither sets one, which means the system's timezone |
-| [`active`](ref:plugin-tasks/CronStatus.active) | `true` while the task waits for its next match. `false` before the bot is ready, during a pause and after the last run |
+| [`active`](ref:plugin-tasks/CronStatus.active) | `true` while the task waits for its next match. `false` before the bot is ready, while the task is paused, and after its last run |
 | [`busy`](ref:plugin-tasks/CronStatus.busy) | `true` while a run of the task hasn't finished |
 | [`nextRun`](ref:plugin-tasks/CronStatus.nextRun) | the same `Date` or `null` that `nextRun()` returns |
-| [`previousRun`](ref:plugin-tasks/CronStatus.previousRun) | when the pattern last started a run of the task, or `null` before its first run. With a [persistent driver](/plugins/tasks#restarting-your-bot), this can be a run from before the restart |
+| [`previousRun`](ref:plugin-tasks/CronStatus.previousRun) | when the pattern last started a run of the task, or `null` before its first run. With a [kv driver](/plugins/tasks#restarting-your-bot), this can be a run from before the restart |
 
 {/* prettier-ignore-end */}
 

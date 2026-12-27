@@ -30,10 +30,10 @@ type DataOf<TTask> = TTask extends abstract new (context: TaskContext<infer TDat
  * Runs the task classes in a folder. A task with a cron pattern runs on that schedule. Any task can
  * also run once at a later time through {@link Tasks.schedule}.
  *
- * The plugin stores cron state and scheduled tasks in the bot's `config.kv`, under its attach key. With a driver that
- * keeps its records, a pending job is still there after a restart. A job whose time passed while the
- * bot was down runs as soon as the bot starts. If you rename the attach key, the plugin doesn't
- * read or delete the jobs stored under the old one.
+ * The plugin stores scheduled jobs and each cron job's state in the bot's kv store, under its attach key.
+ * With a `kv` driver, both are still there after a restart. A job whose time passed while the bot was down
+ * runs as soon as the bot starts. If you rename the attach key, the plugin doesn't read or delete what it
+ * stored under the old one.
  *
  * @example
  * ```ts
@@ -95,7 +95,8 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
     }
 
     /**
-     * Loads the task classes under `path`, then reads back the jobs that earlier runs of the bot stored.
+     * Loads the task classes under `path`. It also reads back the jobs and the cron state that earlier runs of
+     * the bot stored.
      *
      * @throws A **SeedcordError** when a task file throws while it imports.
      * @throws A **SeedcordTypeError** with `CoreDuplicateName` when two tasks share a key.
@@ -217,9 +218,10 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
 
     /**
      * Stops a cron job's schedule until {@link Tasks.resume}. Scheduled tasks and `trigger()` still
-     * run the task. The plugin keeps the task paused when `seedcord dev` reloads it. With a `kv` driver that
-     * keeps data, the plugin also restores the pause after a restart with the same task key and pattern.
-     * With the default memory driver, the task starts from its `paused` option again.
+     * run the task.
+     *
+     * If you restart the bot, a task you paused is still paused. This needs a `kv` driver. Without one, the
+     * task follows its `paused` option again.
      *
      * @throws A **SeedcordError** with `PluginTasksNotLoaded` when the plugin did not load `Task`.
      * @throws A **SeedcordTypeError** with `PluginTasksKeyTaken` when a different class loaded under `Task`'s key.
@@ -231,8 +233,8 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
 
     /**
      * Starts a cron job that `pause()`, the `paused` option, or `seedcord dev` stopped. It runs at its next match
-     * and skips the ones it missed. With a `kv` driver that keeps data, the task runs on its pattern after a
-     * restart with the same task key and pattern. `seedcord dev` still holds tasks on startup unless you set `runInDev`.
+     * and skips the ones it missed. With a `kv` driver, it also runs on its pattern after a restart unless you
+     * rename its key. `seedcord dev` holds every cron job again each time you start it unless you set `runInDev`.
      *
      * @throws A **SeedcordError** with `PluginTasksNotLoaded` when the plugin did not load `Task`.
      * @throws A **SeedcordTypeError** with `PluginTasksKeyTaken` when a different class loaded under `Task`'s key.

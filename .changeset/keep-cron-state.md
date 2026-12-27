@@ -1,5 +1,5 @@
 ---
-'@seedcord/plugin-tasks': patch
+'@seedcord/plugin-tasks': minor
 ---
 
-Fixed cron jobs losing the last call to `pause()` or `resume()`, the `maxRuns` count and last run time after a restart with a `kv` driver that keeps data.
+**BREAKING:** Fixed a bug where cron jobs lost their state when a bot with a `kv` driver restarted. A task you paused is now still paused after a restart, and a task with `maxRuns: 1` no longer runs again each time the bot starts. Call the new `reset()` if you want that task to run again.
