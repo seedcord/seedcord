@@ -2,6 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { MemoryDriver } from '@seedcord/core';
+import { SeedcordErrorCode } from '@seedcord/errors';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { Spaced } from '#tests/fixtures/every/Spaced';
@@ -11,6 +12,7 @@ import { Slow } from '#tests/fixtures/tasks/Slow';
 import { Tick } from '#tests/fixtures/tasks/Tick';
 import { FakeDriver, boot, start } from '#tests/utils/host';
 import { tempFolder } from '#tests/utils/tempFolder';
+import { writeCronTask } from '#tests/utils/writeCronTask';
 
 import type { TasksOptions } from '#src/types/Tasks';
 
@@ -99,23 +101,21 @@ describe('Cron jobs after a restart', () => {
         {
             await using _withoutTick = await boot({ path: path.join(fixtures, 'jobs') }, driver);
         }
+        await using typo = await tempFolder('invalid-pattern');
+        await writeCronTask(typo.path, 'Tick', '99 * * * * *');
+        await expect(boot({ path: typo.path }, driver)).rejects.toThrow(
+            expect.objectContaining({ code: SeedcordErrorCode.PluginTasksInvalidPattern })
+        );
         {
             await using back = await start(crons, driver);
-            expect(back.tasks.nextRun(Tick)).toBeNull();
+            expect(back.tasks.crons().find(({ key }) => key === 'Tick')).toMatchObject({
+                active: false,
+                previousRun: new Date()
+            });
         }
 
         await using folder = await tempFolder('changed-pattern');
-        await writeFile(
-            path.join(folder.path, 'Changed.ts'),
-            [
-                "import { RegisterTask } from '#src/decorators/RegisterTask';",
-                "import { Task } from '#src/Task';",
-                "@RegisterTask('*/5 * * * * *', { key: 'Tick' })",
-                'export class Changed extends Task {',
-                '    public async execute(): Promise<void> {}',
-                '}'
-            ].join('\n')
-        );
+        await writeCronTask(folder.path, 'Tick', '*/5 * * * * *');
         {
             await using changed = await start({ path: folder.path }, driver);
             expect(changed.tasks.crons()).toMatchObject([{ active: false, previousRun: null }]);
@@ -202,15 +202,22 @@ describe('Cron jobs after a restart', () => {
         expect(restarted.tasks.nextRun(Spaced)).toEqual(new Date(Date.now() + 90 * SECOND_MS));
     });
 
-    it('counts the rest of the interval from the last run after a restart', async () => {
+    it.each([
+        ['', false],
+        [' when a task that is not paused gets resume() before ready()', true]
+    ])('counts the rest of the interval from the last run after a restart%s', async (_, resumeEarly) => {
         using driver = new FakeDriver();
         {
             await using _first = await start(every, driver);
             await vi.advanceTimersByTimeAsync(SECOND_MS);
         }
         await vi.advanceTimersByTimeAsync(45 * SECOND_MS);
-        await using restarted = await start(every, driver);
-        expect(restarted.tasks.nextRun(Spaced)).toEqual(new Date(Date.now() + 45 * SECOND_MS));
+        await using restarted = await boot(every, driver);
+        if (resumeEarly) restarted.tasks.resume(Spaced);
+        const due = new Date(Date.now() + 45 * SECOND_MS);
+        expect(restarted.tasks.nextRun(Spaced)).toEqual(due);
+        restarted.tasks.ready();
+        expect(restarted.tasks.nextRun(Spaced)).toEqual(due);
         await vi.advanceTimersByTimeAsync(44 * SECOND_MS);
         expect(restarted.host.runs).toEqual([]);
         await vi.advanceTimersByTimeAsync(SECOND_MS);

@@ -17,7 +17,6 @@ export interface CronEntry {
     readonly job: CronJob;
     readonly pattern: string;
     readonly timezone: string | undefined;
-    readonly startsPaused: boolean;
 }
 
 // seedcord dev reuses this slot because a run can outlast the class that started it
@@ -35,7 +34,7 @@ export class TaskSlot {
     }
 
     public get paused(): boolean {
-        return this.entry?.job.paused ?? this.entry?.startsPaused ?? false;
+        return this.entry?.job.paused ?? false;
     }
 
     public load(loaded: LoadedTask, cron: CronEntry | undefined): void {

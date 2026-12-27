@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { Later } from '#tests/fixtures/dev/Later';
 import { Quiet } from '#tests/fixtures/dev/Quiet';
 import { FakeDriver, captureLogs, start } from '#tests/utils/host';
+import { tempFolder } from '#tests/utils/tempFolder';
+import { writeCronTask } from '#tests/utils/writeCronTask';
 
 import type { TasksOptions } from '#src/types/Tasks';
 import type { TestHost } from '#tests/utils/host';
@@ -83,6 +85,22 @@ describe('Tasks under seedcord dev', () => {
         await restarted.tasks.onHmr({ file: path.join(dev.path, 'Quiet.ts'), type: 'update' });
         await vi.advanceTimersByTimeAsync(SECOND_MS);
         expect(restarted.host.runs).toEqual([]);
+    });
+
+    it('keeps a saved pause when the pattern changes under dev', async () => {
+        using driver = new FakeDriver();
+        {
+            await using first = await start(dev, driver);
+            first.tasks.pause(Quiet);
+        }
+        await using folder = await tempFolder('dev-pattern');
+        await writeCronTask(folder.path, 'Quiet', '*/5 * * * * *');
+        {
+            await using _changed = await start({ path: folder.path }, driver);
+        }
+        setDevChannel(undefined);
+        await using outside = await start({ path: folder.path }, driver);
+        expect(outside.tasks.crons()).toMatchObject([{ key: 'Quiet', active: false }]);
     });
 
     it('counts the cron jobs and stored jobs it holds', async () => {

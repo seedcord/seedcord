@@ -14,8 +14,10 @@ import type { CronEntry, CronSlot, LoadedTask, TaskRegistry, TaskSlot } from './
 import type { TaskRunner } from './TaskRunner';
 import type { CronStatus } from './types/Tasks';
 import type { KvCollection } from '@seedcord/core';
+import type { ExtractStrict } from 'type-fest';
 
-type CronMetadata = Extract<TaskMetadata, { kind: 'cron' }>;
+type CronMetadata = ExtractStrict<TaskMetadata, { kind: 'cron' }>;
+type DateOption = keyof Pick<CronMetadata, 'startAt' | 'stopAt'>;
 
 const SECOND_MS = 1000;
 
@@ -38,8 +40,9 @@ export class CronTasks {
 
     public async load(): Promise<void> {
         for await (const [key, record] of this.records.entries()) {
-            // a saved pause() or resume() doesn't apply under seedcord dev because dev holds every cron task at startup
-            this.saved.set(key, this.heldInDev ? omit(record, ['paused']) : record);
+            // a saved resume() doesn't apply under seedcord dev because dev holds every cron task at startup
+            const resumed = record.paused === false;
+            this.saved.set(key, this.heldInDev && resumed ? omit(record, ['paused']) : record);
         }
     }
 
@@ -74,14 +77,12 @@ export class CronTasks {
         const run = async (claim: () => boolean): Promise<void> => {
             await this.runner.run(loaded, { trigger: 'cron', jobId: null }, undefined, claim);
         };
-        const build = (lastRun?: number): Cron => {
-            const afterGap =
-                lastRun !== undefined && gap.interval !== undefined ? lastRun + gap.interval * SECOND_MS : 0;
+        const build = (gapFrom: number | null): Cron => {
+            const afterGap = gapFrom !== null && gap.interval !== undefined ? gapFrom + gap.interval * SECOND_MS : 0;
             const earliest = Math.max(startMs ?? 0, afterGap);
             return new Cron(pattern, {
-                ...(timezone !== undefined && { timezone }),
                 ...gap,
-                ...keepDefined({ stopAt: meta.stopAt }),
+                ...keepDefined({ timezone, stopAt: meta.stopAt }),
                 // croner waits up to one interval before the first run if startAt has passed
                 ...(earliest > Date.now() && { startAt: new Date(earliest) })
             });
@@ -96,14 +97,14 @@ export class CronTasks {
         };
 
         const previous = this.saved.get(key);
-        const record = previous?.pattern === pattern ? previous : freshRecord(pattern, previous?.paused);
-        // saved so that switching back to the old pattern starts its count at zero too
-        if (previous && record !== previous) save(record);
+        const patternChanged = previous !== undefined && previous.pattern !== pattern;
+        const record = !previous || patternChanged ? freshRecord(pattern, previous?.paused) : previous;
+        const startsPaused = (meta.paused ?? false) || this.heldInDev;
 
         let job: CronJob;
 
         try {
-            job = new CronJob(build, run, meta.maxRuns, record, save);
+            job = new CronJob(build, run, { ...meta, startsPaused }, record, save);
         } catch (error) {
             throw new SeedcordTypeError(
                 SeedcordErrorCode.PluginTasksInvalidPattern,
@@ -112,7 +113,11 @@ export class CronTasks {
             );
         }
 
-        return { job, pattern, timezone, startsPaused: (meta.paused ?? false) || this.heldInDev };
+        // saved so that switching back to the old pattern starts its count at zero too.
+        // this runs after new CronJob() because saving an invalid pattern would delete the run history
+        if (patternChanged) save(record);
+
+        return { job, pattern, timezone };
     }
 
     public start(): void {
@@ -161,8 +166,8 @@ export class CronTasks {
 }
 
 // keeps an earlier pause() or resume() because someone called it on purpose, whatever the pattern
-function freshRecord(pattern: string, paused: boolean | undefined): CronRecord {
-    return { pattern, runs: 0, lastRun: null, intervalReset: false, ...keepDefined({ paused }) };
+function freshRecord(pattern: string, paused: CronRecord['paused']): CronRecord {
+    return { pattern, runs: 0, lastRun: null, gapFrom: null, ...keepDefined({ paused }) };
 }
 
 // strips croner's 'CronPattern: ' prefix. croner shows a bad day or month off by one, like 32 as 31,
@@ -176,7 +181,7 @@ function cronerReason(error: unknown): string {
 // returns startAt in epoch ms
 function checkDates(
     loaded: LoadedTask,
-    { startAt, stopAt }: Pick<CronMetadata, 'startAt' | 'stopAt'>,
+    { startAt, stopAt }: Pick<CronMetadata, DateOption>,
     timezone: string | undefined
 ): number | undefined {
     const start = startAt === undefined ? undefined : readDate(loaded, 'startAt', startAt, timezone);
@@ -194,7 +199,12 @@ function checkDates(
 }
 
 // CronDate reads a date string in the task's timezone. new Date() would read it in the machine's
-function readDate(loaded: LoadedTask, option: string, value: Date | string, timezone: string | undefined): number {
+function readDate(
+    loaded: LoadedTask,
+    option: DateOption,
+    value: NonNullable<CronMetadata[DateOption]>,
+    timezone: string | undefined
+): number {
     try {
         return new CronDate(value, timezone).getTime();
     } catch (error) {
@@ -228,6 +238,6 @@ function readEvery(loaded: LoadedTask, every: string): number {
     return ms / SECOND_MS;
 }
 
-function optionOf({ key, file }: LoadedTask, option: string): string {
+function optionOf({ key, file }: LoadedTask, option: keyof CronMetadata): string {
     return `The ${paint.bold(option)} of the task ${paint.sky(key)} in ${paint.path(file)}`;
 }
