@@ -53,15 +53,15 @@ A paused task doesn't run at its [matches](/plugins/tasks#writing-a-pattern), th
 
 <Callout type="warning">
 
-`pause()` only stops the task's pattern. A [job](/plugins/tasks-scheduling) you scheduled for `Digest` still runs while it's paused, and so does `trigger()`. To stop a job, call [`cancel()`](/plugins/tasks-scheduling#cancelling-a-job) on it.
+`pause()` only stops the task's pattern. A [job](/plugins/tasks-scheduling) you scheduled for `Digest` still runs while the task is paused. `trigger()` still runs it too. To stop a job, call [`cancel()`](/plugins/tasks-scheduling#cancelling-a-job) on it.
 
 </Callout>
 
-Without a [kv driver](/plugins/tasks#restarting-your-bot), the task follows its [`paused` option](/plugins/tasks#task-options) again after a restart. Set one up if you want a task that you paused to still be paused.
+Without a [kv driver](/plugins/tasks-production#restarting-your-bot), the task follows its [`paused` option](/plugins/tasks#task-options) again after a restart. Set one up to keep a paused task paused.
 
 ## Showing when a task runs next
 
-`nextRun()` returns the time of the next run as a `Date`. It returns `null` while the task is paused, and after its last run.
+`nextRun()` returns the time of the next run as a `Date`. It returns `null` after the task's last run and while the task is paused. Under [`seedcord dev`](/plugins/tasks#tasks-in-development), that's every cron job until you call `resume()`.
 
 ```ts twoslash title="src/handlers/DigestNext.ts"
 // ---cut-start---
@@ -104,7 +104,7 @@ export class DigestNext extends SlashHandler<'digest-next'> {
 }
 ```
 
-In `DigestNext`, you put the time in a [Discord timestamp](https://discord.com/developers/docs/reference#message-formatting-timestamp-styles), so Discord shows it to each member in their own timezone. You have to divide by 1000 because [Discord reads timestamps in seconds](/replying/formatting#discord-timestamps-take-seconds).
+`DigestNext` puts the time in a [Discord timestamp](https://discord.com/developers/docs/reference#message-formatting-timestamp-styles), so each member sees how long is left, like "in 3 days". You have to divide by 1000 because [Discord reads timestamps in seconds](/replying/formatting#discord-timestamps-take-seconds).
 
 ## Running a task now
 
@@ -112,13 +112,15 @@ In `DigestNext`, you put the time in a [Discord timestamp](https://discord.com/d
 
 `trigger()` returns a promise that resolves once the run ends. If `execute()` throws, the plugin logs the error the same way it does for any run, but the promise still resolves.
 
-If the task has [`protect`](/plugins/tasks#when-a-run-takes-too-long) on and it's already running, the plugin skips this run. It calls the task's [`onOverrun()`](ref:plugin-tasks/Task.onOverrun) instead.
+If you `await` a slow task in a command, [call `this.defer()` first](/replying/more-messages#defer-before-anything-slow). Discord only waits three seconds for your first response.
+
+If the task has [`protect`](/plugins/tasks-production#when-a-run-takes-too-long) on and it's already running, the plugin skips this run. It calls the task's [`onOverrun()`](ref:plugin-tasks/Task.onOverrun) instead.
 
 ## Starting a task over
 
-A task with [`maxRuns`](/plugins/tasks#task-options) stops running on its pattern after its last run. If your bot uses a [kv driver](/plugins/tasks#restarting-your-bot), restarting the bot doesn't change that. To let the task run again, call [`reset()`](ref:plugin-tasks/Tasks.reset) with its class, like `this.core.tasks.reset(Digest)`.
+A task with [`maxRuns`](/plugins/tasks#task-options) stops running on its pattern after its last run. If your bot uses a [kv driver](/plugins/tasks-production#restarting-your-bot), restarting the bot doesn't change that. To let the task run again, call [`reset()`](ref:plugin-tasks/Tasks.reset) with its class, like `this.core.tasks.reset(Digest)`.
 
-`reset()` sets the run count back to zero. It also clears your last call to `pause()` or `resume()`, so the task follows its `paused` option again. Under [`seedcord dev`](/plugins/tasks#tasks-in-development), you need to call `resume()` after it because dev pauses every cron job.
+`reset()` sets the run count back to zero. It also clears your last call to `pause()` or `resume()`, so the task follows its `paused` option again. Under [`seedcord dev`](/plugins/tasks#tasks-in-development), you need to call `resume()` after it because dev pauses every cron job unless you set `runInDev`.
 
 ## Listing every cron job
 
@@ -134,7 +136,7 @@ A task with [`maxRuns`](/plugins/tasks#task-options) stops running on its patter
 | [`active`](ref:plugin-tasks/CronStatus.active) | `true` while the task waits for its next match. `false` before the bot is ready, while the task is paused, and after its last run |
 | [`busy`](ref:plugin-tasks/CronStatus.busy) | `true` while a run of the task hasn't finished |
 | [`nextRun`](ref:plugin-tasks/CronStatus.nextRun) | the same `Date` or `null` that `nextRun()` returns |
-| [`previousRun`](ref:plugin-tasks/CronStatus.previousRun) | when the pattern last started a run of the task, or `null` before its first run. With a [kv driver](/plugins/tasks#restarting-your-bot), this can be a run from before the restart |
+| [`previousRun`](ref:plugin-tasks/CronStatus.previousRun) | when the pattern last started a run of the task, or `null` before its first run. With a [kv driver](/plugins/tasks-production#restarting-your-bot), this can be a run from before the restart |
 
 {/* prettier-ignore-end */}
 
