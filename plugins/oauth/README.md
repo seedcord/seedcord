@@ -8,7 +8,7 @@
 <div align="center">
   <h3>The whole Discord bot, typed end to end</h3>
   <a href="https://seedcord.org">Website</a> ·
-  <a href="https://seedcord.org/guide">Guide</a> ·
+  <a href="https://seedcord.org/guide/">Guide</a> ·
   <a href="https://seedcord.org/docs">Reference</a> ·
   <a href="https://seedcord.org/chat/">Discord</a>
 </div>
@@ -129,7 +129,7 @@ const link = oauth.loginUrl();
 
 On Cloudflare Workers, also pass `keepOpen: waitUntil`, with `waitUntil` imported from `cloudflare:workers`.
 
-Check out the [OAuth guide](https://seedcord.org/guide/plugins/oauth) for more details on how to use the plugin.
+Check out the [OAuth guide](https://seedcord.org/guide/plugins/oauth/) for more details on how to use the plugin.
 
 ---
 

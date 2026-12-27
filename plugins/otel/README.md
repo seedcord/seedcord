@@ -8,7 +8,7 @@
 <div align="center">
   <h3>The whole Discord bot, typed end to end</h3>
   <a href="https://seedcord.org">Website</a> ·
-  <a href="https://seedcord.org/guide">Guide</a> ·
+  <a href="https://seedcord.org/guide/">Guide</a> ·
   <a href="https://seedcord.org/docs">Reference</a> ·
   <a href="https://seedcord.org/chat/">Discord</a>
 </div>
@@ -52,7 +52,7 @@ export default new Seedcord({
 }).attach('otel', Otel, { endpoint: 'http://localhost:4318' });
 ```
 
-Check out the [OpenTelemetry guide](https://seedcord.org/guide/plugins/otel) to learn about the options, the env variables, and the preload entry. The [signals page](https://seedcord.org/guide/plugins/otel-signals) lists the spans, metrics, and log records that the plugin sends, and shows how to add your own.
+Check out the [OpenTelemetry guide](https://seedcord.org/guide/plugins/otel/) to learn about the options, the env variables, and the preload entry. The [signals page](https://seedcord.org/guide/plugins/otel-signals/) lists the spans, metrics, and log records that the plugin sends, and shows how to add your own.
 
 ---
 

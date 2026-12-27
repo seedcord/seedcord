@@ -3,6 +3,7 @@
     "version": "0.1.0-rc.0",
     "description": "OpenTelemetry traces, metrics, and logs for seedcord bots.",
     "keywords": [
+        "discord",
         "discord-bot",
         "metrics",
         "monitoring",
@@ -11,7 +12,9 @@
         "otel",
         "plugin",
         "seedcord",
-        "tracing"
+        "seedcord-plugin",
+        "tracing",
+        "typescript"
     ],
     "homepage": "https://seedcord.org",
     "bugs": "https://github.com/seedcord/seedcord/issues",

@@ -1,8 +1,8 @@
 import { agentRules } from '@seedcord/ui/agents';
-import { TWIN } from '@seedcord/ui/site';
+import { GUIDE, TWIN } from '@seedcord/ui/site';
 import { llms } from 'fumadocs-core/source/llms';
 
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '#lib/site';
+import { SITE_DESCRIPTION, SITE_NAME } from '#lib/site';
 
 import type { LoaderConfig, LoaderOutput } from 'fumadocs-core/source';
 
@@ -10,7 +10,7 @@ const PAGE_LINK = /\]\((\/[^)]*)\)/g;
 
 // the generated list links the html page
 export function twinLinks(links: string): string {
-    return links.replaceAll(PAGE_LINK, (_match, url: string) => `](${SITE_URL}${TWIN.publicPath(url)})`);
+    return links.replaceAll(PAGE_LINK, (_match, url: string) => `](${GUIDE.at(TWIN.publicPath(url))})`);
 }
 
 export async function pageLinks<Config extends LoaderConfig>(source: LoaderOutput<Config>): Promise<string> {

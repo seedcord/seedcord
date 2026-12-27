@@ -41,11 +41,11 @@ describe('agentLinkHeader', () => {
         const relations = relationsOf(agentLinkHeader('guide'));
 
         expect(relations.get('service-doc')).toBe('https://seedcord.org/docs');
-        expect(relations.get('index')).toBe('https://seedcord.org');
+        expect(relations.get('index')).toBe('https://seedcord.org/');
     });
 
     it('sends a reader from the reference to the guide', () => {
-        expect(relationsOf(agentLinkHeader('docs')).get('related')).toBe('https://seedcord.org/guide');
+        expect(relationsOf(agentLinkHeader('docs')).get('related')).toBe('https://seedcord.org/guide/');
     });
 
     it('offers the markdown twin of the page it was built for', () => {

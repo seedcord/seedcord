@@ -1,13 +1,16 @@
 {
     "name": "@seedcord/gateway",
     "version": "1.0.0-rc.1",
-    "description": "Gateway transport for seedcord bots, using the discord.js client",
+    "description": "Gateway transport for seedcord, the TypeScript framework for Discord bots, using the discord.js client.",
     "keywords": [
+        "bot-framework",
         "discord",
         "discord-bot",
+        "discord.js",
         "discordjs",
         "framework",
         "gateway",
+        "slash-commands",
         "typescript"
     ],
     "homepage": "https://seedcord.org",

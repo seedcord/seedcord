@@ -8,7 +8,7 @@
 <div align="center">
   <h3>The whole Discord bot, typed end to end</h3>
   <a href="https://seedcord.org">Website</a> ·
-  <a href="https://seedcord.org/guide">Guide</a> ·
+  <a href="https://seedcord.org/guide/">Guide</a> ·
   <a href="https://seedcord.org/docs">Reference</a> ·
   <a href="https://seedcord.org/chat/">Discord</a>
 </div>
@@ -60,7 +60,7 @@ Run it through your project's scripts, like `pnpm dev`. A global `seedcord` thro
 
 `ask --full` also prints the text of each matching section under its link.
 
-`make` asks for a name and each value that the template reads. The [make guide](https://seedcord.org/guide/tooling/make) shows how to write a template.
+`make` asks for a name and each value that the template reads. The [make guide](https://seedcord.org/guide/tooling/make/) shows how to write a template.
 
 `commands` reads `DISCORD_BOT_TOKEN` from your environment or `.env`:
 
@@ -123,15 +123,15 @@ export default defineConfig({
 
 `ENV=staging pnpm build` builds in staging mode and loads your `.env.staging` files. [envapt](https://envapt.materwelon.dev) reads the same mode in your bot.
 
-The [config guide](https://seedcord.org/guide/build/config) covers every key.
+The [config guide](https://seedcord.org/guide/build/config/) covers every key.
 
 ## Usage data
 
-The CLI sends anonymous usage data only after you opt in with `seedcord telemetry enable`, a yes to the usage data question in `create-seedcord`, or `SEEDCORD_TELEMETRY=1`. Each event has the command, the versions, the OS, and any seedcord error codes. It never includes your code, paths, tokens, or Discord ids. Set `DO_NOT_TRACK=1` to turn it off in a shell. Set `telemetry: false` in `seedcord.config.ts` to turn it off for that one project, unless `SEEDCORD_TELEMETRY=1` is set. Check the [telemetry guide](https://seedcord.org/guide/tooling/telemetry) for details.
+The CLI sends anonymous usage data only after you opt in with `seedcord telemetry enable`, a yes to the usage data question in `create-seedcord`, or `SEEDCORD_TELEMETRY=1`. Each event has the command, the versions, the OS, and any seedcord error codes. It never includes your code, paths, tokens, or Discord ids. Set `DO_NOT_TRACK=1` to turn it off in a shell. Set `telemetry: false` in `seedcord.config.ts` to turn it off for that one project unless `SEEDCORD_TELEMETRY=1` is set. Check the [telemetry guide](https://seedcord.org/guide/tooling/telemetry/) for details.
 
 ## Edge bots
 
-A `cloudflare.config.ts` beside `seedcord.config.ts` turns an http bot into a Cloudflare Worker. `seedcord dev` runs it in workerd, and `seedcord build` writes a worker you deploy with `cf deploy --prebuilt`. The [Workers guide](https://seedcord.org/guide/build/workers) covers the setup.
+A `cloudflare.config.ts` beside `seedcord.config.ts` turns an http bot into a Cloudflare Worker. `seedcord dev` runs it in workerd, and `seedcord build` writes a worker you deploy with `cf deploy --prebuilt`. The [Workers guide](https://seedcord.org/guide/build/workers/) covers the setup.
 
 ---
 

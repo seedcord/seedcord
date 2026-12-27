@@ -2,11 +2,9 @@ import { PRODUCTION_SITES } from '@seedcord/brand';
 import { OG_SIZE, ogPageCardAlt } from '@seedcord/ui/cards';
 import { CARD, GUIDE, TWIN } from '@seedcord/ui/site';
 
-import { withTrailingSlash } from './trailingSlash';
-
 import type { Metadata, MetadataRoute } from 'next';
 
-export const SITE_URL = GUIDE.url;
+export const SITE_URL = GUIDE.home;
 export const SITE_NAME = 'seedcord guide';
 export const SITE_DESCRIPTION = 'The guide to building Discord bots with seedcord.';
 export { HOME_URL, REPO_URL } from '@seedcord/ui/site';
@@ -18,7 +16,7 @@ const DOCS_FALLBACK = process.env.NODE_ENV === 'development' ? `http://localhost
 export const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL ?? DOCS_FALLBACK;
 
 export function canonicalUrl(path: string): string {
-    return GUIDE.at(withTrailingSlash(path));
+    return GUIDE.page(path);
 }
 
 function ogImageUrl(path: string): string {

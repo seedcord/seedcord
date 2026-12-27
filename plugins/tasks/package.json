@@ -4,11 +4,14 @@
     "description": "Run cron and scheduled tasks in a seedcord bot",
     "keywords": [
         "cron",
+        "discord",
         "discord-bot",
         "plugin",
         "scheduler",
         "seedcord",
-        "tasks"
+        "seedcord-plugin",
+        "tasks",
+        "typescript"
     ],
     "homepage": "https://seedcord.org",
     "bugs": "https://github.com/seedcord/seedcord/issues",

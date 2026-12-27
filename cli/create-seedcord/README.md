@@ -8,7 +8,7 @@
 <div align="center">
   <h3>The whole Discord bot, typed end to end</h3>
   <a href="https://seedcord.org">Website</a> ·
-  <a href="https://seedcord.org/guide">Guide</a> ·
+  <a href="https://seedcord.org/guide/">Guide</a> ·
   <a href="https://seedcord.org/docs">Reference</a> ·
   <a href="https://seedcord.org/chat/">Discord</a>
 </div>
@@ -35,7 +35,7 @@ pnpm create seedcord my-bot
 
 `npm create seedcord`, `yarn create seedcord`, and `bun create seedcord` work too, and the project uses that package manager.
 
-It asks whether your bot is a gateway or an http bot, where an http bot runs, and what a gateway bot reacts to. It also asks for your bot token and the servers to test your commands in. The [first bot guide](https://seedcord.org/guide/first-bot) walks through each question. Last, it asks whether the seedcord CLI can send [anonymous usage data](https://seedcord.org/guide/tooling/telemetry). It doesn't ask in CI or under a coding agent.
+It asks whether your bot is a gateway or an http bot, where an http bot runs, and what a gateway bot reacts to. It also asks for your bot token and the servers to test your commands in. The [first bot guide](https://seedcord.org/guide/first-bot/) walks through each question. Last, it asks whether the seedcord CLI can send [anonymous usage data](https://seedcord.org/guide/tooling/telemetry/). It doesn't ask in CI or under a coding agent.
 
 Every interview question has a flag, and `--help` prints them all. To skip the usage data question, set `DO_NOT_TRACK=1`. npm passes flags on only after a `--`:
 

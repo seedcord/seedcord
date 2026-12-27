@@ -4,7 +4,7 @@ import { AUTHOR_GITHUB_URL, AUTHOR_URL, GITHUB_ORG_URL, HOME_URL, NPM_ORG_URL, R
 
 // matches the GitHub repository description
 const SEEDCORD_DESCRIPTION =
-    "seedcord is a TypeScript framework for making Discord bots, typed end to end. It works both over the gateway and with http interactions. You write your bot's features, and nothing else.";
+    'The TypeScript framework and library for making Discord bots, typed end to end. It works both over the gateway and with http interactions.';
 
 // Google merges nodes that share an @id across sites
 export const ORG_ID = `${HOME_URL}/#organization`;

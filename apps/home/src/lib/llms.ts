@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { agentRules, readmeFeatures } from '@seedcord/ui/agents';
+import { GUIDE } from '@seedcord/ui/site';
 
 import { FEED_PATH, twinPath } from '#lib/blog/paths';
-import { canonicalUrl, GUIDE_URL, REPO_URL, SITE_DESCRIPTION, SITE_URL } from '#lib/site';
+import { canonicalUrl, REPO_URL, SITE_DESCRIPTION, SITE_URL } from '#lib/site';
 
 import type { PostSummary } from '#lib/blog/summary';
 
@@ -38,8 +39,8 @@ ${bullets(readmeFeatures(readFileSync(README, 'utf8')))}
 ## Links
 
 - Site: ${SITE_URL}
-- Guide index: ${GUIDE_URL}/llms.txt
-- Docs index: ${PRODUCTION_SITES.docs.url}/llms.txt
+- Guide index: ${GUIDE.at('llms.txt')}
+- Docs index: ${PRODUCTION_SITES.docs.at('llms.txt')}
 - Blog feed: ${canonicalUrl(FEED_PATH)}
 - Source: ${REPO_URL}
 - License: Apache-2.0

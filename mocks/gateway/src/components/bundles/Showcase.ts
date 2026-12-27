@@ -62,7 +62,7 @@ export class ShowcaseActions extends RowComponent<'actions'> {
                     new MenuActionItemBuilder()
                         .setStyle(MenuActionItemStyle.Link)
                         .setLabel('seedcord guide')
-                        .setURL('https://seedcord.org/guide')
+                        .setURL('https://seedcord.org/guide/')
                 )
             )
         );

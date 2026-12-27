@@ -8,7 +8,7 @@
 <div align="center">
   <h3>The whole Discord bot, typed end to end</h3>
   <a href="https://seedcord.org">Website</a> ·
-  <a href="https://seedcord.org/guide">Guide</a> ·
+  <a href="https://seedcord.org/guide/">Guide</a> ·
   <a href="https://seedcord.org/docs">Reference</a> ·
   <a href="https://seedcord.org/chat/">Discord</a>
 </div>
@@ -68,7 +68,7 @@ export class Heartbeat extends Task {
 }
 ```
 
-A typo in a literal pattern fails to compile. The [Tasks guide](https://seedcord.org/guide/plugins/tasks) teaches patterns and timezones. [Scheduling jobs](https://seedcord.org/guide/plugins/tasks-scheduling) shows how to run a task once later and keep the job through a restart. [Controlling tasks](https://seedcord.org/guide/plugins/tasks-control) shows how to pause, run, and report tasks from a handler.
+A typo in a literal pattern fails to compile. The [Tasks guide](https://seedcord.org/guide/plugins/tasks/) teaches patterns and timezones. [Scheduling jobs](https://seedcord.org/guide/plugins/tasks-scheduling/) shows how to run a task once later and keep the job through a restart. [Controlling tasks](https://seedcord.org/guide/plugins/tasks-control/) shows how to pause, run, and report tasks from a handler.
 
 ---
 

@@ -4,10 +4,12 @@
     "description": "Typed event emitter with waitFor, for Node and the edge",
     "keywords": [
         "edge",
+        "event-bus",
         "event-emitter",
         "events",
         "typed",
-        "typescript"
+        "typescript",
+        "waitfor"
     ],
     "homepage": "https://seedcord.org",
     "bugs": "https://github.com/seedcord/seedcord/issues",

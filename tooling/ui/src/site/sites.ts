@@ -1,4 +1,4 @@
-import { PRODUCTION_ORIGIN, PRODUCTION_SITES, SiteAddress } from '@seedcord/brand';
+import { PRODUCTION_ORIGIN, PRODUCTION_SITES } from '@seedcord/brand';
 
 // a path on the current site, like /blog/. a // url points at another host
 export const isSitePath = (url: string): boolean => url.startsWith('/') && !url.startsWith('//');
@@ -10,11 +10,11 @@ const ORIGIN = new URL(process.env.NEXT_PUBLIC_SITE_ORIGIN ?? PRODUCTION_ORIGIN)
 
 export const IS_PRODUCTION = ORIGIN === PRODUCTION_ORIGIN;
 
-export const HOME = new SiteAddress(ORIGIN);
-export const GUIDE = new SiteAddress(`${ORIGIN}${PRODUCTION_SITES.guide.path}`);
+export const HOME = PRODUCTION_SITES.home.withOrigin(ORIGIN);
+export const GUIDE = PRODUCTION_SITES.guide.withOrigin(ORIGIN);
 
 export const HOME_URL = HOME.url;
-export const GUIDE_URL = GUIDE.url;
+export const GUIDE_URL = GUIDE.home;
 
 export const REPO_URL = 'https://github.com/seedcord/seedcord';
 export const GITHUB_ORG_URL = 'https://github.com/seedcord';

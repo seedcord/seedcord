@@ -3,12 +3,15 @@
     "version": "0.2.2-rc.0",
     "description": "Discord Linked Roles for a seedcord bot, with typed records and the verification flow",
     "keywords": [
+        "discord",
         "discord-bot",
         "discord-linked-roles",
         "linked-roles",
         "plugin",
         "role-connections",
-        "seedcord"
+        "seedcord",
+        "seedcord-plugin",
+        "typescript"
     ],
     "homepage": "https://seedcord.org",
     "bugs": "https://github.com/seedcord/seedcord/issues",

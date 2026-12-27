@@ -3,7 +3,10 @@
     "version": "1.0.0-rc.1",
     "description": "Typed customId encoding and decoding",
     "keywords": [
+        "buttons",
+        "components",
         "custom-id",
+        "customid",
         "discord",
         "discord-bot",
         "seedcord",

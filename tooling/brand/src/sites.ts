@@ -1,8 +1,39 @@
+interface SiteAddressOptions {
+    // staticExport hands this to next.config as its trailingSlash
+    trailingSlash: boolean;
+}
+
 export class SiteAddress {
     readonly url: string;
+    readonly trailingSlash: boolean;
 
-    constructor(url: string) {
+    constructor(url: string, { trailingSlash }: SiteAddressOptions) {
         this.url = url.replace(/\/+$/, '');
+        this.trailingSlash = trailingSlash;
+    }
+
+    get home(): string {
+        return this.page('/');
+    }
+
+    withOrigin(origin: string): SiteAddress {
+        return new SiteAddress(`${origin}${this.path}`, { trailingSlash: this.trailingSlash });
+    }
+
+    pagePath(url: string): string {
+        if (!url.startsWith('/') || url.startsWith('//')) return url;
+
+        const suffixAt = url.search(/[?#]/);
+        const path = suffixAt === -1 ? url : url.slice(0, suffixAt);
+        const isFile = path.slice(path.lastIndexOf('/')).includes('.');
+        if (isFile) return url;
+
+        const bare = path.replace(/\/+$/, '');
+        return `${this.trailingSlash ? `${bare}/` : bare}${url.slice(path.length)}`;
+    }
+
+    page(path: string): string {
+        return this.at(this.pagePath(path));
     }
 
     get label(): string {
@@ -28,12 +59,12 @@ const NEXT_ORIGIN = 'https://next.seedcord.org';
 export const DISCORD_URL = `${PRODUCTION_ORIGIN}/chat/`;
 
 export const PRODUCTION_SITES = {
-    home: new SiteAddress(PRODUCTION_ORIGIN),
-    guide: new SiteAddress(`${PRODUCTION_ORIGIN}/guide`),
-    docs: new SiteAddress(`${PRODUCTION_ORIGIN}/docs`)
+    home: new SiteAddress(PRODUCTION_ORIGIN, { trailingSlash: true }),
+    guide: new SiteAddress(`${PRODUCTION_ORIGIN}/guide`, { trailingSlash: true }),
+    docs: new SiteAddress(`${PRODUCTION_ORIGIN}/docs`, { trailingSlash: false })
 } as const;
 
-export const NEXT_GUIDE = new SiteAddress(`${NEXT_ORIGIN}${PRODUCTION_SITES.guide.path}`);
+export const NEXT_GUIDE = PRODUCTION_SITES.guide.withOrigin(NEXT_ORIGIN);
 
 // prereleases publish from the next branch. site-deploy.yml deploys next.seedcord.org from that branch
 export function releaseSites(version: string): { guide: SiteAddress; telemetry: string } {

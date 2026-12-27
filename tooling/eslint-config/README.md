@@ -8,7 +8,7 @@
 <div align="center">
   <h3>The whole Discord bot, typed end to end</h3>
   <a href="https://seedcord.org">Website</a> ·
-  <a href="https://seedcord.org/guide">Guide</a> ·
+  <a href="https://seedcord.org/guide/">Guide</a> ·
   <a href="https://seedcord.org/docs">Reference</a> ·
   <a href="https://seedcord.org/chat/">Discord</a>
 </div>
@@ -59,7 +59,7 @@ import { createPrettierConfig } from '@seedcord/eslint-config/prettier';
 export default createPrettierConfig();
 ```
 
-The [linting guide](https://seedcord.org/guide/tooling/lint) covers what the rules catch.
+The [linting guide](https://seedcord.org/guide/tooling/lint/) covers what the rules catch.
 
 ---
 

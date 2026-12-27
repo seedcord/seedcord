@@ -1,4 +1,4 @@
-import { withTrailingSlash } from './trailingSlash';
+import { GUIDE } from '@seedcord/ui/site';
 
 interface Node {
     type: string;
@@ -9,7 +9,7 @@ interface Node {
 function walk(tree: Node): void {
     for (const child of tree.children ?? []) {
         const carriesUrl = child.type === 'link' || child.type === 'definition';
-        if (carriesUrl && child.url !== undefined) child.url = withTrailingSlash(child.url);
+        if (carriesUrl && child.url !== undefined) child.url = GUIDE.pagePath(child.url);
         walk(child);
     }
 }

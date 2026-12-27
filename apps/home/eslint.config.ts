@@ -45,6 +45,12 @@ export default createConfig({
             rules: { 'import/no-default-export': 'off' }
         },
 
+        {
+            // a long data table is fine here because the file holds only the feature grid's rows
+            files: ['src/lib/featureGroups.ts'],
+            rules: { 'max-lines': 'off' }
+        },
+
         { ignores: ['.next/**', '.source/**', 'dist/**', 'build/**', 'next-env.d.ts'] }
     ]
 });

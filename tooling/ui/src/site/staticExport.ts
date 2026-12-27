@@ -11,11 +11,12 @@ const DEV_ONLY_EXTENSIONS = ['dev.tsx', 'dev.ts'];
 export function staticExport(
     phase: string,
     site: SiteAddress
-): Pick<NextConfig, 'pageExtensions' | 'basePath' | 'output' | 'distDir' | 'images'> {
+): Pick<NextConfig, 'pageExtensions' | 'basePath' | 'trailingSlash' | 'output' | 'distDir' | 'images'> {
     const dev = phase === PHASE_DEVELOPMENT_SERVER;
     return {
         pageExtensions: dev ? [...PAGE_EXTENSIONS, ...DEV_ONLY_EXTENSIONS] : PAGE_EXTENSIONS,
         basePath: site.path,
+        trailingSlash: site.trailingSlash,
         output: 'export',
         ...(phase === PHASE_PRODUCTION_BUILD && { distDir: site.exportDir }),
         images: { unoptimized: true }

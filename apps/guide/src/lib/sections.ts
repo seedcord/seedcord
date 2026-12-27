@@ -1,8 +1,8 @@
 import { guideSections } from '@seedcord/docs-search';
+import { GUIDE } from '@seedcord/ui/site';
 
 import { TAB_OF_PAGE } from '#lib/nav';
 import { source } from '#lib/source';
-import { withTrailingSlash } from '#lib/trailingSlash';
 
 import type { GuideSection } from '@seedcord/docs-search';
 
@@ -14,7 +14,7 @@ export function allGuideSections(): GuideSection[] {
         }
 
         return guideSections({
-            path: withTrailingSlash(page.url),
+            path: GUIDE.pagePath(page.url),
             tab,
             title: page.data.title,
             description: page.data.description,

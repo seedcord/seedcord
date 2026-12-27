@@ -38,7 +38,7 @@ export function siteLinks(site: SeedcordSite): AgentLink[] {
 
     for (const rel of RELATIONS) {
         const target = SITE_RELATIONS[site][rel];
-        if (target !== undefined) links.push({ rel, href: SITES[target].url });
+        if (target !== undefined) links.push({ rel, href: SITES[target].home });
     }
 
     return links;
@@ -64,9 +64,9 @@ const SKILL_URL = HOME.at(skillUrl(SEEDCORD_SKILL));
 
 const SKILL_RULE = `The steps for starting or porting a bot are at ${SKILL_URL}.`;
 
-const REFERENCE_RULE = `The API reference is at ${PRODUCTION_SITES.docs.url}, one page per symbol.`;
-const GUIDE_RULE = `The guide is at ${GUIDE.url}, one page per feature.`;
-const HOME_RULE = `The project site is at ${HOME.url}.`;
+const REFERENCE_RULE = `The API reference is at ${PRODUCTION_SITES.docs.home}, one page per symbol.`;
+const GUIDE_RULE = `The guide is at ${GUIDE.home}, one page per feature.`;
+const HOME_RULE = `The project site is at ${HOME.home}.`;
 
 // a reader already on the site doesn't get a line pointing back at it
 const SITE_RULES: Record<SeedcordSite, string[]> = {

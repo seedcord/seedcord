@@ -4,13 +4,16 @@
     "description": "Connect a seedcord bot to any database that Kysely supports",
     "keywords": [
         "database",
+        "discord",
         "discord-bot",
         "kysely",
         "mysql",
         "plugin",
         "postgres",
         "seedcord",
-        "sqlite"
+        "seedcord-plugin",
+        "sqlite",
+        "typescript"
     ],
     "homepage": "https://seedcord.org",
     "bugs": "https://github.com/seedcord/seedcord/issues",

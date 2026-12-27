@@ -4,11 +4,14 @@
     "description": "Connect a seedcord bot to MongoDB with Mongoose",
     "keywords": [
         "database",
+        "discord",
         "discord-bot",
         "mongodb",
         "mongoose",
         "plugin",
-        "seedcord"
+        "seedcord",
+        "seedcord-plugin",
+        "typescript"
     ],
     "homepage": "https://seedcord.org",
     "bugs": "https://github.com/seedcord/seedcord/issues",

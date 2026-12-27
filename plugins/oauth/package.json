@@ -3,13 +3,16 @@
     "version": "0.3.1-rc.0",
     "description": "Log people in with Discord from a seedcord bot and call the API as them",
     "keywords": [
+        "discord",
         "discord-auth",
         "discord-bot",
         "discord-login",
         "oauth",
         "oauth2",
         "plugin",
-        "seedcord"
+        "seedcord",
+        "seedcord-plugin",
+        "typescript"
     ],
     "homepage": "https://seedcord.org",
     "bugs": "https://github.com/seedcord/seedcord/issues",

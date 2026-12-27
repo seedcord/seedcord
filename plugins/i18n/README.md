@@ -8,7 +8,7 @@
 <div align="center">
   <h3>The whole Discord bot, typed end to end</h3>
   <a href="https://seedcord.org">Website</a> ·
-  <a href="https://seedcord.org/guide">Guide</a> ·
+  <a href="https://seedcord.org/guide/">Guide</a> ·
   <a href="https://seedcord.org/docs">Reference</a> ·
   <a href="https://seedcord.org/chat/">Discord</a>
 </div>
@@ -79,7 +79,7 @@ After `seedcord codegen`, `this.t` only accepts the keys and variables in the ba
 await this.reply(this.t('items', { count: cart.length }));
 ```
 
-The [i18n guide](https://seedcord.org/guide/plugins/i18n) covers the Fluent files, which language `t` picks, and `t` in gates, notices, and components. [Translating commands](https://seedcord.org/guide/plugins/i18n-commands) shows how to translate your command names and descriptions.
+The [i18n guide](https://seedcord.org/guide/plugins/i18n/) covers the Fluent files, which language `t` picks, and `t` in gates, notices, and components. [Translating commands](https://seedcord.org/guide/plugins/i18n-commands/) shows how to translate your command names and descriptions.
 
 ---
 

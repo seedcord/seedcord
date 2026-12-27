@@ -12,7 +12,7 @@ import type { GuideHit, SectionedHit } from '#src/guideSections';
 
 afterEach(() => vi.unstubAllGlobals());
 
-const SITE = new SiteAddress('https://next.seedcord.org/guide');
+const SITE = new SiteAddress('https://next.seedcord.org/guide', { trailingSlash: true });
 const ENDPOINT = 'https://next.seedcord.org/guide/api/ask';
 const SIGNAL = new AbortController().signal;
 

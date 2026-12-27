@@ -8,7 +8,7 @@
 <div align="center">
   <h3>The whole Discord bot, typed end to end</h3>
   <a href="https://seedcord.org">Website</a> ·
-  <a href="https://seedcord.org/guide">Guide</a> ·
+  <a href="https://seedcord.org/guide/">Guide</a> ·
   <a href="https://seedcord.org/docs">Reference</a> ·
   <a href="https://seedcord.org/chat/">Discord</a>
 </div>
@@ -64,7 +64,7 @@ export default new Seedcord({
 });
 ```
 
-Read your environment through [envapt](https://envapt.materwelon.dev), the way `TESTING_GUILD_IDS` is read above. seedcord loads your `.env` files into envapt, and reads `DISCORD_BOT_TOKEN` from it too. envapt also reads your shell's variables, while `process.env` misses everything in your `.env` files.
+Read your environment through [envapt](https://envapt.materwelon.dev), the way `TESTING_GUILD_IDS` is read above. seedcord loads your `.env` files into envapt, and reads `DISCORD_BOT_TOKEN` from it too. envapt also reads your shell's variables. `process.env` doesn't include the values from your `.env` files.
 
 A file in `events/` reacts to any discord.js client event. Its handler receives the same arguments discord.js passes to `client.on()`:
 
@@ -81,7 +81,7 @@ export class Mentioned extends EventHandler<Events.MessageCreate> {
 }
 ```
 
-Slash commands, components, checks, and plugins work the same way as on http. The [guide](https://seedcord.org/guide) covers them.
+[Slash commands](https://seedcord.org/guide/commands/), [components](https://seedcord.org/guide/components/), [checks](https://seedcord.org/guide/checks/), and [plugins](https://seedcord.org/guide/plugins/) work the same way as on http.
 
 ## What it adds over the core
 

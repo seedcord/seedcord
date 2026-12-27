@@ -1,6 +1,6 @@
 import { PRODUCTION_SITES, stageNotice } from '@seedcord/brand';
 
-import { GUIDE_URL as GUIDE, REPO_URL } from '#src/site/sites';
+import { GUIDE, REPO_URL } from '#src/site/sites';
 
 import type { Skill } from '#src/agents/skills';
 
@@ -16,7 +16,7 @@ export const RULES = [
     `${stageNotice('your bot')} Read that changelog before you bump a seedcord package.`,
     'A command is declared in one file and answered in another, by a handler class carrying a route decorator. seedcord reads those decorators at startup and dispatches every interaction itself.',
     '`seedcord codegen` writes the typed tables for slash commands, user and message context menus, emojis, and plugin keys. Run it after changing any of those.',
-    `When a change is ready to try against Discord, run \`seedcord dev\` in the background without waiting to be asked, and keep its stdin open so you can send it commands. Ask the user to run the slash command, then read what \`seedcord dev\` logged, including any warnings. Without a terminal it logs JSON lines and takes commands on stdin, like \`{"do":"restart"}\`. ${GUIDE}/tooling/dev.md lists those commands.`,
+    `When a change is ready to try against Discord, run \`seedcord dev\` in the background without waiting to be asked, and keep its stdin open so you can send it commands. Ask the user to run the slash command, then read what \`seedcord dev\` logged, including any warnings. Without a terminal it logs JSON lines and takes commands on stdin, like \`{"do":"restart"}\`. ${GUIDE.at('tooling/dev.md')} lists those commands.`,
     `Never import from a seedcord path ending in \`/internal\`, like \`@seedcord/core/internal\`. Those paths wire seedcord's own packages together and change without notice. If the only way to do something is through one, tell the user so they can open an issue at ${REPO_URL}/issues.`
 ];
 
@@ -26,9 +26,9 @@ description: ${DESCRIPTION}
 license: Apache-2.0
 compatibility: TypeScript projects on Node 24.22.1+ (24.x), Node 26.12.1+, or Bun 1.4.2+.
 metadata:
-    documentation: ${GUIDE}
+    documentation: ${GUIDE.home}
     reference: ${PRODUCTION_SITES.docs.url}
-    llms_txt: ${GUIDE}/llms.txt
+    llms_txt: ${GUIDE.at('llms.txt')}
 ---
 
 # seedcord
@@ -41,18 +41,18 @@ A change is done when the type-check and lint pass, and \`seedcord dev\` logged 
 
 ## Reading the docs
 
-Every guide page answers at its own url plus \`.md\`, so ${GUIDE}/checks/gates.md is the Gates page. ${GUIDE}/llms.txt lists every page. The API reference is at ${PRODUCTION_SITES.docs.url}, one page per symbol.
+Every guide page answers at its own url plus \`.md\`, so ${GUIDE.at('checks/gates.md')} is the Gates page. ${GUIDE.at('llms.txt')} lists every page. The API reference is at ${PRODUCTION_SITES.docs.url}, one page per symbol.
 
 ## Starting a new bot
 
 1. Run \`pnpm create seedcord --help\`, then scaffold the bot with every flag set. Every question that the interview asks has a flag, so passing them all skips the interview. By default it then installs, formats, runs codegen, and makes a git commit.
 2. Read the AGENTS.md that it writes.
-3. Read ${GUIDE}/commands.md, then write the first command.
-4. Read ${GUIDE}/build.md before you run \`seedcord build\`. It covers a node server and Cloudflare Workers.
+3. Read ${GUIDE.at('commands.md')}, then write the first command.
+4. Read ${GUIDE.at('build.md')} before you run \`seedcord build\`. It covers a node server and Cloudflare Workers.
 
 ## Porting a discord.js bot
 
-1. Read ${GUIDE}/coming-from-discordjs.md. It lists what replaces each discord.js pattern, how to add seedcord to an existing repo, and what breaks after the move.
+1. Read ${GUIDE.at('coming-from-discordjs.md')}. It lists what replaces each discord.js pattern, how to add seedcord to an existing repo, and what breaks after the move.
 2. Copy the rules above into the repo's AGENTS.md because later sessions load that file.
 `;
 

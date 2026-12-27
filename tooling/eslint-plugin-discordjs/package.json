@@ -3,11 +3,14 @@
     "version": "0.3.0-rc.0",
     "description": "ESLint rules for discord.js bots",
     "keywords": [
+        "discord",
         "discord-bot",
+        "discord.js",
         "discordjs",
         "eslint",
         "eslint-plugin",
-        "eslintplugin"
+        "eslintplugin",
+        "lint"
     ],
     "homepage": "https://github.com/seedcord/seedcord/tree/next/tooling/eslint-plugin-discordjs#readme",
     "bugs": "https://github.com/seedcord/seedcord/issues",

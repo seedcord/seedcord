@@ -1,14 +1,18 @@
 {
     "name": "seedcord",
     "version": "1.0.0-rc.1",
-    "description": "The seedcord CLI. Dev server, build, and codegen for a typed Discord bot.",
+    "description": "The CLI for seedcord, the TypeScript framework for Discord bots, typed end to end. Dev server with hot reload, build, and codegen.",
     "keywords": [
+        "bot-framework",
         "cli",
         "codegen",
         "discord",
         "discord-bot",
+        "framework",
         "hmr",
-        "seedcord"
+        "seedcord",
+        "slash-commands",
+        "typescript"
     ],
     "homepage": "https://seedcord.org",
     "bugs": "https://github.com/seedcord/seedcord/issues",

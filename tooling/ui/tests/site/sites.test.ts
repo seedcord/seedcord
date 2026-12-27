@@ -12,7 +12,7 @@ describe('the three sites', () => {
     it('use the production origin by default', async () => {
         const { HOME_URL, GUIDE_URL } = await import('#src/site/sites');
 
-        expect([HOME_URL, GUIDE_URL]).toEqual(['https://seedcord.org', 'https://seedcord.org/guide']);
+        expect([HOME_URL, GUIDE_URL]).toEqual(['https://seedcord.org', 'https://seedcord.org/guide/']);
     });
 
     it('move home and the guide to NEXT_PUBLIC_SITE_ORIGIN', async () => {
@@ -21,6 +21,6 @@ describe('the three sites', () => {
         const { HOME_URL, GUIDE_URL, IS_PRODUCTION } = await import('#src/site/sites');
 
         expect(IS_PRODUCTION).toBe(false);
-        expect([HOME_URL, GUIDE_URL]).toEqual(['https://next.seedcord.org', 'https://next.seedcord.org/guide']);
+        expect([HOME_URL, GUIDE_URL]).toEqual(['https://next.seedcord.org', 'https://next.seedcord.org/guide/']);
     });
 });

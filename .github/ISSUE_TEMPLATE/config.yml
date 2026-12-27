@@ -8,5 +8,5 @@ contact_links:
     url: https://seedcord.org/docs
     about: The API reference for every package.
   - name: Read the guide
-    url: https://seedcord.org/guide
+    url: https://seedcord.org/guide/
     about: Guides and tutorials for using seedcord.

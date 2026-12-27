@@ -1,13 +1,17 @@
 {
     "name": "@seedcord/http",
     "version": "1.0.0-rc.1",
-    "description": "HTTP interactions transport for seedcord bots",
+    "description": "HTTP interactions transport for seedcord, the TypeScript framework for Discord bots. Runs on your own server or on Cloudflare Workers.",
     "keywords": [
+        "bot-framework",
+        "cloudflare-workers",
         "discord",
         "discord-bot",
+        "framework",
         "http",
         "interactions",
         "serverless",
+        "slash-commands",
         "typescript"
     ],
     "homepage": "https://seedcord.org",

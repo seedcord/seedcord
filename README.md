@@ -8,7 +8,7 @@
 <div align="center">
   <h3>The whole Discord bot, typed end to end</h3>
   <a href="https://seedcord.org">Website</a> ·
-  <a href="https://seedcord.org/guide">Guide</a> ·
+  <a href="https://seedcord.org/guide/">Guide</a> ·
   <a href="https://seedcord.org/docs">Reference</a> ·
   <a href="https://seedcord.org/chat/">Discord</a>
 </div>
@@ -67,42 +67,42 @@ export class Ping extends SlashHandler<'ping'> {
 
 **Handlers**
 
-- Typed slash commands, subcommands, context menus, and autocomplete, with option types read from your discord.js builders
-- Typed customIds for buttons, selects, and modals
-- Reusable checks for permissions, cooldowns, and your own rules, which refuse before the handler runs
-- Middleware that runs around a handler
-- One `throw` that replies, logs, and reports
-- Pagination that still works after a restart
-- i18n support via Fluent files
+- [Typed slash commands](https://seedcord.org/guide/commands/), subcommands, context menus, and autocomplete, with option types read from your discord.js builders
+- [Typed customIds](https://seedcord.org/guide/components/custom-ids/) for buttons, selects, and modals
+- [Reusable checks](https://seedcord.org/guide/checks/) for permissions, cooldowns, and your own rules, which refuse before the handler runs
+- [Middleware](https://seedcord.org/guide/checks/middleware/) that runs around a handler
+- [One `throw`](https://seedcord.org/guide/replying/) that replies, logs, and reports
+- [Pagination](https://seedcord.org/guide/components/pagination/) that still works after a restart
+- [i18n support](https://seedcord.org/guide/plugins/i18n/) via Fluent files
 
 **Tooling**
 
-- Hot reload that keeps the Discord connection open
-- Any Vite plugin, `.env` modes, and bundled data files, the same in dev and in the build
-- A dev terminal that shows startup phases and reply timings
-- `seedcord commands` to deploy, list, and clean up your commands on Discord
-- `seedcord emojis` to upload, list, and manage a folder of images as your application's emojis
-- `seedcord codegen --check` for CI
-- `seedcord make` to write new files from your own templates
-- `seedcord ask` to search the guide from your terminal in natural language
-- ESLint rules for seedcord and discord.js mistakes
+- [Hot reload](https://seedcord.org/guide/tooling/hot-reload/) that keeps the Discord connection open
+- [Any Vite plugin](https://seedcord.org/guide/build/vite-plugins/), `.env` modes, and bundled data files, the same in dev and in the build
+- A [dev terminal](https://seedcord.org/guide/tooling/dev/) that shows startup phases and reply timings
+- [`seedcord commands`](https://seedcord.org/guide/tooling/commands/) to deploy, list, and clean up your commands on Discord
+- [`seedcord emojis`](https://seedcord.org/guide/tooling/emojis/) to upload, list, and manage a folder of images as your application's emojis
+- [`seedcord codegen --check`](https://seedcord.org/guide/tooling/codegen/) for CI
+- [`seedcord make`](https://seedcord.org/guide/tooling/make/) to write new files from your own templates
+- [`seedcord ask`](https://seedcord.org/guide/tooling/ask/) to search the guide from your terminal in natural language
+- [ESLint rules](https://seedcord.org/guide/tooling/lint/) for seedcord and discord.js mistakes
 
 **Runtime**
 
-- Startup and shutdown in ordered phases
-- Typed config from `.env` and the shell through [envapt](https://envapt.materwelon.dev)
-- Typed plugins with `init`, `ready`, and `dispose`, on a server or on Workers
-- Plugins that answer web requests with `fetch()`, like a webhook from another service or a status page
-- A web server that serves your health check, plugin routes, and pages on Node and Bun
-- Web pages built with Vite and served by your bot on a server or on Workers
-- A typed event bus on both transports
-- A typed kv store, in memory, on any Keyv or unstorage driver, or on D1
-- Cron jobs and scheduled tasks
-- Discord login with OAuth, and Linked Roles with typed records
-- Custom emojis read by name, typed from the files in your emojis folder
-- Logging in named channels you can quiet one at a time
+- [Startup and shutdown](https://seedcord.org/guide/plugins/lifecycle/) in ordered phases
+- [Typed config](https://seedcord.org/guide/build/env/) from `.env` and the shell through [envapt](https://envapt.materwelon.dev)
+- [Typed plugins](https://seedcord.org/guide/plugins/) with `init`, `ready`, and `dispose`, on a server or on Workers
+- Plugins that [answer web requests](https://seedcord.org/guide/writing-plugins/web-requests/) with `fetch()`, like a webhook from another service or a status page
+- A [web server](https://seedcord.org/guide/build/server/) that serves your health check, plugin routes, and pages on Node and Bun
+- [Web pages](https://seedcord.org/guide/writing-plugins/web-requests/) built with Vite and served by your bot on a server or on Workers
+- A [typed event bus](https://seedcord.org/guide/events/bus/) on both transports
+- A [typed kv store](https://seedcord.org/guide/built-ins/), in memory, on any Keyv or unstorage driver, or on D1
+- [Cron jobs and scheduled tasks](https://seedcord.org/guide/plugins/tasks/)
+- Discord login with [OAuth](https://seedcord.org/guide/plugins/oauth/), and [Linked Roles](https://seedcord.org/guide/plugins/linked-roles/) with typed records
+- [Custom emojis](https://seedcord.org/guide/tooling/emojis/) that you read by name, typed from the files in your emojis folder
+- [Logging](https://seedcord.org/guide/built-ins/logging/) in named channels that you can quiet one at a time
 
-...and a lot more in [the guide](https://seedcord.org/guide).
+...and a lot more in [the guide](https://seedcord.org/guide/).
 
 ## Get started
 
@@ -110,7 +110,7 @@ export class Ping extends SlashHandler<'ping'> {
 pnpm create seedcord
 ```
 
-**[Read the guide →](https://seedcord.org/guide)**
+**[Read the guide →](https://seedcord.org/guide/)**
 
 seedcord finally has a release candidate! The framework is very stable now, though you may need to change your bot if we find things that need small breaking fixes. The changelog will have everything you need to safely update your bot.
 

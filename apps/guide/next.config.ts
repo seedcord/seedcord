@@ -11,7 +11,6 @@ function guideConfig(phase: string): NextConfig {
     return {
         // wrangler.jsonc and worker.ts serve the export as cloudflare static assets
         ...staticExport(phase, GUIDE),
-        trailingSlash: true,
         // workspace:* deps resolve into the build only from the monorepo root
         outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
         // a bundler cannot see the require('fs') @typescript/vfs assembles with String.fromCharCode
