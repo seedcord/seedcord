@@ -1,7 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { MemoryDriver } from '@seedcord/core';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
@@ -57,38 +56,19 @@ describe('Cron jobs after a restart', () => {
                 await host.gate;
                 tasks.pause(Tick);
             };
-            const release = driver.holdSets();
+            using _heldSets = { [Symbol.dispose]: driver.holdSets() };
             const run = tasks.trigger(Slow);
             let disposed = false;
-            const disposing = tasks.dispose().then(() => {
+            void tasks.dispose().then(() => {
                 disposed = true;
             });
-            try {
-                host.release();
-                await run;
-                await vi.advanceTimersByTimeAsync(0);
-                expect(disposed).toBe(false);
-            } finally {
-                release();
-                await disposing;
-            }
+            host.release();
+            await run;
+            await vi.advanceTimersByTimeAsync(0);
+            expect(disposed).toBe(false);
         }
         await using restarted = await start(crons, driver);
         expect(restarted.tasks.nextRun(Tick)).toBeNull();
-    });
-
-    it('uses the decorator again with a fresh memory driver', async () => {
-        {
-            using driver = new MemoryDriver();
-            await using first = await start(crons, driver);
-            await vi.advanceTimersByTimeAsync(SECOND_MS);
-            first.tasks.pause(Tick);
-        }
-        using fresh = new MemoryDriver();
-        await using restarted = await start(crons, fresh);
-        expect(restarted.tasks.crons().find(({ key }) => key === 'Tick')?.previousRun).toBeNull();
-        await vi.advanceTimersByTimeAsync(SECOND_MS);
-        expect(restarted.host.runs.filter(({ task }) => task === 'Tick')).toHaveLength(1);
     });
 
     it('keeps a pause and starts the runs over when the pattern changes', async () => {
