@@ -10,6 +10,7 @@ const SITE = siteFrom({
         '/checks/cooldown': COOLDOWN
     },
     files: ['/portal-token.webp'],
+    docsFiles: ['/llms.txt'],
     symbols: { core: { notice: [], paginator: ['start'] } }
 });
 
@@ -31,6 +32,7 @@ describe('the link gate', () => {
         ['a member of a symbol', '[start](ref:core/Paginator#start)'],
         ['a package', '[core](ref:core)'],
         ['the reference site', '[docs](https://seedcord.org/docs)'],
+        ['a file on the reference site', '[llms.txt](https://seedcord.org/docs/llms.txt)'],
         ['another site', '[repo](https://github.com/seedcord/seedcord/tree/next/packages)']
     ])('passes a link to %s', (_what, link) => {
         expect(problemsIn(link)).toEqual([]);
@@ -50,6 +52,11 @@ describe('the link gate', () => {
         ['a package the reference site does not list', '[gone](ref:cor/Notice)'],
         ['a page that moved', '[moved](/gates/cooldown)'],
         ['a reference page by its url', '[Notice](https://seedcord.org/docs/packages/core/latest/classes/notice)'],
+        [
+            "a reference page's markdown twin by its url",
+            '[Notice](https://seedcord.org/docs/packages/core/latest/classes/notice.md)'
+        ],
+        ['a file the reference site does not serve', '[gone](https://seedcord.org/docs/llm.txt)'],
         ['a page that does not exist, by reference', '[gone][g]\n\n[g]: /checks/cooldowns']
     ])('reports a link to %s', (_what, link) => {
         expect(problemsIn(link)).toHaveLength(1);

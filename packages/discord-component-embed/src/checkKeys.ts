@@ -10,7 +10,8 @@ export function checkKeys(
     allowed: readonly string[],
     path: Path
 ): void {
-    const unknown = Object.keys(node).find((key) => !allowed.includes(key));
+    const known = new Set(allowed);
+    const unknown = Object.keys(node).find((key) => !known.has(key));
     if (unknown === undefined) return;
     const match = closestKey(unknown, allowed);
     const guess = match === undefined ? '' : ` Did you mean ${describeValue(match)}?`;

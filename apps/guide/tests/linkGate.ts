@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { slugifySegment, SymbolRef } from '@seedcord/docs-engine/client';
 import { PRODUCTION_SITES } from '@seedcord/brand';
-import { TWIN } from '@seedcord/ui/site';
+import { PageAsset, TWIN } from '@seedcord/ui/site';
 import { remarkGfm } from 'fumadocs-core/mdx-plugins/remark-gfm';
 import { remarkHeading } from 'fumadocs-core/mdx-plugins/remark-heading';
 import remarkMdx from 'remark-mdx';
@@ -20,6 +20,7 @@ interface GuideSite {
     sources: ReadonlyMap<string, string>;
     anchors: ReadonlyMap<string, ReadonlySet<string>>;
     files: ReadonlySet<string>;
+    docsFiles: ReadonlySet<string>;
     symbolsByPackage: ReadonlyMap<string, ReadonlyMap<string, ReadonlySet<string>>>;
 }
 
@@ -29,8 +30,8 @@ interface Target {
 }
 
 const GUIDE_ROOT = path.resolve(import.meta.dirname, '..');
+const DOCS_ROOT = path.resolve(GUIDE_ROOT, '../docs');
 const CONTENT_DIR = path.join(GUIDE_ROOT, 'content/docs');
-const PUBLIC_DIR = path.join(GUIDE_ROOT, 'public');
 // vp run docs:local writes these from this checkout. an unpublished symbol passes here
 const ARTIFACTS_DIR = path.resolve(GUIDE_ROOT, '../../generated/artifacts');
 
@@ -47,6 +48,23 @@ function routeOf(file: string): string {
 async function urlPathsUnder(dir: string): Promise<string[]> {
     const entries = await readdir(dir, { recursive: true });
     return entries.map((file) => file.split(path.sep).join('/'));
+}
+
+// next serves a route handler at its folder's path, without the (group) folders
+async function routePaths(appDir: string): Promise<string[]> {
+    const urlPaths = await urlPathsUnder(appDir);
+    return urlPaths
+        .filter((file) => /(^|\/)route\.tsx?$/.test(file))
+        .map((file) => file.split('/').slice(0, -1))
+        .map((folders) => `/${folders.filter((folder) => !folder.startsWith('(')).join('/')}`);
+}
+
+async function servedFiles(appRoot: string): Promise<string[]> {
+    const [publicFiles, routes] = await Promise.all([
+        urlPathsUnder(path.join(appRoot, 'public')),
+        routePaths(path.join(appRoot, 'src/app'))
+    ]);
+    return [...publicFiles.map((file) => `/${file}`), ...routes];
 }
 
 export async function readGuidePages(): Promise<Map<string, string>> {
@@ -96,6 +114,7 @@ function targetsOf(tree: Root): Target[] {
 export function siteFrom(input: {
     pages: Record<string, string>;
     files: readonly string[];
+    docsFiles: readonly string[];
     symbols: Record<string, MemberAnchorsBySymbol>;
 }): GuideSite {
     const sources = new Map(Object.entries(input.pages));
@@ -103,6 +122,7 @@ export function siteFrom(input: {
         sources,
         anchors: new Map(sources.entries().map(([route, source]) => [route, pageAnchors(source)] as const)),
         files: new Set(input.files),
+        docsFiles: new Set(input.docsFiles),
         symbolsByPackage: new Map(
             Object.entries(input.symbols).map(([pkg, symbols]) => [
                 pkg,
@@ -111,6 +131,8 @@ export function siteFrom(input: {
         )
     };
 }
+
+const isFile = (target: string): boolean => path.extname(target) !== '';
 
 function withoutTrailingSlash(route: string): string {
     return route.length > 1 && route.endsWith('/') ? route.slice(0, -1) : route;
@@ -129,7 +151,7 @@ function pageProblem(site: GuideSite, route: string, url: string): string | null
     if (twinOf !== undefined) {
         return site.sources.has(`/${twinOf.join('/')}`) ? null : 'is the twin of a page that does not exist';
     }
-    if (path.extname(target) !== '') return site.files.has(target) ? null : 'is not a file in public/';
+    if (isFile(target)) return site.files.has(target) ? null : 'is not a file the guide serves';
 
     const anchors = site.anchors.get(target);
     if (anchors === undefined) return 'is not a guide page';
@@ -152,10 +174,18 @@ function refProblem(site: GuideSite, url: string): string | null {
     return member === undefined || anchors.has(slugifySegment(member)) ? null : `has no member ${member} on ${owner}`;
 }
 
+function docsUrlProblem(site: GuideSite, url: string): string | null {
+    const target = new URL(url).pathname.slice(PRODUCTION_SITES.docs.path.length);
+    // a page's .md and .png copies count as the page because the docs site builds them from that page
+    if (!isFile(target) || PageAsset.forPath(target) !== undefined) {
+        return 'is a reference page by its url. Write it as ref:<package>/<Symbol>';
+    }
+    return site.docsFiles.has(target) ? null : 'is not a file the reference site serves';
+}
+
 function problemWith(site: GuideSite, route: string, url: string): string | null {
     if (SymbolRef.isRefUrl(url)) return refProblem(site, url);
-    if (url.startsWith(`${PRODUCTION_SITES.docs.url}/`))
-        return 'is a reference page by its url. Write it as ref:<package>/<Symbol>';
+    if (url.startsWith(`${PRODUCTION_SITES.docs.url}/`)) return docsUrlProblem(site, url);
     if (url.startsWith('#') || (url.startsWith('/') && !url.startsWith('//'))) return pageProblem(site, route, url);
     if (url.startsWith('//') || URL_SCHEME.test(url)) return null;
     return 'is relative. Write it from the site root, like /checks/cooldown';
@@ -209,11 +239,12 @@ async function readSymbols(): Promise<Record<string, MemberAnchorsBySymbol>> {
 }
 
 export async function loadGuideSite(): Promise<GuideSite> {
-    const [pages, publicFiles, symbols] = await Promise.all([
+    const [pages, files, docsFiles, symbols] = await Promise.all([
         readGuidePages(),
-        urlPathsUnder(PUBLIC_DIR),
+        servedFiles(GUIDE_ROOT),
+        servedFiles(DOCS_ROOT),
         readSymbols()
     ]);
 
-    return siteFrom({ pages: Object.fromEntries(pages), files: publicFiles.map((file) => `/${file}`), symbols });
+    return siteFrom({ pages: Object.fromEntries(pages), files, docsFiles, symbols });
 }
