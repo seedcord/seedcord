@@ -84,6 +84,14 @@ describe('search indexing', () => {
         expect(next.headers.get('x-robots-tag')).toBe('noindex, nofollow');
         expect(production.headers.get('x-robots-tag')).toBeNull();
     });
+
+    it("sends noindex with a page's markdown copy and with the llms files", async () => {
+        const twin = await get('/commands/options.md', recording('/guide/llms/commands/options.md'));
+        const llms = await get('/llms.txt', serving(new Response('', { headers: { 'content-type': 'text/plain' } })));
+
+        expect(twin.headers.get('x-robots-tag')).toBe('noindex');
+        expect(llms.headers.get('x-robots-tag')).toBe('noindex');
+    });
 });
 
 describe('the guide worker', () => {

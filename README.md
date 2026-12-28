@@ -114,6 +114,16 @@ pnpm create seedcord
 
 seedcord finally has a release candidate! The framework is very stable now, though you may need to change your bot if we find things that need small breaking fixes. The changelog will have everything you need to safely update your bot.
 
+## Agents
+
+seedcord is newer than most models' training data, so your coding agent has to look its API up. `pnpm create seedcord` writes an `AGENTS.md` into your project that tells it how.
+
+- `seedcord ask "<question>"` searches the guide from the terminal and prints the pages that match. It also takes a pasted error or an error code.
+- `pnpm dlx skills add https://seedcord.org` installs the seedcord skill into your agent. It has the rules for every change and the steps for starting or porting a bot. The file itself is at [`seedcord.org/.well-known/agent-skills/seedcord/SKILL.md`](https://seedcord.org/.well-known/agent-skills/seedcord/SKILL.md).
+- `seedcord dev` logs JSON lines and takes commands on stdin when it runs without a terminal, so your agent can start the bot and read what it logged.
+- [`seedcord.org/guide/llms.txt`](https://seedcord.org/guide/llms.txt) indexes the guide, and [`seedcord.org/docs/llms.txt`](https://seedcord.org/docs/llms.txt) indexes the reference.
+- Every guide and reference page has a Markdown copy at the same URL plus `.md`.
+
 ## Where it runs
 
 <!-- prettier-ignore-start -->
@@ -203,16 +213,6 @@ These two work without seedcord. `eslint-plugin-discordjs` lints any discord.js 
 | [`discord-component-embed`](packages/discord-component-embed) | [![version](https://img.shields.io/npm/v/discord-component-embed?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](packages/discord-component-embed/CHANGELOG.md) | build and check Discord link previews, with JSX or plain functions |
 
 <!-- prettier-ignore-end -->
-
-## Agents
-
-seedcord is newer than most models' training data, so your coding agent has to look its API up. `pnpm create seedcord` writes an `AGENTS.md` into your project that tells it how.
-
-- `seedcord ask "<question>"` searches the guide from the terminal and prints the pages that match. It also takes a pasted error or an error code.
-- `pnpm dlx skills add https://seedcord.org` installs the seedcord skill into your agent. It has the rules for every change and the steps for starting or porting a bot. The file itself is at [`seedcord.org/.well-known/agent-skills/seedcord/SKILL.md`](https://seedcord.org/.well-known/agent-skills/seedcord/SKILL.md).
-- `seedcord dev` logs JSON lines and takes commands on stdin when it runs without a terminal, so your agent can start the bot and read what it logged.
-- [`seedcord.org/guide/llms.txt`](https://seedcord.org/guide/llms.txt) indexes the guide, and [`seedcord.org/docs/llms.txt`](https://seedcord.org/docs/llms.txt) indexes the reference.
-- Every guide and reference page has a Markdown copy at the same URL plus `.md`.
 
 ---
 

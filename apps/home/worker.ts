@@ -1,4 +1,4 @@
-import { agentLinkHeader } from '@seedcord/ui/agents';
+import { agentLinkHeader, keepAgentTextOutOfSearch } from '@seedcord/ui/agents';
 import { fetchAsset, type Assets } from '@seedcord/ui/site/fetchAsset';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 
@@ -29,11 +29,10 @@ const handler = {
         const isProduction = url.hostname === PRODUCTION_HOST;
         const isIcon = url.pathname === ICON_PATH;
 
-        if (isProduction && !isHtml && !isIcon) return asset;
-
         const response = new Response(asset.body, asset);
         if (isIcon) response.headers.set('Content-Type', 'image/png');
         if (isHtml) response.headers.set('Link', LINK_HEADER);
+        keepAgentTextOutOfSearch(response.headers);
         if (!isProduction) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
         return response;
     }

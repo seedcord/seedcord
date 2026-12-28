@@ -165,6 +165,22 @@ The same [`seedcord build`](/build) makes whatever your host needs:
 - An [npm package](/build/package) that anyone can install and start.
 - A module [inside your own server](/build/embed), for an http bot that shares a process with an app you already run.
 
+## Building with a coding agent
+
+You can also write all of this with a coding agent. seedcord is newer than most models' training data, so your agent reads the API from this guide, where it's always current. seedcord gives your agent several ways to do that:
+
+- **`AGENTS.md`.** `create-seedcord` writes an `AGENTS.md` into every new project, plus a `CLAUDE.md` that imports it. `AGENTS.md` tells the agent where to read the docs, how a command works in seedcord, and what to run before the agent says a change is finished.
+- **The seedcord skill.** A skill is a set of instructions that your agent loads when a task needs them. The seedcord skill has the core rules from `AGENTS.md`, plus the steps for starting a new bot or porting a discord.js one. That makes it useful before you even have a project. To install it into your agent, run:
+
+    ```sh
+    pnpm dlx skills add https://seedcord.org
+    ```
+
+- **[`seedcord ask`](/tooling/ask).** From the terminal, your agent searches this guide with a question, a pasted error, or an error code. For each matching page, it gets a link to the page's Markdown copy.
+- **Markdown copies.** Guide pages answer at their URL plus `.md`, like `/guide/commands/options.md`. The same works for every package and symbol page in the API reference. The guide's [`llms.txt`](https://seedcord.org/guide/llms.txt) lists every page with a line on what it covers, and the API reference has [its own `llms.txt`](https://seedcord.org/docs/llms.txt).
+- **Creating a project.** `create-seedcord` takes the answer to each of [its questions](/first-bot#what-it-asks) as a flag, so your agent can create a project in one command.
+- **[`seedcord dev` without a terminal](/tooling/dev#without-a-terminal).** When `seedcord dev` runs without a terminal, it logs JSON lines and takes commands like `{"do":"restart"}` on stdin. Your agent can run the bot in the background, ask you to try a command in Discord, and then read what the bot logged.
+
 ## Prerequisites
 
 - **Node 24.22.1+ on the 24.x line, Node 26.12.1+, or Bun 1.4.2+.** Every seedcord package declares its requirements under `engines`.

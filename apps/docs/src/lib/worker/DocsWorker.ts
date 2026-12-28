@@ -1,6 +1,6 @@
 import { PRODUCTION_SITES } from '@seedcord/brand';
 import { DEFAULT_VERSION, replacementVersion, validateIndex } from '@seedcord/docs-engine/client';
-import { agentLinkHeader } from '@seedcord/ui/agents';
+import { agentLinkHeader, keepAgentTextOutOfSearch } from '@seedcord/ui/agents';
 import { wantsMarkdown } from '@seedcord/ui/markdown';
 import { PageAsset, TWIN } from '@seedcord/ui/site';
 import { HttpStatus } from '@seedcord/utils/internal/http';
@@ -120,6 +120,7 @@ export class DocsWorker {
         // this url also serves markdown, depending on Accept
         if (path.isPackagePage || path.isPackageTwin) headers.set('vary', 'Accept');
         if (path.key.startsWith('search/')) headers.set('x-robots-tag', 'noindex');
+        keepAgentTextOutOfSearch(headers);
         DocsWorker.noindexOffProduction(headers, url);
 
         return new Response(object.body, { headers });

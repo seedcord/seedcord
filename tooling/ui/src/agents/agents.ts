@@ -1,5 +1,6 @@
 import { PRODUCTION_SITES } from '@seedcord/brand';
 
+import { MARKDOWN } from '#src/markdown/wantsMarkdown';
 import { GUIDE, HOME } from '#src/site/sites';
 
 import { AGENT_SKILLS_BASE, skillUrl } from './skills';
@@ -58,6 +59,14 @@ export function agentLinkHeader(site: SeedcordSite, twin?: string): string {
     const twinLink: AgentLink[] = twin === undefined ? [] : [{ rel: 'alternate', href: twin, type: 'text/markdown' }];
 
     return [...twinLink, ...siteLinks(site)].map(serialize).join(', ');
+}
+
+const AGENT_TEXT = [MARKDOWN, 'text/plain'];
+
+/** Marks a markdown or plain text response noindex. The html page is the one copy that search engines should index. */
+export function keepAgentTextOutOfSearch(headers: Headers): void {
+    const contentType = headers.get('content-type') ?? '';
+    if (AGENT_TEXT.some((type) => contentType.startsWith(type))) headers.set('X-Robots-Tag', 'noindex');
 }
 
 const SKILL_URL = HOME.at(skillUrl(SEEDCORD_SKILL));

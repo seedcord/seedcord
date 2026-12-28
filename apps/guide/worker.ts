@@ -1,6 +1,6 @@
 import { PRODUCTION_ORIGIN } from '@seedcord/brand';
 import { GUIDE_ASK_PATH } from '@seedcord/docs-search';
-import { agentLinkHeader } from '@seedcord/ui/agents';
+import { agentLinkHeader, keepAgentTextOutOfSearch } from '@seedcord/ui/agents';
 import { MARKDOWN, wantsMarkdown } from '@seedcord/ui/markdown';
 import { GUIDE, PageAsset, TWIN } from '@seedcord/ui/site';
 import { fetchAsset } from '@seedcord/ui/site/fetchAsset';
@@ -66,6 +66,7 @@ const handler = {
         if (contentType.includes('text/html') || contentType.includes(MARKDOWN)) {
             response.headers.set('Vary', 'Accept');
         }
+        keepAgentTextOutOfSearch(response.headers);
         if (hostname !== PRODUCTION_HOST) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
         return response;
     }

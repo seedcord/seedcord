@@ -297,7 +297,12 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
                 gloss: 'answers a few questions, writes the project',
                 href: guide('first-bot')
             },
-            { icon: Bot, label: 'ready for agents', gloss: 'AGENTS.md, a skill and llms.txt', href: GUIDE.home },
+            {
+                icon: Bot,
+                label: 'ready for agents',
+                gloss: 'AGENTS.md, a skill and llms.txt',
+                href: guide('#building-with-a-coding-agent')
+            },
             {
                 icon: SquareTerminal,
                 label: 'seedcord dev',

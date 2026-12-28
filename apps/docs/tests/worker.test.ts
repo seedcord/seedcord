@@ -82,6 +82,18 @@ describe('the docs worker', () => {
         expect(markdown.headers.get('vary')).toBe('Accept');
     });
 
+    it("sends noindex with a page's markdown copy and with the llms file", async () => {
+        const env = bucket('packages/core/latest.html', 'llms/packages/core/latest.md', 'llms.txt');
+
+        const twin = await get('/packages/core/latest.md', env);
+        const llms = await get('/llms.txt', env);
+        const page = await get('/packages/core/latest', env);
+
+        expect(twin.headers.get('x-robots-tag')).toBe('noindex');
+        expect(llms.headers.get('x-robots-tag')).toBe('noindex');
+        expect(page.headers.get('x-robots-tag')).toBeNull();
+    });
+
     it('serves html for a markdown request to a page without a markdown copy', async () => {
         const response = await asking('', bucket('index.html'), 'text/markdown');
 
