@@ -1,0 +1,155 @@
+---
+title: Hot-swapping code in a running Node process with Vite's module runner
+description: seedcord dev swaps changed handlers into a running Discord bot, so it never logs in again while you work. Here's how that works on top of Vite's module runner.
+authors: [materwelonDhruv]
+created: 2026-12-27
+cover:
+    src: ./cover.webp
+    alt: Zip ties hold a red vinyl banner on a chain-link fence. It reads pardon our dust, open as usual during renovations, under the seedcord logo. Caution tape below it reads handlers being swapped, and a traffic cone stands on the sidewalk
+thumbnail: ./thumbnail.webp
+keywords: [seedcord dev, hot reload, hmr, vite, module runner, node, discord bot]
+---
+
+Save a handler under `seedcord dev` and the running bot picks it up without logging in to Discord again. That only got one bullet in [the 1.0 rc post](https://seedcord.org/blog/release-v1-0-rc/), so this post is all about how it works. Most of it is Vite, and none of it is specific to Discord, so if you've got a Node process you don't want to restart, this might help you too.
+
+---
+
+## Why not just restart?
+
+Most hot reload in Node restarts the process. nodemon, `node --watch` and `tsx watch` all kill it and start a new one on every save. For an HTTP server that's totally fine, because it's back in a second and nobody notices.
+
+A bot is different. It keeps a websocket open to Discord the whole time it runs, so every restart is a new login. And Discord only lets a bot log in 1,000 times a day. If you go over that, it resets your token.
+
+You'd rarely hit that if you save by hand. A coding agent can hit it in an afternoon if you use watch mode or something, because it edits and saves in a loop.
+
+So `seedcord dev` keeps the process alive and swaps the changed code into it.
+
+---
+
+## Vite can run Node code
+
+Vite is known for the browser, but since Vite 6 it can also run modules in Node through its module runner. You open a dev server, pick an environment, and import your code through a runner:
+
+{/* prettier-ignore */}
+```ts
+import { createServer, createServerModuleRunner } from 'vite';
+
+const server = await createServer({
+    server: { middlewareMode: true }
+});
+const runner = createServerModuleRunner(server.environments.ssr);
+
+await runner.import('./src/bot.ts');
+```
+
+From there, Vite handles every import that file makes, all the way down. You get Vite's transforms (TypeScript, plugins, `?raw` imports and so on), and more importantly you get Vite's module graph. Vite knows which file imports which.
+
+Vite's own HMR for the server side is built around `import.meta.hot.accept()` in each module. I didn't want you writing that in every handler, so seedcord skips it and does the swap itself.
+
+---
+
+## Step 1: find what the save touched
+
+A Vite plugin can hook into every save with `hotUpdate`. When you save a file, the plugin walks up the module graph from it and collects every file that imports it, directly or through other files:
+
+{/* prettier-ignore */}
+```ts
+function affectedFiles(
+    file: string,
+    modules: EnvironmentModuleNode[]
+): string[] {
+    const files = new Set([file]);
+    const visited = new Set<EnvironmentModuleNode>();
+
+    const visit = (mod: EnvironmentModuleNode): void => {
+        if (visited.has(mod)) return;
+        visited.add(mod);
+        if (mod.file) files.add(mod.file);
+        mod.importers.forEach(visit);
+    };
+
+    modules.forEach(visit);
+    return [...files];
+}
+```
+
+All of those files get imported again, not just the one you saved. Say you save a helper that three handlers use. Those three handlers still hold the old helper until they're imported again too.
+
+Then the plugin invalidates each of those modules, so the next import builds them fresh, and sends the list to the bot over Vite's hot channel as a custom event. It returns an empty array at the end, which tells Vite to skip its own HMR for that save:
+
+{/* prettier-ignore */}
+```ts
+hotUpdate(ctx) {
+    const { moduleGraph, hot } = this.environment;
+    const chain = affectedFiles(ctx.file, ctx.modules);
+
+    for (const file of chain) {
+        const mods = moduleGraph.getModulesByFile(file) ?? [];
+        for (const mod of mods) moduleGraph.invalidateModule(mod);
+    }
+
+    hot.send('seedcord:hmr', {
+        file: ctx.file,
+        affectedModules: chain
+    });
+    return [];
+}
+```
+
+That's simplified btw. The real one has a bunch more checks, which I'll get to.
+
+---
+
+## Step 2: swap the classes in the running bot
+
+On the bot side, every handler is a class, and seedcord keeps a map from each file to the classes it exports. When the event comes in, seedcord does this for the affected files:
+
+1. Unregister every class that came from those files.
+2. Import each file again. The module was invalidated in step 1, so the runner rebuilds it and returns the new classes.
+3. Register the new classes.
+
+I didn't think the order would matter, but it does. seedcord unloads everything first and only then loads anything, because a save can move a class from one file to another. If it loaded the new file first, the old file would still have that route registered, and you'd get a duplicate route error.
+
+The websocket, the discord.js client and everything else in memory stay where they were. Only the handler classes change.
+
+---
+
+## What about work that's already running?
+
+Your bot can be in the middle of something when you save. Say someone clicks a button, and the handler starts a database call. You save the handler file while that call is still waiting.
+
+Each interaction looks up its handler class once, when it arrives, and keeps that class until it's done. So that click finishes on the old code, and the next click gets the new class. The click doesn't wait for the swap, and the swap doesn't cut the click off.
+
+Plugins are the one exception (they [got hot reload in v0.25](https://seedcord.org/blog/release-v0-25/)). A plugin holds things like a database connection, so swapping one means stopping the old instance and starting the new one. While that happens, new events wait in a queue. The bot waits up to 5 seconds for the running work to finish, swaps the plugin, and then lets the waiting events through.
+
+---
+
+## The parts that took a while
+
+The two steps above worked on day one. The edge cases around them took way longer lol.
+
+**Atomic saves.** A lot of editors save by deleting the file and writing a new one, so a save comes in as a delete and then a create right after it. Watchers also fire more than once per save, so seedcord debounces them. The debounce is per file _and_ per event type though. Otherwise it would drop the create as a duplicate of the delete, and your handler would stay unloaded.
+
+**Saves that change nothing.** Saving a file without changes still fires `hotUpdate`. The plugin keeps the last compiled output of each file and compares it with the new one. If the code and the source map are the same, the bot doesn't hear about it at all.
+
+**Typos.** If a file throws while it's being imported, the bot would have no handler for that route until your next good save. So seedcord registers the last working classes again and logs that it rolled back. Your command keeps working while you fix the typo.
+
+**The entry file.** Your bot's main file creates the discord.js client. Importing it again would create a second client, and that client would log in again. Avoiding that login is the whole point of all this. So if a save reaches the entry file, `seedcord dev` asks you to restart instead.
+
+**Full reloads.** Sometimes Vite decides to reload every module. If it does, the bot ends up with two copies of the framework in memory, and `instanceof` checks between them start failing. The plugin catches Vite's full-reload event and asks for a restart instead.
+
+**macOS.** The file watcher on macOS sometimes reports a write about 100ms after it happened. That includes writes from just before `seedcord dev` started, so the watcher ignores any save from before it started.
+
+---
+
+## Is it worth it?
+
+For a web server, probably not. A restart costs you a second.
+
+For anything that holds a connection or keeps a lot in memory, I think it's worth it. A bot, a game server, or a worker with a warm cache all fit. Your bot stays logged in through every save, so you can leave an agent editing for hours and not think about the token once.
+
+All of this is in seedcord if you want to read the real code. [The plugin](https://github.com/seedcord/seedcord/blob/main/cli/seedcord/src/commands/dev/runtime/HmrPlugin.ts) runs in the dev server, and [the bot side](https://github.com/seedcord/seedcord/tree/main/packages/core/src/hmr) swaps the classes. [The dev page](https://seedcord.org/guide/tooling/dev/) has more on the command itself.
+
+---
+
+New to seedcord? [Start here](https://seedcord.org/guide/). Come say hi in [the Discord server](https://seedcord.org/chat) too.
