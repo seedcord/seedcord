@@ -395,15 +395,9 @@ export class EmailModal extends BuilderComponent<'modal'> {
 
 Use [`localizations()`](ref:plugin-i18n/I18n.localizations) for any Discord field that takes a `LocalizationMap`. It takes the same key and variables as `t()` and returns a promise. You get one entry per locale file, including the base locale. If a file lacks a message, the plugin uses [the same fallback as `t()`](#which-language-t-uses).
 
-For example, add `level-name = Level` to `en-US.ftl` and `level-name = Niveau` to `fr.ftl`. Run [codegen](/plugins/typing) to add the key to your bot's types.
-
-For a [Linked Roles record](/plugins/linked-roles#declaring-records), use the `seedcord` instance [you attached the plugin to](#attaching-the-plugin). Linked Roles calls `nameLocalizations` after all plugins initialize, so the files are ready to read.
+For example, with `matches-won = Matches won` in `en-US.ftl` and `matches-won = Matchs gagnés` in `fr.ftl`:
 
 ```ts twoslash
-import {
-    LinkedRoles,
-    RecordType
-} from '@seedcord/plugin-linked-roles';
 // ---cut-start---
 import { Seedcord } from '@seedcord/gateway';
 import { I18n } from '@seedcord/plugin-i18n';
@@ -412,30 +406,14 @@ const seedcord = bot.attach('i18n', I18n);
 declare module '@seedcord/gateway' {
     interface PluginTypes {
         '@seedcord/plugin-i18n': {
-            messages: { 'level-name': {} };
+            messages: { 'matches-won': {} };
         };
     }
 }
-declare function levelOf(id: string): Promise<number>;
 // ---cut-end---
-
-export const Ranked = LinkedRoles.with({
-    records: {
-        level: {
-            type: RecordType.IntegerGreaterThanOrEqual,
-            name: 'Level',
-            description: 'Your level',
-            nameLocalizations: () =>
-                seedcord.i18n.localizations('level-name')
-        }
-    },
-    values: async ({ user }) => ({
-        metadata: { level: await levelOf(user.id) }
-    })
-});
+await seedcord.i18n.localizations('matches-won');
+// { 'en-US': 'Matches won', fr: 'Matchs gagnés' }
 ```
-
-Write `levelOf` to read the user's level from your game and [attach `Ranked` to the same bot](/plugins/linked-roles#attaching-the-plugin). When you change a translation, Linked Roles sends the updated records to Discord the next time the bot starts.
 
 ## Which language t uses
 

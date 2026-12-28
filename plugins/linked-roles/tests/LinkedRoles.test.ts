@@ -15,6 +15,7 @@ import { APP_ID, MapDriver, SERVER_URL_UNSET, TestHost } from './host';
 
 import type { LinkedRoleRecords, LinkedRolesOptions, LinkedRolesResult } from '#src/index';
 import type { SeenRequest } from './fakeDiscord';
+import type { LocalizationMap } from 'discord-api-types/v10';
 
 const level = { type: RecordType.IntegerGreaterThanOrEqual, name: 'Level', description: 'Your level' } as const;
 
@@ -73,7 +74,7 @@ async function botWith({
     onTestFinished(() => {
         env[Symbol.dispose]();
     });
-    linkedRoles.init();
+    await linkedRoles.init();
     return { linkedRoles, requests: discord.requests };
 }
 
@@ -107,12 +108,12 @@ describe('LinkedRoles startup', () => {
         keepTokens?: boolean;
     }
 
-    function initError({
+    async function initError({
         host,
         env = { DISCORD_CLIENT_SECRET: 's' },
         records = { level },
         keepTokens = false
-    }: Start = {}): unknown {
+    }: Start = {}): Promise<unknown> {
         const Attached = LinkedRoles.with({ records, keepTokens, values: () => ({ refuse: 'Not yet.' }) });
         const { linkedRoles } = new TestHost({ api: 'http://discord.test/api', ...host }).attach(
             'linkedRoles',
@@ -120,45 +121,64 @@ describe('LinkedRoles startup', () => {
         );
         using _env = bindEnv(Envapter, new PortableSource(env));
         try {
-            linkedRoles.init();
+            await linkedRoles.init();
             return undefined;
         } catch (error) {
             return error;
         }
     }
 
-    it("starts on the default in-memory `kv` when it doesn't keep tokens", () => {
-        expect(initError({ host: { kv: new MemoryDriver() } })).toBeUndefined();
+    it("starts on the default in-memory `kv` when it doesn't keep tokens", async () => {
+        expect(await initError({ host: { kv: new MemoryDriver() } })).toBeUndefined();
     });
 
-    it("stops when the bot doesn't set `server.url`", () => {
-        expect(initError({ host: { url: SERVER_URL_UNSET } })).toMatchObject({
+    it("stops when the bot doesn't set `server.url`", async () => {
+        expect(await initError({ host: { url: SERVER_URL_UNSET } })).toMatchObject({
             code: SeedcordErrorCode.CoreServerUrlUnset
         });
     });
 
-    it('stops when `DISCORD_CLIENT_SECRET` is unset', () => {
-        const error = initError({ env: {} });
+    it('stops when `DISCORD_CLIENT_SECRET` is unset', async () => {
+        const error = await initError({ env: {} });
 
         expect(error).toMatchObject({ code: SeedcordErrorCode.ConfigMissingEnv });
         expect(String(error)).toContain('DISCORD_CLIENT_SECRET');
     });
 
-    it("stops on records that break one of Discord's limits", () => {
-        const error = initError({ records: { 'top-level': level } });
+    it("stops on records that break one of Discord's limits", async () => {
+        const error = await initError({ records: { 'top-level': level } });
 
         expect(error).toMatchObject({ code: SeedcordErrorCode.PluginOptionsRejected });
         expect(String(error)).toContain('top-level');
     });
 
-    it('stops when it keeps tokens and `kv` is the default in-memory driver', () => {
-        expect(initError({ keepTokens: true, host: { kv: new MemoryDriver() } })).toMatchObject({
+    it("stops when a translation function returns text over Discord's limit", async () => {
+        const error = await initError({
+            records: { level: { ...level, descriptionLocalizations: () => Promise.resolve({ fr: 'x'.repeat(201) }) } }
+        });
+
+        expect(error).toMatchObject({ code: SeedcordErrorCode.PluginOptionsRejected });
+        expect(stripVTControlCharacters(String(error))).toContain(
+            'The fr text in descriptionLocalizations of the record level has 201 characters'
+        );
+    });
+
+    it('stops when a translation function throws', async () => {
+        const outOfDate = new Error('level-name is missing');
+
+        expect(
+            await initError({ records: { level: { ...level, nameLocalizations: () => Promise.reject(outOfDate) } } })
+        ).toBe(outOfDate);
+    });
+
+    it('stops when it keeps tokens and `kv` is the default in-memory driver', async () => {
+        expect(await initError({ keepTokens: true, host: { kv: new MemoryDriver() } })).toMatchObject({
             code: SeedcordErrorCode.PluginOAuthTokensInMemory
         });
     });
 
-    it('starts when it keeps tokens in a `kv` that saves them', () => {
-        expect(initError({ keepTokens: true })).toBeUndefined();
+    it('starts when it keeps tokens in a `kv` that saves them', async () => {
+        expect(await initError({ keepTokens: true })).toBeUndefined();
     });
 
     it('attaches as a class called `LinkedRoles`, the name that the logger shows', () => {
@@ -198,60 +218,50 @@ describe('LinkedRoles portal sync', () => {
         expect(requests).toHaveLength(afterFirst);
     });
 
-    it('resolves translations at ready and registers again only when the text changes', async () => {
-        const kv = new MapDriver();
-        let translations = { fr: 'Niveau', de: 'Stufe' };
-        const names = vi.fn(() => Promise.resolve(translations));
-        const options: Partial<Options> = {
-            records: {
-                level: {
-                    ...level,
-                    nameLocalizations: names,
-                    descriptionLocalizations: (core) => ({ fr: `Niveau sur ${core.url.hostname}` })
+    it('sends what the translation functions return', async () => {
+        const { linkedRoles, requests } = await botWith({
+            options: {
+                records: {
+                    level: {
+                        ...level,
+                        nameLocalizations: () => Promise.resolve({ fr: 'Niveau' }),
+                        descriptionLocalizations: () => ({ fr: 'Votre niveau' })
+                    }
                 }
             }
-        };
-        const first = await botWith({ host: { kv }, options });
-        expect(names).not.toHaveBeenCalled();
-        await first.linkedRoles.ready();
-        expect(bodiesSent(first.requests, 'PUT', RECORDS_ROUTE)).toEqual([
+        });
+
+        await linkedRoles.ready();
+
+        expect(bodiesSent(requests, 'PUT', RECORDS_ROUTE)).toEqual([
             [
                 {
                     key: 'level',
                     ...level,
-                    name_localizations: { fr: 'Niveau', de: 'Stufe' },
-                    description_localizations: { fr: 'Niveau sur bot.test' }
+                    name_localizations: { fr: 'Niveau' },
+                    description_localizations: { fr: 'Votre niveau' }
                 }
             ]
         ]);
-        translations = { de: 'Stufe', fr: 'Niveau' };
-        const same = await botWith({ host: { kv }, options });
-        await same.linkedRoles.ready();
-        expect(sent(same.requests, 'PUT', RECORDS_ROUTE)).toHaveLength(0);
-        expect(sent(same.requests, 'PATCH', '/applications/@me')).toHaveLength(0);
-
-        translations = { de: 'Stufe', fr: 'Rang' };
-        const changed = await botWith({ host: { kv }, options });
-        await changed.linkedRoles.ready();
-        expect(bodiesSent(changed.requests, 'PUT', RECORDS_ROUTE)).toEqual([
-            [expect.objectContaining({ name_localizations: { de: 'Stufe', fr: 'Rang' } })]
-        ]);
     });
 
-    it('logs an invalid translation without sending the records', async () => {
-        using logs = captureLogs();
-        const { linkedRoles, requests } = await botWith({
-            options: { records: { level: { ...level, descriptionLocalizations: () => ({ fr: 'x'.repeat(201) }) } } }
-        });
-        await linkedRoles.ready();
-        expect(logs.at('error')).toHaveLength(1);
-        const message: unknown = expect.toSatisfy((text: string) =>
-            stripVTControlCharacters(text).includes('fr description of the record level')
-        );
-        expect(logs.argsAt('error')).toEqual([
-            expect.objectContaining({ code: SeedcordErrorCode.PluginOptionsRejected, message })
+    it('registers the records again after a translation changes, but not after only their order does', async () => {
+        const kv = new MapDriver();
+        const startWith = async (translations: LocalizationMap): Promise<unknown[]> => {
+            const { linkedRoles, requests } = await botWith({
+                host: { kv },
+                options: { records: { level: { ...level, nameLocalizations: () => translations } } }
+            });
+            await linkedRoles.ready();
+            return bodiesSent(requests, 'PUT', RECORDS_ROUTE);
+        };
+
+        await startWith({ fr: 'Niveau', de: 'Stufe' });
+
+        expect(await startWith({ de: 'Stufe', fr: 'Niveau' })).toEqual([]);
+        expect(await startWith({ de: 'Stufe', fr: 'Rang' })).toEqual([
+            [expect.objectContaining({ name_localizations: { de: 'Stufe', fr: 'Rang' } })]
         ]);
-        expect(requests).toHaveLength(0);
     });
 
     it('registers the records again after one changed', async () => {

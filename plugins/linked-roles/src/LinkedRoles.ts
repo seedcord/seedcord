@@ -51,7 +51,7 @@ export interface LinkedRolesOptions<
     TKeep extends boolean = false
 > {
     /** The values that a server can set role requirements on, by key. Discord takes 5 at most. */
-    records: TRecords & NoInfer<RecordProblems<TRecords>>;
+    records: TRecords & RecordProblems<TRecords>;
     /**
      * Scopes to request when a user connects, like `'connections'` to read their GitHub account. The
      * plugin always adds `identify` and `role_connections.write`.
@@ -150,7 +150,7 @@ export abstract class LinkedRoles<
 > extends Plugin {
     protected abstract readonly options: LinkedRolesOptions<TRecords, TScopes, TKeep>;
 
-    #recordSet?: RecordSet<TRecords> | undefined;
+    #recordSet?: Promise<RecordSet<TRecords>> | undefined;
     // typed with every scope because typescript can't resolve a typed call's arguments while `TScopes`
     // is still a type parameter
     #built?: OAuthClient<OAuthScope> | undefined;
@@ -198,13 +198,15 @@ export abstract class LinkedRoles<
      * @throws A **SeedcordError** when `server.url` or `DISCORD_CLIENT_SECRET` isn't set.
      * @throws A **SeedcordTypeError** when the records break one of Discord's limits.
      * @throws A **SeedcordTypeError** when `keepTokens` is on and the bot's `kv` keeps everything in memory.
+     * @throws Whatever your `nameLocalizations` and `descriptionLocalizations` functions throw.
      */
-    public override init(): void {
+    public override async init(): Promise<void> {
         // read here only to fail at startup when one is missing. otherwise the first visitor gets an error
         void this.core.url;
         void discordClientSecret();
 
-        const problem = this.#records().firstProblem();
+        const records = await this.#records();
+        const problem = records.firstProblem();
         if (problem !== undefined) this.rejectOptions(problem);
 
         if (this.#keepsTokens && this.kv.driver instanceof MemoryDriver) {
@@ -239,12 +241,12 @@ export abstract class LinkedRoles<
 
     async #syncRecords(portal: KvCollection<string>, verifyUrl: string): Promise<void> {
         const { applicationId } = this.core;
-        const records = await this.#records().recordsBody(this.core);
-        if (typeof records === 'string') this.rejectOptions(records);
-        const wanted = JSON.stringify({ applicationId, records, verifyUrl });
+        const records = await this.#records();
+        const body = records.recordsBody();
+        const wanted = JSON.stringify({ applicationId, records: body, verifyUrl });
         if ((await portal.get('synced')) === wanted) return;
 
-        await this.core.rest.put(Routes.applicationRoleConnectionMetadata(applicationId), { body: records });
+        await this.core.rest.put(Routes.applicationRoleConnectionMetadata(applicationId), { body });
         await this.core.rest.patch(Routes.currentApplication(), {
             body: { role_connections_verification_url: verifyUrl } satisfies RESTPatchCurrentApplicationJSONBody
         });
@@ -343,7 +345,8 @@ export abstract class LinkedRoles<
             asUser: asUser as UserCalls<TScopes | 'role_connections.write'>
         });
         if ('refuse' in returned) return { kind: 'refused', user, message: returned.refuse };
-        await asUser.setRoleConnection(this.#records().connectionBody(returned));
+        const records = await this.#records();
+        await asUser.setRoleConnection(records.connectionBody(returned));
         return { kind: 'connected', user, connection: returned };
     }
 
@@ -360,8 +363,8 @@ export abstract class LinkedRoles<
         return this.options.keepTokens === true;
     }
 
-    #records(): RecordSet<TRecords> {
-        this.#recordSet ??= new RecordSet<TRecords>(this.options.records);
+    #records(): Promise<RecordSet<TRecords>> {
+        this.#recordSet ??= RecordSet.from<TRecords>(this.options.records);
         return this.#recordSet;
     }
 

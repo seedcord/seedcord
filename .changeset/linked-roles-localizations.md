@@ -2,4 +2,4 @@
 '@seedcord/plugin-linked-roles': minor
 ---
 
-`nameLocalizations` and `descriptionLocalizations` now accept functions that return translations after all plugins initialize. When a translation changes, the bot sends the updated records to Discord on its next start.
+`nameLocalizations` and `descriptionLocalizations` on a Linked Roles record can now be functions, so you can read the translations from your Fluent files with `i18n.localizations()`. The plugin calls them once while the bot starts.
