@@ -61,7 +61,7 @@ Without a [kv driver](/plugins/tasks-production#restarting-your-bot), the task f
 
 ## Showing when a task runs next
 
-`nextRun()` returns the time of the next run as a `Date`. It returns `null` after the task's last run and while the task is paused. Under [`seedcord dev`](/plugins/tasks#tasks-in-development), that's every cron job until you call `resume()`.
+`nextRun()` returns the time of the next run as a `Date`. It returns `null` after the task's last run and while the task is paused. Under [`seedcord dev`](/plugins/tasks#tasks-in-development), that's every cron job until you call `resume()`, unless you set [`runInDev`](ref:plugin-tasks/TasksOptions.runInDev) to `true`.
 
 ```ts twoslash title="src/handlers/DigestNext.ts"
 // ---cut-start---

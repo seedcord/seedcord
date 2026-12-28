@@ -9,7 +9,7 @@ Once your bot is live, every deploy restarts it, sometimes in the middle of a ru
 
 Without a [kv driver](/built-ins/drivers), every cron job loses its state when your bot restarts. The task follows its [`paused`](ref:plugin-tasks/TaskOptions.paused) option again, and its run count starts from zero. To keep that state, set `kv` in your bot's config to a driver.
 
-With a driver, the plugin saves three things for each cron job: how many times it ran, when it last ran, and your last call to `pause()` or `resume()`. If a task with `maxRuns: 2` ran once before the restart, it runs just once more.
+With a driver, the plugin saves three things for each cron job: how many times it ran, when it last ran, and your last call to `pause()` or `resume()`. For example, if a task with [`maxRuns: 2`](ref:plugin-tasks/TaskOptions.maxRuns) ran once before the restart, it runs just once more.
 
 <Callout type="tip">
 
@@ -25,7 +25,7 @@ What a task keeps also depends on what you change in its code before the restart
 
 | what you do | what happens to the task |
 | --- | --- |
-| change its key (the class name, unless you set `key`) or the key you passed to `attach()` | it starts over, like a new task |
+| change its key (the class name, unless you set [`key`](ref:plugin-tasks/TaskOptions.key)) or the key you passed to `attach()` | it starts over, like a new task |
 | change its pattern | its run count starts from zero. If you paused it, it's still paused |
 | remove it, then add it back later | it continues from its old state |
 

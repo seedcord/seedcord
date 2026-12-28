@@ -8,7 +8,7 @@ Some of your bot's work doesn't start from a command, like a digest every mornin
 [`@seedcord/plugin-tasks`](ref:plugin-tasks) does that work for you. You write each piece of work as a class in a folder, and the plugin runs it. A class like that is a _task_, and it can run in two ways:
 
 - A **cron job** runs again and again on a pattern, like every five minutes. This page is about cron jobs.
-- A **scheduled task** runs once at a later time, like an unban a day after a tempban. [Scheduling jobs](/plugins/tasks-scheduling) shows how.
+- A **scheduled task** [runs once at a later time](/plugins/tasks-scheduling), like an unban a day after a tempban.
 
 <Shell add="@seedcord/plugin-tasks" />
 
@@ -33,7 +33,7 @@ export default seedcord;
 
 The plugin loads every task in `./tasks`. It starts them once the bot is ready, and stops them when the bot shuts down.
 
-[`Tasks`](ref:plugin-tasks/Tasks) works on a gateway bot and on an http bot that runs on a server. It needs a process that keeps running, so TS flags the same `attach` call on an http bot for [Cloudflare Workers](/build/workers).
+[`Tasks`](ref:plugin-tasks/Tasks) works on a gateway bot and on an http bot that runs on a server. It needs a process that keeps running, so TS flags the same [`attach`](ref:gateway/Seedcord.attach) call on an http bot for [Cloudflare Workers](/build/workers).
 
 {/* prettier-ignore-start */}
 
@@ -162,10 +162,10 @@ You can pass any of these options after the pattern.
 | --- | --- |
 | [`key`](ref:plugin-tasks/TaskOptions.key) | sets the task's key. Defaults to the class name |
 | [`timezone`](ref:plugin-tasks/TaskOptions.timezone) | sets the timezone for this task. Defaults to the plugin's `timezone` |
-| [`protect`](ref:plugin-tasks/TaskOptions.protect) | skips a cron or `trigger()` run if the last run hasn't finished. Defaults to `true`. See [When a run takes too long](/plugins/tasks-production#when-a-run-takes-too-long) |
+| [`protect`](ref:plugin-tasks/TaskOptions.protect) | skips a cron or `trigger()` run if [the last run hasn't finished](/plugins/tasks-production#when-a-run-takes-too-long). Defaults to `true` |
 | [`paused`](ref:plugin-tasks/TaskOptions.paused) | starts the task paused. Defaults to `false`. To start it, [call `resume()`](/plugins/tasks-control#pausing-a-task) |
 | [`maxRuns`](ref:plugin-tasks/TaskOptions.maxRuns) | stops the pattern after this many runs. Skipped matches, `trigger()` and scheduled jobs don't count |
-| [`every`](ref:plugin-tasks/TaskOptions.every) | sets the shortest gap between two runs, in whole seconds, like `'90s'` or `'5m'`. [Spacing runs](#spacing-runs) has a sample |
+| [`every`](ref:plugin-tasks/TaskOptions.every) | sets [the shortest gap between two runs](#spacing-runs), in whole seconds, like `'90s'` or `'5m'` |
 | [`startAt`](ref:plugin-tasks/TaskOptions.startAt) | a `Date` or date string. The pattern doesn't start any runs before it |
 | [`stopAt`](ref:plugin-tasks/TaskOptions.stopAt) | a `Date` or date string. The pattern doesn't start any runs after it |
 
@@ -193,7 +193,7 @@ export class Poll extends Task {
 Here's what happens to those 90 seconds when you restart the bot or pause `Poll`:
 
 - **You restart the bot 30 seconds after a run.** `Poll` waits the other 60 seconds. You need a [kv driver](/plugins/tasks-production#restarting-your-bot) for this. Without one, `Poll` runs at its next match.
-- **You pause `Poll` and call `resume()`.** It runs at its next match, then every 90 seconds from there.
+- **You pause `Poll`.** To start it again, call [`resume()`](ref:plugin-tasks/Tasks.resume). It then runs at its next match, and every 90 seconds from there.
 
 ## What a task can read
 
@@ -225,7 +225,7 @@ To report every failed run in one place, for example to Sentry, you can [subscri
 
 The plugin pauses every cron job under `seedcord dev` and doesn't run scheduled jobs, so a task only changes the data you're debugging when you run it. [`schedule()`](ref:plugin-tasks/Tasks.schedule) still stores a job. If you then start the bot outside dev on the same kv store, the job runs when it's due. An overdue job runs right away.
 
-To run a task without data while you test it, call [`trigger()`](ref:plugin-tasks/Tasks.trigger) [from a handler](/plugins/tasks-control#running-a-task-now). To let it run on its pattern until the bot restarts, call [`resume()`](ref:plugin-tasks/Tasks.resume) the same way.
+To run a task without data while you test it, call [`trigger()`](ref:plugin-tasks/Tasks.trigger) [from a handler](/plugins/tasks-control#running-a-task-now). To let it run on its pattern until the bot restarts, call `resume()` the same way.
 
 `trigger()` can't run a task that declares data. To run those under dev, pass `runInDev: true` to the plugin. It then runs every task the way it does outside dev:
 
