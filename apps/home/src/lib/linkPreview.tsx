@@ -10,7 +10,7 @@ import {
 } from '@seedcord/ui/cards';
 import { readTimeLabel } from '@seedcord/ui/markdown';
 import { GUIDE } from '@seedcord/ui/site';
-import { Section, TextDisplay, Thumbnail } from 'discord-component-embed';
+import { MediaGallery, MediaGalleryItem, Section, TextDisplay, Thumbnail } from 'discord-component-embed';
 
 import { BLOG_DESCRIPTION, BLOG_NAME } from '#lib/blog/about';
 import { joinList } from '#lib/blog/summary';
@@ -29,11 +29,21 @@ const homeFold = (label: string, description: string, blocks: readonly string[])
     description
 });
 
+const VIDEO_FOLD: PreviewFold = {
+    label: 'Watch the intro',
+    content: (
+        <MediaGallery>
+            <MediaGalleryItem url={`${CDN_URL}/assets/seedcord-promo-embed.mp4`} />
+        </MediaGallery>
+    )
+};
+
 const HOME_FOLDS: readonly PreviewFold[] = [
+    VIDEO_FOLD,
     homeFold('Typed end to end', 'Slash options, custom ids, and reusable checks', [
-        `A typo in an ${guideLink('option name', '/commands/options/')} is a compile error.`,
+        'A typo in an option name is a compile error.',
         codeBlock("const category = this.options.getString('category');\n//    ^?  'books' | 'films'"),
-        `${guideLink('Custom ids', '/components/custom-ids/')} pack your fields tightly and return them typed.`,
+        'Custom ids pack your fields tightly and return them typed.',
         codeBlock(
             [
                 "const Ticket = new CustomId('ticket')",
@@ -41,13 +51,13 @@ const HOME_FOLDS: readonly PreviewFold[] = [
                 "    .oneOf('action', ['close', 'reopen']);"
             ].join('\n')
         ),
-        `${guideLink('Checks', '/checks/gates/')} cover permissions, roles, cooldowns, or your own.`,
+        'Checks cover permissions, roles, cooldowns, or your own.',
         codeBlock("@Gated(GuildOnly(), Cooldown('30s'))\n@SlashRoute('search')")
     ]),
     homeFold('Runs on Vite, over gateway or HTTP', 'Hot reload, any Vite plugin, and web pages', [
-        `- ${guideLink('Hot reload', '/tooling/hot-reload/')} swaps in a handler when you save it.`,
-        `- Import YAML, SQL, or anything a ${guideLink('Vite plugin', '/build/vite-plugins/')} can load.`,
-        `- Serve ${guideLink('web pages', '/writing-plugins/web-requests/')} in React, Vue or Svelte.`,
+        '- Hot reload swaps in a handler when you save it.',
+        '- Import YAML, SQL, or anything a Vite plugin can load.',
+        '- Serve web pages in React, Vue or Svelte.',
         `- Run it over ${guideLink('gateway or http', '/gateway-or-http/')}. Http bots also run on Cloudflare Workers.`
     ]),
     homeFold('Your agent can build, run, and fix your bot', 'All from its terminal', [
@@ -60,13 +70,18 @@ const HOME_FOLDS: readonly PreviewFold[] = [
 ];
 
 const BLOG_LINK: PreviewLink = { emoji: PREVIEW_EMOJI.blog, label: 'Blog', url: canonicalUrl(BLOG_PATH) };
+const YOUTUBE_LINK: PreviewLink = {
+    emoji: PREVIEW_EMOJI.youtube,
+    label: 'YouTube',
+    url: 'https://youtu.be/aJfnxA7LBC4'
+};
 
 export const HOME_PREVIEW = {
     accent: SITE_ACCENT.home,
     title: SITE_NAME,
     titleEmoji: PREVIEW_EMOJI.seedcord,
     body: `${SITE_OPENING}. Hard to get wrong, by you or your agent.`,
-    menu: [{ links: [SITE_LINK.guide, SITE_LINK.docs, BLOG_LINK, SITE_LINK.github] }],
+    menu: [{ links: [SITE_LINK.guide, SITE_LINK.docs, BLOG_LINK, SITE_LINK.github, YOUTUBE_LINK] }],
     bannerUrl: `${CDN_URL}/assets/banner-2.webp`,
     folds: [HOME_FOLDS]
 } satisfies PreviewCardProps;

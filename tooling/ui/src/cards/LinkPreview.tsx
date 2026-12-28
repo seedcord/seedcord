@@ -31,6 +31,7 @@ export const PREVIEW_EMOJI = {
     markdown: '<:sc_markdown:1555953243568480256>',
     npm: '<:sc_npm:1555953242540736532>',
     discord: '<:sc_discord:1586113577918529576>',
+    youtube: '<:sc_youtube:1587247282313633993>',
     dce: '<:sc_dce:1586113585296445520>',
     edit: '<:sc_edit:1586113579357176040>',
     next: '<:sc_next:1586113581194416219>',
