@@ -16,21 +16,21 @@ export function Plugins(): ReactNode {
                 <h2 className={cn(SECTION_HEADING)}>
                     Write your own Plugin.
                     <br />
-                    Reach it from <span className={cn('text-(--flesh-deep)')}>every handler</span>.
+                    Reach it from <span className={cn('text-(--poster-red)')}>every handler</span>.
                 </h2>
                 <div className={cn('min-w-0')}>
-                    <p className={cn('text-lg/snug font-medium text-(--seed-dark)/85')}>
+                    <p className={cn('text-lg/snug font-medium text-(--text)/85')}>
                         A plugin extends seedcord with whatever your bot needs, like cron jobs, translations, a webhook
                         endpoint, or a client for another API. Extend{' '}
                         <Code className={cn(CODE_MARK_LIGHT)}>Plugin</Code> and give it a key when you attach it.
                     </p>
-                    <p className={cn('mt-4 text-lg/snug font-medium text-(--seed-dark)/85')}>
+                    <p className={cn('mt-4 text-lg/snug font-medium text-(--text)/85')}>
                         That key becomes a property on the same object every handler already carries.{' '}
                         <Code className={cn(CODE_MARK_LIGHT)}>seedcord codegen</Code> writes its type, so{' '}
                         <Code className={cn(CODE_MARK_LIGHT)}>this.core.github.stars()</Code> compiles wherever you need
                         it.
                     </p>
-                    <p className={cn('mt-4 text-lg/snug font-medium text-(--seed-dark)/85')}>
+                    <p className={cn('mt-4 text-lg/snug font-medium text-(--text)/85')}>
                         A plugin runs on both transports, and on Cloudflare Workers unless it needs a server. You can
                         publish it to npm, and any other bot can attach it the same way.
                     </p>

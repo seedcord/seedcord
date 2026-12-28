@@ -86,7 +86,9 @@ function Group({ combinator, rule, passes, children }: GroupProps): ReactNode {
         <div
             className={cn(
                 'rounded-sm border-[3px] px-4 pt-3 pb-4 motion-safe:transition-colors motion-safe:duration-200',
-                passes ? 'border-(--pith) bg-(--seed-dark)/25' : 'border-dashed border-(--pith)/50'
+                passes
+                    ? 'border-(--poster-rule-pith) bg-(--seed-dark)/25'
+                    : 'border-dashed border-(--poster-rule-pith)/50'
             )}
         >
             <p className={cn('flex flex-wrap items-baseline gap-x-2')}>

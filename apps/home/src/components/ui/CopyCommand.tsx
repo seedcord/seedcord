@@ -36,7 +36,7 @@ function spawnParticle(container: HTMLElement, isSeed: boolean, pulpColor: strin
     particle.style.width = `${isSeed ? SEED_WIDTH_PX : PULP_SIZE_PX}px`;
     particle.style.height = `${isSeed ? SEED_HEIGHT_PX : PULP_SIZE_PX}px`;
     particle.style.borderRadius = isSeed ? '9999px' : '1px';
-    particle.style.background = isSeed ? 'var(--seed-dark)' : pulpColor;
+    particle.style.background = isSeed ? 'var(--text)' : pulpColor;
     particle.style.willChange = 'transform, opacity';
     container.append(particle);
 
@@ -150,7 +150,7 @@ export function CopyCommand({
                     void copy();
                 }}
                 className={cn(
-                    'font-mono-code relative cursor-pointer rounded-sm bg-(--seed-dark) px-2 py-1 text-sm text-(--pith)',
+                    'font-mono-code relative cursor-pointer rounded-sm bg-(--poster-chip) px-2 py-1 text-sm text-(--pith)',
                     pressable,
                     'hover:bg-(--flesh-deep)',
                     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--rind)',

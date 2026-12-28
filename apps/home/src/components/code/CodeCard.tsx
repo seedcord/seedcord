@@ -50,9 +50,9 @@ export async function CodeCard({
     return (
         <figure
             className={cn(
-                'code-card min-w-0 overflow-hidden rounded-sm bg-(--seed-dark)',
+                'code-card min-w-0 overflow-hidden rounded-sm bg-(--poster-panel)',
                 scrolls &&
-                    tw`relative flex flex-col after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-24 after:bg-linear-to-t after:from-(--seed-dark) after:from-15%`,
+                    tw`relative flex flex-col after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-24 after:bg-linear-to-t after:from-(--poster-panel) after:from-15%`,
                 className
             )}
         >

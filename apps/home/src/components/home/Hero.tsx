@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 
 export function Hero(): ReactNode {
     return (
-        <section className={cn('relative overflow-hidden bg-(--pith)')}>
+        <section className={cn('relative overflow-hidden bg-(--bg)')}>
             <div
                 className={cn(
                     'mx-auto grid max-w-(--shell-max) items-center gap-x-8 gap-y-6 px-5 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:py-16',
@@ -19,34 +19,34 @@ export function Hero(): ReactNode {
             >
                 <div
                     className={cn(
-                        'font-mono-code hidden items-center gap-2 justify-self-start rounded-sm bg-(--seed-dark) px-3 py-1.5 text-sm font-semibold text-(--pith) sm:inline-flex lg:col-span-2'
+                        'font-mono-code hidden items-center gap-2 justify-self-start rounded-sm bg-(--poster-chip) px-3 py-1.5 text-sm font-semibold text-(--pith) sm:inline-flex lg:col-span-2'
                     )}
                 >
                     typescript · gateway/http framework and library
                 </div>
                 <h1
                     className={cn(
-                        'font-display text-(length:--hero-h1) leading-(--hero-line) font-semibold tracking-tight text-balance text-(--seed-dark) lg:col-span-2'
+                        'font-display text-(length:--hero-h1) leading-(--hero-line) font-semibold tracking-tight text-balance text-(--text) lg:col-span-2'
                     )}
                 >
                     The whole Discord bot, <br className={cn('max-lg:hidden')} />
-                    <span className={cn('text-(--rind-deep)')}>typed</span>{' '}
+                    <span className={cn('text-(--poster-green)')}>typed</span>{' '}
                     <span className={cn('whitespace-nowrap')}>
-                        <span className={cn('text-(--flesh-deep)')}>end to end</span>.
+                        <span className={cn('text-(--poster-red)')}>end to end</span>.
                     </span>
                 </h1>
                 <div className={cn('relative z-10 lg:self-start')}>
                     <p
                         className={cn(
-                            'font-display max-w-xl text-xl/tight font-semibold text-pretty text-(--seed-dark) sm:text-2xl/tight md:text-3xl'
+                            'font-display max-w-xl text-xl/tight font-semibold text-pretty text-(--text) sm:text-2xl/tight md:text-3xl'
                         )}
                     >
                         Easy to write correctly,{' '}
-                        <span className={cn('whitespace-nowrap text-(--rind-deep)')}>by hand</span> or with{' '}
-                        <span className={cn('whitespace-nowrap text-(--flesh-deep)')}>your coding agent</span>.
+                        <span className={cn('whitespace-nowrap text-(--poster-green)')}>by hand</span> or with{' '}
+                        <span className={cn('whitespace-nowrap text-(--poster-red)')}>your coding agent</span>.
                     </p>
-                    <p className={cn('mt-5 max-w-xl text-lg/snug font-medium text-(--seed-dark)/85 md:text-xl')}>
-                        <span className={cn('font-semibold text-(--seed-dark) sm:hidden')}>
+                    <p className={cn('mt-5 max-w-xl text-lg/snug font-medium text-(--text)/85 md:text-xl')}>
+                        <span className={cn('font-semibold text-(--text) sm:hidden')}>
                             The TypeScript framework for gateway and http Discord bots.{' '}
                         </span>
                         A wrong route or option name is a compile error. Every command, component, and event goes to a

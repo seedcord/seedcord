@@ -43,7 +43,7 @@ function PostLink({ href, children }: { href: string; children?: ReactNode }): R
         <SiteLink
             href={href}
             className={cn(
-                'font-semibold text-(--flesh-deep) underline decoration-2 underline-offset-2 hover:text-(--seed-dark)'
+                'font-semibold text-(--poster-red) underline decoration-2 underline-offset-2 hover:text-(--text)'
             )}
         >
             {children}
@@ -66,7 +66,7 @@ function PostImage({ src, alt, width, height }: PostImageProps): ReactElement {
             alt={alt}
             width={Number(width)}
             height={Number(height)}
-            className={cn(MEDIA, 'h-auto w-full rounded-sm bg-(--seed-dark)')}
+            className={cn(MEDIA, 'h-auto w-full rounded-sm bg-(--poster-panel)')}
         />
     );
 }
@@ -84,15 +84,15 @@ function headingFor(tag: keyof typeof HEADINGS): (props: ComponentProps<'h2'>) =
                 {...props}
                 as={tag}
                 wrapperClassName={HEADINGS[tag].className}
-                className={cn('font-display scroll-mt-24 font-semibold tracking-tight text-(--seed-dark)')}
+                className={cn('font-display scroll-mt-24 font-semibold tracking-tight text-(--text)')}
                 anchorSize={HEADINGS[tag].anchorSize}
-                anchorClassName={cn('text-(--seed-dark)/40 hover:text-(--flesh-deep)')}
+                anchorClassName={cn('text-(--text)/40 hover:text-(--poster-red)')}
             />
         );
     };
 }
 
-const PROSE = tw`text-lg/relaxed text-(--seed-dark)/85`;
+const PROSE = tw`text-lg/relaxed text-(--text)/85`;
 
 export const mdxComponents = {
     pre: Fence,
@@ -102,23 +102,20 @@ export const mdxComponents = {
     h4: headingFor('h4'),
     p: (props) => <p {...props} className={cn(PROSE)} />,
     a: PostLink,
-    strong: (props) => <strong {...props} className={cn('font-semibold text-(--seed-dark)')} />,
+    strong: (props) => <strong {...props} className={cn('font-semibold text-(--text)')} />,
     ul: (props) => <ul {...props} className={cn(PROSE, 'list-disc space-y-1 ps-6')} />,
     ol: (props) => <ol {...props} className={cn(PROSE, 'list-decimal space-y-1 ps-6')} />,
     blockquote: (props) => (
-        <blockquote
-            {...props}
-            className={cn('border-s-[3px] border-(--flesh-deep) ps-5 [&>p]:text-(--seed-dark)/70')}
-        />
+        <blockquote {...props} className={cn('border-s-[3px] border-(--poster-red) ps-5 [&>p]:text-(--text)/70')} />
     ),
-    hr: (props) => <hr {...props} className={cn('my-4 border-t-[3px] border-(--seed-dark)/15')} />,
+    hr: (props) => <hr {...props} className={cn('my-4 border-t-[3px] border-(--text)/15')} />,
     table: (props) => (
         <div className={cn(MEDIA, 'overflow-x-auto rounded-sm')}>
             <table {...props} className={cn('w-full border-collapse text-left text-base')} />
         </div>
     ),
-    thead: (props) => <thead {...props} className={cn('bg-(--seed-dark) text-(--pith)')} />,
-    tbody: (props) => <tbody {...props} className={cn('divide-y-[1.5px] divide-(--seed-dark)/15')} />,
+    thead: (props) => <thead {...props} className={cn('bg-(--poster-panel) text-(--pith)')} />,
+    tbody: (props) => <tbody {...props} className={cn('divide-y-[1.5px] divide-(--text)/15')} />,
     th: (props) => <th {...props} className={cn('px-4 py-2 text-sm font-semibold')} />,
     td: (props) => <td {...props} className={cn('px-4 py-2 align-top')} />,
     img: PostImage

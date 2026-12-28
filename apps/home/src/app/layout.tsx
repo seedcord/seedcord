@@ -1,5 +1,5 @@
 import { BRAND_COLORS } from '@seedcord/brand';
-import { AgentLinks, cn, MotionProvider, ScrollToTopButton, SkipLink } from '@seedcord/ui';
+import { AgentLinks, cn, MotionProvider, ScrollToTopButton, SkipLink, ThemeProvider } from '@seedcord/ui';
 import { HOME_URL, seedcordJsonLd } from '@seedcord/ui/site';
 import { JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 
@@ -54,7 +54,8 @@ interface RootLayoutProps {
 
 function RootLayout({ children }: RootLayoutProps): ReactNode {
     return (
-        <html lang="en">
+        // next-themes sets data-theme on html before react hydrates
+        <html lang="en" suppressHydrationWarning>
             <body
                 // extensions mutate body attributes before react hydrates
                 suppressHydrationWarning
@@ -62,10 +63,12 @@ function RootLayout({ children }: RootLayoutProps): ReactNode {
             >
                 <AgentLinks site="home" />
                 <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-                <SkipLink />
-                <ConsoleGreeting />
-                <MotionProvider>{children}</MotionProvider>
-                <ScrollToTopButton variant="poster" />
+                <ThemeProvider>
+                    <SkipLink />
+                    <ConsoleGreeting />
+                    <MotionProvider>{children}</MotionProvider>
+                    <ScrollToTopButton variant="poster" />
+                </ThemeProvider>
             </body>
         </html>
     );

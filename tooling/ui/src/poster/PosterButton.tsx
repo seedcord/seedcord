@@ -28,11 +28,11 @@ const VARIANTS = {
     },
     outline: {
         socket: 'bg-(--poster-socket)',
-        button: 'border-3 border-(--poster-rule) bg-(--pith) text-(--seed-dark)'
+        button: 'border-3 border-(--poster-rule) bg-(--poster-button) text-(--text)'
     },
     ink: {
         socket: null,
-        button: 'font-mono-code bg-(--seed-dark) px-3 py-1.5 text-sm text-(--pith) hover:bg-(--flesh-deep)'
+        button: 'font-mono-code bg-(--poster-chip) px-3 py-1.5 text-sm text-(--pith) hover:bg-(--flesh-deep)'
     }
 } as const;
 

@@ -30,18 +30,18 @@ function PostRow({ post }: { post: PostSummary }): ReactNode {
                     created={post.created}
                     edited={post.edited}
                     minutes={post.minutes}
-                    className={cn('text-(--flesh-deep)')}
+                    className={cn('text-(--poster-red)')}
                 />
                 <h2
                     className={cn(
-                        'font-display text-[clamp(1.6rem,3vw,2.2rem)] leading-[1.05] font-semibold tracking-tight text-(--seed-dark) group-hover:text-(--flesh-deep)'
+                        'font-display text-[clamp(1.6rem,3vw,2.2rem)] leading-[1.05] font-semibold tracking-tight text-(--text) group-hover:text-(--poster-red)'
                     )}
                 >
                     <Link href={post.url} className={cn('after:absolute after:inset-0')}>
                         {post.title}
                     </Link>
                 </h2>
-                <p className={cn('text-base/relaxed text-(--seed-dark)/75 sm:text-lg/relaxed')}>{post.description}</p>
+                <p className={cn('text-base/relaxed text-(--text)/75 sm:text-lg/relaxed')}>{post.description}</p>
                 <Byline authors={post.authors} className={cn('relative z-10 w-fit text-sm')} />
             </div>
             {post.thumbnail ? (
@@ -74,7 +74,7 @@ export default async function BlogPage(): Promise<ReactNode> {
                 <PosterSection ground="pith">
                     <div className={cn('grid grid-cols-[1fr_auto] gap-x-6')}>
                         <h1 className={cn(SECTION_HEADING_LG)}>
-                            The <span className={cn('text-(--flesh-deep)')}>blog.</span>
+                            The <span className={cn('text-(--poster-red)')}>blog.</span>
                         </h1>
                         <PosterButton
                             variant="ink"
@@ -89,18 +89,18 @@ export default async function BlogPage(): Promise<ReactNode> {
                         </PosterButton>
                         <p
                             className={cn(
-                                'col-span-2 mt-5 max-w-2xl text-lg/snug font-medium text-(--seed-dark)/80 sm:col-span-1 sm:col-start-1 sm:row-start-2 md:text-xl/snug'
+                                'col-span-2 mt-5 max-w-2xl text-lg/snug font-medium text-(--text)/80 sm:col-span-1 sm:col-start-1 sm:row-start-2 md:text-xl/snug'
                             )}
                         >
                             {BLOG_DESCRIPTION}
                         </p>
                     </div>
                     {posts.length === 0 ? (
-                        <p className={cn('mt-10 blk rounded-sm p-7 text-(--seed-dark)/70 rule')}>
+                        <p className={cn('mt-10 blk rounded-sm p-7 text-(--text)/70 rule')}>
                             The first post is on its way.
                         </p>
                     ) : (
-                        <ol className={cn('mt-10 blk divide-y divide-(--seed-dark)/25 rounded-sm bg-(--pith) rule')}>
+                        <ol className={cn('mt-10 blk divide-y divide-(--text)/25 rounded-sm bg-(--bg) rule')}>
                             {posts.map((post) => (
                                 <PostRow key={post.slug} post={post} />
                             ))}

@@ -39,7 +39,10 @@ export function BeforeAfter(): ReactNode {
                 )}
             >
                 {GONE.map((item) => (
-                    <div key={item.what} className={cn('max-lg:py-2.5 lg:border-t-[3px] lg:border-(--pith) lg:pt-3')}>
+                    <div
+                        key={item.what}
+                        className={cn('max-lg:py-2.5 lg:border-t-[3px] lg:border-(--poster-rule-pith) lg:pt-3')}
+                    >
                         <dt
                             className={cn(
                                 'lg:font-display font-semibold max-lg:inline max-lg:after:content-["."] lg:text-lg'

@@ -1,6 +1,5 @@
 'use client';
 
-import { cn } from 'cn';
 import { MonitorSmartphone, MoonStar, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
@@ -10,7 +9,7 @@ import { Button } from '#src/primitives/Button';
 
 import type { ReactElement } from 'react';
 
-export function ThemeToggle(): ReactElement {
+export function ThemeToggle({ className }: { className?: string }): ReactElement {
     const { resolvedTheme, setTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
 
@@ -27,7 +26,7 @@ export function ThemeToggle(): ReactElement {
                 size="icon"
                 aria-label="Toggle theme"
                 title="Toggle theme"
-                className={cn('text-(--text)')}
+                className={className}
                 disabled
             >
                 <Icon icon={MonitorSmartphone} size={18} />
@@ -45,7 +44,7 @@ export function ThemeToggle(): ReactElement {
             onClick={() => setTheme(isDark ? 'light' : 'dark')}
             aria-label={label}
             title={label}
-            className={cn('text-(--text)')}
+            className={className}
         >
             <Icon icon={isDark ? Sun : MoonStar} size={18} />
         </Button>

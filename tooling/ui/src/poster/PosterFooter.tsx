@@ -28,19 +28,17 @@ export function PosterFooter({
     linkAs: Link = PlainLink
 }: PosterFooterProps): ReactNode {
     return (
-        <footer className={cn('border-t-[3px] border-(--seed-dark) bg-(--pith)')}>
+        <footer className={cn('border-t-[3px] border-(--poster-rule) bg-(--bg)')}>
             <div className={cn('mx-auto max-w-(--shell-max) px-5 py-8 lg:py-14')}>
                 <div className={cn('flex flex-col gap-7 lg:flex-row lg:justify-between lg:gap-10')}>
                     <div className={cn('flex flex-col gap-4')}>
                         <Link href={homeHref} className={cn('flex items-center gap-3')}>
                             <Materwelon className={cn('drop-shadow-mark size-8')} />
-                            <span
-                                className={cn('font-display text-xl font-semibold tracking-tight text-(--seed-dark)')}
-                            >
+                            <span className={cn('font-display text-xl font-semibold tracking-tight text-(--text)')}>
                                 seedcord
                             </span>
                         </Link>
-                        <p className={cn('max-w-xs text-sm font-medium text-(--seed-dark)/70')}>{tagline}</p>
+                        <p className={cn('max-w-xs text-sm font-medium text-(--text)/70')}>{tagline}</p>
                     </div>
                     <div className={cn('flex flex-col lg:flex-row lg:gap-20')}>
                         {columns.map((column) => (
@@ -48,13 +46,13 @@ export function PosterFooter({
                                 key={column.title}
                                 aria-label={column.title}
                                 className={cn(
-                                    'grid grid-cols-[7.5rem_1fr] items-baseline border-t-[1.5px] border-(--seed-dark)/15 py-3',
+                                    'grid grid-cols-[7.5rem_1fr] items-baseline border-t-[1.5px] border-(--text)/15 py-3',
                                     'lg:flex lg:flex-col lg:items-end lg:gap-3 lg:border-0 lg:py-0 lg:text-right'
                                 )}
                             >
                                 <span
                                     className={cn(
-                                        'font-mono-code text-xs font-semibold tracking-wide text-(--seed-dark)/55 uppercase'
+                                        'font-mono-code text-xs font-semibold tracking-wide text-(--text)/55 uppercase'
                                     )}
                                 >
                                     {column.title}
@@ -65,7 +63,7 @@ export function PosterFooter({
                                             key={link.label}
                                             href={link.href}
                                             className={cn(
-                                                'text-sm font-medium text-(--seed-dark) transition-colors hover:text-(--flesh)'
+                                                'text-sm font-medium text-(--text) transition-colors hover:text-(--flesh)'
                                             )}
                                         >
                                             {link.label}
@@ -78,7 +76,7 @@ export function PosterFooter({
                 </div>
             </div>
             {credit ? (
-                <div className={cn('border-t-[3px] border-(--seed-dark)')}>
+                <div className={cn('border-t-[3px] border-(--poster-rule)')}>
                     <div
                         className={cn(
                             'mx-auto max-w-(--shell-max) px-5 py-6',
@@ -88,7 +86,7 @@ export function PosterFooter({
                             'md:min-h-[calc(2*var(--poster-jump-inset)+var(--poster-icon-size)-var(--poster-press)-var(--poster-socket-offset))]'
                         )}
                     >
-                        <p className={cn('font-mono-code text-xs text-(--seed-dark)/70')}>{credit}</p>
+                        <p className={cn('font-mono-code text-xs text-(--text)/70')}>{credit}</p>
                     </div>
                 </div>
             ) : null}

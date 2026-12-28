@@ -82,8 +82,8 @@ function behindIsInk(wrapper: HTMLElement, box: DOMRect): boolean {
 const POSTER_TONES = {
     light: { wrapper: '', face: '' },
     ink: {
-        wrapper: tw`[--poster-rule:var(--pith)] [--poster-socket:var(--pith)]`,
-        face: tw`bg-(--seed-dark) text-(--pith)`
+        wrapper: tw`[--poster-rule:var(--poster-rule-pith)] [--poster-socket:var(--poster-socket-pith)]`,
+        face: tw`bg-(--poster-chip) text-(--pith)`
     }
 } as const;
 

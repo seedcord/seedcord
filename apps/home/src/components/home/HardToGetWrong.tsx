@@ -121,28 +121,28 @@ export function HardToGetWrong(): ReactNode {
             <div className={cn('grid items-start gap-x-10 gap-y-8 lg:grid-cols-[0.9fr_1.1fr]')}>
                 <div className={cn('min-w-0')}>
                     <h2 className={cn(SECTION_HEADING)}>
-                        Hard to get wrong, by you or <span className={cn('text-(--flesh-deep)')}>your agent</span>.
+                        Hard to get wrong, by you or <span className={cn('text-(--poster-red)')}>your agent</span>.
                     </h2>
                     <div
                         className={cn(
                             'mt-6 grid items-start gap-x-10 gap-y-6 md:max-lg:grid-cols-2 md:max-lg:grid-rows-[auto_1fr] lg:max-w-md'
                         )}
                     >
-                        <p className={cn('text-lg/snug font-medium text-(--seed-dark)/85')}>
+                        <p className={cn('text-lg/snug font-medium text-(--text)/85')}>
                             The compiler rejects a wrong route or option name. {LINT_RULE_COUNT} lint rules catch what
                             still compiles, and {ERROR_CODE_COUNT} coded errors say what went wrong, where, and how to
                             fix it.
                         </p>
                         <dl
                             className={cn(
-                                'divide-y divide-(--seed-dark)/15 border-y border-(--seed-dark)/15',
+                                'divide-y divide-(--text)/15 border-y border-(--text)/15',
                                 'md:max-lg:col-start-2 md:max-lg:row-span-2 md:max-lg:row-start-1 md:max-lg:border-t-0'
                             )}
                         >
                             {TOOLING.map((tool) => (
                                 <div
                                     key={tool.term}
-                                    className={cn('py-3 font-medium text-(--seed-dark)/85 md:max-lg:first:pt-0')}
+                                    className={cn('py-3 font-medium text-(--text)/85 md:max-lg:first:pt-0')}
                                 >
                                     <dt className={cn('inline')}>
                                         <Code className={cn(CODE_MARK_LIGHT)}>{tool.term}</Code>
@@ -151,7 +151,7 @@ export function HardToGetWrong(): ReactNode {
                                 </div>
                             ))}
                         </dl>
-                        <p className={cn('text-sm font-medium text-(--seed-dark)/60')}>
+                        <p className={cn('text-sm font-medium text-(--text)/60')}>
                             Reading this as an agent? Start at{' '}
                             <Code className={cn(CODE_MARK_LIGHT)}>seedcord.org/llms.txt</Code>.
                         </p>

@@ -38,8 +38,8 @@ const segmentedControlVariants = {
     },
     underline: {
         container: tw`inline-flex items-end gap-3`,
-        option: tw`cursor-pointer pb-1 font-mono text-sm text-(--seed-dark)/55 hover:text-(--seed-dark) data-active:text-(--seed-dark)`,
-        indicator: tw`absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-(--seed-dark)`
+        option: tw`cursor-pointer pb-1 font-mono text-sm text-(--text)/55 hover:text-(--text) data-active:text-(--text)`,
+        indicator: tw`absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-(--text)`
     }
 } as const;
 

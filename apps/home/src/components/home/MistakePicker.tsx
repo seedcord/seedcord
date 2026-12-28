@@ -41,18 +41,18 @@ const VERDICT: Record<Stage, string> = {
 
 type Stop = 'cleared' | 'through' | 'arrived' | 'failed' | 'ahead';
 
-const QUIET = tw`text-(--seed-dark)/55`;
+const QUIET = tw`text-(--text)/55`;
 
 const STOPS: Record<Stop, { dot: string; label: string; icon?: typeof Check }> = {
-    cleared: { dot: tw`border-(--seed-dark) bg-(--seed-dark)`, label: QUIET, icon: Check },
-    through: { dot: tw`border-(--rind-deep) bg-(--rind-deep)`, label: QUIET, icon: Check },
+    cleared: { dot: tw`border-(--text) bg-(--text)`, label: QUIET, icon: Check },
+    through: { dot: tw`border-(--poster-green) bg-(--poster-green)`, label: QUIET, icon: Check },
     arrived: {
-        dot: tw`border-(--rind-deep) bg-(--rind-deep)`,
-        label: tw`font-semibold text-(--rind-deep)`,
+        dot: tw`border-(--poster-green) bg-(--poster-green)`,
+        label: tw`font-semibold text-(--poster-green)`,
         icon: Check
     },
-    failed: { dot: tw`border-(--flesh-deep) bg-(--flesh-deep)`, label: tw`font-semibold text-(--flesh-deep)`, icon: X },
-    ahead: { dot: tw`border-(--seed-dark)/25 bg-(--pith)`, label: QUIET }
+    failed: { dot: tw`border-(--poster-red) bg-(--poster-red)`, label: tw`font-semibold text-(--poster-red)`, icon: X },
+    ahead: { dot: tw`border-(--text)/25 bg-(--bg)`, label: QUIET }
 };
 
 function stopAt(index: number, reached: number, passed: boolean): Stop {
@@ -61,7 +61,7 @@ function stopAt(index: number, reached: number, passed: boolean): Stop {
     return passed ? 'through' : 'cleared';
 }
 
-const DOT = tw`relative z-10 flex size-5 items-center justify-center rounded-full border-[3px] text-(--pith) motion-safe:transition-colors motion-safe:duration-300`;
+const DOT = tw`relative z-10 flex size-5 items-center justify-center rounded-full border-[3px] text-(--bg) motion-safe:transition-colors motion-safe:duration-300`;
 
 // the line runs between the centres of the first and last of the four columns
 const LINE = tw`absolute inset-x-[12.5%] top-2 h-1`;
@@ -72,12 +72,12 @@ function Track({ stage }: { stage: Stage }): ReactNode {
 
     return (
         <div className={cn('relative grid grid-cols-4')} aria-hidden>
-            <span className={cn(LINE, 'bg-(--seed-dark)/15')} />
+            <span className={cn(LINE, 'bg-(--text)/15')} />
             <span
                 className={cn(
                     LINE,
                     'origin-left motion-safe:transition-transform motion-safe:duration-300',
-                    passed ? 'bg-(--rind-deep)' : 'bg-(--seed-dark)'
+                    passed ? 'bg-(--poster-green)' : 'bg-(--text)'
                 )}
                 style={{ transform: `scaleX(${reached / (STAGES.length - 1)})` }}
             />
@@ -161,20 +161,20 @@ export function MistakePicker({ attempts, cards }: MistakePickerProps): ReactNod
                 tabIndex={0}
                 className={cn('blk-rind overflow-hidden rounded-sm rule')}
             >
-                <Layers ids={ids} picked={picked} shown={shown} className={cn('bg-(--seed-dark)')}>
+                <Layers ids={ids} picked={picked} shown={shown} className={cn('bg-(--poster-panel)')}>
                     {cards}
                 </Layers>
-                <div className={cn('border-t-[3px] border-(--seed-dark) bg-(--pith) p-5')}>
+                <div className={cn('border-t-[3px] border-(--poster-rule) bg-(--bg) p-5')}>
                     <Track stage={attempt.stage} />
                     <Layers ids={ids} picked={picked} className={cn('mt-5')}>
                         {attempts.map((one) => (
                             <div key={one.id} className={cn('flex h-full flex-col gap-3')}>
-                                <p className={cn('font-display text-lg font-semibold text-(--seed-dark)')}>
+                                <p className={cn('font-display text-lg font-semibold text-(--text)')}>
                                     {VERDICT[one.stage]}
                                 </p>
                                 <pre
                                     className={cn(
-                                        'font-mono-code flex-1 rounded-sm bg-(--seed-dark) p-4 text-xs/relaxed wrap-break-word whitespace-pre-wrap text-(--pith)'
+                                        'font-mono-code flex-1 rounded-sm bg-(--poster-panel) p-4 text-xs/relaxed wrap-break-word whitespace-pre-wrap text-(--pith)'
                                     )}
                                 >
                                     <span className={cn('text-(--pith)/55')}>$ {one.command}</span>

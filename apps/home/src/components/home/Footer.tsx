@@ -48,14 +48,14 @@ export function Footer(): ReactNode {
                     Built by{' '}
                     <SiteLink
                         href={AUTHOR_URL}
-                        className={cn('font-semibold text-(--seed-dark) transition-colors hover:text-(--flesh)')}
+                        className={cn('font-semibold text-(--text) transition-colors hover:text-(--flesh)')}
                     >
                         materwelonDhruv
                     </SiteLink>
                     {' · '}
                     <SiteLink
                         href={AUTHOR_GITHUB_URL}
-                        className={cn('text-(--seed-dark) transition-colors hover:text-(--flesh)')}
+                        className={cn('text-(--text) transition-colors hover:text-(--flesh)')}
                     >
                         GitHub
                     </SiteLink>

@@ -32,9 +32,7 @@ export function Byline({ authors, className }: BylineProps): ReactNode {
                         alt=""
                         width={AVATAR_PX}
                         height={AVATAR_PX}
-                        className={cn(
-                            'size-7 rounded-full border-2 border-(--seed-dark) bg-(--pith) ring-2 ring-(--pith)'
-                        )}
+                        className={cn('size-7 rounded-full border-2 border-(--text) bg-(--bg) ring-2 ring-(--bg)')}
                     />
                 ))}
             </span>
@@ -43,7 +41,7 @@ export function Byline({ authors, className }: BylineProps): ReactNode {
                     <Fragment key={author.handle}>
                         <SiteLink
                             href={author.url}
-                            className={cn('font-semibold text-(--seed-dark) hover:text-(--flesh-deep)')}
+                            className={cn('font-semibold text-(--text) hover:text-(--poster-red)')}
                         >
                             {author.name}
                         </SiteLink>

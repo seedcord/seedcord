@@ -74,7 +74,7 @@ function TargetCard({ target }: { target: Target }): ReactNode {
     return (
         <div
             className={cn(
-                'blk-rind rounded-sm bg-(--seed-dark) p-6 text-(--pith) rule',
+                'blk-rind rounded-sm bg-(--poster-panel) p-6 text-(--pith) rule',
                 target.sample && 'grid gap-5 sm:col-span-2 md:grid-cols-2'
             )}
         >
@@ -97,9 +97,9 @@ export function Targets(): ReactNode {
             <h2 className={cn(SECTION_HEADING)}>
                 One build.
                 <br />
-                Five places to <span className={cn('text-(--flesh-deep)')}>run it</span>.
+                Five places to <span className={cn('text-(--poster-red)')}>run it</span>.
             </h2>
-            <p className={cn('mt-6 max-w-xl text-lg/snug font-medium text-(--seed-dark)/85')}>
+            <p className={cn('mt-6 max-w-xl text-lg/snug font-medium text-(--text)/85')}>
                 <Code className={cn(CODE_MARK_LIGHT)}>seedcord build</Code> turns the same bot code into whichever one
                 you need.
             </p>

@@ -55,7 +55,7 @@ interface CommandOptionsProps {
 
 function CommandOptions({ matches, selected, onHover, onRun }: CommandOptionsProps): ReactNode {
     return (
-        <div role="listbox" aria-label="Commands" className={cn('border-b-[3px] border-(--seed-dark)')}>
+        <div role="listbox" aria-label="Commands" className={cn('border-b-[3px] border-(--poster-rule)')}>
             {matches.map((command, index) => (
                 // eslint-disable-next-line react/forbid-elements -- a listbox option. a Button's styling and semantics would fight it
                 <button
@@ -71,13 +71,11 @@ function CommandOptions({ matches, selected, onHover, onRun }: CommandOptionsPro
                     onMouseEnter={() => onHover(index)}
                     className={cn(
                         'flex w-full items-baseline justify-between gap-4 px-3 py-2 text-left',
-                        index === selected && 'bg-(--seed-dark)/10'
+                        index === selected && 'bg-(--text)/10'
                     )}
                 >
-                    <span className={cn('font-mono-code text-sm font-semibold text-(--seed-dark)')}>
-                        /{command.name}
-                    </span>
-                    <span className={cn('text-xs text-(--seed-dark)/60')}>{command.description}</span>
+                    <span className={cn('font-mono-code text-sm font-semibold text-(--text)')}>/{command.name}</span>
+                    <span className={cn('text-xs text-(--text)/60')}>{command.description}</span>
                 </button>
             ))}
         </div>
@@ -156,7 +154,7 @@ function Palette({ query, selected, onSelect, onChange, onRun }: PaletteProps): 
     };
 
     return (
-        <div hidden={!open} className={cn('pointer-events-auto blk-sm overflow-hidden rounded-sm bg-(--pith) rule')}>
+        <div hidden={!open} className={cn('pointer-events-auto blk-sm overflow-hidden rounded-sm bg-(--bg) rule')}>
             {matches.length > 0 && (
                 <CommandOptions matches={matches} selected={selected} onHover={onSelect} onRun={run} />
             )}
@@ -170,7 +168,7 @@ function Palette({ query, selected, onSelect, onChange, onRun }: PaletteProps): 
                 aria-label="Slash command"
                 placeholder="type a command"
                 className={cn(
-                    'font-mono-code w-full bg-transparent px-3 py-2.5 text-sm font-medium text-(--seed-dark) outline-hidden placeholder:text-(--seed-dark)/40'
+                    'font-mono-code w-full bg-transparent px-3 py-2.5 text-sm font-medium text-(--text) outline-hidden placeholder:text-(--text)/40'
                 )}
             />
         </div>
@@ -179,18 +177,16 @@ function Palette({ query, selected, onSelect, onChange, onRun }: PaletteProps): 
 
 function ReplyBubble({ text }: { text: string }): ReactNode {
     return (
-        <div
-            className={cn('pointer-events-auto blk-sm flex items-center gap-3 rounded-sm bg-(--pith) px-3 py-2.5 rule')}
-        >
+        <div className={cn('pointer-events-auto blk-sm flex items-center gap-3 rounded-sm bg-(--bg) px-3 py-2.5 rule')}>
             <Materwelon className={cn('drop-shadow-mark size-8 shrink-0')} />
             <div>
                 <div className={cn('flex items-center gap-1.5')}>
-                    <span className={cn('font-display text-sm font-semibold text-(--seed-dark)')}>seedcord</span>
-                    <span className={cn('rounded-sm bg-(--rind-deep) px-1 text-[10px] font-semibold text-(--pith)')}>
+                    <span className={cn('font-display text-sm font-semibold text-(--text)')}>seedcord</span>
+                    <span className={cn('rounded-sm bg-(--poster-green) px-1 text-[10px] font-semibold text-(--bg)')}>
                         APP
                     </span>
                 </div>
-                <p className={cn('font-mono-code text-sm text-(--seed-dark)')}>{text}</p>
+                <p className={cn('font-mono-code text-sm text-(--text)')}>{text}</p>
             </div>
         </div>
     );

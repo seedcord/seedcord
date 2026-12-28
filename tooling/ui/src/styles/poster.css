@@ -7,19 +7,61 @@
         --poster-jump-inset: 1.5rem;
     }
     body {
-        background-color: var(--pith);
-        color: var(--seed-dark);
+        background-color: var(--bg);
+        color: var(--text);
         font-family: var(--font-sans);
         min-height: 100vh;
         -webkit-font-smoothing: antialiased;
     }
 }
 
+:root {
+    /* text on these four is --pith in both themes */
+    --poster-panel: var(--seed-dark);
+    --poster-chip: var(--seed-dark);
+    --poster-band-flesh: var(--flesh-deep);
+    --poster-band-rind: var(--rind-deep);
+    /* text on these two is --text */
+    --poster-button: var(--pith);
+    --poster-field: white;
+    --poster-field-rule: var(--seed-dark);
+
+    --poster-green: var(--rind-deep);
+    /* the borders and offset blocks for a dark or colored background */
+    --poster-rule-pith: var(--pith);
+    --poster-socket-pith: var(--pith);
+    --poster-socket-rind: var(--rind);
+}
+
+[data-theme='dark'] {
+    --poster-panel: var(--bg-code);
+    --poster-chip: var(--bg-chip);
+    --poster-band-flesh: color-mix(in oklab, var(--flesh-deep) 62%, var(--bg));
+    --poster-band-rind: color-mix(in oklab, var(--rind-deep) 62%, var(--bg));
+    --poster-button: var(--bg-chip);
+    --poster-field: var(--bg-code);
+    /* 40% keeps the edge of an input above 3:1 */
+    --poster-field-rule: color-mix(in oklab, var(--pith) 40%, transparent);
+
+    --poster-green: var(--rind);
+    --poster-rule-pith: var(--poster-rule);
+    --poster-socket-pith: var(--poster-socket);
+    --poster-socket-rind: var(--poster-socket);
+}
+
+/* tokens.css sets a cream border and a green block here. guide and docs keep those on their 404 button */
+[data-theme='dark'],
+[data-theme='dark'] .poster-on-dark {
+    /* see-through so the border picks up the red or green of the button or band under it */
+    --poster-rule: color-mix(in oklab, var(--pith) 18%, transparent);
+    --poster-socket: var(--shadow-ink);
+}
+
 @utility rule {
-    border: 3px solid var(--seed-dark);
+    border: 3px solid var(--poster-rule);
 }
 @utility rule-pith {
-    border: 3px solid var(--pith);
+    border: 3px solid var(--poster-rule-pith);
 }
 
 /* a plain blk nested in a blk-pith card would take the pith shadow if this inherited */
@@ -30,18 +72,18 @@
 
 /* the margin keeps the shadow inside the content edge because box-shadow draws outside the box */
 @utility blk {
-    box-shadow: var(--blk-offset) var(--blk-offset) 0 0 var(--blk-color, var(--seed-dark));
+    box-shadow: var(--blk-offset) var(--blk-offset) 0 0 var(--blk-color, var(--poster-socket));
     margin-right: var(--blk-offset);
 }
 @utility blk-pith {
     @apply blk;
-    --blk-color: var(--pith);
+    --blk-color: var(--poster-socket-pith);
 }
 @utility blk-rind {
     @apply blk;
-    --blk-color: var(--rind);
+    --blk-color: var(--poster-socket-rind);
 }
 @utility blk-sm {
-    box-shadow: 6px 6px 0 0 var(--seed-dark);
+    box-shadow: 6px 6px 0 0 var(--poster-socket);
     margin-right: 6px;
 }

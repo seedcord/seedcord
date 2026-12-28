@@ -25,21 +25,19 @@ export const dynamicParams = false;
 
 function PostHeader({ post }: { post: PostSummary }): ReactNode {
     return (
-        <header className={cn('border-b-[3px] border-(--seed-dark)')}>
+        <header className={cn('border-b-[3px] border-(--poster-rule)')}>
             <div className={cn('mx-auto flex max-w-3xl flex-col items-start gap-6 px-5 pt-12 pb-10 lg:pt-16')}>
                 <h1
                     className={cn(
-                        'font-display text-[clamp(2.4rem,5.6vw,4rem)] leading-[0.95] font-semibold tracking-tight text-(--seed-dark)'
+                        'font-display text-[clamp(2.4rem,5.6vw,4rem)] leading-[0.95] font-semibold tracking-tight text-(--text)'
                     )}
                 >
                     {post.title}
                 </h1>
-                <p className={cn('text-lg/snug font-medium text-(--seed-dark)/80 md:text-xl/snug')}>
-                    {post.description}
-                </p>
+                <p className={cn('text-lg/snug font-medium text-(--text)/80 md:text-xl/snug')}>{post.description}</p>
                 <div
                     className={cn(
-                        'flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-[1.5px] border-(--seed-dark)/15 pt-5 text-(--seed-dark)/70'
+                        'flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-[1.5px] border-(--text)/15 pt-5 text-(--text)/70'
                     )}
                 >
                     <Byline authors={post.authors} />
@@ -62,7 +60,7 @@ function PostCover({ cover }: { cover: NonNullable<PostSummary['cover']> }): Rea
                 className={cn('blk-rind h-auto w-full rounded-sm rule')}
             />
             {cover.credit ? (
-                <figcaption className={cn('text-center text-sm font-medium text-(--seed-dark)/70')}>
+                <figcaption className={cn('text-center text-sm font-medium text-(--text)/70')}>
                     {cover.credit}
                 </figcaption>
             ) : null}
@@ -75,10 +73,10 @@ function PostFooter({ post }: { post: PostSummary }): ReactNode {
         <footer
             className={cn('mx-auto flex max-w-3xl flex-wrap justify-between gap-4 px-5 pb-16 text-sm font-semibold')}
         >
-            <Link href={BLOG_PATH} className={cn('hover:text-(--flesh-deep)')}>
+            <Link href={BLOG_PATH} className={cn('hover:text-(--poster-red)')}>
                 ← all posts
             </Link>
-            <SiteLink href={post.editUrl} className={cn('hover:text-(--flesh-deep)')}>
+            <SiteLink href={post.editUrl} className={cn('hover:text-(--poster-red)')}>
                 Edit this post on GitHub
             </SiteLink>
         </footer>

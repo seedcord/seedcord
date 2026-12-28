@@ -22,9 +22,9 @@ export function TypedDx(): ReactNode {
         <PosterSection ground="pith">
             <div className={cn('grid items-start gap-x-10 gap-y-6 lg:grid-cols-2')}>
                 <h2 className={cn(SECTION_HEADING)}>
-                    The builder is the <span className={cn('text-(--flesh-deep)')}>source</span> of the types.
+                    The builder is the <span className={cn('text-(--poster-red)')}>source</span> of the types.
                 </h2>
-                <p className={cn('min-w-0 text-lg/snug font-medium text-(--seed-dark)/85')}>
+                <p className={cn('min-w-0 text-lg/snug font-medium text-(--text)/85')}>
                     You define options on the standard discord.js builder for slash commands or context menu commands.{' '}
                     <Code className={cn(CODE_MARK_LIGHT)}>seedcord codegen</Code> reads it and writes the accessor
                     types, so the builder stays the only schema you maintain.
@@ -40,7 +40,7 @@ export function TypedDx(): ReactNode {
                     />
                     <ul
                         className={cn(
-                            'grid divide-(--seed-dark) max-lg:order-first max-md:mb-3 max-md:gap-4 md:blk-rind md:grid-cols-3 md:divide-x-[3px] md:rounded-sm md:rule lg:flex-1'
+                            'grid divide-(--poster-rule) max-lg:order-first max-md:mb-3 max-md:gap-4 md:blk-rind md:grid-cols-3 md:divide-x-[3px] md:rounded-sm md:rule lg:flex-1'
                         )}
                     >
                         {BULLETS.map((b) => (
@@ -48,11 +48,11 @@ export function TypedDx(): ReactNode {
                                 <Icon
                                     icon={b.icon}
                                     size={18}
-                                    className={cn('mt-0.5 shrink-0 text-(--rind-deep) lg:float-left lg:mr-2')}
+                                    className={cn('mt-0.5 shrink-0 text-(--poster-green) lg:float-left lg:mr-2')}
                                 />
                                 <div>
                                     <p className={cn('leading-snug font-semibold')}>{b.label}</p>
-                                    <p className={cn('mt-1.5 text-sm text-(--seed-dark)/70')}>{b.note}</p>
+                                    <p className={cn('mt-1.5 text-sm text-(--text)/70')}>{b.note}</p>
                                 </div>
                             </li>
                         ))}

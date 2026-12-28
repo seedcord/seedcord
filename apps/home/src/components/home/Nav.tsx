@@ -1,5 +1,5 @@
 import { PRODUCTION_SITES, STAGE } from '@seedcord/brand';
-import { cn, GithubIcon, PosterButton, PosterNav } from '@seedcord/ui';
+import { cn, GithubIcon, PosterButton, PosterNav, ThemeToggle } from '@seedcord/ui';
 
 import { GithubStars } from '#components/GithubStars';
 import { NpmVersion } from '#components/NpmVersion';
@@ -27,7 +27,10 @@ export function Nav({ onBlogIndex = false }: NavProps): ReactNode {
             linkAs={SiteLink}
             actions={
                 <>
-                    <span className={cn('contents max-[359px]:hidden')}>
+                    <ThemeToggle
+                        className={cn('size-8 rounded-sm hover:bg-(--poster-chip) hover:text-(--pith) max-sm:-mx-1')}
+                    />
+                    <span className={cn('contents max-[372px]:hidden')}>
                         <NpmVersion />
                     </span>
                     <PosterButton variant="ink">

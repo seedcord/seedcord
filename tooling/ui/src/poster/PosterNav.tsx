@@ -38,16 +38,16 @@ export function PosterNav({
     linkAs: Link = PlainLink
 }: PosterNavProps): ReactNode {
     return (
-        <header className={cn('sticky top-0 z-50 border-b-[3px] border-(--seed-dark) bg-(--pith)')}>
+        <header className={cn('sticky top-0 z-50 border-b-[3px] border-(--poster-rule) bg-(--bg)')}>
             <div className={cn('mx-auto flex h-16 max-w-(--shell-max) items-center gap-2 px-5 max-[400px]:px-3')}>
                 <Link href={homeHref} className={cn('order-1 flex items-center gap-3 max-[400px]:gap-2 sm:me-2')}>
                     <Materwelon className={cn('drop-shadow-mark size-9 max-[400px]:size-8')} />
                     <span
                         className={cn(
-                            'font-display text-xl font-semibold tracking-tight whitespace-nowrap text-(--seed-dark) max-[400px]:text-lg'
+                            'font-display text-xl font-semibold tracking-tight whitespace-nowrap text-(--text) max-[400px]:text-lg'
                         )}
                     >
-                        seedcord {tag ? <span className={cn('font-normal text-(--flesh-deep)')}>{tag}</span> : null}
+                        seedcord {tag ? <span className={cn('font-normal text-(--poster-red)')}>{tag}</span> : null}
                     </span>
                 </Link>
                 <nav aria-label="Primary" className={cn('contents')}>
@@ -65,7 +65,7 @@ export function PosterNav({
                                 href={link.href}
                                 aria-current={ariaCurrent(link)}
                                 className={cn(
-                                    'font-mono-code rounded-sm px-3 py-1.5 text-sm font-medium text-(--seed-dark) hover:bg-(--seed-dark) hover:text-(--pith)',
+                                    'font-mono-code rounded-sm px-3 py-1.5 text-sm font-medium text-(--text) hover:bg-(--poster-chip) hover:text-(--pith)',
                                     pressable
                                 )}
                             >

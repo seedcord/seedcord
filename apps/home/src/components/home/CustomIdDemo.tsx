@@ -74,7 +74,7 @@ function Tape({ label, pieces }: { label: string; pieces: readonly Piece[] }): R
                     <span className={cn('text-lg text-(--pith)/70')}> / {DISCORD_ID_LIMIT}</span>
                 </span>
             </div>
-            <div className={cn('mt-2 rounded-sm bg-(--seed-dark) p-3 sm:p-4')}>
+            <div className={cn('mt-2 rounded-sm bg-(--poster-panel) p-3 sm:p-4')}>
                 <ul className={cn('font-mono-code flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold')}>
                     {pieces.map(({ tone }) =>
                         tone === 'joint' ? null : (
@@ -111,15 +111,15 @@ function Tape({ label, pieces }: { label: string; pieces: readonly Piece[] }): R
     );
 }
 
-const PAPER = tw`bg-(--pith) p-5 text-(--seed-dark)`;
+const PAPER = tw`bg-(--bg) p-5 text-(--text)`;
 const FIELD_LABEL = tw`font-mono-code mb-1.5 block text-sm font-semibold`;
-const FIELD = tw`border-2 border-(--seed-dark) bg-white focus-within:outline-(--rind-deep)`;
-const FIELD_TEXT = tw`font-mono-code text-base text-(--seed-dark)`;
-const PENCIL = <Icon icon={Pencil} size={16} className={cn('text-(--seed-dark)/60')} />;
+const FIELD = tw`border-2 border-(--poster-field-rule) bg-(--poster-field) focus-within:outline-(--poster-green)`;
+const FIELD_TEXT = tw`font-mono-code text-base text-(--text)`;
+const PENCIL = <Icon icon={Pencil} size={16} className={cn('text-(--text)/60')} />;
 
 function Decoded({ values }: { values: Fields }): ReactNode {
     return (
-        <dl className={cn('mt-4 divide-y divide-(--seed-dark)/15 border-t border-(--seed-dark)/15')}>
+        <dl className={cn('mt-4 divide-y divide-(--text)/15 border-t border-(--text)/15')}>
             {FIELDS.map((field) => (
                 <div
                     key={field.name}
@@ -129,7 +129,7 @@ function Decoded({ values }: { values: Fields }): ReactNode {
                     <dt className={cn('inline font-semibold')}>{field.name}</dt>
                     <dd
                         className={cn(
-                            'text-xs/7 text-(--seed-dark)/60 max-sm:float-right max-sm:max-w-[20ch] max-sm:text-right sm:order-last sm:ml-auto sm:text-sm'
+                            'text-xs/7 text-(--text)/60 max-sm:float-right max-sm:max-w-[20ch] max-sm:text-right sm:order-last sm:ml-auto sm:text-sm'
                         )}
                     >
                         {field.type}
@@ -253,7 +253,7 @@ export function CustomIdDemo({ component, handler }: CustomIdDemoProps): ReactNo
                 {decodeError === null ? (
                     <Decoded values={decoded} />
                 ) : (
-                    <p className={cn('mt-4 text-lg font-medium text-(--flesh-deep)')}>{decodeError.message}</p>
+                    <p className={cn('mt-4 text-lg font-medium text-(--poster-red)')}>{decodeError.message}</p>
                 )}
             </div>
         </div>
