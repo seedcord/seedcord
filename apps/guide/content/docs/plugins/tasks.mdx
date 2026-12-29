@@ -162,9 +162,9 @@ You can pass any of these options after the pattern.
 | --- | --- |
 | [`key`](ref:plugin-tasks/TaskOptions.key) | sets the task's key. Defaults to the class name |
 | [`timezone`](ref:plugin-tasks/TaskOptions.timezone) | sets the timezone for this task. Defaults to the plugin's `timezone` |
-| [`protect`](ref:plugin-tasks/TaskOptions.protect) | skips a cron or `trigger()` run if [the last run hasn't finished](/plugins/tasks-production#when-a-run-takes-too-long). Defaults to `true` |
+| [`protect`](ref:plugin-tasks/TaskOptions.protect) | skips a cron or [`trigger()`](ref:plugin-tasks/Tasks.trigger) run if [the last run hasn't finished](/plugins/tasks-production#when-a-run-takes-too-long). Defaults to `true` |
 | [`paused`](ref:plugin-tasks/TaskOptions.paused) | starts the task paused. Defaults to `false`. To start it, [call `resume()`](/plugins/tasks-control#pausing-a-task) |
-| [`maxRuns`](ref:plugin-tasks/TaskOptions.maxRuns) | stops the pattern after this many runs. Skipped matches, `trigger()` and scheduled jobs don't count |
+| [`maxRuns`](ref:plugin-tasks/TaskOptions.maxRuns) | stops the pattern after this many runs. Skipped matches, [`trigger()`](ref:plugin-tasks/Tasks.trigger) and scheduled jobs don't count |
 | [`every`](ref:plugin-tasks/TaskOptions.every) | sets [the shortest gap between two runs](#spacing-runs), in whole seconds, like `'90s'` or `'5m'` |
 | [`startAt`](ref:plugin-tasks/TaskOptions.startAt) | a `Date` or date string. The pattern doesn't start any runs before it |
 | [`stopAt`](ref:plugin-tasks/TaskOptions.stopAt) | a `Date` or date string. The pattern doesn't start any runs after it |
