@@ -53,7 +53,7 @@ A task without a pattern doesn't use `protect`. If two jobs of `Unban` are set f
 
 <Callout type="tip">
 
-You can schedule a cron job too, as long as it doesn't declare data. `schedule(Digest, { in: '2h' })` runs `Digest` once more in two hours, on top of its pattern. A cron job keeps `protect`, so if its last run hasn't finished, the scheduled run waits for it.
+You can schedule a cron job too as long as it doesn't declare data. `schedule(Digest, { in: '2h' })` runs `Digest` once more in two hours, on top of its pattern. A cron job keeps `protect`, so if its last run hasn't finished, the scheduled run waits for it.
 
 </Callout>
 
@@ -135,6 +135,55 @@ If `schedule()` throws, nothing has changed yet. Nobody gets banned, and an earl
 - [`ValidDuration`](ref:utils/ValidDuration) checks `in`: a whole number above 0 followed by `ms`, `s`, `m`, `h`, or `d`. `'1.5h'` gets a red squiggle.
 - `data` has to match the type on `Unban`. If you leave out `userId`, your editor flags it.
 - If the task doesn't declare data, TS flags any `data` you pass.
+
+<Callout type="tip">
+
+If your bot uses the [i18n plugin](/plugins/i18n), a task can send its text in the user's language as well. Discord only sends that language with an interaction, so pass `locale: this.t.locale` in the data when you schedule the job. In the task, pick that locale from what [`localizations()`](/plugins/i18n#formatting-a-message-in-every-locale) returns:
+
+```ts twoslash title="src/tasks/Remind.ts"
+// ---cut-start---
+import type { I18n } from '@seedcord/plugin-i18n';
+
+declare module '@seedcord/gateway' {
+    interface Core {
+        i18n: I18n;
+    }
+    interface PluginTypes {
+        '@seedcord/plugin-i18n': { messages: { reminder: {} } };
+    }
+    interface DispatchMemberValues {
+        t: Awaited<ReturnType<I18n['dispatchMembers']['t']>>;
+    }
+}
+// ---cut-end---
+import { RegisterTask, Task } from '@seedcord/plugin-tasks/gateway';
+import { Routes } from 'discord-api-types/v10';
+
+import type { DispatchMemberValues } from '@seedcord/gateway';
+
+interface RemindData {
+    channelId: string;
+    locale: DispatchMemberValues['t']['locale'];
+}
+
+@RegisterTask()
+export class Remind extends Task<RemindData> {
+    public async execute(): Promise<void> {
+        const { channelId, locale } = this.data;
+        const texts =
+            await this.core.i18n.localizations('reminder');
+
+        await this.core.rest.post(
+            Routes.channelMessages(channelId),
+            {
+                body: { content: texts[locale] }
+            }
+        );
+    }
+}
+```
+
+</Callout>
 
 ## Cancelling a job
 

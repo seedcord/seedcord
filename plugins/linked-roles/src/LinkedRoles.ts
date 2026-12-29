@@ -198,14 +198,14 @@ export abstract class LinkedRoles<
      * @throws A **SeedcordError** when `server.url` or `DISCORD_CLIENT_SECRET` isn't set.
      * @throws A **SeedcordTypeError** when the records break one of Discord's limits.
      * @throws A **SeedcordTypeError** when `keepTokens` is on and the bot's `kv` keeps everything in memory.
+     * @throws Whatever your `nameLocalizations` and `descriptionLocalizations` functions throw.
      */
-    public override init(): void {
+    public override async init(): Promise<void> {
         // read here only to fail at startup when one is missing. otherwise the first visitor gets an error
         void this.core.url;
         void discordClientSecret();
 
-        const problem = this.#records().firstProblem();
-        if (problem !== undefined) this.rejectOptions(problem);
+        await this.#records();
 
         if (this.#keepsTokens && this.kv.driver instanceof MemoryDriver) {
             throw new SeedcordTypeError(SeedcordErrorCode.PluginOAuthTokensInMemory, [this.constructor.name]);
@@ -239,11 +239,12 @@ export abstract class LinkedRoles<
 
     async #syncRecords(portal: KvCollection<string>, verifyUrl: string): Promise<void> {
         const { applicationId } = this.core;
-        const records = this.#records().recordsBody();
-        const wanted = JSON.stringify({ applicationId, records, verifyUrl });
+        const records = await this.#records();
+        const body = records.recordsBody();
+        const wanted = JSON.stringify({ applicationId, records: body, verifyUrl });
         if ((await portal.get('synced')) === wanted) return;
 
-        await this.core.rest.put(Routes.applicationRoleConnectionMetadata(applicationId), { body: records });
+        await this.core.rest.put(Routes.applicationRoleConnectionMetadata(applicationId), { body });
         await this.core.rest.patch(Routes.currentApplication(), {
             body: { role_connections_verification_url: verifyUrl } satisfies RESTPatchCurrentApplicationJSONBody
         });
@@ -342,7 +343,8 @@ export abstract class LinkedRoles<
             asUser: asUser as UserCalls<TScopes | 'role_connections.write'>
         });
         if ('refuse' in returned) return { kind: 'refused', user, message: returned.refuse };
-        await asUser.setRoleConnection(this.#records().connectionBody(returned));
+        const records = await this.#records();
+        await asUser.setRoleConnection(records.connectionBody(returned));
         return { kind: 'connected', user, connection: returned };
     }
 
@@ -359,9 +361,15 @@ export abstract class LinkedRoles<
         return this.options.keepTokens === true;
     }
 
-    #records(): RecordSet<TRecords> {
-        this.#recordSet ??= new RecordSet<TRecords>(this.options.records);
-        return this.#recordSet;
+    // builds the records on first use because another plugin can call push() before init() runs
+    async #records(): Promise<RecordSet<TRecords>> {
+        if (this.#recordSet) return this.#recordSet;
+        const records = await RecordSet.from<TRecords>(this.options.records);
+        const problem = records.firstProblem();
+        if (problem !== undefined) this.rejectOptions(problem);
+        // don't store the promise because it never settles if cloudflare cancels the request that started it
+        this.#recordSet = records;
+        return records;
     }
 
     // built on first use since a gateway bot only has its application id after it logs in

@@ -2,6 +2,12 @@ import { Locale } from 'discord-api-types/v10';
 
 export type LocaleCode = `${Locale}`;
 
+export const FTL = '.ftl';
+
+export function catalogFileName(locale: LocaleCode): string {
+    return `${locale}${FTL}`;
+}
+
 const DISCORD_LOCALES = new Set<string>(Object.values(Locale));
 
 // t reads a locale's pair before the base locale

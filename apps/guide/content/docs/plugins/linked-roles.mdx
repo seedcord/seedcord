@@ -146,9 +146,70 @@ export const records = {
 } satisfies LinkedRoleRecords;
 ```
 
+<Callout type="tip">
+
+If your bot uses the [i18n plugin](/plugins/i18n), you can keep these translations in your Fluent files. For `nameLocalizations` or `descriptionLocalizations`, pass a function that [calls `localizations()`](/plugins/i18n#formatting-a-message-in-every-locale):
+
+```ts twoslash title="src/bot.ts"
+// ---cut-start---
+// @filename: config.ts
+import { GatewayIntentBits } from 'discord.js';
+
+export const config = {
+    server: { url: 'https://bot.example.com' },
+    bot: {
+        clientOptions: { intents: [GatewayIntentBits.Guilds] },
+        interactions: { path: './handlers' },
+        commands: { path: './commands' }
+    }
+};
+
+// @filename: bot.ts
+import { Seedcord } from '@seedcord/gateway';
+import { I18n } from '@seedcord/plugin-i18n';
+import {
+    LinkedRoles,
+    RecordType
+} from '@seedcord/plugin-linked-roles';
+
+import { config } from './config';
+
+declare module '@seedcord/gateway' {
+    interface PluginTypes {
+        '@seedcord/plugin-i18n': {
+            messages: { 'matches-won': {} };
+        };
+    }
+}
+// ---cut-end---
+const withI18n = new Seedcord(config).attach('i18n', I18n);
+
+const Ranked = LinkedRoles.with({
+    records: {
+        matches_won: {
+            type: RecordType.IntegerGreaterThanOrEqual,
+            name: 'Matches won',
+            description: 'or more matches won',
+            nameLocalizations: () =>
+                withI18n.i18n.localizations('matches-won')
+        }
+    },
+    // values stays the same
+    // ---cut-start---
+    values: () => ({ metadata: { matches_won: 1 } })
+    // ---cut-end---
+});
+
+export const seedcord = withI18n.attach('linkedRoles', Ranked);
+```
+
+The plugin calls your function once while the bot starts, so a changed translation reaches Discord on the next start. In that function, use `withI18n` because `seedcord` gives you [a TypeScript error](/plugins/typing#referenced-directly-or-indirectly-in-its-own-initializer) there.
+
+</Callout>
+
 ## How a member gets the role
 
-1. A server admin opens **Server Settings**, then **Roles**, picks a role, and under **Links** clicks **Add requirement**. They pick your bot and set a value for one of your records. [Discord's tutorial](https://docs.discord.com/developers/tutorials/configuring-app-metadata-for-linked-roles#trying-it-out) walks through it.
+1. A server admin opens **Server Settings**, then **Roles**, picks a role, and under **Links** clicks **Add requirement**. They pick your bot and [set a value for one of your records](https://docs.discord.com/developers/tutorials/configuring-app-metadata-for-linked-roles#trying-it-out).
 2. A member clicks the server name, then **Linked Roles**, and clicks the role.
 3. Discord sends their browser to your bot's `linked-roles/verify` route, which redirects them to Discord's consent screen.
 4. After they approve, Discord sends them to `linked-roles/callback`. The plugin runs your `values` for them and writes what it returns to Discord.
@@ -217,7 +278,7 @@ The plugin converts the values to the strings that Discord expects. If a value d
 
 <Callout type="warning">
 
-If `values` reads the bot that its class gets attached to, like another plugin on it, TypeScript reports that both are [referenced in their own initializer](/plugins/typing#referenced-directly-or-indirectly-in-its-own-initializer). That section has two ways to fix it.
+If you use `seedcord` in `values`, for example to call another plugin, TypeScript reports that `seedcord` and your class are referenced in their own initializer. To fix it, [build the bot in two statements](/plugins/typing#build-the-bot-in-two-statements).
 
 </Callout>
 

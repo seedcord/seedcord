@@ -30,9 +30,12 @@ function rejectedSaying(says: string): unknown {
 }
 
 describe('RecordSet', () => {
-    it("accepts records that fit Discord's limits", () => {
-        expect(new RecordSet(records).firstProblem()).toBeUndefined();
-        expect(new RecordSet({ a: one, b: one, c: one, d: one, ['e'.repeat(50)]: one }).firstProblem()).toBeUndefined();
+    it("accepts records that fit Discord's limits", async () => {
+        const fits = await RecordSet.from(records);
+        const atTheLimit = await RecordSet.from({ a: one, b: one, c: one, d: one, ['e'.repeat(50)]: one });
+
+        expect(fits.firstProblem()).toBeUndefined();
+        expect(atTheLimit.firstProblem()).toBeUndefined();
     });
 
     it.for<[what: string, wrong: LinkedRoleRecords, says: string]>([
@@ -46,20 +49,24 @@ describe('RecordSet', () => {
         [
             'a translated name of 101 characters',
             { level: { ...one, nameLocalizations: { fr: 'n'.repeat(101) } } },
-            'The fr name of the record level has 101 characters'
+            'The fr text in nameLocalizations of the record level has 101 characters'
         ],
         [
             'an empty translated description',
             { level: { ...one, descriptionLocalizations: { de: '' } } },
-            'The de description of the record level is empty'
+            'The de text in descriptionLocalizations of the record level is empty'
         ]
-    ])('reports %s', ([, wrong, says]) => {
+    ])('reports %s', async ([, wrong, says]) => {
+        const set = await RecordSet.from(wrong);
+
         // the problem text has color codes around the names and numbers
-        expect(stripVTControlCharacters(new RecordSet(wrong).firstProblem() ?? '')).toContain(says);
+        expect(stripVTControlCharacters(set.firstProblem() ?? '')).toContain(says);
     });
 
-    it("lists each record under its key, with Discord's field names", () => {
-        expect(new RecordSet(records).recordsBody()).toEqual([
+    it("lists each record under its key, with Discord's field names", async () => {
+        const set = await RecordSet.from(records);
+
+        expect(set.recordsBody()).toEqual([
             {
                 key: 'merged_prs',
                 type: RecordType.IntegerGreaterThanOrEqual,
@@ -82,8 +89,10 @@ describe('RecordSet', () => {
         ]);
     });
 
-    it('sends an integer as digits, a `Date` as ISO 8601, and a boolean as 1 or 0', () => {
-        const body = new RecordSet(records).connectionBody({
+    it('sends an integer as digits, a `Date` as ISO 8601, and a boolean as 1 or 0', async () => {
+        const set = await RecordSet.from(records);
+
+        const body = set.connectionBody({
             platformName: 'seedcord',
             platformUsername: 'dhruv',
             metadata: { merged_prs: 12, is_maintainer: false, first_merge: new Date('2026-01-02T03:04:05Z') }
@@ -96,8 +105,10 @@ describe('RecordSet', () => {
         });
     });
 
-    it('sends a record keyed `__proto__`, which a plain assignment would lose', () => {
-        const body = new RecordSet({ ['__proto__']: one }).connectionBody({ metadata: { ['__proto__']: 3 } });
+    it('sends a record keyed `__proto__`, which a plain assignment would lose', async () => {
+        const set = await RecordSet.from({ ['__proto__']: one });
+
+        const body = set.connectionBody({ metadata: { ['__proto__']: 3 } });
 
         expect(Object.entries(body.metadata ?? {})).toEqual([['__proto__', '3']]);
     });
@@ -117,17 +128,19 @@ describe('RecordSet', () => {
         ['null', { is_maintainer: null }, 'returned null for is_maintainer'],
         ['a key that no record has', { stars: 4 }, 'returned 4 for stars'],
         ['a key that every object inherits', { constructor: 4 }, 'returned 4 for constructor']
-    ])('refuses %s', ([, wrong, says]) => {
-        expect(() => new RecordSet(records).connectionBody({ metadata: { ...valid, ...wrong } })).toThrow(
-            rejectedSaying(says)
-        );
+    ])('refuses %s', async ([, wrong, says]) => {
+        const set = await RecordSet.from(records);
+
+        expect(() => set.connectionBody({ metadata: { ...valid, ...wrong } })).toThrow(rejectedSaying(says));
     });
 
     it.for([
         ['platformName', 51],
         ['platformUsername', 101]
-    ] as const)('refuses a %s of %d characters', ([field, length]) => {
-        expect(() => new RecordSet(records).connectionBody({ metadata: valid, [field]: 'x'.repeat(length) })).toThrow(
+    ] as const)('refuses a %s of %d characters', async ([field, length]) => {
+        const set = await RecordSet.from(records);
+
+        expect(() => set.connectionBody({ metadata: valid, [field]: 'x'.repeat(length) })).toThrow(
             rejectedSaying(`returned ${length} characters for ${field}`)
         );
     });

@@ -1,3 +1,5 @@
+import { stripVTControlCharacters } from 'node:util';
+
 import { MemoryDriver } from '@seedcord/core';
 import { bindEnv } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
@@ -13,6 +15,7 @@ import { APP_ID, MapDriver, SERVER_URL_UNSET, TestHost } from './host';
 
 import type { LinkedRoleRecords, LinkedRolesOptions, LinkedRolesResult } from '#src/index';
 import type { SeenRequest } from './fakeDiscord';
+import type { LocalizationMap } from 'discord-api-types/v10';
 
 const level = { type: RecordType.IntegerGreaterThanOrEqual, name: 'Level', description: 'Your level' } as const;
 
@@ -27,6 +30,7 @@ type Options = LinkedRolesOptions<LinkedRoleRecords, 'connections', boolean>;
 interface Bot {
     linkedRoles: LinkedRoles<LinkedRoleRecords, 'connections', boolean>;
     requests: SeenRequest[];
+    api: string;
 }
 
 // answers like discord does for one user who approves everything
@@ -71,8 +75,8 @@ async function botWith({
     onTestFinished(() => {
         env[Symbol.dispose]();
     });
-    linkedRoles.init();
-    return { linkedRoles, requests: discord.requests };
+    await linkedRoles.init();
+    return { linkedRoles, requests: discord.requests, api: discord.api };
 }
 
 function sent(requests: SeenRequest[], method: string, route: string): SeenRequest[] {
@@ -105,12 +109,12 @@ describe('LinkedRoles startup', () => {
         keepTokens?: boolean;
     }
 
-    function initError({
+    async function initError({
         host,
         env = { DISCORD_CLIENT_SECRET: 's' },
         records = { level },
         keepTokens = false
-    }: Start = {}): unknown {
+    }: Start = {}): Promise<unknown> {
         const Attached = LinkedRoles.with({ records, keepTokens, values: () => ({ refuse: 'Not yet.' }) });
         const { linkedRoles } = new TestHost({ api: 'http://discord.test/api', ...host }).attach(
             'linkedRoles',
@@ -118,45 +122,112 @@ describe('LinkedRoles startup', () => {
         );
         using _env = bindEnv(Envapter, new PortableSource(env));
         try {
-            linkedRoles.init();
+            await linkedRoles.init();
             return undefined;
         } catch (error) {
             return error;
         }
     }
 
-    it("starts on the default in-memory `kv` when it doesn't keep tokens", () => {
-        expect(initError({ host: { kv: new MemoryDriver() } })).toBeUndefined();
+    it("starts on the default in-memory `kv` when it doesn't keep tokens", async () => {
+        expect(await initError({ host: { kv: new MemoryDriver() } })).toBeUndefined();
     });
 
-    it("stops when the bot doesn't set `server.url`", () => {
-        expect(initError({ host: { url: SERVER_URL_UNSET } })).toMatchObject({
+    it("stops when the bot doesn't set `server.url`", async () => {
+        expect(await initError({ host: { url: SERVER_URL_UNSET } })).toMatchObject({
             code: SeedcordErrorCode.CoreServerUrlUnset
         });
     });
 
-    it('stops when `DISCORD_CLIENT_SECRET` is unset', () => {
-        const error = initError({ env: {} });
+    it('stops when `DISCORD_CLIENT_SECRET` is unset', async () => {
+        const error = await initError({ env: {} });
 
         expect(error).toMatchObject({ code: SeedcordErrorCode.ConfigMissingEnv });
         expect(String(error)).toContain('DISCORD_CLIENT_SECRET');
     });
 
-    it("stops on records that break one of Discord's limits", () => {
-        const error = initError({ records: { 'top-level': level } });
+    it("stops on records that break one of Discord's limits", async () => {
+        const error = await initError({ records: { 'top-level': level } });
 
         expect(error).toMatchObject({ code: SeedcordErrorCode.PluginOptionsRejected });
         expect(String(error)).toContain('top-level');
     });
 
-    it('stops when it keeps tokens and `kv` is the default in-memory driver', () => {
-        expect(initError({ keepTokens: true, host: { kv: new MemoryDriver() } })).toMatchObject({
+    it("stops when a translation function returns text over Discord's limit", async () => {
+        const error = await initError({
+            records: { level: { ...level, descriptionLocalizations: () => Promise.resolve({ fr: 'x'.repeat(201) }) } }
+        });
+
+        expect(error).toMatchObject({ code: SeedcordErrorCode.PluginOptionsRejected });
+        expect(stripVTControlCharacters(String(error))).toContain(
+            'The fr text in descriptionLocalizations of the record level has 201 characters'
+        );
+    });
+
+    it('stops when a translation function throws', async () => {
+        const outOfDate = new Error('level-name is missing');
+
+        expect(
+            await initError({ records: { level: { ...level, nameLocalizations: () => Promise.reject(outOfDate) } } })
+        ).toBe(outOfDate);
+    });
+
+    it.for<[what: string, firstCall: () => Promise<LocalizationMap>]>([
+        ['failed', () => Promise.reject(new Error('the translation service is down'))],
+        ['never finished', () => new Promise(() => undefined)]
+    ])('starts on a second try after a translation function %s', async ([, firstCall]) => {
+        const nameLocalizations = vi
+            .fn<() => Promise<LocalizationMap>>()
+            .mockImplementationOnce(firstCall)
+            .mockResolvedValue({ fr: 'Niveau' });
+        const Attached = LinkedRoles.with({
+            records: { level: { ...level, nameLocalizations } },
+            values: () => ({ refuse: 'Not yet.' })
+        });
+        const { linkedRoles } = new TestHost({ api: 'http://discord.test/api' }).attach('linkedRoles', Attached);
+        using _env = bindEnv(Envapter, new PortableSource({ DISCORD_CLIENT_SECRET: 's' }));
+
+        void linkedRoles.init().catch(() => undefined);
+        await new Promise((resolve) => setImmediate(resolve));
+
+        await expect(linkedRoles.init()).resolves.toBeUndefined();
+    });
+
+    it('reports one error when one translation function rejects and the other throws', async () => {
+        const unhandled = vi.fn();
+        process.on('unhandledRejection', unhandled);
+        onTestFinished(() => {
+            process.off('unhandledRejection', unhandled);
+        });
+        const namesFailed = new Error('no names');
+        const descriptionsFailed = new Error('no descriptions');
+
+        const error = await initError({
+            records: {
+                level: {
+                    ...level,
+                    nameLocalizations: () => Promise.reject(namesFailed),
+                    descriptionLocalizations: () => {
+                        throw descriptionsFailed;
+                    }
+                }
+            }
+        });
+        // node emits unhandledRejection after the microtasks finish
+        await new Promise((resolve) => setImmediate(resolve));
+
+        expect([namesFailed, descriptionsFailed]).toContain(error);
+        expect(unhandled).not.toHaveBeenCalled();
+    });
+
+    it('stops when it keeps tokens and `kv` is the default in-memory driver', async () => {
+        expect(await initError({ keepTokens: true, host: { kv: new MemoryDriver() } })).toMatchObject({
             code: SeedcordErrorCode.PluginOAuthTokensInMemory
         });
     });
 
-    it('starts when it keeps tokens in a `kv` that saves them', () => {
-        expect(initError({ keepTokens: true })).toBeUndefined();
+    it('starts when it keeps tokens in a `kv` that saves them', async () => {
+        expect(await initError({ keepTokens: true })).toBeUndefined();
     });
 
     it('attaches as a class called `LinkedRoles`, the name that the logger shows', () => {
@@ -194,6 +265,52 @@ describe('LinkedRoles portal sync', () => {
         await linkedRoles.ready();
 
         expect(requests).toHaveLength(afterFirst);
+    });
+
+    it('sends what the translation functions return', async () => {
+        const { linkedRoles, requests } = await botWith({
+            options: {
+                records: {
+                    level: {
+                        ...level,
+                        nameLocalizations: () => Promise.resolve({ fr: 'Niveau' }),
+                        descriptionLocalizations: () => ({ fr: 'Votre niveau' })
+                    }
+                }
+            }
+        });
+
+        await linkedRoles.ready();
+
+        expect(bodiesSent(requests, 'PUT', RECORDS_ROUTE)).toEqual([
+            [
+                {
+                    key: 'level',
+                    ...level,
+                    name_localizations: { fr: 'Niveau' },
+                    description_localizations: { fr: 'Votre niveau' }
+                }
+            ]
+        ]);
+    });
+
+    it('registers the records again after a translation changes, but not after only their order does', async () => {
+        const kv = new MapDriver();
+        const startWith = async (translations: LocalizationMap): Promise<unknown[]> => {
+            const { linkedRoles, requests } = await botWith({
+                host: { kv },
+                options: { records: { level: { ...level, nameLocalizations: () => translations } } }
+            });
+            await linkedRoles.ready();
+            return bodiesSent(requests, 'PUT', RECORDS_ROUTE);
+        };
+
+        await startWith({ fr: 'Niveau', de: 'Stufe' });
+
+        expect(await startWith({ de: 'Stufe', fr: 'Niveau' })).toEqual([]);
+        expect(await startWith({ de: 'Stufe', fr: 'Rang' })).toEqual([
+            [expect.objectContaining({ name_localizations: { de: 'Stufe', fr: 'Rang' } })]
+        ]);
     });
 
     it('registers the records again after one changed', async () => {
@@ -420,10 +537,7 @@ describe('LinkedRoles with `keepTokens`', () => {
     // a bot that restarted after the user connected, on the same kv
     async function restartedAfterConnecting(values: Options['values']): Promise<Bot> {
         const kv = new MapDriver();
-        const before = await botWith({
-            options: { keepTokens: true, values: () => ({ refuse: 'Not yet.' }) },
-            host: { kv }
-        });
+        const before = await botWith({ options: { keepTokens: true }, host: { kv } });
         await visit(before);
         return botWith({ options: { keepTokens: true, values }, host: { kv } });
     }
@@ -442,6 +556,23 @@ describe('LinkedRoles with `keepTokens`', () => {
         const [write] = sent(bot.requests, 'PUT', CONNECTION_ROUTE);
         expect(JSON.parse(write?.body ?? '')).toEqual({ metadata: { level: '30' } });
         expect(write?.headers.authorization).toBe('Bearer user-token');
+    });
+
+    it('`push()` works before `init()`, like in the `init()` of a plugin attached earlier', async () => {
+        const kv = new MapDriver();
+        const before = await botWith({ options: { keepTokens: true }, host: { kv } });
+        await visit(before);
+        const { linkedRoles } = new TestHost({ api: before.api, kv }).attach(
+            'linkedRoles',
+            LinkedRoles.with({
+                records: { level },
+                keepTokens: true,
+                values: () => ({ metadata: { level: 30 } })
+            })
+        );
+
+        expect(await linkedRoles.push(USER.id)).toMatchObject({ kind: 'connected' });
+        expect(bodiesSent(before.requests, 'PUT', CONNECTION_ROUTE)).toEqual([{ metadata: { level: '30' } }]);
     });
 
     it("`push()` doesn't write for a user that `values` refuses, and returns the message", async () => {

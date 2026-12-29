@@ -9,17 +9,17 @@ import { botFolder } from '@seedcord/utils/internal';
 import { Catalogs } from './Catalogs';
 import { CommandLocalizer } from './CommandLocalizer';
 import { translationsIn } from './commandTranslations';
-import { isDiscordLocale, localesLike } from './locales';
+import { catalogFileName, FTL, isDiscordLocale, localesLike } from './locales';
 
 import type { LocaleFile, MessageTable } from './catalog/checkCatalog';
-import type { Translate } from './Catalogs';
+import type { ArgsOf, Translate } from './Catalogs';
 import type { LocaleCode } from './locales';
 import type { CoreBase, DispatchOrigin } from '@seedcord/core';
 import type { Generated, HmrUpdateEvent } from '@seedcord/core/plugin';
-import type { RESTPostAPIApplicationCommandsJSONBody } from 'discord-api-types/v10';
+import type { LocalizationMap, RESTPostAPIApplicationCommandsJSONBody } from 'discord-api-types/v10';
 import type { Promisable } from 'type-fest';
 
-const FTL = '.ftl';
+type Messages = Generated<typeof I18n>['messages'];
 
 /** The options {@link I18n} takes. */
 export interface I18nOptions {
@@ -130,7 +130,7 @@ export class I18n extends Plugin {
     public static readonly id = '@seedcord/plugin-i18n';
 
     public override readonly dispatchMembers = {
-        t: async (origin: DispatchOrigin): Promise<Translate<Generated<typeof I18n>['messages']>> => {
+        t: async (origin: DispatchOrigin): Promise<Translate<Messages>> => {
             const chosen = await this.resolveLocale?.(origin);
             const catalogs = await this.loadedCatalogs();
             return catalogs.translator(chosen ?? origin.userLocale ?? origin.guildLocale ?? this.base);
@@ -160,8 +160,29 @@ export class I18n extends Plugin {
         this.registerCommandFiles(this.translationFileGlobs);
     }
 
+    /**
+     * @throws A **SeedcordError** with the code `PluginI18nBaseMissing` when `path` doesn't have a file for `base`.
+     */
     public override async init(): Promise<void> {
         await this.loadedCatalogs();
+    }
+
+    /**
+     * Formats a message in every locale that has a `.ftl` file, including the base locale.
+     * A missing translation uses the same fallback as `t()`.
+     *
+     * @throws A **SeedcordError** with the code `PluginI18nOutOfDate` when the `.ftl` files don't have the message anymore.
+     * @throws A **SeedcordError** with the code `PluginI18nFormatFailed` when Fluent can't format the text, like when
+     * a variable is missing.
+     */
+    public async localizations<Key extends keyof Messages>(
+        key: Key,
+        ...args: ArgsOf<Messages[Key]>
+    ): Promise<LocalizationMap> {
+        const catalogs = await this.loadedCatalogs();
+        return Object.fromEntries(
+            catalogs.locales.map((locale) => [locale, catalogs.translator<Messages>(locale)(key, ...args)])
+        );
     }
 
     public override async onHmr({ file }: HmrUpdateEvent): Promise<void> {
@@ -221,14 +242,25 @@ export class I18n extends Plugin {
     }
 
     private loadedCatalogs(): Promise<Catalogs> {
-        this.catalogs ??= this.localeFiles()
-            .then((files) => new Catalogs(new Map(files.map(({ locale, source }) => [locale, source])), this.base))
-            .catch((error: unknown) => {
-                // the next t() reads the files again
-                this.catalogs = undefined;
-                throw error;
-            });
+        this.catalogs ??= this.readCatalogs().catch((error: unknown) => {
+            // cleared so the next t() reads the files again
+            this.catalogs = undefined;
+            throw error;
+        });
         return this.catalogs;
+    }
+
+    private async readCatalogs(): Promise<Catalogs> {
+        const sources = new Map<LocaleCode, string>();
+        for (const { locale, source } of await this.localeFiles()) {
+            // only reason i'm skipping misnamed files is because codegen already reports them
+            // otherwise would've done fail-fast here like everywhere else
+            if (isDiscordLocale(locale)) sources.set(locale, source);
+        }
+        if (!sources.has(this.base)) {
+            throw new SeedcordError(SeedcordErrorCode.PluginI18nBaseMissing, [this.dir, catalogFileName(this.base)]);
+        }
+        return new Catalogs(sources, this.base);
     }
 
     private isDirectlyInDir(file: string): boolean {

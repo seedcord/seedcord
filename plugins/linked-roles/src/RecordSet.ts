@@ -1,7 +1,7 @@
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordRangeError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { keepDefined } from '@seedcord/utils';
-import { difference } from 'es-toolkit';
+import { difference, sortBy } from 'es-toolkit';
 
 import { DISCORD_LIMITS, KEY_CHARACTERS, KEY_CHARACTERS_RULE, RECORD_KINDS } from './LinkedRoleRecord';
 
@@ -10,14 +10,17 @@ import type {
     LimitedRecordField,
     LinkedRoleRecord,
     LinkedRoleRecords,
+    Localizations,
     RecordKind,
     RoleConnection,
     RoleMetadata
 } from './LinkedRoleRecord';
 import type {
+    LocalizationMap,
     RESTPutAPIApplicationRoleConnectionMetadataJSONBody,
     RESTPutAPICurrentUserApplicationRoleConnectionJSONBody
 } from 'discord-api-types/v10';
+import type { OverrideProperties } from 'type-fest';
 
 interface KindFormat {
     // undefined for a value of the wrong kind
@@ -89,18 +92,45 @@ const LOCALIZATIONS = {
     description: 'descriptionLocalizations'
 } as const satisfies Record<LimitedRecordField, keyof LinkedRoleRecord>;
 
+type TranslatedRecord = OverrideProperties<
+    LinkedRoleRecord,
+    {
+        nameLocalizations?: LocalizationMap | undefined;
+        descriptionLocalizations?: LocalizationMap | undefined;
+    }
+>;
+
 // the plugin checks a translation against its field's limit because discord's docs don't give a limit
 // for translations
-function fieldProblem(key: string, record: LinkedRoleRecord, field: LimitedRecordField): string | undefined {
-    const texts = Object.entries({ '': record[field], ...record[LOCALIZATIONS[field]] });
+function fieldProblem(key: string, record: TranslatedRecord, field: LimitedRecordField): string | undefined {
+    const option = LOCALIZATIONS[field];
+    const texts = Object.entries({ '': record[field], ...record[option] });
     for (const [locale, text] of texts) {
         // discord-api-types lets a locale's text be null
         if (typeof text !== 'string') continue;
-        const which = locale === '' ? paint.bold(field) : `${locale} ${paint.bold(field)}`;
+        const which = locale === '' ? paint.bold(field) : `${locale} text in ${paint.bold(option)}`;
         const problem = lengthProblem(`The ${which} of the record ${paint.sky(key)}`, text, DISCORD_LIMITS[field]);
         if (problem !== undefined) return problem;
     }
     return undefined;
+}
+
+// async because if source() threw synchronously, the other call's rejection would go unhandled
+async function translationsFrom(source: Localizations | undefined): Promise<LocalizationMap | undefined> {
+    return typeof source === 'function' ? source() : source;
+}
+
+async function translated(record: LinkedRoleRecord): Promise<TranslatedRecord> {
+    const [nameLocalizations, descriptionLocalizations] = await Promise.all([
+        translationsFrom(record.nameLocalizations),
+        translationsFrom(record.descriptionLocalizations)
+    ]);
+    return { ...record, nameLocalizations, descriptionLocalizations };
+}
+
+// sorted because LinkedRoles compares the body as JSON text, where a new order looks like a change
+function byLocale(translations: LocalizationMap): LocalizationMap {
+    return Object.fromEntries(sortBy(Object.entries(translations), [0]));
 }
 
 // the records a bot author gave the plugin, and the two request bodies that get built from them.
@@ -110,7 +140,12 @@ function fieldProblem(key: string, record: LinkedRoleRecord, field: LimitedRecor
 // this class is the only check between what `values` returns and what discord
 // saves. anything that's wrong should throw here before the plugin sends a request
 export class RecordSet<TRecords extends LinkedRoleRecords> {
-    constructor(private readonly records: TRecords) {}
+    private constructor(private readonly records: Readonly<Record<string, TranslatedRecord>>) {}
+
+    public static async from<TRecords extends LinkedRoleRecords>(records: TRecords): Promise<RecordSet<TRecords>> {
+        const entries = Object.entries(records).map(async ([key, record]) => [key, await translated(record)] as const);
+        return new RecordSet<TRecords>(Object.fromEntries(await Promise.all(entries)));
+    }
 
     public firstProblem(): string | undefined {
         const entries = Object.entries(this.records);
@@ -131,8 +166,10 @@ export class RecordSet<TRecords extends LinkedRoleRecords> {
             type: record.type,
             name: record.name,
             description: record.description,
-            ...(record.nameLocalizations && { name_localizations: record.nameLocalizations }),
-            ...(record.descriptionLocalizations && { description_localizations: record.descriptionLocalizations })
+            ...(record.nameLocalizations && { name_localizations: byLocale(record.nameLocalizations) }),
+            ...(record.descriptionLocalizations && {
+                description_localizations: byLocale(record.descriptionLocalizations)
+            })
         }));
     }
 
