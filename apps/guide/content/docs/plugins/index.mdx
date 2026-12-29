@@ -3,7 +3,7 @@ title: Plugins
 description: Add your own services to a bot with plugins, which seedcord starts and stops with it, and read them from any handler.
 ---
 
-Most bots need something beside Discord, like a database, a cache, or a client for another API. By hand, you'd have to start it before the bot logs in, hand it to every handler through a global or an import, and stop it on shutdown before the process exits.
+Most bots need something beside Discord, like a database, a cache, or a client for another API. By hand, you'd have to start it before the bot logs in and stop it before the process exits. Every handler would also need it, through a global or an import.
 
 In seedcord, a plugin does that work for you. It starts and stops at defined points in your bot's lifecycle and accepts its own options. You attach it under a key you pick, then read it from `this.core` anywhere `core` is available, like a handler.
 
@@ -59,12 +59,9 @@ import {
 } from '@seedcord/plugin-mongoose';
 import mongoose from 'mongoose';
 
-import type {
-    Mongoose,
-    MongooseDocument
-} from '@seedcord/plugin-mongoose';
+import type { Mongoose } from '@seedcord/plugin-mongoose';
 
-interface IUser extends MongooseDocument {
+interface IUser {
     username: string;
 }
 
@@ -108,7 +105,7 @@ The sample hides your `Users` service and the lines that [`seedcord codegen` wri
 
 ## Attaching more than one
 
-A bot can attach more than one plugin, each under its own key. Chain another `attach` for each one. The plugins start one after another, in the order you attached them, unless one [moves its `init()` to another phase](/plugins/lifecycle#moving-a-method-to-another-phase). If your plugin's `init()` reads another plugin, attach that one first. Otherwise your `init()` will run before the other plugin has started.
+A bot can attach more than one plugin, each under its own key. Chain another `attach` for each one. The plugins start one after another in the order you attached them unless one [moves its `init()` to another phase](/plugins/lifecycle#moving-a-method-to-another-phase). If your plugin's `init()` reads another plugin, attach that one first. Otherwise your `init()` will run before the other plugin has started.
 
 ```ts twoslash
 import { Seedcord } from '@seedcord/gateway';
@@ -252,7 +249,7 @@ seedcord.attach('commands', Mongoose, {
 
 ## A plugin declares where it runs
 
-Some plugins only work in one setup, like one that reads discord.js objects, because only a gateway bot has those. A plugin declares the transport it supports, `'gateway'`, `'http'`, or `'any'`, and the runtime it supports. A gateway bot and an http bot on Node or Bun run on a `'server'`. An http bot on Cloudflare Workers runs on the `'edge'`. The base class a plugin extends sets both defaults, and [a plugin can narrow them](/writing-plugins/runtimes):
+Some plugins only work in one setup. For example, only a gateway bot has discord.js objects, so only a gateway bot can run a plugin that reads them. A plugin declares the transport it supports, `'gateway'`, `'http'`, or `'any'`, and the runtime it supports. A gateway bot and an http bot on Node or Bun run on a `'server'`. An http bot on Cloudflare Workers runs on the `'edge'`. The base class a plugin extends sets both defaults, and [a plugin can narrow them](/writing-plugins/runtimes):
 
 {/* prettier-ignore-start */}
 

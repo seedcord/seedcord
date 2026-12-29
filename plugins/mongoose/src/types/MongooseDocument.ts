@@ -1,10 +1,9 @@
+import type { Types } from 'mongoose';
+
 /**
- * Basic document interface with MongoDB ObjectId field.
- *
- * Represents the minimal structure of a MongoDB document
- * with the required `_id` field.
+ * A document with Mongoose's default `_id`. {@link MongooseService} uses it when you don't pass a document type.
+ * Your own interface doesn't need to extend it because Mongoose adds the same `_id` to any type without one.
  */
 export interface MongooseDocument {
-    /** MongoDB document identifier */
-    _id: string;
+    _id: Types.ObjectId;
 }
