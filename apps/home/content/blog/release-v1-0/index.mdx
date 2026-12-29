@@ -1,0 +1,126 @@
+---
+title: 'seedcord 1.0'
+description: seedcord 1.0 is out. What it promises for your bot, what changed since the release candidate, like overflow menus and color pickers, and what's coming next.
+authors: [materwelonDhruv]
+created: 2026-12-29
+cover:
+    src: ./cover.webp
+    alt: The back of a cream envelope on a dark desk, closed with a red wax seal. The seedcord watermelon logo is pressed into the wax. To the left, the full-color logo sits above seedcord and 1.0 stable release.
+thumbnail: ./thumbnail.webp
+keywords: [release, '1.0', stable, semver, overflow menu, color picker, localization, discord bot framework, typescript]
+---
+
+Two weeks and one more release candidate later, seedcord 1.0 is out!!
+
+If you're new here, [the rc post](https://seedcord.org/blog/release-v1-0-rc/) covers how seedcord started and what it does.
+
+---
+
+## What 1.0 means for your bot
+
+From now on, the promises from the rc post hold:
+
+- **Semver.** A breaking change needs a major version.
+- **One version for the framework.** `seedcord`, both transports, and the packages under them are all on 1.0.0, and they'll move together.
+- **Error codes keep their numbers.** If your bot checks a code, it keeps working.
+- **Your stored data stays readable.** The kv key layout, the D1 table, and the record format are frozen for 1.x.
+- **Scripts can rely on the CLI.** The `--json` output and the `seedcord dev` stdin protocol follow semver too.
+
+If you want the details, the rc post also lists what a minor version can still add.
+
+---
+
+## New since the release candidate
+
+### Overflow menus, collapsibles, and color pickers
+
+rc.1 added support for all three. An [overflow menu](https://seedcord.org/guide/components/actions/) is one button that opens a list of actions, like archiving or locking a ticket. Each item in it sends its own click, with its own custom id:
+
+{/* prettier-ignore-start */}
+
+```ts title="src/components/TicketActions.ts"
+export const TicketMenuId = new CustomId('ticket-menu')
+    .snowflake('ownerId')
+    .oneOf('action', ['archive', 'lock']);
+
+// in your RowComponent<'actions'>
+new OverflowMenuBuilder().addGroups((group) =>
+    group.addComponents(
+        new MenuActionItemBuilder()
+            .setCustomId(
+                TicketMenuId.encode({ ownerId, action: 'archive' })
+            )
+            .setLabel('Archive'),
+        new MenuActionItemBuilder()
+            .setCustomId(
+                TicketMenuId.encode({ ownerId, action: 'lock' })
+            )
+            .setLabel('Lock')
+    )
+);
+```
+
+{/* prettier-ignore-end */}
+
+Both items encode the same `TicketMenuId`, so one `MenuActionItemHandler` gets the clicks from both. It works like a `ButtonHandler`:
+
+{/* prettier-ignore-start */}
+
+```ts title="src/handlers/TicketMenu.ts"
+@MenuActionItemRoute(TicketMenuId)
+export class TicketMenu extends MenuActionItemHandler<
+    [typeof TicketMenuId]
+> {
+    public async execute(): Promise<void> {
+        // 'archive' | 'lock'
+        const { action } = this.params;
+        await this.update(`Done: ${action}`);
+    }
+}
+```
+
+{/* prettier-ignore-end */}
+
+`action` comes typed as `'archive' | 'lock'` from the custom id, so you can tell the two items apart without parsing any strings. A link item skips all of this because Discord opens the link without sending your bot a click.
+
+Beyond menus, a modal can also have a color picker now, and `this.fields.getPickedColor()` gives you what someone picked as an RGB number.
+
+rc.1 also renamed `RowComponent`'s `'button'` type to `'actions'`, because a row can hold a menu as well as buttons.
+
+### Plugins
+
+The plugins still have their own 0.x versions, and a few of them changed:
+
+- **i18n** has [`localizations()`](https://seedcord.org/guide/plugins/i18n/#formatting-a-message-in-every-locale), which formats a message in every locale you have a `.ftl` file for. You can pass the result to any Discord field that takes a `LocalizationMap`, like a Linked Roles record's name.
+- **i18n** now stops your bot at startup if the `.ftl` file for `base` is missing. If you only translate commands, add that file and leave it empty.
+- **tasks** keeps a cron job's state across restarts when your bot has a kv driver. Paused tasks stay paused, and a task with `maxRuns: 1` doesn't run again on every start. Call the new `reset()` to run it again.
+- **mongoose** types `_id` as a `Types.ObjectId`, because that's what Mongoose stores. Call `toHexString()` where you need a string.
+
+Huge thanks to [camdzic](https://github.com/camdzic) for `localizations()` and the tasks and mongoose fixes.
+
+---
+
+## What's next
+
+Overflow menus were on [the rc post's list](https://seedcord.org/blog/release-v1-0-rc/#whats-next), and they made it into 1.0. Next up from that list are feature flags and the testing kit. The testing kit is a LOT of work, and it's already well underway. It runs your real bot against a fake Discord in memory, and your bot doesn't need any test code in it for that.
+
+---
+
+## Upgrading
+
+New bot:
+
+```sh
+pnpm create seedcord@latest
+```
+
+Existing bot:
+
+```sh
+pnpm up --latest "@seedcord/*" seedcord
+pnpm exec seedcord codegen
+```
+
+pnpm only installs a release once it's a day old, so if you're reading this on release day, give it until tomorrow.
+
+1.0 needs `discord.js` 14.29.0 or later and `@discordjs/builders` 1.16.0 or later, so bump those if yours are older. If you're coming from 0.25, check out the [release notes](https://github.com/seedcord/seedcord/releases) for the breaking changes.
