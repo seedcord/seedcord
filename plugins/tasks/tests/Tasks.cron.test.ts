@@ -336,7 +336,7 @@ describe('Tasks cron jobs', () => {
             host.hold();
 
             void tasks.trigger(Slow);
-            await tasks.schedule(Slow, { in: '1s' });
+            const job = await tasks.schedule(Slow, { in: '1s' });
             await vi.advanceTimersByTimeAsync(SECOND_MS);
 
             const disposing = tasks.dispose();
@@ -344,7 +344,8 @@ describe('Tasks cron jobs', () => {
             await disposing;
 
             expect(runsOf(host, 'slow')).toEqual([{ task: 'slow', trigger: 'manual', data: undefined }]);
-            expect(driver.stored.size).toBe(1);
+            await using restarted = await boot(crons, driver);
+            expect(restarted.tasks.jobs()).toEqual([job]);
         });
 
         it('cancels a scheduled task while it waits for the protected run before it', async () => {
@@ -363,7 +364,9 @@ describe('Tasks cron jobs', () => {
             await vi.advanceTimersByTimeAsync(0);
 
             expect(runsOf(host, 'slow')).toEqual([{ task: 'slow', trigger: 'manual', data: undefined }]);
-            expect(driver.stored.size).toBe(0);
+            await tasks.dispose();
+            await using restarted = await boot(crons, driver);
+            expect(restarted.tasks.jobs()).toEqual([]);
         });
 
         it('runs a waiting job whose cancel could not delete it', async () => {
@@ -498,7 +501,7 @@ describe('Tasks cron jobs', () => {
         const keys = (): string[] => tasks.crons().map((status) => status.key);
 
         await tasks.onHmr({ file, type: 'update' });
-        // the save loaded a fresh copy. The class that this file imported is a different one now
+        // Idle here is the old class because seedcord dev loaded a fresh copy
         expect(() => {
             tasks.pause(Idle);
         }).toThrow(expect.objectContaining({ code: SeedcordErrorCode.PluginTasksKeyTaken }));
@@ -573,14 +576,14 @@ describe('Tasks cron jobs', () => {
             expect(status?.nextRun?.getTime()).toBe((status?.previousRun?.getTime() ?? 0) + SECOND_MS * 90);
         });
 
-        it('runs at the first match after resume', async () => {
+        it.each([15, 600])('runs at the first match after a pause of %i seconds', async (seconds) => {
             vi.setSystemTime(new Date('2030-01-15T12:00:00Z'));
             await using booted = await startEvery();
             const { host, tasks } = booted;
             await vi.advanceTimersByTimeAsync(SECOND_MS);
 
             tasks.pause(Spaced);
-            await vi.advanceTimersByTimeAsync(SECOND_MS * 600);
+            await vi.advanceTimersByTimeAsync(SECOND_MS * seconds);
             tasks.resume(Spaced);
             expect(tasks.nextRun(Spaced)).toEqual(new Date(Date.now() + SECOND_MS));
 

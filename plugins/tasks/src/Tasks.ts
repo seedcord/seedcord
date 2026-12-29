@@ -15,6 +15,7 @@ import { ScheduledJobs } from './ScheduledJobs';
 import { TaskRegistry } from './TaskRegistry';
 import { TaskRunner } from './TaskRunner';
 
+import type { CronRecord } from './CronJob';
 import type { NoDataTaskClass, ScheduledTaskClass, TaskClass } from './decorators/RegisterTask';
 import type { JobRecord } from './ScheduledJobs';
 import type { CronSlot, LoadedTask } from './TaskRegistry';
@@ -29,10 +30,10 @@ type DataOf<TTask> = TTask extends abstract new (context: TaskContext<infer TDat
  * Runs the task classes in a folder. A task with a cron pattern runs on that schedule. Any task can
  * also run once at a later time through {@link Tasks.schedule}.
  *
- * The plugin stores scheduled tasks in the bot's `config.kv`, under its attach key. With a driver that
- * keeps its records, a pending job is still there after a restart. A job whose time passed while the
- * bot was down runs as soon as the bot starts. If you rename the attach key, the plugin doesn't
- * read or delete the jobs stored under the old one.
+ * The plugin stores scheduled jobs and each cron job's state in the bot's kv store, under its attach key.
+ * With a `kv` driver, both are still there after a restart. A job whose time passed while the bot was down
+ * runs as soon as the bot starts. If you rename the attach key, the plugin doesn't read or delete what it
+ * stored under the old one.
  *
  * @example
  * ```ts
@@ -68,7 +69,13 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
         this.#path = options.path;
         this.#heldInDev = getDevChannel() !== undefined && !(options.runInDev ?? false);
         this.#runner = new TaskRunner(this.core, this.logger, this.around.bind(this));
-        this.#cronTasks = new CronTasks(this.#registry, this.#runner, options.timezone, this.#heldInDev);
+        this.#cronTasks = new CronTasks(
+            this.#registry,
+            this.#runner,
+            this.kv.collection<CronRecord>('cron'),
+            options.timezone,
+            this.#heldInDev
+        );
         this.#scheduled = new ScheduledJobs(
             this.kv.collection<JobRecord>('job'),
             this.#runner,
@@ -88,7 +95,8 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
     }
 
     /**
-     * Loads the task classes under `path`, then reads back the jobs that earlier runs of the bot stored.
+     * Loads the task classes under `path`. It also reads back the jobs and the cron state that earlier runs of
+     * the bot stored.
      *
      * @throws A **SeedcordError** when a task file throws while it imports.
      * @throws A **SeedcordTypeError** with `CoreDuplicateName` when two tasks share a key.
@@ -103,6 +111,7 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
      * @throws A **SeedcordError** with `CoreKvKeysUnsupported` when the `config.kv` driver can't list its keys.
      */
     public override async init(): Promise<void> {
+        await this.#cronTasks.load();
         await this.#reloader.load();
         await this.#scheduled.restore();
 
@@ -209,8 +218,10 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
 
     /**
      * Stops a cron job's schedule until {@link Tasks.resume}. Scheduled tasks and `trigger()` still
-     * run the task. The task is still paused after `seedcord dev` reloads it. After a restart, it
-     * follows its `paused` option again.
+     * run the task.
+     *
+     * If you restart the bot, a task you paused is still paused. This needs a `kv` driver. Without one, the
+     * task follows its `paused` option again.
      *
      * @throws A **SeedcordError** with `PluginTasksNotLoaded` when the plugin did not load `Task`.
      * @throws A **SeedcordTypeError** with `PluginTasksKeyTaken` when a different class loaded under `Task`'s key.
@@ -222,7 +233,8 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
 
     /**
      * Starts a cron job that `pause()`, the `paused` option, or `seedcord dev` stopped. It runs at its next match
-     * and skips the ones it missed.
+     * and skips the ones it missed. With a `kv` driver, it also runs on its pattern after a restart unless you
+     * rename its key. `seedcord dev` holds every cron job again each time you start it unless you set `runInDev`.
      *
      * @throws A **SeedcordError** with `PluginTasksNotLoaded` when the plugin did not load `Task`.
      * @throws A **SeedcordTypeError** with `PluginTasksKeyTaken` when a different class loaded under `Task`'s key.
@@ -230,6 +242,19 @@ export class Tasks extends Plugin<{ transport: 'any'; runtime: 'server' }> {
      */
     public resume(Task: NoDataTaskClass): void {
         this.#cronTasks.resume(this.#cronSlot(Task));
+    }
+
+    /**
+     * Clears a cron job's saved state: its `maxRuns` count, its last run, and any `pause()` or `resume()` call.
+     * A job can then run again after it reached `maxRuns`. It runs at its next match unless its `paused` option
+     * is on. `seedcord dev` holds it until {@link Tasks.resume} unless you set `runInDev`.
+     *
+     * @throws A **SeedcordError** with `PluginTasksNotLoaded` when the plugin did not load `Task`.
+     * @throws A **SeedcordTypeError** with `PluginTasksKeyTaken` when a different class loaded under `Task`'s key.
+     * @throws A **SeedcordTypeError** with `PluginTasksPatternMissing` when `Task` doesn't have a cron pattern.
+     */
+    public reset(Task: NoDataTaskClass): void {
+        this.#cronTasks.reset(this.#cronSlot(Task));
     }
 
     /**

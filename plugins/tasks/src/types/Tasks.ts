@@ -51,13 +51,26 @@ export interface TaskOptions<TZone extends string = string, TEvery extends strin
      * @defaultValue `false`
      */
     paused?: boolean;
-    /** Stops the task after this many runs. */
+    /**
+     * Stops the task's pattern after this many runs. Skipped matches, `trigger()`, and scheduled jobs don't count.
+     * With a `kv` driver, the plugin keeps the count through a restart.
+     */
     maxRuns?: number;
     /**
-     * The shortest gap between two runs as a duration in whole seconds like `'90s'` or `'5m'`. The task
-     * still only runs at times that the pattern matches. For example, `'* * 9-17 * * 1-5'` with
-     * `every: '90s'` runs every 90 seconds during those hours. After `resume()`, the task runs at its
-     * next match, and the gap counts from there.
+     * The shortest time between two runs, in whole seconds, like `'90s'` or `'5m'`. Use it with a pattern
+     * that matches every second because the task still only runs when its pattern matches.
+     *
+     * With `every: '90s'`:
+     *
+     * - If you restart the bot 30 seconds after a run, the task waits the other 60 seconds. This needs a `kv`
+     *   driver. Without one, it runs at its next match.
+     * - If you pause the task and call `resume()`, it runs at its next match.
+     *
+     * @example
+     * ```ts
+     * // runs every 90 seconds from 09:00 to 16:59
+     * \@RegisterTask('* * 9-16 * * *', { every: '90s' })
+     * ```
      */
     every?: ValidDuration<TEvery>;
     /**
@@ -123,6 +136,10 @@ export interface CronStatus {
     active: boolean;
     busy: boolean;
     nextRun: Date | null;
+    /**
+     * When the pattern last started a run, or `null` before its first run. With a `kv` driver, this can be
+     * a run from before the bot restarted.
+     */
     previousRun: Date | null;
 }
 

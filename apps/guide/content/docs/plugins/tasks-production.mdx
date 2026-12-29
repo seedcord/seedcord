@@ -1,0 +1,114 @@
+---
+title: Tasks in production
+description: Keep cron jobs working on a live bot, where a deploy restarts it, a slow run overlaps the next one, or two processes run the same task.
+---
+
+Once your bot is live, every deploy restarts it, sometimes in the middle of a run. The [tasks plugin](/plugins/tasks) waits up to 10 seconds for that run to finish. To also keep each cron job's state, like how many times it ran, you need to set up a kv driver.
+
+## Restarting your bot
+
+Without a [kv driver](/built-ins/drivers), every cron job loses its state when your bot restarts. The task follows its [`paused`](ref:plugin-tasks/TaskOptions.paused) option again, and its run count starts from zero. To keep that state, set `kv` in your bot's config to a driver.
+
+With a driver, the plugin saves three things for each cron job: how many times it ran, when it last ran, and your last call to `pause()` or `resume()`. For example, if a task with [`maxRuns: 2`](ref:plugin-tasks/TaskOptions.maxRuns) ran once before the restart, it runs just once more.
+
+<Callout type="tip">
+
+If you want that task to get all of its runs back, call [`reset()`](/plugins/tasks-control#starting-a-task-over). Restarting the bot won't do that because the plugin reads the old count back from kv.
+
+</Callout>
+
+Even with a driver, a cron job doesn't catch up on a run it missed. If your bot is down at 09:00, a task with the pattern `0 9 * * *` waits until 09:00 the next day. A [scheduled job](/plugins/tasks-scheduling#keeping-jobs-through-a-restart), on the other hand, runs as soon as the bot is back.
+
+What a task keeps also depends on what you change in its code before the restart:
+
+{/* prettier-ignore-start */}
+
+| what you do | what happens to the task |
+| --- | --- |
+| change its key (the class name, unless you set [`key`](ref:plugin-tasks/TaskOptions.key)) or the key you passed to `attach()` | it starts over, like a new task |
+| change its pattern | its run count starts from zero. If you paused it, it's still paused |
+| remove it, then add it back later | it continues from its old state |
+
+{/* prettier-ignore-end */}
+
+The plugin saves a cron job's state on every run. If a task runs every second, that's one write to your storage every second.
+
+## When a run takes too long
+
+Say a task deletes old records every minute, and one run takes 90 seconds. Without a guard, a second run would start deleting the same records while the first one is still running.
+
+[`protect`](ref:plugin-tasks/TaskOptions.protect) is the guard, and it's on by default. If the last run hasn't finished when the pattern matches, the plugin skips the new run and logs a warning. It also calls [`onOverrun()`](ref:plugin-tasks/Task.onOverrun) on the task if you wrote one.
+
+```ts twoslash title="src/tasks/Prune.ts"
+import { RegisterTask, Task } from '@seedcord/plugin-tasks/gateway';
+
+@RegisterTask('* * * * *')
+export class Prune extends Task {
+    public async execute(): Promise<void> {
+        this.logger.info('Pruning');
+    }
+
+    public override async onOverrun(): Promise<void> {
+        await this.core.kv
+            .collection<number>('skipped')
+            .update('prune', (skipped = 0) => skipped + 1);
+    }
+}
+```
+
+<Callout type="transport" only="http">
+
+Import `Task` and `RegisterTask` from `@seedcord/plugin-tasks/http`.
+
+</Callout>
+
+`Prune` counts its skipped runs in `onOverrun()`. You should only set `protect: false` if two runs of the task can safely happen at the same time.
+
+<Callout type="warning">
+
+With `protect` on, a run that never finishes blocks every run after it until you restart the bot. Put a time limit on anything that could hang, for example with [`AbortSignal.timeout()`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static) on a `fetch`.
+
+</Callout>
+
+## Shutting down
+
+When the bot shuts down, the plugin stops every timer, aborts [`this.signal`](ref:plugin-tasks/Task.signal), and waits for running tasks to finish. It does this in the `Drain` [shutdown phase](/plugins/lifecycle) before database plugins disconnect. A task can still write to your database while it finishes, for up to [`timeout`](ref:plugin-tasks/TasksOptions.timeout) milliseconds.
+
+Pass `this.signal` to slow calls that accept an `AbortSignal`, like `fetch`. When the bot shuts down, the request stops right away. Without the signal, shutdown waits for the request until `timeout` passes, and then [stops waiting](/plugins/lifecycle#timeouts).
+
+```ts twoslash title="src/tasks/SyncStatus.ts"
+import { RegisterTask, Task } from '@seedcord/plugin-tasks/gateway';
+// ---cut---
+@RegisterTask('*/10 * * * *')
+export class SyncStatus extends Task {
+    public async execute(): Promise<void> {
+        const response = await fetch('https://example.com/status', {
+            signal: this.signal
+        });
+
+        this.logger.info(`Status ${response.status}`);
+    }
+}
+```
+
+When the signal aborts, `fetch` rejects, so `SyncStatus` throws. Because the bot is shutting down, the plugin doesn't call [`onError()`](/plugins/tasks#when-a-task-throws) for that run.
+
+If a task can run longer than 10 seconds, raise `timeout` so shutdown waits for it. Keep `timeout` a few seconds below the [shutdown deadline](/plugins/lifecycle#the-shutdown-deadline), which is 25 seconds by default. Once the deadline passes, seedcord exits without running the shutdown phases that are left, like the one that disconnects your database.
+
+## Running more than one process
+
+Each process of your bot sets its own timers, and `protect` only checks for a run in its own process. That's true even if the processes use the same kv store.
+
+<Callout type="warning">
+
+If you attach the plugin in two processes, every cron job runs in both. Each one keeps its own run count, so together they can run a task more times than its `maxRuns`. If you run shards in separate processes, make sure you attach the plugin in only one of them.
+
+</Callout>
+
+In the other processes, `this.core.tasks` is `undefined`. If a command there calls something like `this.core.tasks.pause()`, it throws.
+
+A rolling deploy also runs two processes for a short time. If a pattern matches during that time, the task runs in both. If running twice would do harm, set up your deploy to stop the old process before it starts the new one.
+
+## Daylight saving
+
+When daylight saving changes the clock, one hour happens twice or doesn't happen at all. A task with one fixed time, like `30 1 * * *`, still runs once on those days. A task like `*/5 * * * *` runs through the repeated hour both times, and skips the hour that doesn't happen.

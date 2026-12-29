@@ -2,7 +2,7 @@ import { Task } from '#src/Task';
 
 import type { CronPattern } from '#src/types/CronPattern';
 import type { TaskContext, TaskOptions } from '#src/types/Tasks';
-import type { Exact } from 'type-fest';
+import type { Exact, SetRequired } from 'type-fest';
 
 export type TaskClass = new (context: TaskContext) => Task<unknown>;
 export type NoDataTaskClass = abstract new (context: TaskContext<void>) => Task;
@@ -17,7 +17,7 @@ type RegisterArgs<TArg, TZone extends string, TEvery extends string> = TArg exte
 type TaskTarget<TArg> = TArg extends string ? NoDataTaskClass : ScheduledTaskClass;
 
 export type TaskMetadata =
-    | (Omit<TaskOptions, 'key' | 'protect'> & { kind: 'cron'; key: string; pattern: string; protect: boolean })
+    | (SetRequired<TaskOptions, 'key' | 'protect'> & { kind: 'cron'; pattern: string })
     | { kind: 'scheduled'; key: string; protect: false };
 
 const registry = new WeakMap<object, TaskMetadata>();
