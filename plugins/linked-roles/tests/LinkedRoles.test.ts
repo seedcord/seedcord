@@ -30,6 +30,7 @@ type Options = LinkedRolesOptions<LinkedRoleRecords, 'connections', boolean>;
 interface Bot {
     linkedRoles: LinkedRoles<LinkedRoleRecords, 'connections', boolean>;
     requests: SeenRequest[];
+    api: string;
 }
 
 // answers like discord does for one user who approves everything
@@ -75,7 +76,7 @@ async function botWith({
         env[Symbol.dispose]();
     });
     await linkedRoles.init();
-    return { linkedRoles, requests: discord.requests };
+    return { linkedRoles, requests: discord.requests, api: discord.api };
 }
 
 function sent(requests: SeenRequest[], method: string, route: string): SeenRequest[] {
@@ -552,6 +553,23 @@ describe('LinkedRoles with `keepTokens`', () => {
         const [write] = sent(bot.requests, 'PUT', CONNECTION_ROUTE);
         expect(JSON.parse(write?.body ?? '')).toEqual({ metadata: { level: '30' } });
         expect(write?.headers.authorization).toBe('Bearer user-token');
+    });
+
+    it('`push()` works before `init()`, like in the `init()` of a plugin attached earlier', async () => {
+        const kv = new MapDriver();
+        const before = await botWith({ options: { keepTokens: true }, host: { kv } });
+        await visit(before);
+        const { linkedRoles } = new TestHost({ api: before.api, kv }).attach(
+            'linkedRoles',
+            LinkedRoles.with({
+                records: { level },
+                keepTokens: true,
+                values: () => ({ metadata: { level: 30 } })
+            })
+        );
+
+        expect(await linkedRoles.push(USER.id)).toMatchObject({ kind: 'connected' });
+        expect(bodiesSent(before.requests, 'PUT', CONNECTION_ROUTE)).toEqual([{ metadata: { level: '30' } }]);
     });
 
     it("`push()` doesn't write for a user that `values` refuses, and returns the message", async () => {

@@ -1,7 +1,7 @@
 import { MemoryDriver, waitUntil } from '@seedcord/core';
 import { Plugin } from '@seedcord/core/plugin';
 import { SeedcordErrorCode } from '@seedcord/errors';
-import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
+import { SeedcordTypeError } from '@seedcord/errors/internal';
 import { OAuthClient } from '@seedcord/plugin-oauth';
 import { discordClientSecret, warnUnlessRedirectListed } from '@seedcord/plugin-utils/oauth';
 import { HttpStatus } from '@seedcord/utils/internal/http';
@@ -205,10 +205,7 @@ export abstract class LinkedRoles<
         void this.core.url;
         void discordClientSecret();
 
-        const records = await RecordSet.from<TRecords>(this.options.records);
-        const problem = records.firstProblem();
-        if (problem !== undefined) this.rejectOptions(problem);
-        this.#recordSet = records;
+        await this.#records();
 
         if (this.#keepsTokens && this.kv.driver instanceof MemoryDriver) {
             throw new SeedcordTypeError(SeedcordErrorCode.PluginOAuthTokensInMemory, [this.constructor.name]);
@@ -242,7 +239,8 @@ export abstract class LinkedRoles<
 
     async #syncRecords(portal: KvCollection<string>, verifyUrl: string): Promise<void> {
         const { applicationId } = this.core;
-        const body = this.#records.recordsBody();
+        const records = await this.#records();
+        const body = records.recordsBody();
         const wanted = JSON.stringify({ applicationId, records: body, verifyUrl });
         if ((await portal.get('synced')) === wanted) return;
 
@@ -271,7 +269,6 @@ export abstract class LinkedRoles<
      * `'refused'` and it has the `message`.
      *
      * @throws Whatever your `values` throws.
-     * @throws A **SeedcordError** with the code `PluginNotReady` when you call it before this plugin's `init()` finishes.
      * @throws A **SeedcordError** with the code `PluginOAuthLoginNeeded` when the user never connected,
      * or took your application off their account since. They have to open {@link LinkedRoles.verifyUrl} again.
      * @throws A **SeedcordTypeError** with the code `PluginLinkedRolesValueRejected` when your `values`
@@ -346,7 +343,8 @@ export abstract class LinkedRoles<
             asUser: asUser as UserCalls<TScopes | 'role_connections.write'>
         });
         if ('refuse' in returned) return { kind: 'refused', user, message: returned.refuse };
-        await asUser.setRoleConnection(this.#records.connectionBody(returned));
+        const records = await this.#records();
+        await asUser.setRoleConnection(records.connectionBody(returned));
         return { kind: 'connected', user, connection: returned };
     }
 
@@ -363,12 +361,14 @@ export abstract class LinkedRoles<
         return this.options.keepTokens === true;
     }
 
-    get #records(): RecordSet<TRecords> {
-        // a plugin attached before this one can call push() in its own init()
-        if (!this.#recordSet) {
-            throw new SeedcordError(SeedcordErrorCode.PluginNotReady, [this.constructor.name, 'push()']);
-        }
-        return this.#recordSet;
+    // builds the records on first use because another plugin can call push() before init() runs
+    async #records(): Promise<RecordSet<TRecords>> {
+        if (this.#recordSet) return this.#recordSet;
+        const records = await RecordSet.from<TRecords>(this.options.records);
+        const problem = records.firstProblem();
+        if (problem !== undefined) this.rejectOptions(problem);
+        this.#recordSet = records;
+        return records;
     }
 
     // built on first use since a gateway bot only has its application id after it logs in
