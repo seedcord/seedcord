@@ -95,7 +95,7 @@ items =
 
 A variant can also match an exact number, like `[0]` in `hi.ftl`. Fluent takes the first variant that matches, and Hindi's plural rules count 0 as `one`, so keep `[0]` above `[one]`. A user with 0 items then reads "आपके पास कुछ नहीं है". A translation can add variants like this one that the base file doesn't have.
 
-A translation can also leave messages out. `hi.ftl` doesn't have `rank` yet, so a user whose Discord language is Hindi gets the English `rank` until you add it, as [this section](#which-language-t-uses) explains. It can't add messages, though. If `hi.ftl` has a message, a variable, or an attribute that `en-US.ftl` doesn't, [`seedcord codegen`](/plugins/typing) throws `PluginI18nNotInBase` because `t` only accepts keys from the base file.
+A translation can also leave messages out. `hi.ftl` doesn't have `rank` yet, so a user whose Discord language is Hindi [gets the English `rank`](#which-language-t-uses) until you add it. It can't add messages, though. If `hi.ftl` has a message, a variable, or an attribute that `en-US.ftl` doesn't, [`seedcord codegen`](/plugins/typing) throws `PluginI18nNotInBase` because `t` only accepts keys from the base file.
 
 The [Fluent syntax guide](https://projectfluent.org/fluent/guide/) covers the rest of the format, like terms and functions.
 
@@ -393,7 +393,7 @@ export class EmailModal extends BuilderComponent<'modal'> {
 
 ## Formatting a message in every locale
 
-Use [`localizations()`](ref:plugin-i18n/I18n.localizations) for any Discord field that takes a `LocalizationMap`. It takes the same key and variables as `t()` and returns a promise. You get one entry per locale file, including the base locale. If a file lacks a message, the plugin uses [the same fallback as `t()`](#which-language-t-uses).
+Use [`localizations()`](ref:plugin-i18n/I18n.localizations) for any Discord field that takes a `LocalizationMap`. It takes the same key and variables as `t()` and returns a promise. You get one entry per locale file, including the base locale. If a file doesn't have the message, you get [the same fallback as `t()`](#which-language-t-uses).
 
 For example, with `matches-won = Matches won` in `en-US.ftl` and `matches-won = Matchs gagnés` in `fr.ftl`:
 
@@ -541,6 +541,6 @@ A user whose Discord language is Hindi gets the date in Hindi. `t.locale` is the
 
 {/* prettier-ignore-end */}
 
-`PluginOptionsRejected` and `CorePathOutsideRoot` throw when you call `attach`, and `CoreDirectoryNotListed` throws while the bot starts. `t()` can throw `PluginI18nOutOfDate` or `PluginI18nFormatFailed`. With `localizations()`, the promise rejects with the same errors.
+`PluginOptionsRejected` and `CorePathOutsideRoot` throw when you call `attach`. After that, `CoreDirectoryNotListed` and `PluginI18nBaseMissing` throw while the bot starts. `t()` can throw `PluginI18nOutOfDate` or `PluginI18nFormatFailed`. With `localizations()`, the promise rejects with the same errors.
 
-`PluginI18nBaseMissing`, `PluginI18nSyntax`, `PluginI18nNotALocale`, `PluginI18nNotInBase`, and `PluginI18nMissingReference` come from codegen, which reports every problem it finds in one error. `seedcord codegen` and `seedcord codegen --check` in CI fail with it. `seedcord dev` runs codegen after the bot starts and only logs the error, so the bot keeps running on the files it loaded.
+`PluginI18nSyntax`, `PluginI18nNotALocale`, `PluginI18nNotInBase`, and `PluginI18nMissingReference` come from codegen. It checks for `PluginI18nBaseMissing` too, and reports every problem it finds in one error. `seedcord codegen` and `seedcord codegen --check` in CI fail with it. `seedcord dev` runs codegen after the bot starts and only logs the error, so the bot keeps running on the files it loaded.

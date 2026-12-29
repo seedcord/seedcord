@@ -75,7 +75,30 @@ describe('I18n', () => {
         );
     });
 
-    it('formats every Discord locale with variables and the same fallbacks as t', async () => {
+    it("stops at startup when the folder doesn't have a file for the base locale", async () => {
+        await expect(i18nAt('good', { base: 'de' }).init()).rejects.toMatchObject({
+            code: SeedcordErrorCode.PluginI18nBaseMissing
+        });
+    });
+
+    it('starts with an empty base file', async () => {
+        await using catalog = await tempCatalog('good', 'empty-base');
+        await writeFile(path.join(catalog.path, 'en-US.ftl'), '');
+        const i18n = i18nIn(catalog.path);
+
+        await expect(i18n.init()).resolves.toBeUndefined();
+    });
+
+    it('skips a misnamed .ftl file, like en.ftl', async () => {
+        await using catalog = await tempCatalog('good', 'misnamed-ftl');
+        await writeFile(path.join(catalog.path, 'en.ftl'), 'greeting = Hey { $user }\n');
+
+        const greetings = await i18nIn(catalog.path).localizations('greeting', { user: 'Ana' });
+
+        expect(Object.keys(greetings).toSorted()).toEqual(['en-US', 'es-419', 'es-ES', 'pl']);
+    });
+
+    it('formats every locale that has a file, with the same fallbacks as t', async () => {
         const i18n = i18nAt('good');
         await i18n.init();
 

@@ -3,7 +3,7 @@ import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { asError } from '@seedcord/utils/internal';
 
-import { fallbackChain, isDiscordLocale } from './locales';
+import { catalogFileName, fallbackChain } from './locales';
 import { splitKey } from './messageKey';
 
 import type { MessageTable, VariableKind } from './catalog/checkCatalog';
@@ -33,12 +33,12 @@ export class Catalogs {
     private readonly bundles = new Map<LocaleCode, FluentBundle>();
 
     public constructor(
-        private readonly sources: ReadonlyMap<string, string>,
+        private readonly sources: ReadonlyMap<LocaleCode, string>,
         private readonly base: LocaleCode
     ) {}
 
     public get locales(): LocaleCode[] {
-        return this.sources.keys().filter(isDiscordLocale).toArray();
+        return [...this.sources.keys()];
     }
 
     public translator<Messages extends MessageTable>(wanted: LocaleCode): Translate<Messages> {
@@ -60,7 +60,7 @@ export class Catalogs {
             } catch (error) {
                 throw new SeedcordError(SeedcordErrorCode.PluginI18nFormatFailed, [
                     key,
-                    `${code}.ftl`,
+                    catalogFileName(code),
                     asError(error).message
                 ]);
             }

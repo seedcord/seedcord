@@ -2,7 +2,7 @@ import { parse, Visitor } from '@fluent/syntax';
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 
-import { fallbackChain, isDiscordLocale, localesLike } from '#src/locales';
+import { catalogFileName, fallbackChain, isDiscordLocale, localesLike } from '#src/locales';
 import { messageKey, splitKey } from '#src/messageKey';
 
 import type { LocaleCode } from '#src/locales';
@@ -177,7 +177,7 @@ class CatalogCheck {
         private readonly base: LocaleCode,
         private readonly dir: string
     ) {
-        this.baseFile = `${base}.ftl`;
+        this.baseFile = catalogFileName(base);
     }
 
     public run(): CheckedCatalog {
