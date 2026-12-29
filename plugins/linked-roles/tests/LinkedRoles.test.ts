@@ -171,6 +171,48 @@ describe('LinkedRoles startup', () => {
         ).toBe(outOfDate);
     });
 
+    it('starts on a second try after a translation function failed once', async () => {
+        const nameLocalizations = vi
+            .fn(() => Promise.resolve({ fr: 'Niveau' }))
+            .mockRejectedValueOnce(new Error('the translation service is down'));
+        const Attached = LinkedRoles.with({
+            records: { level: { ...level, nameLocalizations } },
+            values: () => ({ refuse: 'Not yet.' })
+        });
+        const { linkedRoles } = new TestHost({ api: 'http://discord.test/api' }).attach('linkedRoles', Attached);
+        using _env = bindEnv(Envapter, new PortableSource({ DISCORD_CLIENT_SECRET: 's' }));
+
+        await expect(linkedRoles.init()).rejects.toThrow('the translation service is down');
+        await expect(linkedRoles.init()).resolves.toBeUndefined();
+    });
+
+    it('reports one error when one translation function rejects and the other throws', async () => {
+        const unhandled = vi.fn();
+        process.on('unhandledRejection', unhandled);
+        onTestFinished(() => {
+            process.off('unhandledRejection', unhandled);
+        });
+        const namesFailed = new Error('no names');
+        const descriptionsFailed = new Error('no descriptions');
+
+        const error = await initError({
+            records: {
+                level: {
+                    ...level,
+                    nameLocalizations: () => Promise.reject(namesFailed),
+                    descriptionLocalizations: () => {
+                        throw descriptionsFailed;
+                    }
+                }
+            }
+        });
+        // node emits unhandledRejection after the microtasks finish
+        await new Promise((resolve) => setImmediate(resolve));
+
+        expect([namesFailed, descriptionsFailed]).toContain(error);
+        expect(unhandled).not.toHaveBeenCalled();
+    });
+
     it('stops when it keeps tokens and `kv` is the default in-memory driver', async () => {
         expect(await initError({ keepTokens: true, host: { kv: new MemoryDriver() } })).toMatchObject({
             code: SeedcordErrorCode.PluginOAuthTokensInMemory

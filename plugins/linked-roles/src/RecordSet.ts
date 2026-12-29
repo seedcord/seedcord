@@ -20,7 +20,7 @@ import type {
     RESTPutAPIApplicationRoleConnectionMetadataJSONBody,
     RESTPutAPICurrentUserApplicationRoleConnectionJSONBody
 } from 'discord-api-types/v10';
-import type { OverrideProperties, Promisable } from 'type-fest';
+import type { OverrideProperties } from 'type-fest';
 
 interface KindFormat {
     // undefined for a value of the wrong kind
@@ -115,7 +115,8 @@ function fieldProblem(key: string, record: TranslatedRecord, field: LimitedRecor
     return undefined;
 }
 
-function translationsFrom(source: Localizations | undefined): Promisable<LocalizationMap | undefined> {
+// async because if source() threw synchronously, the other call's rejection would go unhandled
+async function translationsFrom(source: Localizations | undefined): Promise<LocalizationMap | undefined> {
     return typeof source === 'function' ? source() : source;
 }
 
