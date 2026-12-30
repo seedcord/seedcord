@@ -94,7 +94,7 @@
         "coverage": "vp test run --coverage"
     },
     "dependencies": {
-        "@discordjs/core": "^2.7.0",
+        "@discordjs/core": "^2.8.0",
         "@discordjs/rest": "catalog:deps",
         "@seedcord/custom-id": "workspace:^",
         "@seedcord/errors": "workspace:^",
@@ -119,7 +119,7 @@
         "@seedcord/vite-config": "workspace:^",
         "envapt": "catalog:peer",
         "keyv": "catalog:deps",
-        "miniflare": "5.20261207.1",
+        "miniflare": "5.20261217.1",
         "unstorage": "catalog:deps",
         "unstorage-v1": "npm:unstorage@1.17.6",
         "vite": "catalog:deps"

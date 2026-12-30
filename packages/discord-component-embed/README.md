@@ -263,7 +263,9 @@ const { post } = Astro.props;
     <head>
         <Fragment set:html={toComponentEmbedScript(buildPostCard(post))} />
     </head>
-    <body><slot /></body>
+    <body>
+        <slot />
+    </body>
 </html>
 ```
 

@@ -72,7 +72,7 @@
         "@seedcord/errors": "workspace:^",
         "@seedcord/logger": "workspace:^",
         "@seedcord/utils": "workspace:^",
-        "croner": "^11.1.0",
+        "croner": "^11.2.1",
         "es-toolkit": "catalog:deps",
         "type-fest": "catalog:deps"
     },

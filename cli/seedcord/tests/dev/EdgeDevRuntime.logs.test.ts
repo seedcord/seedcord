@@ -133,6 +133,21 @@ describe('EdgeDevRuntime logs', () => {
         );
     });
 
+    it('shows the logs of a bot.ts that fails to load in the worker', async () => {
+        await using project = await edgeProject();
+        const { projectDir } = project;
+        // this only throws in the worker because the CLI also imports bot.ts in node
+        await appendFile(
+            join(projectDir, 'src/bot.ts'),
+            "\nif (navigator.userAgent === 'Cloudflare-Workers') {\n    console.log('reading the cache');\n    throw new Error('no cache');\n}\n"
+        );
+        const logs = captureLogs();
+
+        await expect(startedRuntime(projectDir)).rejects.toThrow();
+
+        await vi.waitFor(() => expect(messagesOf(logs)).toContain('reading the cache'));
+    });
+
     it("writes the worker's logs to the session's log file after a server session reset the logger", async () => {
         asDevelopment();
         // the logger state after ServerHost.reset

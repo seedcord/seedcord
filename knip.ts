@@ -100,7 +100,7 @@ export default {
         },
         'packages/logger': { entry: [TYPE_TESTS, 'tests/fixtures/*.ts'] },
         // vitest is off because the test bots' configs import the kit's dist, which CI hasn't built yet
-        'packages/testing': { entry: ['tests/**/*.ts'], vitest: false },
+        'packages/testing': { entry: ['tests/**/*.ts'], vitest: false, ignoreDependencies: ['undici'] },
         'packages/types': typeTestsOnly,
         'packages/utils': { entry: [TYPE_TESTS], ignore: ['tests/files/fixtures/**'] },
         'plugins/i18n': typeTestsAndFixtures,

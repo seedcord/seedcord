@@ -46,7 +46,7 @@ function pickPreferredNode(nodes: DocNode[]): DocNode | null {
 }
 
 function findNodeBySlug(engine: LookupEngine, manifestPackage: string, slug: string): DocNode | null {
-    return engine.getNodeByGlobalSlug(manifestPackage, slug) ?? engine.getNodeBySlug(manifestPackage, slug) ?? null;
+    return engine.getNodeByGlobalSlug(manifestPackage, slug) ?? engine.getNodeBySlug(manifestPackage, slug);
 }
 
 function findNodeByQualifiedName(engine: LookupEngine, manifestPackage: string, qualifiedName: string): DocNode | null {

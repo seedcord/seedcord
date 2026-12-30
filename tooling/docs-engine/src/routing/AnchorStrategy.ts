@@ -113,6 +113,6 @@ export class AnchorStrategy {
         if (typeof node.qualifiedName !== 'string' || !node.qualifiedName.includes('.')) return null;
 
         const ownerQName = node.qualifiedName.split('.').slice(0, -1).join('.');
-        return this.lookup.getNodeByQualifiedName(packageName, ownerQName) ?? null;
+        return this.lookup.getNodeByQualifiedName(packageName, ownerQName);
     }
 }

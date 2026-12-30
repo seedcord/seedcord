@@ -176,7 +176,6 @@ describe('EdgeDevRuntime endpoint', () => {
         );
     });
 
-    // cloudflare/workers-sdk#16251. this fails over the dev channel because the empty 202 ends the request before a hot.send finishes
     it('reaches the CLI with every line that a handler logs during one request', async () => {
         await using project = await edgeProject();
         const { projectDir } = project;
@@ -194,7 +193,6 @@ describe('EdgeDevRuntime endpoint', () => {
         await vi.waitFor(() => expect(messagesOf(logs)).toEqual(expect.arrayContaining(lines)), { timeout: 10_000 });
     });
 
-    // cloudflare/workers-sdk#16339
     it('logs the error a plugin throws with a circular field when a handler reload fails', async () => {
         await using project = await edgeProject();
         const { projectDir } = project;
