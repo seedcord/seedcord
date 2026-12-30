@@ -1,6 +1,8 @@
 import { BaseReplySender, replyFileInfo } from '@seedcord/core/internal';
 import { InteractionResponseType, MessageFlags, Routes } from 'discord-api-types/v10';
 
+import { InteractionRest } from './InteractionRest';
+
 import type { REST, RawFile } from '@discordjs/rest';
 import type { Bus, DispatchContext } from '@seedcord/core';
 import type { ReplyDefaults, SentFile, SerializedReply } from '@seedcord/core/internal';
@@ -68,14 +70,17 @@ function callbackData(reply: SerializedReply, flags: number): MessageBody {
  * constructs it.
  */
 export class ReplySender extends BaseReplySender<SentMessage> {
+    private readonly rest: InteractionRest;
+
     public constructor(
         private readonly ref: InteractionRef,
-        private readonly rest: REST,
+        rest: REST,
         dispatch: DispatchContext,
         bus: Bus,
         defaults: ReplyDefaults
     ) {
         super({ bus, dispatch, interactionId: ref.id }, defaults);
+        this.rest = new InteractionRest(rest);
     }
 
     protected async writeReply(reply: SerializedReply, flags: number): Promise<SentMessage | undefined> {
