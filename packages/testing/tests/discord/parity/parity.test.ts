@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import { fakeServer, idOf, realServer } from './api';
 import { flows } from './flows';
-import { badCommands, badMessages, forbidden, unknowns } from './refusals';
+import { badCommands, badMessages, commandPath, forbidden, unknowns } from './refusals';
 import { Summary } from './summary';
 
 import type { Server } from './api';
@@ -27,6 +27,9 @@ let limitedIds: Ids;
 // keep this in a hook. otherwise it'd create a channel even when vitest skips every test and never runs afterAll
 beforeAll(async () => {
     const application = idOf(await admin.call('GET', '/applications/@me'));
+    const { body: commands } = await admin.call('GET', commandPath({ application, guild: admin.guild }));
+    // a PUT in the command flows deletes every command that the bot has in this server
+    expect(commands, 'Pick a server where the bot has no commands. This run would delete them.').toEqual([]);
     adminIds = { application, guild: admin.guild, channel: await admin.openPrivateChannel() };
     limitedIds = { application, guild: limited.guild, channel: await firstTextChannel(limited) };
 });

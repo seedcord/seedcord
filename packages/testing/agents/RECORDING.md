@@ -8,7 +8,7 @@ Record first, then write the rule, because guesses about Discord are often wrong
 
 Ask the maintainer before you record. You need a bot token and two servers from them:
 
-- In `PARITY_ADMIN_GUILD`, the bot is an admin. The recorder creates channels and roles there.
+- In `PARITY_ADMIN_GUILD`, the bot is an admin. The recorder creates channels and roles there. The bot can't have any commands in that server because the recorder would delete them. If the bot has one there, the recorder stops before it changes anything.
 - In `PARITY_LIMITED_GUILD`, the bot has few permissions. Only read things there, or send requests that Discord will refuse.
 
 Give the token to Node with `--env-file`, so it's never in your commands or their output. That file has to have it as `DISCORD_BOT_TOKEN`.

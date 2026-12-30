@@ -330,7 +330,7 @@ export const forbidden: Record<string, (ids: Ids) => Call> = {
     ]
 };
 
-export function commandPath({ application, guild }: Ids): string {
+export function commandPath({ application, guild }: Pick<Ids, 'application' | 'guild'>): string {
     return `/applications/${application}/guilds/${guild}/commands`;
 }
 
