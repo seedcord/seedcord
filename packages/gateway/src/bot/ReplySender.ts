@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 
-import { BaseReplySender, replyFileInfo } from '@seedcord/core/internal';
+import { BaseReplySender, clearedContent, replyFileInfo } from '@seedcord/core/internal';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { MessageFlags } from 'discord.js';
@@ -114,7 +114,7 @@ export class ReplySender extends BaseReplySender<SentMessage, GatewayFile> {
 
     protected async writeUpdate(reply: GatewayReply): Promise<SentMessage | undefined> {
         const source = this.sourceInteraction('update');
-        const result = await source.update({ ...this.updateOptions(reply), withResponse: true });
+        const result = await source.update({ ...this.editOptions(reply), withResponse: true });
         return this.createdMessage(result);
     }
 
@@ -179,19 +179,11 @@ export class ReplySender extends BaseReplySender<SentMessage, GatewayFile> {
         };
     }
 
-    private editOptions(reply: GatewayReply): WebhookMessageEditOptions {
+    private editOptions(reply: GatewayReply): InteractionUpdateOptions & WebhookMessageEditOptions {
         return {
             components: reply.components,
             flags: MessageFlags.IsComponentsV2,
-            ...(reply.allowedMentions && { allowedMentions: reply.allowedMentions }),
-            ...(reply.files && { files: reply.files.map(toDjsFile) })
-        };
-    }
-
-    private updateOptions(reply: GatewayReply): InteractionUpdateOptions {
-        return {
-            components: reply.components,
-            flags: MessageFlags.IsComponentsV2,
+            ...clearedContent,
             ...(reply.allowedMentions && { allowedMentions: reply.allowedMentions }),
             ...(reply.files && { files: reply.files.map(toDjsFile) })
         };

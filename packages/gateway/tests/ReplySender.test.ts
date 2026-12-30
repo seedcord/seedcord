@@ -14,6 +14,7 @@ const V2_EPHEMERAL = V2 | MessageFlags.Ephemeral;
 
 const reply: ReplyResponse = { components: [new TextDisplayBuilder().setContent('hi')] };
 const serialized = serializeReply(reply, 'test').components;
+const edited = { components: serialized, flags: V2, content: null, embeds: [] };
 
 interface SentReplyOptions {
     components?: unknown[];
@@ -212,17 +213,10 @@ describe('ReplySender.deferUpdate', () => {
 });
 
 describe('ReplySender.update', () => {
-    it('updates with withResponse and the v2 flag on a fresh component', async () => {
+    it('updates with withResponse and the v2 flag, and clears the old text and embeds', async () => {
         const mock = mockInteraction();
         await senderFor(mock).update(reply);
-        const options = mock.update.mock.calls[0]?.[0] as {
-            components?: unknown[];
-            flags?: number;
-            withResponse?: boolean;
-        };
-        expect(options.withResponse).toBe(true);
-        expect(options.components).toEqual(serialized);
-        expect(options.flags).toBe(V2);
+        expect(mock.update).toHaveBeenCalledWith({ ...edited, withResponse: true });
     });
 
     it('returns the updated message off the callback resource', async () => {
@@ -237,7 +231,7 @@ describe('ReplySender.update', () => {
 
         const source = await sender.update(reply);
 
-        expect(mock.editReply).toHaveBeenCalledOnce();
+        expect(mock.editReply).toHaveBeenCalledExactlyOnceWith(edited);
         expect(mock.update).not.toHaveBeenCalled();
         // a later targeted edit of the source message throws foreign because it is not minted
         await expect(sender.edit(source, reply)).rejects.toSatisfy((e: unknown) =>

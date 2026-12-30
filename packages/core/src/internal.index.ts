@@ -165,6 +165,7 @@ export { ArraySourceBase, CursorSourceBase } from '#pagination/sources';
 export { checkAckLegality, type AckState, type ReplyMethod } from '#reply/ackLegality';
 export { AckTrace } from '#reply/AckTrace';
 export { AutocompleteResponder } from '#reply/AutocompleteResponder';
+export { clearedContent } from '#reply/clearedContent';
 export { isEphemeralByDefault } from '#reply/flags';
 export { replyFileInfo, type ReplyTelemetry, type SentFile } from '#reply/responseReport';
 export { translateSerializationError } from '#reply/translateSerialization';
