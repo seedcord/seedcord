@@ -1,7 +1,9 @@
 import { paint } from '@seedcord/errors';
 import { GatewayDispatchEvents, GatewayIntentBits, GatewayOpcodes } from 'discord-api-types/v10';
 import { Events } from 'discord.js';
+import { pick } from 'es-toolkit';
 
+import { applicationPayload } from '#src/discord/application';
 import { membersNamed } from '#src/discord/membersNamed';
 import { guildCreatePayload, memberPayload } from '#src/discord/payloads';
 import { setupProblem } from '#src/setupProblem';
@@ -141,7 +143,7 @@ export class GatewayConnection implements Connection {
             resume_gateway_url: 'wss://gateway.discord.gg',
             shard: [SHARD_ID, 1],
             guilds: guilds.map(({ id }) => ({ id, unavailable: true })),
-            application: { id: world.applicationId, flags: 0 }
+            application: pick(applicationPayload(world), ['id', 'flags'])
         };
         manager.emit('hello', { shardId: SHARD_ID });
         manager.emit('ready', { shardId: SHARD_ID, data: ready });

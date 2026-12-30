@@ -1,6 +1,8 @@
 import { HttpStatus } from '@seedcord/utils/internal/http';
+import { pick } from 'es-toolkit';
 import { z } from 'zod';
 
+import { applicationPayload } from '#src/discord/application';
 import { tokenPayload } from '#src/discord/Logins';
 import { memberPayload } from '#src/discord/payloads';
 import { Refusal } from '#src/discord/Refusal';
@@ -85,7 +87,7 @@ export function loginRoutes({ world, logins, clientSecret }: RouteContext): Rout
         route('GET', '/oauth2/@me', (request) => {
             const { user, scopes, expiresAt } = asUser(request);
             return {
-                application: { id: world.applicationId, name: world.bot.username, icon: null, description: '' },
+                application: pick(applicationPayload(world), ['id', 'name', 'icon', 'description']),
                 expires: new Date(expiresAt).toISOString(),
                 scopes,
                 ...(scopes.includes('identify') && { user })

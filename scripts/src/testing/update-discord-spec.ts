@@ -67,8 +67,9 @@ const MISSING_ROUTES: Readonly<Record<string, readonly string[]>> = {
     '/oauth2/token/revoke': ['POST']
 };
 
-// the spec only lists a string here although Discord also accepts the file's number
+// Discord accepts these although the spec lists another type
 const OTHER_TYPES: Readonly<Record<string, Schema>> = {
+    'ApplicationUpdateFormPartial.description': { type: 'string', maxLength: 400 },
     'MessageAttachmentRequest.id': { anyOf: [{ type: 'string', pattern: String.raw`^\d+$` }, { type: 'integer' }] }
 };
 

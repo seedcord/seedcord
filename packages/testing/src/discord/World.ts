@@ -33,6 +33,7 @@ import {
 import { Refusal, UNKNOWN_USER_HINT } from './Refusal';
 import { newRole, positionBelow } from './roles';
 
+import type { ApplicationSettings } from './application';
 import type { NewEmoji, StoredEmoji } from './EmojiStore';
 import type { EventListener } from './EventFeed';
 import type { ChannelEvent } from './GatewayChannels';
@@ -83,6 +84,7 @@ export class World {
     public readonly gatewayChannels = new GatewayChannels(this, this.feed);
     public readonly intents: Intents;
     public commands: CommandState[] = [];
+    public applicationSettings: ApplicationSettings = {};
 
     constructor(public readonly applicationId: string) {
         this.bot = newUser(applicationId, 'your-bot', true);

@@ -801,18 +801,7 @@
     "ApplicationUpdateFormPartial": {
         "type": "object",
         "properties": {
-            "description": {
-                "type": ["object", "null"],
-                "required": ["default"],
-                "properties": {
-                    "default": { "type": "string", "maxLength": 400 },
-                    "localizations": {
-                        "type": ["object", "null"],
-                        "additionalProperties": { "type": "string", "maxLength": 400 }
-                    }
-                },
-                "additionalProperties": false
-            },
+            "description": { "type": "string", "maxLength": 400 },
             "icon": { "type": ["string", "null"], "contentEncoding": "base64" },
             "cover_image": { "type": ["string", "null"], "contentEncoding": "base64" },
             "team_id": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/SnowflakeType" }] },

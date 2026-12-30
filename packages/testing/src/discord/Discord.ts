@@ -301,8 +301,8 @@ function readsWholeQuery({ handle, ...others }: Route): Route {
         ...others,
         handle: async (request) => {
             const answer = await handle(request);
-            if (request.unreadParams.length === 0) return answer;
-            throw request.unanswerable(request.unreadParams);
+            request.rejectUnsupported(request.unreadParams);
+            return answer;
         }
     };
 }

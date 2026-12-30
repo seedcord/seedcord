@@ -111,6 +111,10 @@ export class ApiRequest {
         return new SeedcordError(SeedcordErrorCode.TestingRouteUnknown, [this.method, pattern, fields]);
     }
 
+    public rejectUnsupported(fields: readonly string[]): void {
+        if (fields.length > 0) throw this.unanswerable(fields);
+    }
+
     public parse<Output>(schema: z.ZodType<Output>): Output {
         return validate(schema, this.body ?? {});
     }

@@ -1,3 +1,6 @@
+import { omit } from 'es-toolkit';
+
+import { APPLICATION_SETTINGS, applicationPayload } from '#src/discord/application';
 import { hasEnded } from '#src/discord/Entitlements';
 import { requestBody } from '#src/discord/spec/requestBody';
 
@@ -6,7 +9,10 @@ import { route } from './Route';
 
 import type { Route } from './Route';
 import type { RouteContext } from './RouteContext';
-import type { RESTPutAPIApplicationRoleConnectionMetadataJSONBody } from 'discord-api-types/v10';
+import type {
+    RESTPatchCurrentApplicationJSONBody,
+    RESTPutAPIApplicationRoleConnectionMetadataJSONBody
+} from 'discord-api-types/v10';
 
 const MAX_CONCURRENCY = 1;
 const SESSION_LIMIT = 1000;
@@ -14,26 +20,14 @@ const ENTITLEMENT_PAGE = { fallback: 100, max: 100 };
 
 const ROLE_CONNECTION_RECORDS = '/applications/:app/role-connections/metadata';
 
+const changeApplication = requestBody<RESTPatchCurrentApplicationJSONBody>('ApplicationUpdateFormPartial');
 const roleConnectionRecords = requestBody<RESTPutAPIApplicationRoleConnectionMetadataJSONBody>(
     'PUT /applications/{application_id}/role-connections/metadata'
 );
 
 export function applicationRoutes({ world, publicKey }: RouteContext): Route[] {
     let records: RESTPutAPIApplicationRoleConnectionMetadataJSONBody = [];
-    const application = (): object => ({
-        id: world.applicationId,
-        name: world.bot.username,
-        icon: null,
-        description: '',
-        verify_key: publicKey,
-        bot_public: true,
-        bot_require_code_grant: false,
-        flags: 0,
-        approximate_guild_count: world.botGuilds().length,
-        bot: world.bot,
-        owner: world.appOwner,
-        team: null
-    });
+    const application = (): object => ({ ...applicationPayload(world), verify_key: publicKey });
 
     return [
         route('GET', '/gateway/bot', () => ({
@@ -47,6 +41,12 @@ export function applicationRoutes({ world, publicKey }: RouteContext): Route[] {
             }
         })),
         route('GET', '/applications/@me', application),
+        route('PATCH', '/applications/@me', (request) => {
+            const body = request.parse(changeApplication);
+            request.rejectUnsupported(Object.keys(omit(body, APPLICATION_SETTINGS)));
+            world.applicationSettings = { ...world.applicationSettings, ...body };
+            return application();
+        }),
         route('GET', ROLE_CONNECTION_RECORDS, () => records),
         route('PUT', ROLE_CONNECTION_RECORDS, (request) => (records = request.parse(roleConnectionRecords))),
         route('GET', '/oauth2/applications/@me', application),

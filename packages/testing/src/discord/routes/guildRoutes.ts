@@ -26,8 +26,7 @@ export function guildRoutes(context: RouteContext): Route[] {
         route('PATCH', '/guilds/:guild', (request) => {
             const guild = context.guild(request, 'ManageGuild');
             const body = request.parse(changeGuild);
-            const unsupported = UNSUPPORTED.filter((field) => body[field] !== undefined);
-            if (unsupported.length > 0) throw request.unanswerable(unsupported);
+            request.rejectUnsupported(UNSUPPORTED.filter((field) => body[field] !== undefined));
             const { name, preferred_locale: locale, system_channel_id: systemChannelId, ...others } = body;
             if (name !== undefined) guild.name = name;
             if (locale !== undefined) guild.locale = locale ?? Locale.EnglishUS;

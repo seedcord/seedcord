@@ -117,6 +117,28 @@ test('the application shows how many servers the bot is in', async () => {
     await expect(server.read('/applications/@me')).resolves.toMatchObject({ approximate_guild_count: 2 });
 });
 
+test('a bot can change its own application', async () => {
+    const server = new FakeServer();
+    const change = (body: object): Promise<{ status: number }> => server.call('PATCH', '/applications/@me', body);
+    const verifyUrl = 'https://bot.example/linked-roles/verify';
+
+    await change({ description: 'Rolls dice', tags: ['dice'] });
+    await change({ role_connections_verification_url: verifyUrl });
+    await expect(change({ role_connections_verification_url: 'nope' })).resolves.toMatchObject({ status: 400 });
+    await expect(change({ tags: ['x'.repeat(21)] })).resolves.toMatchObject({ status: 400 });
+
+    await expect(server.read('/applications/@me')).resolves.toMatchObject({
+        id: server.world.applicationId,
+        description: 'Rolls dice',
+        tags: ['dice'],
+        role_connections_verification_url: verifyUrl
+    });
+    // Discord calls this url before it saves it
+    await expect(change({ interactions_endpoint_url: 'https://bot.example' })).rejects.toThrow(
+        'interactions_endpoint_url'
+    );
+});
+
 test("a channel can move into a category and copy the category's permissions", async () => {
     const server = new FakeServer();
     const { guild, world } = server;
