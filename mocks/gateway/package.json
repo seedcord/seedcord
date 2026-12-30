@@ -18,7 +18,8 @@
         "lint": "eslint '**/*.{ts,tsx}' --max-warnings=0 --cache --no-error-on-unmatched-pattern",
         "lint:fix": "eslint '**/*.{ts,tsx}' --fix --max-warnings=0 --cache --no-error-on-unmatched-pattern",
         "tc": "tsgo --noEmit",
-        "tc:watch": "tsc --noEmit --watch"
+        "tc:watch": "tsc --noEmit --watch",
+        "test": "vp test run"
     },
     "dependencies": {
         "@discordjs/builders": "catalog:peer",
@@ -32,8 +33,10 @@
     },
     "devDependencies": {
         "@seedcord/eslint-config": "workspace:^",
+        "@seedcord/testing": "workspace:^",
         "@seedcord/tsconfig": "workspace:^",
-        "seedcord": "workspace:^"
+        "seedcord": "workspace:^",
+        "vitest": "catalog:test"
     },
     "peerDependencies": {
         "typescript": "catalog:peer"
