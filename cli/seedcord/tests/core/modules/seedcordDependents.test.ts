@@ -67,6 +67,16 @@ describe('seedcordDependents', () => {
         expect(seedcordDependents(bot)).toEqual(['hoisted']);
     });
 
+    it("reads the package.json in a parent folder when the bot's folder doesn't have one", async () => {
+        const root = await projectRoot();
+        const bot = join(root, 'bots', 'music');
+        await mkdir(bot, { recursive: true });
+        await writeManifest(root, { dependencies: { shared: '1.0.0' } });
+        await writeManifest(join(root, 'node_modules', 'shared'), { peerDependencies: { '@seedcord/core': '*' } });
+
+        expect(seedcordDependents(bot)).toEqual(['shared']);
+    });
+
     it('follows a pnpm symlink to the dependencies stored beside its target', async () => {
         const root = await projectRoot();
         const store = join(root, 'node_modules', '.pnpm', 'linked@1.0.0', 'node_modules');

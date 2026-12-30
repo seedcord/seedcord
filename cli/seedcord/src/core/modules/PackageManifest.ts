@@ -5,6 +5,15 @@ import { isPlainObject } from '@seedcord/utils/internal';
 
 export const PROJECT_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'] as const;
 
+function* foldersUpFrom(start: string): Generator<string> {
+    let dir = start;
+    yield dir;
+    while (dir !== dirname(dir)) {
+        dir = dirname(dir);
+        yield dir;
+    }
+}
+
 export class PackageManifest {
     private constructor(
         public readonly path: string,
@@ -16,24 +25,26 @@ export class PackageManifest {
         return new PackageManifest(path, isPlainObject(json) ? json : {});
     }
 
+    public static nearest(fromDir: string): PackageManifest | undefined {
+        for (const dir of foldersUpFrom(fromDir)) {
+            const path = join(dir, 'package.json');
+            if (existsSync(path)) return PackageManifest.read(path);
+        }
+        return undefined;
+    }
+
     // bun doesn't have findPackageJSON
     public static findInstalled(name: string, fromDir: string): string | undefined {
-        let dir = fromDir;
-        let checked: string;
-        do {
+        for (const dir of foldersUpFrom(fromDir)) {
             const candidate = join(dir, 'node_modules', name, 'package.json');
             // pnpm stores a package's dependencies beside its real folder
             if (existsSync(candidate)) return realpathSync(candidate);
-
-            checked = dir;
-            dir = dirname(dir);
-        } while (dir !== checked);
-
+        }
         return undefined;
     }
 
     public static packageNameOf(file: string): string | undefined {
-        for (let dir = dirname(file); dir !== dirname(dir); dir = dirname(dir)) {
+        for (const dir of foldersUpFrom(dirname(file))) {
             // a nested dist/package.json often holds only "type"
             const { name } = PackageManifest.read(join(dir, 'package.json'));
             if (name !== undefined) return name;
