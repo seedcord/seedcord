@@ -89,7 +89,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
             {
                 icon: Waypoints,
                 label: 'decorator routing',
-                gloss: '@SlashRoute, @ButtonRoute and five more bind handlers at startup',
+                gloss: '@SlashRoute, @ButtonRoute and more bind handlers at startup',
                 href: guide('commands')
             },
             {
@@ -130,8 +130,8 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
         rows: [
             {
                 icon: Component,
-                label: 'component handlers',
-                gloss: 'buttons, selects and modals, routed by customId',
+                label: 'Components V2',
+                gloss: 'buttons, overflow menus and more, routed by customId',
                 href: guide('components')
             },
             {

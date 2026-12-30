@@ -27,8 +27,6 @@
 
 Discord only posts interactions and webhook events, like an app install, to that URL. Use [`@seedcord/gateway`](https://www.npmjs.com/package/@seedcord/gateway) when your bot reacts to messages, members, voice, or reactions.
 
-seedcord finally has a release candidate! The framework is very stable now, though you may need to change your bot if we find things that need small breaking fixes. The changelog will have everything you need to safely update your bot.
-
 If you use a coding agent, point it at [`seedcord.org/guide/llms.txt`](https://seedcord.org/guide/llms.txt), which lists every page in the guide.
 
 ## Installation

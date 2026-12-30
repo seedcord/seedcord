@@ -29,8 +29,6 @@ Each id also has a short hash of its fields. A click on a component built before
 
 Both seedcord transports depend on it, and a seedcord bot imports `CustomId` from its transport. Install it directly to use it with discord.js or any other Discord library, without seedcord. You then match each click to its definition yourself.
 
-seedcord finally has a release candidate! The framework is very stable now, though you may need to change your bot if we find things that need small breaking fixes. The changelog will have everything you need to safely update your bot.
-
 ## Installation
 
 ```sh

@@ -19,7 +19,7 @@ The shape is fixed, and `vp run lint:changesets` rejects anything else:
 
 ## 1. The release type follows behavior
 
-Ask whether a running bot behaves differently after the upgrade. Never ask whether the types still compile. Pre-1.0 in this repo, a yes answer means a `minor` bump carrying the bold `**BREAKING:**` prefix.
+Ask whether a running bot behaves differently after the upgrade. Never ask whether the types still compile. A yes answer means a `major` bump for a package past 1.0 and a `minor` bump for one on `0.x`. Both carry the bold `**BREAKING:**` prefix.
 
 A durable store keyed on the old behavior changes silently. In the worked example below, every persisted cooldown window reset on upgrade, and nothing in the build said so.
 

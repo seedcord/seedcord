@@ -27,8 +27,6 @@
 
 It works on gateway, on http, and on Cloudflare Workers.
 
-seedcord finally has a release candidate! The framework is very stable now, though you may need to change your bot if we find things that need small breaking fixes. The changelog will have everything you need to safely update your bot.
-
 ## Installation
 
 ```sh

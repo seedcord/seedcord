@@ -1,4 +1,4 @@
-import { PRODUCTION_SITES, STAGE } from '@seedcord/brand';
+import { PRODUCTION_SITES } from '@seedcord/brand';
 import { cn, GithubIcon, PosterButton, PosterNav, ThemeToggle } from '@seedcord/ui';
 
 import { GithubStars } from '#components/GithubStars';
@@ -21,7 +21,7 @@ interface NavProps {
 export function Nav({ onBlogIndex = false }: NavProps): ReactNode {
     return (
         <PosterNav
-            tag={STAGE}
+            tag="v1"
             primary={{ label: 'Blog', href: BLOG_PATH, current: onBlogIndex }}
             links={SITES}
             linkAs={SiteLink}

@@ -1,4 +1,3 @@
-import { stageNotice } from '@seedcord/brand';
 import { cn, PosterButton, PosterSection, SECTION_HEADING_LG } from '@seedcord/ui';
 
 import { CodeCard } from '#components/code/CodeCard';
@@ -31,7 +30,6 @@ export function GetStarted(): ReactNode {
                             <SiteLink href={DISCORD_URL}>Join the Discord</SiteLink>
                         </PosterButton>
                     </div>
-                    <p className={cn('mt-8 max-w-md text-sm text-(--pith)/65')}>{stageNotice('your bot')}</p>
                 </div>
                 <CodeCard
                     code={startTerminal}

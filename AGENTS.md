@@ -4,7 +4,7 @@ Rules for anyone working in this repo with an AI coding tool. `CLAUDE.md` import
 
 Two things live elsewhere. [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) covers setup, PR mechanics, and where AI-generated code stands. Each package's `README.md` describes that package.
 
-seedcord is pre-1.0. Breaking changes go in minor versions. Pick the cleanest design and break things to get it right. Don't write a reader or a shim for an older file, config key, or format until you've checked that it reached a published version. `npm view seedcord time` lists the publish dates. Add a changeset by the rules in [`packages/AGENTS.md`](packages/AGENTS.md#changesets).
+seedcord follows semver. A breaking change to a package past 1.0 needs a major version, so ask before you make one. The plugins and a few other packages are still on `0.x` and can break in a minor. Pick the cleanest design there and break things to get it right. Don't write a reader or a shim for an older file, config key, or format until you've checked that it reached a published version. `npm view seedcord time` lists the publish dates. Add a changeset by the rules in [`packages/AGENTS.md`](packages/AGENTS.md#changesets).
 
 ---
 

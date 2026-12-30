@@ -31,7 +31,7 @@ A way for someone outside a bot to make seedcord do something the bot's author d
 
 ## Supported versions
 
-seedcord is pre-1.0. A fix ships in the next release. I only patch an older version when the problem is severe.
+I fix security problems in the latest version of each package. I only patch an older version when the problem is severe.
 
 ## After the fix
 

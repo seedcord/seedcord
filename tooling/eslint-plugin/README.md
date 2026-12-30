@@ -27,8 +27,6 @@
 
 Install it in a seedcord bot that has its own ESLint config. A bot on [`@seedcord/eslint-config`](https://www.npmjs.com/package/@seedcord/eslint-config) already has it, through `registerSeedcordPlugin`.
 
-seedcord finally has a release candidate! The framework is very stable now, though you may need to change your lint setup if we find things that need small breaking fixes. The changelog will have everything you need to safely update your lint setup.
-
 ## Installation
 
 ```sh

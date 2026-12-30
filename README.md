@@ -112,8 +112,6 @@ pnpm create seedcord
 
 **[Read the guide →](https://seedcord.org/guide/)**
 
-seedcord finally has a release candidate! The framework is very stable now, though you may need to change your bot if we find things that need small breaking fixes. The changelog will have everything you need to safely update your bot.
-
 ## Agents
 
 seedcord is newer than most models' training data, so your coding agent has to look its API up. `pnpm create seedcord` writes an `AGENTS.md` into your project that tells it how.
