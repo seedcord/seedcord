@@ -70,6 +70,11 @@ async function loadWorker(
     return worker;
 }
 
+export async function declaredEnv(cloudflareConfig: string, mode: string): Promise<string[]> {
+    const { env = {} } = await loadWorker(cloudflareConfig, mode, importFromCloudflarePlugin);
+    return Object.keys(env);
+}
+
 // the env the cloudflare plugin gives the worker, rebuilt for the copy of the bot that node loads
 export class WorkerEnv {
     public readonly files: readonly string[];

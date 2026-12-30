@@ -104,6 +104,8 @@ export class DispatchTelemetry {
             },
             SLOW_ACK_MS - Math.max(0, this.queuedMs)
         );
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- setTimeout returns a number in workerd
+        timer.unref?.();
         this.bus.on('responseAttempted', onWrite);
         return stop;
     }

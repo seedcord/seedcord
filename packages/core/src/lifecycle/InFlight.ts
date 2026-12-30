@@ -1,3 +1,5 @@
+import { unlessAborted } from '@seedcord/utils/internal';
+
 import { settleWithin } from '#src/lifecycle/withTimeout';
 import { requestScope } from '#src/requestScope';
 
@@ -35,7 +37,7 @@ export class InFlight {
         return this.opening.promise.then(() => this.admit(work));
     }
 
-    // a plugin reload calls this so no request or event reaches a plugin that hasn't started yet
+    // a plugin reload calls this to keep requests and events away from a plugin that hasn't started yet
     public async pause(timeoutMs: number): Promise<() => void> {
         if (this.state !== 'open') return () => undefined;
         this.state = 'paused';
@@ -67,16 +69,19 @@ export class InFlight {
     private run<Result>(work: () => Promise<Result>): Promise<Result> {
         // also pass the work to the edge request's waitUntil, or cloudflare stops it after the response
         const outer = requestScope.getStore();
+        const track = (kept: Promise<unknown>): void => this.track(unlessAborted(kept, outer?.abandoned));
         const running = requestScope.run(
             {
                 waitUntil: (kept) => {
-                    this.track(kept);
+                    track(kept);
                     outer?.waitUntil(kept);
                 }
             },
             work
         );
-        this.track(running);
+        track(running);
+        // whoever called admit() already gets the rejection
+        outer?.waitUntil(running.catch(() => undefined));
         return running;
     }
 

@@ -5,8 +5,8 @@ import { paint } from '@seedcord/errors';
 import { displayPath } from '@seedcord/errors/internal';
 import { TypedEventEmitter } from '@seedcord/event-emitter';
 import { Logger } from '@seedcord/logger';
-import { workerdPath } from '@seedcord/utils/internal';
 
+import { pathInBot } from '#core/config/detectTarget';
 import { BOT_ENVIRONMENT, botEnvironment, CLIENT_ENVIRONMENT, viteEnvironment } from '#core/modules/botEnvironment';
 import { hostPath } from '#core/modules/hostPath';
 import { deployedCommandsFile, lastDeployOf } from '#core/state/deployedCommands';
@@ -220,7 +220,7 @@ export class HmrPlugin extends TypedEventEmitter<{ event: [DevEvent] }> {
     }
 
     private botPath(hostPath: string): string {
-        return this.config.target.kind === 'edge' ? workerdPath(hostPath) : hostPath;
+        return pathInBot(this.config.target, hostPath);
     }
 
     private async hotUpdate(environment: DevEnvironment, ctx: HotUpdateOptions): Promise<EnvironmentModuleNode[]> {
