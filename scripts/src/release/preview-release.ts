@@ -34,7 +34,7 @@ async function main(): Promise<void> {
     });
 
     vp(tree, 'install');
-    // changeset pre exit fails outside pre mode
+    vp(tree, 'exec', 'turbo', 'build', '--filter=@seedcord/scripts^...');
     if (pre !== true && existsSync(path.join(tree, '.changeset', 'pre.json'))) vp(tree, 'run', 'cs:exit');
     vp(tree, 'run', 'cs:status');
     vp(tree, 'run', 'cs:version');
