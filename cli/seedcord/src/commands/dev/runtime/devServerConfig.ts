@@ -6,6 +6,7 @@ import { minimatch } from 'minimatch';
 
 import { tunnelHostsOf } from '#commands/dev/tunnel/listenHost';
 import { BOT_ENVIRONMENT } from '#core/modules/botEnvironment';
+import { ENV_PACKAGE } from '#core/modules/envBootstrap';
 import { mergeViteConfig, NODE_CONDITIONS, userCodeBase, userCodeConfig } from '#core/modules/userCodeConfig';
 
 import { workerLogger } from './workerLogger';
@@ -69,8 +70,12 @@ export function edgeViteConfig(layout: BotLayout, viteRoot: string, dev: DevSett
         // the plugin's dep scan comes up empty in a virtual main. vite then reloads mid-start and leaves a second envapt without a source bound
         environments: {
             [BOT_ENVIRONMENT]: {
-                // a glob reads a windows separator as an escape
-                optimizeDeps: { entries: layout.moduleGlobs(posixRelative(viteRoot, layout.root) || '.') }
+                optimizeDeps: {
+                    // a glob reads a windows separator as an escape
+                    entries: layout.moduleGlobs(posixRelative(viteRoot, layout.root) || '.'),
+                    // without this, the scan misses the import in the worker's entry
+                    include: [ENV_PACKAGE]
+                }
             }
         }
     });

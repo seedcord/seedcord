@@ -5,11 +5,13 @@ import type { Plugin } from 'vite';
 export const ENV_BOOTSTRAP_ID = 'seedcord:env';
 const RESOLVED_ENV_BOOTSTRAP_ID = `\0${ENV_BOOTSTRAP_ID}`;
 
+export const ENV_PACKAGE = 'envapt';
+
 type BootstrapOptions = { runtime: 'node'; directory?: string } | { runtime: 'worker' };
 
 export function envBootstrapSource(options: BootstrapOptions): string {
     const helperPath = fileURLToPath(import.meta.resolve('@seedcord/core/internal/env'));
-    const imports = `import { Envapter } from 'envapt';
+    const imports = `import { Envapter } from '${ENV_PACKAGE}';
 import { bindViteEnv } from ${JSON.stringify(helperPath)};\n`;
     if (options.runtime === 'worker') {
         return `${imports}import { env } from 'cloudflare:workers';
