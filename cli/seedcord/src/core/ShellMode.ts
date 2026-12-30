@@ -3,6 +3,8 @@ import { oneOf, SeedcordError } from '@seedcord/errors/internal';
 import { ENVIRONMENT_KEYS, Envapter, Environment } from 'envapt';
 import { loadEnv } from 'vite';
 
+import type { ExcludeStrict } from 'type-fest';
+
 const MODES: readonly string[] = Object.values(Environment);
 
 const MODE_LIST = oneOf.format(MODES);
@@ -12,7 +14,8 @@ interface ShellVar {
     readonly value: string;
 }
 
-export type DefaultMode = 'development' | 'production';
+// applyMode() writes this into NODE_ENV, where libraries don't expect `staging`
+export type DefaultMode = ExcludeStrict<Environment, 'staging'>;
 
 // loadEnv copies NODE_ENV from the mode's .env files into VITE_USER_NODE_ENV. vite accepts only development there
 function envFilesSetDevNodeEnv(mode: string, configDir: string): boolean {

@@ -314,6 +314,19 @@ export class Pong extends
     }
 }`;
 
+export const mistakePermission = `// the bot's role can't ban anyone
+@SlashRoute('ban')
+export class Ban extends
+    SlashHandler<'ban'> {
+    public async execute() {
+        const user = this.options
+            .getUser('target');
+        await this.event.guild
+            .members.ban(user);
+        await this.reply('Banned.');
+    }
+}`;
+
 export const mistakeFixed = `// the route and the option both exist
 @SlashRoute('probe')
 export class Search extends

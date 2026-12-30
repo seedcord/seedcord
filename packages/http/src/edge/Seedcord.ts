@@ -10,6 +10,7 @@ import {
     answerRequest,
     reportDiscordEndpoints,
     HostHmr,
+    IDS_FROM_DISCORD,
     InFlight,
     installLinks,
     PluginLifecycle,
@@ -48,8 +49,8 @@ import type { DevChannel, SeedcordCliEvents, SeedcordFrameworkEvents } from '@se
 const TIMED_OUT_INIT_WAIT_MS = 25_000;
 
 // seedcord build's worker entry writes these before bot.ts loads
-function bakedIds(): BakedIds {
-    const ids = Reflect.get(globalThis, Symbol.for(BAKED_IDS_KEY)) as BakedIds | undefined;
+function bakedIds(): BakedIds | typeof IDS_FROM_DISCORD {
+    const ids = Reflect.get(globalThis, Symbol.for(BAKED_IDS_KEY)) as BakedIds | typeof IDS_FROM_DISCORD | undefined;
     if (!ids) throw new SeedcordError(SeedcordErrorCode.CoreEdgeUnbuilt);
     return ids;
 }
@@ -102,6 +103,7 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
     public readonly config: HttpEdgeConfig;
 
     readonly #service: InteractionsService;
+    readonly #tasks: HttpStartupTasks;
     readonly #startup = new CoordinatedStartup();
     // workerd gives a worker no shutdown hook. dispose() runs only in a rollback.
     readonly #plugins = new PluginLifecycle(this, this.#startup, { addTask: () => undefined });
@@ -124,6 +126,7 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
 
         this.#service = new InteractionsService(this, config, new RequestRest(edgeRestOptions(config.bot.restOptions)));
         this.rest = this.#service.rest;
+        this.#tasks = new HttpStartupTasks(this, this.#service);
 
         const cli = getDevChannel();
         this.#underDev = cli !== undefined;
@@ -141,10 +144,8 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
     }
 
     #startWhenAsked(cli: DevChannel<SeedcordFrameworkEvents, SeedcordCliEvents>): void {
-        const tasks = new HttpStartupTasks(this, this.#service);
         const hmr = this[HostHmr];
-        if (hmr) tasks.registerHmr(hmr);
-        tasks.addDiscordTasks();
+        if (hmr) this.#tasks.registerHmr(hmr);
         cli.on('seedcord:start', ({ colorLevel, url, port }) => {
             setColorLevel(colorLevel);
             this.#devUrl = url;
@@ -235,8 +236,7 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
         Logger.configure(this.config.logger ?? {});
         // seal before interactions.init(), which checks handlers against plugin members
         sealAttachments(this);
-        // seedcord dev reads the ids from Discord in its startup tasks
-        const ids = this.#underDev ? undefined : bakedIds();
+        const ids = this.#idsFromBuild();
         this.#service.authenticate();
         await this.#service.subscribers.init();
         await this.#service.interactions.init();
@@ -246,6 +246,14 @@ export class Seedcord extends PluginHost<'http', 'edge'> {
         installLinks(ids);
         installEmojis(ids.emojis);
         this.#service.prepareEngine(ids.publicKey);
+    }
+
+    // undefined when the startup tasks read the ids from Discord
+    #idsFromBuild(): BakedIds | undefined {
+        const ids = this.#underDev ? IDS_FROM_DISCORD : bakedIds();
+        if (ids !== IDS_FROM_DISCORD) return ids;
+        this.#tasks.addDiscordTasks();
+        return undefined;
     }
 
     async #runStartup(): Promise<void> {

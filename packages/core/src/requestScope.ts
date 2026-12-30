@@ -4,6 +4,8 @@ import { Logger } from '@seedcord/logger';
 
 interface RequestContext {
     waitUntil(work: Promise<unknown>): void;
+    // @seedcord/testing aborts this at the end of a test because nobody will click an open prompt anymore
+    readonly abandoned?: AbortSignal;
 }
 
 // InFlight.admit and the edge Seedcord.fetch run their work inside this

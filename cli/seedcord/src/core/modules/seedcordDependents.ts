@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { dirname } from 'node:path';
 
 import { PackageManifest, PROJECT_FIELDS } from './PackageManifest';
 
@@ -28,12 +28,24 @@ function installedGraph(projectDir: string): {
         }
     };
 
-    collect(PackageManifest.read(join(projectDir, 'package.json')), PROJECT_FIELDS);
+    const project = PackageManifest.nearest(projectDir);
+    if (project) collect(project, PROJECT_FIELDS);
     return { edges, listsSeedcord };
+}
+
+interface InstalledPackage {
+    readonly name: string;
+    // its real folder, outside node_modules for a workspace package
+    readonly folder: string;
 }
 
 // vite hands every import inside an external package to node
 export function seedcordDependents(projectDir: string): string[] {
+    const names = packagesUsingSeedcord(projectDir).map(({ name }) => name);
+    return [...new Set(names)].filter((name) => !isSeedcordPackage(name));
+}
+
+export function packagesUsingSeedcord(projectDir: string): InstalledPackage[] {
     const { edges, listsSeedcord } = installedGraph(projectDir);
 
     const parentsOf = new Map<string, string[]>();
@@ -53,11 +65,9 @@ export function seedcordDependents(projectDir: string): string[] {
         }
     }
 
-    const found = new Set<string>();
-    for (const children of edges.values()) {
-        for (const [name, depManifest] of children) {
-            if (dependsOnSeedcord.has(depManifest) && !isSeedcordPackage(name)) found.add(name);
-        }
-    }
-    return [...found];
+    return [...edges.values()].flatMap((children) =>
+        [...children]
+            .filter(([name, manifest]) => dependsOnSeedcord.has(manifest) || isSeedcordPackage(name))
+            .map(([name, manifest]) => ({ name, folder: dirname(manifest) }))
+    );
 }

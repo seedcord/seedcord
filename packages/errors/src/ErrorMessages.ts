@@ -90,7 +90,7 @@ const messages = {
     [SeedcordErrorCode.CoreDirectoryRootUnknown]: (dir: string) =>
         `${paint.path(dir)} is relative to ${paint.bold('root')}, but nothing set ${paint.bold('root')} in this process. The ${paint.bold('seedcord')} CLI sets it, but a plain script or a test doesn't. Pass an absolute path instead, like ${paint.sky(`resolve(import.meta.dirname, '${dir}')`)}. If you ran a file from your build folder, run ${paint.path('index.mjs')} from that folder instead.`,
     [SeedcordErrorCode.CoreDirectoryNotBuilt]: (dir: string, root: string) =>
-        `When ${paint.bold('seedcord build')} ran, ${paint.path(dir)} was neither a folder under ${paint.bold('root')} (${paint.path(root)}) nor one listed in ${paint.bold('files')}, so its files aren't in the build. Create the folder, then build again.`,
+        `${paint.path(dir)} isn't in this build of your bot because it wasn't a folder under ${paint.bold('root')} (${paint.path(root)}) when it was built, and ${paint.bold('files')} didn't list it. Create the folder, then run ${paint.bold('seedcord build')} or your tests again.`,
     [SeedcordErrorCode.CoreDirectoryNotListed]: (dir: string) =>
         `${paint.bold('readFiles')} was called on ${paint.path(dir)}, which is outside every folder that ${paint.bold('files')} lists in seedcord.config.ts. ${paint.bold('seedcord build')} bundles non-code files from only those folders. Add it to ${paint.bold('files')}, like ${paint.sky("files: ['./locales']")}.`,
     [SeedcordErrorCode.CoreDirectorySkipped]: (dir: string) =>
@@ -260,9 +260,13 @@ const messages = {
     [SeedcordErrorCode.DispatchStateMissing]: (key: string) =>
         `Nothing set ${paint.sky(key)} on this dispatch. Check that the middleware writing it is registered and that its filter covers this dispatch.`,
 
-    [SeedcordErrorCode.InvalidDuration]: (where: string, input: string | number) =>
+    [SeedcordErrorCode.InvalidDuration]: (
+        where: string,
+        input: string | number,
+        { unit, range }: { unit: string; range: string } = { unit: 'seconds', range: 'above 0' }
+    ) =>
         typeof input === 'number'
-            ? `${where} got ${paint.iris(input)} seconds. Pass a finite number above 0, or a duration string like ${paint.sky("'30m'")}.`
+            ? `${where} got ${paint.iris(input)} ${unit}. Pass a finite number ${range}, or a duration string like ${paint.sky("'30m'")}.`
             : `${where} got ${quoted(input)}, which isn't a duration. Write a whole number above 0 and a unit (ms, s, m, h or d), like ${paint.sky("'90s'")} or ${paint.sky("'2h'")}.`,
     [SeedcordErrorCode.PaginationInvalidPerPage]: (perPage: number) =>
         `perPage is ${perPage}. Pass a positive integer.`,
@@ -525,7 +529,43 @@ const messages = {
             ? `${paint.path(path)} already exists. Pick another name, or delete that file first.`
             : `Two files of the ${paint.bold(takenByTemplate)} template would both be written to ${paint.path(path)}. Pick a name that keeps them apart, or give the files different names in the template.`,
     [SeedcordErrorCode.MakePartialCallsItself]: (template: string, partial: string) =>
-        `The ${paint.bold(partial)} partial in the ${paint.bold(template)} template calls itself. seedcord make asks for every value before it writes a file, so it can't tell how many times the partial calls itself. Write out each level the template needs.`
+        `The ${paint.bold(partial)} partial in the ${paint.bold(template)} template calls itself. seedcord make asks for every value before it writes a file, so it can't tell how many times the partial calls itself. Write out each level the template needs.`,
+
+    [SeedcordErrorCode.TestingRouteUnknown]: (method: string, path: string, fields: readonly string[] = []) =>
+        `${paint.bold('@seedcord/testing')} can't answer ${paint.sky(`${method} ${path}`)}${fields.length > 0 ? ` with ${allOf.format(fields.map((field) => paint.bold(field)))}` : ''} yet. Answer it in this test with ${paint.bold(`discord.route('${method}', '${path}', () => ({ ... }))`)}.`,
+    [SeedcordErrorCode.TestingFieldUnknown]: (fields: readonly string[]) =>
+        `Discord's API spec doesn't list the ${isOne(fields.length) ? 'field' : 'fields'} ${allOf.format(fields.map((field) => paint.bold(field)))} for this request. Discord ignores a field it doesn't have. Check the spelling. If the field is new, ${paint.bold('@seedcord/testing')} might need an update.`,
+    [SeedcordErrorCode.TestingBotStillBusy]: (action: string, seconds: number) =>
+        `The bot was still working ${seconds}s after ${action}. This includes work passed to ${paint.bold('waitUntil()')}. If a handler waits on a timer, start the action without ${paint.bold('await')}, call ${paint.bold('await discord.advance(ms)')}, then await the action. If it waits on another service, check that the service answers in tests. If it's only slow, give the test a longer ${paint.bold('timeout')}.`,
+    [SeedcordErrorCode.TestingUnexpectedErrors]: (errors: readonly string[]) =>
+        `The bot hit ${counted(errors.length, 'error', 'errors')} that this test didn't expect.\n\n${errors.join('\n')}\n\nIf the test is about ${isOne(errors.length) ? 'that error' : 'one of them'}, pass its code or part of its message to ${paint.bold('discord.expectError()')} after the action that causes it.`,
+    [SeedcordErrorCode.TestingExpectedErrorMissing]: (wanted: string, seen: readonly string[]) =>
+        `The test expected ${wanted}, and the bot ${seen.length === 0 ? `didn't hit an error. Call ${paint.bold('discord.expectError()')} after the action that causes it` : `only hit ${allOf.format(seen)}`}.`,
+    [SeedcordErrorCode.TestingCommandUnknown]: (command: string, deployed: readonly string[]) =>
+        `The bot didn't deploy ${paint.sky(command)}. ${deployed.length === 0 ? `It didn't deploy any commands. Check ${paint.bold('bot.commands.path')} in the bot's config.` : `It deployed ${allOf.format(deployed.map((name) => paint.sky(name)))}.`}`,
+    [SeedcordErrorCode.TestingCommandHidden]: (command: string, who: string, reason: string) =>
+        `Discord doesn't show ${paint.sky(command)} to ${paint.bold(who)}. ${reason}`,
+    [SeedcordErrorCode.TestingOptionInvalid]: (command: string, option: string, reason: string) =>
+        `Discord wouldn't send ${paint.sky(command)} with that ${paint.bold(option)}. ${reason}`,
+    [SeedcordErrorCode.TestingComponentMissing]: (wanted: string, where: string, present: readonly string[]) =>
+        `${wanted} isn't on ${where}. ${present.length === 0 ? "It doesn't have any." : `It has ${allOf.format(present)}.`}`,
+    [SeedcordErrorCode.TestingComponentUnusable]: (component: string, reason: string) =>
+        `People can't use ${component} like that. ${reason}`,
+    [SeedcordErrorCode.TestingReplyMissing]: (wanted: string, action: string, got: string) =>
+        `The bot didn't send ${wanted} after ${action}. ${got}`,
+    [SeedcordErrorCode.TestingNotReceived]: (what: string, reason: string) =>
+        `This bot doesn't receive ${paint.bold(what)}. ${reason}`,
+    [SeedcordErrorCode.TestingRequestRefused]: (what: string, status: number, body: string) =>
+        `The bot answered ${what} with ${paint.bold(String(status))}${body === '' ? '' : ` and ${quoted(body)}`}. Discord counts that as a failure.`,
+    [SeedcordErrorCode.TestingPluginMissing]: () =>
+        `${paint.bold('@seedcord/testing')} can't find your bot. Add ${paint.bold('seedcord()')} from ${paint.bold('@seedcord/testing/vitest')} to ${paint.bold('plugins')} in ${paint.path('vitest.config.ts')}.`,
+    [SeedcordErrorCode.TestingSetupInvalid]: (reason: string) => reason,
+    [SeedcordErrorCode.TestingHandlerMissing]: (used: { routeId: string } | { kind: string; customId: string }) =>
+        'customId' in used
+            ? `The bot doesn't have a handler for the ${used.kind} with the custom id ${paint.sky(used.customId)}. Check that id, the route in the handler's decorator, and that its file is in the ${paint.bold('bot.interactions.path')} folder. If your own collector answers it, add the id to ${paint.bold('bot.interactions.ignoreCustomIds')}.`
+            : `The bot doesn't have a handler for ${paint.sky(used.routeId)}. Check the route in the handler's decorator, and that its file is in the ${paint.bold('bot.interactions.path')} folder.`,
+    [SeedcordErrorCode.TestingWorkCancelled]: (what: string, seconds: number) =>
+        `The bot was still working more than ${seconds} seconds after it answered ${what}. Cloudflare cancels that work in production. Finish it sooner, or send it to a Cloudflare Queue.`
 } satisfies Record<SeedcordErrorCode, (...args: never[]) => string>;
 
 /** @internal */

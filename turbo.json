@@ -29,6 +29,7 @@
                 "@seedcord/plugin-oauth#build",
                 "@seedcord/plugin-otel#build",
                 "@seedcord/plugin-tasks#build",
+                "@seedcord/testing#build",
                 "@seedcord/types#build",
                 "@seedcord/utils#build",
                 "discord-component-embed#build",
@@ -125,6 +126,20 @@
         },
         "@seedcord/http#test": {
             "dependsOn": ["^build", "@seedcord/http#build"]
+        },
+        "@seedcord/testing#lint": {
+            "dependsOn": ["^build", "@seedcord/testing#build"]
+        },
+        "@seedcord/testing#lint:fix": {
+            "dependsOn": ["^build", "@seedcord/testing#build"],
+            "cache": false
+        },
+        "@seedcord/testing#tc": {
+            "dependsOn": ["^build", "@seedcord/testing#build"]
+        },
+        "@seedcord/testing#test": {
+            "dependsOn": ["^build", "@seedcord/testing#build"],
+            "env": ["RUNNER_OS"]
         },
         "@seedcord/guide#test": {
             "dependsOn": ["^build", "//#docs:artifacts"]

@@ -23,6 +23,9 @@
   color: 2fbc62
 - name: '📦 plugin-otel'
   color: 1fbc62
+- name: '📦 testing'
+  color: 9bbc62
+  description: the test kit for bots
 - name: '📦 custom-id'
   color: 8a62bc
   description: typed customId codec

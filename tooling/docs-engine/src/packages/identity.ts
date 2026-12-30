@@ -79,6 +79,10 @@ const PACKAGE_OVERRIDES: Record<string, PackageOverride> = {
     '@seedcord/logger': {
         displayName: 'logger'
     },
+    '@seedcord/testing': {
+        displayName: 'testing',
+        aliases: ['tests', 'test kit', 'vitest', 'mock', 'fake discord']
+    },
     'eslint-plugin-discordjs': {
         aliases: ['eslint-plugin-djs']
     },

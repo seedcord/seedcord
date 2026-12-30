@@ -48,12 +48,20 @@ Before you install another seedcord package, check whether `{{ transport }}` alr
 
 A seedcord package below 1.0 can break your bot in a minor version. Read its changelog before you bump it.
 
-Never import from a seedcord path ending in `/internal`, like `@seedcord/core/internal`. Those paths wire seedcord's own packages together and change without notice. If the only way to do something is through one of those imports, tell the user so they can open an issue at <https://github.com/seedcord/seedcord/issues>.
+Never import from a seedcord path ending in `/internal`, like `@seedcord/core/internal`. Those paths wire seedcord's own packages together and change without notice.
 
-## Trying a change
+## When seedcord is missing something
 
-`{{ pm.run }} dev` runs the bot against Discord and swaps in a handler when you save it. When you start it without a terminal, it prints each log line as JSON and takes commands on stdin, like `{"do":"restart"}`. When a change is ready to try, run it in the background without waiting to be asked, and keep its stdin open so you can send those commands. Ask the user to run the command in Discord, then read the lines it logged, including any warnings. <https://seedcord.org/guide/tooling/dev.md> lists the commands.
+Tell the user when seedcord, its test kit, or a plugin has a bug or can't do something the bot needs, even if you found a workaround. Show them the smallest code that proves it, and offer to write an issue for <https://github.com/seedcord/seedcord/issues>. Only post it after they say yes.
+
+## Testing a change
+
+`@seedcord/testing` runs the whole bot in Vitest on a fake Discord. You don't need a token or a person to click for you. Write a test for every change to what the bot does, then run it with `{{ pm.exec }} vitest run`. Read <https://seedcord.org/guide/tooling/testing.md> before your first test. If this project doesn't have the package yet, that page also shows how to add it.
+
+## Trying a change in Discord
+
+`{{ pm.run }} dev` runs the bot against Discord and swaps in a handler when you save it. When you start it without a terminal, it prints each log line as JSON and takes commands on stdin, like `{"do":"restart"}`. Once your tests pass, run it in the background without waiting to be asked, and keep its stdin open so you can send those commands. Ask the user to run the command in Discord, then read the lines it logged, including any warnings. <https://seedcord.org/guide/tooling/dev.md> lists the commands.
 
 ## Before you call it done
 
-Run `{{ pm.run }} check`. It type-checks, lints, and checks the formatting, and `{{ pm.run }} fmt` fixes a formatting failure. A wrong route or a wrong option name is a compile error, so a green type-check catches most of what an invented API gets wrong. If the change alters what the bot sends or keeps, try it under `{{ pm.run }} dev` too.
+Run your tests, then `{{ pm.run }} check`. It type-checks, lints, and checks the formatting, and `{{ pm.run }} fmt` fixes a formatting failure. A wrong route or a wrong option name is a compile error, so a green type-check catches most of what an invented API gets wrong. If the change alters what the bot sends or keeps, try it under `{{ pm.run }} dev` too.

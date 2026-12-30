@@ -85,6 +85,7 @@ export class Ping extends SlashHandler<'ping'> {
 - [`seedcord codegen --check`](https://seedcord.org/guide/tooling/codegen/) for CI
 - [`seedcord make`](https://seedcord.org/guide/tooling/make/) to write new files from your own templates
 - [`seedcord ask`](https://seedcord.org/guide/tooling/ask/) to search the guide from your terminal in natural language
+- [Tests](https://seedcord.org/guide/tooling/testing/) that run your whole bot in Vitest on a fake Discord, in servers and DMs, without a token
 - [ESLint rules](https://seedcord.org/guide/tooling/lint/) for seedcord and discord.js mistakes
 
 **Runtime**
@@ -119,6 +120,7 @@ seedcord is newer than most models' training data, so your coding agent has to l
 - `seedcord ask "<question>"` searches the guide from the terminal and prints the pages that match. It also takes a pasted error or an error code.
 - `pnpm dlx skills add https://seedcord.org` installs the seedcord skill into your agent. It has the rules for every change and the steps for starting or porting a bot. The file itself is at [`seedcord.org/.well-known/agent-skills/seedcord/SKILL.md`](https://seedcord.org/.well-known/agent-skills/seedcord/SKILL.md).
 - `seedcord dev` logs JSON lines and takes commands on stdin when it runs without a terminal, so your agent can start the bot and read what it logged.
+- [`@seedcord/testing`](https://seedcord.org/guide/tooling/testing/) runs your bot on a fake Discord. Your agent can use the bot there the way a person would and check what it did, without a Discord account.
 - [`seedcord.org/guide/llms.txt`](https://seedcord.org/guide/llms.txt) indexes the guide, and [`seedcord.org/docs/llms.txt`](https://seedcord.org/docs/llms.txt) indexes the reference.
 - Every guide and reference page has a Markdown copy at the same URL plus `.md`.
 
@@ -179,6 +181,7 @@ From `pnpm create seedcord` to a running bot.
 | [`@seedcord/plugin-oauth`](plugins/oauth) | [![version](https://img.shields.io/npm/v/%40seedcord%2Fplugin-oauth?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](plugins/oauth/CHANGELOG.md) | Discord login, with each user's tokens stored and refreshed |
 | [`@seedcord/plugin-linked-roles`](plugins/linked-roles) | [![version](https://img.shields.io/npm/v/%40seedcord%2Fplugin-linked-roles?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](plugins/linked-roles/CHANGELOG.md) | Discord's Linked Roles, with records and values typed |
 | [`@seedcord/plugin-otel`](plugins/otel) | [![version](https://img.shields.io/npm/v/%40seedcord%2Fplugin-otel?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](plugins/otel/CHANGELOG.md) | OpenTelemetry traces, metrics, and logs |
+| [`@seedcord/testing`](packages/testing) | [![version](https://img.shields.io/npm/v/%40seedcord%2Ftesting?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](packages/testing/CHANGELOG.md) | tests for your whole bot in Vitest, on a fake Discord in memory |
 | [`@seedcord/eslint-plugin`](tooling/eslint-plugin) | [![version](https://img.shields.io/npm/v/%40seedcord%2Feslint-plugin?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](tooling/eslint-plugin/CHANGELOG.md) | ESLint rules for seedcord bots |
 | [`@seedcord/eslint-config`](tooling/eslint-config) | [![version](https://img.shields.io/npm/v/%40seedcord%2Feslint-config?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](tooling/eslint-config/CHANGELOG.md) | shared ESLint config |
 | [`@seedcord/tsconfig`](tooling/tsconfig) | [![version](https://img.shields.io/npm/v/%40seedcord%2Ftsconfig?style=flat-square&label=npm&labelColor=1f1f1f&color=c8341f)](tooling/tsconfig/CHANGELOG.md) | shared TypeScript config |

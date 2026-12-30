@@ -31,6 +31,9 @@
 '📦 plugin-otel':
   - changed-files:
       - any-glob-to-any-file: 'plugins/otel/**'
+'📦 testing':
+  - changed-files:
+      - any-glob-to-any-file: 'packages/testing/**'
 '📦 custom-id':
   - changed-files:
       - any-glob-to-any-file: 'packages/custom-id/**'

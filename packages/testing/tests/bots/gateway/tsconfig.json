@@ -1,0 +1,6 @@
+{
+    "$schema": "https://json.schemastore.org/tsconfig",
+    "extends": "@seedcord/tsconfig/node",
+    "compilerOptions": { "rootDir": "./", "paths": { "#components/*": ["./src/components/*"] } },
+    "include": ["src/**/*.ts", "tests/**/*.ts", "seedcord.config.ts", "vitest.config.ts"]
+}

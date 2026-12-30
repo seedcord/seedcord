@@ -41,6 +41,7 @@ export { publicKeyOf } from '#src/receiver/publicKeyOf';
 export { SignedRequests, type SignedRead } from '#src/receiver/SignedRequests';
 export { WebhookEventSource } from '#src/receiver/WebhookEventSource';
 export { WebhookReceiver } from '#src/receiver/WebhookReceiver';
+export { WEBHOOK_EVENT_TYPES } from '#src/receiver/webhookEventTypes';
 export { reportWebhookFault, webhookOrigin } from '#src/receiver/webhookActors';
 export { faultActors, reportEventFault } from '#src/notices/reportEventFault';
 export { webhookEventGate } from '#gates/WebhookEventGateContextBase';
@@ -75,7 +76,7 @@ export { emojisOf, resolveEmojis } from '#src/miscellaneous/resolveEmojis';
 export { emojiNotFound, emojiUnreadable, expectedEmojis, folderEmoji } from '#src/miscellaneous/expectedEmojis';
 export type { ExpectedEmoji } from '#src/miscellaneous/expectedEmojis';
 
-export { BAKED_IDS_KEY, type BakedIds } from '#src/bakedIds';
+export { BAKED_IDS_KEY, IDS_FROM_DISCORD, type BakedIds } from '#src/bakedIds';
 export { installLinks, warnLinks } from '#src/commands/CommandInjector';
 export { COMMAND_DEPLOY_TIMEOUT_MS, CommandRegistry } from '#src/commands/CommandRegistry';
 export { resolveDeployTarget } from '#src/commands/deployTarget';
@@ -200,5 +201,6 @@ export { resultFor, runAfter } from '#src/dispatch/runAfter';
 export { OnceTracker } from '#src/dispatch/OnceTracker';
 // each transport declaration-merges its own default keys into this
 export type { DefaultSubscriptions } from '#subscribers/types/Subscriptions';
+export type { TransportCores } from '#src/interfaces/TransportCores';
 export { interactionFaultSource } from '#subscribers/interactionFaultSource';
 export type { Initializeable } from '#src/plugin/Plugin';

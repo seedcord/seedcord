@@ -77,7 +77,7 @@ export class CliUsage {
     }
 
     // process.exit() skips the finally in cli.ts that sends the event
-    public static async exit(code?: number): Promise<never> {
+    public static async exit(code = process.exitCode): Promise<never> {
         await CliUsage.finish();
         process.exit(code);
     }

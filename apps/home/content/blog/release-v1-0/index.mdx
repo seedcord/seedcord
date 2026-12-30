@@ -1,13 +1,26 @@
 ---
 title: 'seedcord 1.0'
-description: seedcord 1.0 is out. What it promises for your bot, what changed since the release candidate, like overflow menus and color pickers, and what's coming next.
+description: seedcord 1.0 is out. What it promises for your bot, what changed since the release candidate, like a testing kit and overflow menus, and what's coming next.
 authors: [materwelonDhruv]
 created: 2026-12-29
 cover:
     src: ./cover.webp
     alt: The back of a cream envelope on a dark desk, closed with a red wax seal. The seedcord watermelon logo is pressed into the wax. To the left, the full-color logo sits above seedcord and 1.0 stable release.
 thumbnail: ./thumbnail.webp
-keywords: [release, '1.0', stable, semver, overflow menu, color picker, localization, discord bot framework, typescript]
+keywords:
+    [
+        release,
+        '1.0',
+        stable,
+        semver,
+        test discord bot,
+        vitest,
+        overflow menu,
+        color picker,
+        localization,
+        discord bot framework,
+        typescript
+    ]
 ---
 
 Two weeks and one more release candidate later, seedcord 1.0 is out!!
@@ -31,6 +44,55 @@ If you want the details, the rc post also lists what a minor version can still a
 ---
 
 ## New since the release candidate
+
+### The testing kit
+
+To try one small change to a bot, you'd normally start it, open Discord, run the command, and click through every prompt. Then you'd log in to a second account to see what everyone else gets. With [`@seedcord/testing`](https://seedcord.org/guide/tooling/testing/), you can write all of that as a Vitest test:
+
+{/* prettier-ignore-start */}
+
+```ts title="tests/ban.test.ts"
+import { test } from '@seedcord/testing';
+import { expect } from 'vitest';
+
+test('bans a member after a confirm', async ({ guild }) => {
+    guild.bot.grant('BanMembers');
+    const mod = guild.member('mod', {
+        permissions: ['BanMembers']
+    });
+    const spammer = guild.member('spammer');
+
+    const prompt = await mod.slash('ban', { target: spammer });
+    expect(prompt.text).toContain('Ban spammer?');
+
+    await mod.click(prompt, 'Confirm');
+    expect(spammer.inServer).toBe(false);
+});
+```
+
+{/* prettier-ignore-end */}
+
+That test runs your whole bot, plugins included, on a fake Discord in memory. You don't need a bot token, and you don't have to change anything in your bot to test it. `slash()` and its options are typed from your own commands, so your editor completes `'ban'` and `target`.
+
+The fake follows Discord's rules. If you take the `grant()` line out, the ban fails with the same error code that Discord sends, and so does your test. I saved over 200 responses from the real Discord API, and the kit's own tests check that the fake gives the same ones.
+
+You can also skip time in a test. If your `/feed` command has a 30 minute cooldown, the test for it takes a few milliseconds:
+
+```ts
+await alice.slash('feed');
+await discord.advance('30m');
+
+const fed = await alice.slash('feed');
+expect(fed.text).toBe('Fed.');
+```
+
+It works with gateway bots, and with http bots on your own server or on Cloudflare Workers. A Workers bot even gets tested in workerd, the same runtime you deploy it to. And if you use a coding agent, it can now try its own changes before it hands them to you, without ever touching Discord.
+
+```sh
+pnpm add -D @seedcord/testing vitest
+```
+
+The kit has its own 0.x version for now, so a minor can still change how you write a test. The [testing guide](https://seedcord.org/guide/tooling/testing/) shows how to set it up. If there's something about your bot that you can't test with it yet, [tell me](https://github.com/seedcord/seedcord/issues) and I'll look into it.
 
 ### Overflow menus, collapsibles, and color pickers
 
@@ -102,7 +164,7 @@ Huge thanks to [camdzic](https://github.com/camdzic) for `localizations()` and t
 
 ## What's next
 
-Overflow menus were on [the rc post's list](https://seedcord.org/blog/release-v1-0-rc/#whats-next), and they made it into 1.0. Next up from that list are feature flags and the testing kit. The testing kit is a LOT of work, and it's already well underway. It runs your real bot against a fake Discord in memory, and your bot doesn't need any test code in it for that.
+Overflow menus and the testing kit were both on [the rc post's list](https://seedcord.org/blog/release-v1-0-rc/#whats-next). Next up from that list are feature flags, so you can turn a whole feature of your bot off from its config.
 
 ---
 

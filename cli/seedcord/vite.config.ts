@@ -22,7 +22,7 @@ export default createViteConfig(import.meta.url, {
         ]
     },
     pack: createTsdownConfig({
-        entry: ['src/index.ts', 'src/workerd.index.ts', 'src/cli.ts'],
+        entry: ['src/index.ts', 'src/workerd.index.ts', 'src/internal.index.ts', 'src/cli.ts'],
         deps: {
             alwaysBundle: [
                 '@seedcord/brand',

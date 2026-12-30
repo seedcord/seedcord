@@ -9,7 +9,7 @@ import { highlightText } from '#lib/highlightText';
 import type { ReactNode, Ref } from 'react';
 import type { ExcludeStrict } from 'type-fest';
 
-const STAGES = ['compiler', 'lint', 'startup', 'Discord'] as const;
+const STAGES = ['compiler', 'lint', 'startup', 'test', 'Discord'] as const;
 
 type Stage = (typeof STAGES)[number];
 
@@ -36,6 +36,7 @@ const VERDICT: Record<Stage, string> = {
     compiler: 'Stopped by the compiler',
     lint: 'Stopped by a lint rule',
     startup: 'Stopped before the bot starts',
+    test: 'Stopped by a test',
     Discord: 'Answers in Discord'
 };
 
@@ -63,23 +64,25 @@ function stopAt(index: number, reached: number, passed: boolean): Stop {
 
 const DOT = tw`relative z-10 flex size-5 items-center justify-center rounded-full border-[3px] text-(--bg) motion-safe:transition-colors motion-safe:duration-300`;
 
-// the line runs between the centres of the first and last of the four columns
-const LINE = tw`absolute inset-x-[12.5%] top-2 h-1`;
+const LINE = tw`absolute top-2 h-1`;
+
+// half a column because each dot is in the middle of its column
+const LINE_INSET = { insetInline: `calc(100% / ${STAGES.length} / 2)` };
 
 function Track({ stage }: { stage: Stage }): ReactNode {
     const reached = STAGES.indexOf(stage);
     const passed = stage === 'Discord';
 
     return (
-        <div className={cn('relative grid grid-cols-4')} aria-hidden>
-            <span className={cn(LINE, 'bg-(--text)/15')} />
+        <div className={cn('relative grid auto-cols-fr grid-flow-col')} aria-hidden>
+            <span className={cn(LINE, 'bg-(--text)/15')} style={LINE_INSET} />
             <span
                 className={cn(
                     LINE,
                     'origin-left motion-safe:transition-transform motion-safe:duration-300',
                     passed ? 'bg-(--poster-green)' : 'bg-(--text)'
                 )}
-                style={{ transform: `scaleX(${reached / (STAGES.length - 1)})` }}
+                style={{ ...LINE_INSET, transform: `scaleX(${reached / (STAGES.length - 1)})` }}
             />
             {STAGES.map((name, index) => {
                 const stop = STOPS[stopAt(index, reached, passed)];

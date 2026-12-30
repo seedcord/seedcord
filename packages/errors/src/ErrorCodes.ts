@@ -466,5 +466,43 @@ export enum SeedcordErrorCode {
     /** A path `seedcord make` would write to is taken, by a file on disk or by another file of the same template. */
     MakePathTaken = 3308,
     /** A template's partial calls itself. `seedcord make` can't tell how many levels to ask for. */
-    MakePartialCallsItself = 3309
+    MakePartialCallsItself = 3309,
+
+    /** A test, or the bot in it, called a Discord route that `@seedcord/testing` can't answer. */
+    TestingRouteUnknown = 3401,
+    /** A request to Discord had a field that isn't in Discord's API spec. */
+    TestingFieldUnknown = 3402,
+    /** A handler was still running long after a test acted, and it wasn't waiting for a user. */
+    TestingBotStillBusy = 3403,
+    /** A test ended with errors in the bot that it didn't expect. */
+    TestingUnexpectedErrors = 3404,
+    /** A test expected an error that the bot didn't hit. */
+    TestingExpectedErrorMissing = 3405,
+    /** A test ran a command that the bot didn't deploy. */
+    TestingCommandUnknown = 3406,
+    /** A test ran a command that Discord hides from that person or in that channel. */
+    TestingCommandHidden = 3407,
+    /** A test passed a command option that Discord wouldn't send. */
+    TestingOptionInvalid = 3408,
+    /** A test used a button, select menu, or modal field that isn't there. */
+    TestingComponentMissing = 3409,
+    /** A test clicked a disabled button, picked an option that a select menu doesn't have, or broke a modal field's limits. */
+    TestingComponentUnusable = 3410,
+    /** A test read a part of a reply that the bot didn't send. */
+    TestingReplyMissing = 3411,
+    /** A test sent something that this bot's transport doesn't receive. */
+    TestingNotReceived = 3412,
+    /** The bot refused a signed request from `@seedcord/testing`. */
+    TestingRequestRefused = 3413,
+    /** A test ran without the `seedcord()` plugin in its Vitest config. */
+    TestingPluginMissing = 3414,
+    /**
+     * Discord or `@seedcord/testing` doesn't allow what a test asked for. A bot can also cause this by using something
+     * that isn't in the fake Discord, like a voice connection. The message has the reason.
+     */
+    TestingSetupInvalid = 3415,
+    /** Someone used a command, button, select menu, or modal that the bot doesn't have a handler for. */
+    TestingHandlerMissing = 3416,
+    /** An edge bot was still working when Cloudflare would have cancelled its work. */
+    TestingWorkCancelled = 3417
 }

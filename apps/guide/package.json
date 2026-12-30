@@ -59,6 +59,7 @@
         "@seedcord/plugin-mongoose": "workspace:^",
         "@seedcord/plugin-tasks": "workspace:^",
         "@seedcord/prose": "workspace:^",
+        "@seedcord/testing": "workspace:^",
         "@seedcord/tsconfig": "workspace:^",
         "@seedcord/vite-config": "workspace:^",
         "@tailwindcss/postcss": "catalog:deps",
