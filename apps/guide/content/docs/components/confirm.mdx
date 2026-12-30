@@ -75,16 +75,16 @@ class Ban extends SlashHandler<'ban'> {
     public async execute(): Promise<void> {
         const target = this.options.getUser('target');
         // ---cut---
-        const status = (text: string) => ({
-            components: [new StatusCard(text).component]
-        });
-
         const confirmed = await getConfirmation(
             this,
             `Ban ${target.username}?`,
             {
-                onConfirm: () => status('Banning now.'),
-                onTimeout: status('No answer. Nobody was banned.')
+                onConfirm: () => ({
+                    components: [
+                        new StatusCard('Banning now.').component
+                    ]
+                }),
+                onTimeout: 'No answer. Nobody was banned.'
             }
         );
         // ---cut-after---
@@ -93,7 +93,7 @@ class Ban extends SlashHandler<'ban'> {
 }
 ```
 
-Each one takes a reply or a function that returns one. The sample above passes both, a function to `onConfirm` and a plain reply to `onTimeout`. seedcord calls the function after the click, so it reads whatever is true by then.
+Each one takes a string, a reply, or a function that returns either. The sample above passes a function to `onConfirm` and a string to `onTimeout`. seedcord calls the function after the click, so it reads whatever is true by then.
 
 If you don't set an outcome option, you'll need to send the result with a fresh [`this.followUp()`](ref:gateway/SlashHandler.followUp) because seedcord has already deleted the prompt.
 
