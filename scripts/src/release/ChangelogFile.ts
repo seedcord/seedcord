@@ -1,15 +1,8 @@
 import { readFile } from 'node:fs/promises';
 
-import {
-    bodyWithoutNested,
-    DEPENDENCIES,
-    HEADING,
-    isStable,
-    SECTION_START,
-    splitEntries,
-    VERSION_START,
-    versionOf
-} from '#src/release/changelog-format';
+import { takeWhile } from 'es-toolkit';
+
+import { DEPENDENCIES, entriesOf, HEADING, isStable, VERSION_START, versionOf } from '#src/release/changelog-format';
 import { ChangelogSections } from '#src/release/ChangelogSections';
 
 const PRERELEASE = /^(\d+\.\d+\.\d+)-/;
@@ -29,19 +22,17 @@ export class ChangelogFile {
         return this.text;
     }
 
-    sectionFor(version: string): string | undefined {
-        return this.sections().find((section) => versionOf(section) === version);
+    get latestVersion(): string | undefined {
+        return this.releases()[0]?.version;
     }
 
-    versionBefore(version: string): string | undefined {
-        const versions = this.sections()
-            .map((section) => versionOf(section))
-            .filter((one) => one !== undefined);
-        const index = versions.indexOf(version);
-        if (index === -1) return undefined;
+    sectionFor(version: string): string | undefined {
+        return this.releases().find((release) => release.version === version)?.section;
+    }
 
-        const older = versions.slice(index + 1);
-        return isStable(version) ? older.find((one) => isStable(one)) : older[0];
+    // the next stable section repeats every entry in these
+    prereleasesSinceStable(): string[] {
+        return takeWhile(this.releases(), ({ version }) => !isStable(version)).map(({ section }) => section);
     }
 
     withoutSupersededPrereleases(): ChangelogFile {
@@ -73,6 +64,13 @@ export class ChangelogFile {
         return new ChangelogFile(kept.join('').replace(/\n*$/, '\n'));
     }
 
+    private releases(): { version: string; section: string }[] {
+        return this.sections().flatMap((section) => {
+            const version = versionOf(section);
+            return version === undefined ? [] : [{ version, section }];
+        });
+    }
+
     private sections(): string[] {
         return this.text.split(VERSION_START);
     }
@@ -90,17 +88,14 @@ function bumpsOf(prerelease: string): string {
 function carriesEveryEntry(rawStable: string, rawPrerelease: string): boolean {
     const stable = new ChangelogSections(rawStable).regrouped().contents;
     const prerelease = new ChangelogSections(rawPrerelease).regrouped().contents;
-    const entries = prerelease
-        .split(SECTION_START)
-        .slice(1)
-        .flatMap((part) => splitEntries(bodyWithoutNested(part)));
     const packages = prerelease
         .matchAll(DEPENDENCY_NAME)
         .map((match) => match[1] ?? '')
         .toArray();
 
     return (
-        entries.every((entry) => stable.includes(entry)) && packages.every((name) => stable.includes(`- \`${name}\` `))
+        entriesOf(prerelease).every(({ text }) => stable.includes(text)) &&
+        packages.every((name) => stable.includes(`- \`${name}\` `))
     );
 }
 

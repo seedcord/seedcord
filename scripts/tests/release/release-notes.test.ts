@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { ReleaseEntries } from '#src/release/ReleaseEntries';
 import { ReleaseNotes } from '#src/release/ReleaseNotes';
 
 const lines = (...rows: string[]): string => `${rows.join('\n')}\n`;
@@ -34,23 +33,34 @@ const GATEWAY = lines(
 const UTILS = lines('# @seedcord/utils', '');
 
 const published = [
-    { name: '@seedcord/core', version: '0.7.0', oldVersion: '0.6.0', directory: 'packages/core', changelog: CORE },
+    {
+        name: '@seedcord/core',
+        version: '0.7.0',
+        previous: { version: '0.6.0', changelog: '' },
+        directory: 'packages/core',
+        changelog: CORE
+    },
     {
         name: '@seedcord/gateway',
         version: '0.6.0',
-        oldVersion: '0.5.1',
+        previous: { version: '0.5.1', changelog: '' },
         directory: 'packages/gateway',
         changelog: GATEWAY
     },
-    { name: '@seedcord/utils', version: '0.8.11', oldVersion: '0.8.10', directory: 'packages/utils', changelog: UTILS }
+    {
+        name: '@seedcord/utils',
+        version: '0.8.11',
+        previous: { version: '0.8.10', changelog: '' },
+        directory: 'packages/utils',
+        changelog: UTILS
+    }
 ];
 
 const notes = (): string =>
     new ReleaseNotes({
         repo: 'seedcord/seedcord',
         tag: 'release-2026.09.11',
-        published,
-        entries: new ReleaseEntries(published)
+        published
     }).body();
 
 describe('ReleaseNotes', () => {
@@ -59,8 +69,7 @@ describe('ReleaseNotes', () => {
             repo: 'seedcord/seedcord',
             tag: 'release-2026.09.20',
             previousTag: 'release-2026.09.11',
-            published,
-            entries: new ReleaseEntries(published)
+            published
         }).body();
 
         expect(
@@ -100,8 +109,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.09.11',
-            published: [kit],
-            entries: new ReleaseEntries([kit])
+            published: [kit]
         }).body();
 
         expect(body).toContain('/packages/kit/CHANGELOG.md#010) | 0.1.0 (new) |');
@@ -121,8 +129,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.10.03',
-            published: all,
-            entries: new ReleaseEntries(all)
+            published: all
         }).body();
 
         expect(
@@ -152,8 +159,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.10.03',
-            published: both,
-            entries: new ReleaseEntries(both)
+            published: both
         }).body();
 
         expect(body).toContain(
@@ -179,8 +185,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.09.09',
-            published: both,
-            entries: new ReleaseEntries(both)
+            published: both
         }).body();
 
         expect(body).toContain(
@@ -192,7 +197,7 @@ describe('ReleaseNotes', () => {
         const mixed = {
             name: '@seedcord/utils',
             version: '0.8.12',
-            oldVersion: '0.8.11',
+            previous: { version: '0.8.11', changelog: '' },
             directory: 'packages/utils',
             changelog: lines(
                 '# @seedcord/utils',
@@ -211,8 +216,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.10.03',
-            published: [mixed],
-            entries: new ReleaseEntries([mixed])
+            published: [mixed]
         }).body();
 
         expect(body).toContain(
@@ -245,8 +249,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.08.03',
-            published: [fixed],
-            entries: new ReleaseEntries([fixed])
+            published: [fixed]
         }).body();
 
         expect(body).toContain('**🐛 Fixed**\n\n- Fixes the shutdown hang.');
@@ -256,7 +259,7 @@ describe('ReleaseNotes', () => {
         const fixed = {
             name: '@seedcord/utils',
             version: '0.8.12',
-            oldVersion: '0.8.11',
+            previous: { version: '0.8.11', changelog: '' },
             directory: 'packages/utils',
             changelog: lines(
                 '# @seedcord/utils',
@@ -273,8 +276,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.10.03',
-            published: [fixed],
-            entries: new ReleaseEntries([fixed])
+            published: [fixed]
         }).body();
 
         expect(body).toContain(
@@ -294,8 +296,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.10.03',
-            published: unordered,
-            entries: new ReleaseEntries(unordered)
+            published: unordered
         }).body();
 
         const rows = body.split('\n').filter((line) => line.startsWith('| [`'));
@@ -317,8 +318,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.10.03',
-            published: [reworded],
-            entries: new ReleaseEntries([reworded])
+            published: [reworded]
         }).body();
 
         expect(body).toContain('**🔧 Changed**\n\n- Reworded the README.');
@@ -337,8 +337,7 @@ describe('ReleaseNotes', () => {
                 new ReleaseNotes({
                     repo: 'seedcord/seedcord',
                     tag: 'release-2026.10.03',
-                    published: [unknown],
-                    entries: new ReleaseEntries([unknown])
+                    published: [unknown]
                 })
         ).toThrow(/configs/);
     });
@@ -347,7 +346,7 @@ describe('ReleaseNotes', () => {
         const embed = {
             name: 'discord-component-embed',
             version: '1.0.0',
-            oldVersion: '0.5.1',
+            previous: { version: '0.5.1', changelog: '' },
             directory: 'packages/discord-component-embed',
             changelog: lines(
                 '# discord-component-embed',
@@ -368,8 +367,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.10.07',
-            published: [embed],
-            entries: new ReleaseEntries([embed])
+            published: [embed]
         }).body();
 
         expect(body).toContain(
@@ -409,8 +407,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.10.03',
-            published: [thanked],
-            entries: new ReleaseEntries([thanked])
+            published: [thanked]
         }).body();
 
         expect(body).toContain('- Fixed `renderTable`. ([#323](url), thanks @alice and @bob)');
@@ -437,8 +434,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.10.03',
-            published: [linked],
-            entries: new ReleaseEntries([linked])
+            published: [linked]
         }).body();
 
         expect(body).toContain('Fixed `renderTable`. (#323)');
@@ -465,8 +461,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.10.05',
-            published: [linked],
-            entries: new ReleaseEntries([linked])
+            published: [linked]
         }).body();
 
         expect(body).toContain(
@@ -494,8 +489,7 @@ describe('ReleaseNotes', () => {
         const body = new ReleaseNotes({
             repo: 'seedcord/seedcord',
             tag: 'release-2026.09.09',
-            published: [linked],
-            entries: new ReleaseEntries([linked])
+            published: [linked]
         }).body();
 
         expect(body).toContain('Fixed `wrapText`. (815fbb7)');

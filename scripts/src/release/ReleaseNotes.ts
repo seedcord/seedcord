@@ -1,25 +1,15 @@
 import { FIX_OPENER, ORDER } from '#src/release/changelog-format';
 import { toBareReferences } from '#src/release/ChangelogRenderer';
+import { ReleaseEntries } from '#src/release/ReleaseEntries';
 
 import type { Bucket } from '#src/release/changelog-format';
-import type { ReleaseEntries } from '#src/release/ReleaseEntries';
-
-export interface ReleasePackage {
-    name: string;
-    version: string;
-    oldVersion?: string;
-    // a package that only ships a bin, like create-seedcord, runs without being installed
-    commandOnly?: true;
-    directory: string;
-    changelog: string;
-}
+import type { ReleasePackage } from '#src/release/release-packages';
 
 interface NotesConfig {
     repo: string;
     tag: string;
     previousTag?: string | undefined;
     published: readonly ReleasePackage[];
-    entries: ReleaseEntries;
 }
 
 const KINDS = ['🎉', '💥', '✨', '🐛', '🔧'] as const;
@@ -55,8 +45,9 @@ export class ReleaseNotes {
     private readonly packages: FiledPackage[];
 
     constructor(private readonly config: NotesConfig) {
+        const entries = new ReleaseEntries(config.published);
         this.changes = ORDER.flatMap((bucket) =>
-            config.entries[bucket].map((entry) => ({
+            entries[bucket].map((entry) => ({
                 kind: kindOf(bucket, entry.summary),
                 text: toBareReferences(entry.summary, config.repo),
                 packages: entry.packages
@@ -230,7 +221,7 @@ function shortName(name: string): string {
 }
 
 function versionsOf(pkg: ReleasePackage): string {
-    return pkg.oldVersion === undefined ? `${pkg.version} (new)` : `${pkg.oldVersion} → ${pkg.version}`;
+    return pkg.previous === undefined ? `${pkg.version} (new)` : `${pkg.previous.version} → ${pkg.version}`;
 }
 
 // github renders the anchor for `## 0.16.0` as `#0160`

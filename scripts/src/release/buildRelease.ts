@@ -1,5 +1,4 @@
 import { resolvePackages } from '#src/release/release-packages';
-import { ReleaseEntries } from '#src/release/ReleaseEntries';
 import { ReleaseName } from '#src/release/ReleaseName';
 import { ReleaseNotes } from '#src/release/ReleaseNotes';
 import { releaseTags } from '#src/release/releaseTags';
@@ -17,17 +16,16 @@ export async function buildRelease(
     entries: readonly PublishedPackage[],
     repo: string
 ): Promise<BuiltRelease> {
-    const published = await resolvePackages(workspace, entries);
-
     const tags = await releaseTags(workspace.rootDir);
     const [onCommit] = await releaseTags(workspace.rootDir, '--points-at', 'HEAD');
     const name = onCommit ? ReleaseName.fromTag(onCommit) : ReleaseName.next(Temporal.Now.instant(), tags);
+    const previousTag = name.previousIn(tags);
+    const published = await resolvePackages(workspace, entries, previousTag);
     const notes = new ReleaseNotes({
         repo,
         tag: name.tag,
-        previousTag: name.previousIn(tags),
-        published,
-        entries: new ReleaseEntries(published)
+        previousTag,
+        published
     });
 
     return { name, body: notes.body() };

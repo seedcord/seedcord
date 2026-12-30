@@ -118,6 +118,64 @@ describe('ReleaseEntries', () => {
         expect(entries.patch).toEqual([]);
     });
 
+    it('skips an entry that a release candidate already posted, even when its link changed', () => {
+        const posted = lines(
+            '# @seedcord/core',
+            '',
+            '## 1.0.0-rc.0',
+            '',
+            '### 💥 Breaking',
+            '',
+            '- Renamed `routeId` to `origin`. ([#311](url), thanks [@someone](url))',
+            '',
+            '### ✨ Minor',
+            '',
+            '- Added `dispatchId` to every bus key. ([#311](url))',
+            '',
+            '## 0.7.0',
+            '',
+            '### 🩹 Patch',
+            '',
+            '- Updated the README. ([#300](url))',
+            ''
+        );
+        const stable = lines(
+            '# @seedcord/core',
+            '',
+            '## 1.0.0',
+            '',
+            '### 💥 Major (breaking)',
+            '',
+            '- Renamed `routeId` to `origin`. ([`e789223`](url))',
+            '',
+            '### ✨ Minor',
+            '',
+            '- Added `dispatchId` to every bus key. ([#311](url))',
+            '- Added `dispatchId` to every bus key. It also has a type now. ([#320](url))',
+            '',
+            '### 🩹 Patch',
+            '',
+            '- Updated the README. ([#321](url))',
+            ''
+        );
+
+        const entries = new ReleaseEntries([
+            {
+                name: '@seedcord/core',
+                version: '1.0.0',
+                changelog: stable,
+                previous: { version: '1.0.0-rc.0', changelog: posted }
+            }
+        ]);
+
+        expect(entries.breaking).toEqual([]);
+        expect(entries.minor.map((entry) => entry.summary)).toEqual([
+            'Added `dispatchId` to every bus key. It also has a type now. ([#320](url))'
+        ]);
+        // a new change can have the same wording as one from an older stable version
+        expect(entries.patch.map((entry) => entry.summary)).toEqual(['Updated the README. ([#321](url))']);
+    });
+
     it('returns empty lists for a version that the changelog lacks', () => {
         const entries = new ReleaseEntries([{ name: '@seedcord/core', version: '9.9.9', changelog: CORE }]);
 

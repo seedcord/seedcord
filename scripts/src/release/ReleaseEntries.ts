@@ -1,20 +1,11 @@
-import {
-    bodyWithoutNested,
-    bucketOf,
-    headingOf,
-    ORDER,
-    SECTION_START,
-    splitEntries
-} from '#src/release/changelog-format';
+import { entriesOf, ORDER } from '#src/release/changelog-format';
 import { ChangelogFile } from '#src/release/ChangelogFile';
+import { withoutReference } from '#src/release/ChangelogRenderer';
 
 import type { Bucket } from '#src/release/changelog-format';
+import type { ReleasePackage } from '#src/release/release-packages';
 
-interface PublishedPackage {
-    name: string;
-    version: string;
-    changelog: string;
-}
+type PackageChangelogs = Pick<ReleasePackage, 'name' | 'version' | 'changelog' | 'previous'>;
 
 export interface ReleaseEntry {
     summary: string;
@@ -24,10 +15,10 @@ export interface ReleaseEntry {
 export class ReleaseEntries {
     private readonly buckets = new Map<Bucket, ReleaseEntry[]>();
 
-    constructor(published: readonly PublishedPackage[]) {
+    constructor(published: readonly PackageChangelogs[]) {
         for (const pkg of published) {
             const section = new ChangelogFile(pkg.changelog).sectionFor(pkg.version);
-            if (section !== undefined) this.collect(section, pkg.name);
+            if (section !== undefined) this.collect(section, pkg);
         }
     }
 
@@ -47,12 +38,13 @@ export class ReleaseEntries {
         return this.buckets.get('patch') ?? [];
     }
 
-    private collect(section: string, pkg: string): void {
-        for (const part of section.split(SECTION_START)) {
-            const bucket = bucketOf(headingOf(part));
-            if (bucket === undefined) continue;
+    private collect(section: string, { name, previous }: PackageChangelogs): void {
+        const posted = postedEntries(previous?.changelog ?? '');
 
-            for (const entry of splitEntries(bodyWithoutNested(part))) this.add(bucket, entry.slice(2), pkg);
+        for (const { bucket, text } of entriesOf(section)) {
+            if (bucket === undefined || posted.has(withoutReference(text))) continue;
+
+            this.add(bucket, text.slice(2), name);
         }
     }
 
@@ -80,4 +72,10 @@ export class ReleaseEntries {
 
         return undefined;
     }
+}
+
+function postedEntries(changelog: string): Set<string> {
+    const prereleases = new ChangelogFile(changelog).prereleasesSinceStable();
+
+    return new Set(prereleases.flatMap(entriesOf).map(({ text }) => withoutReference(text)));
 }

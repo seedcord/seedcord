@@ -73,6 +73,16 @@ export function splitEntries(body: string): string[] {
         .filter((entry) => entry.startsWith('- '));
 }
 
-export function bodyWithoutNested(section: string): string {
+function bodyWithoutNested(section: string): string {
     return (section.split(NESTED_START)[0] ?? '').slice(section.indexOf('\n') + 1);
+}
+
+export function entriesOf(versionSection: string): { bucket: Bucket | undefined; text: string }[] {
+    return versionSection
+        .split(SECTION_START)
+        .slice(1)
+        .flatMap((part) => {
+            const bucket = bucketOf(headingOf(part));
+            return splitEntries(bodyWithoutNested(part)).map((text) => ({ bucket, text }));
+        });
 }

@@ -78,6 +78,13 @@ export function toBareReferences(text: string, repo: string): string {
     return text.replaceAll(PROFILE_LINK, '@$1').replaceAll(pullLink, '#$1').replaceAll(commitLink, '$1');
 }
 
+const TRAILING_REFERENCE = /^(.*) \(\[[#`].*\)$/s;
+
+// an entry can link to its pull request in one release and to a commit in the next
+export function withoutReference(entry: string): string {
+    return entry.replace(TRAILING_REFERENCE, '$1');
+}
+
 function joined(links: readonly string[]): string {
     const last = links.at(-1) ?? '';
     if (links.length < 2) return last;

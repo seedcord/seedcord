@@ -28,7 +28,9 @@ description: Release seedcord's packages through changesets pre mode. Cut a prer
 
 ## Preview the GitHub release post
 
-`vp run release:preview` writes the post for the stable release on `main` to `release.md`, and `vp run release:preview --pre` writes the one for the next prerelease. It checks `HEAD` out into a temporary worktree, then runs `vp install`, `cs:status`, `cs:version` and `release:notes` there, so it doesn't mess with your active checkout. It skips uncommitted changesets.
+`vp run release:preview` writes the post for the stable release on `main` to `release.md`, and `vp run release:preview --pre` writes the one for the next prerelease. It checks `HEAD` out into a temporary worktree, then runs `vp install`, builds the packages that the scripts import, and runs `cs:status`, `cs:version` and `release:notes` there, so it doesn't mess with your active checkout. It skips uncommitted changesets.
+
+The post lists what changed since the last GitHub release. After a release candidate, the stable post skips every entry from the rc's post. Its version table starts at the rc, like `1.0.0-rc.1 → 1.0.0`. The package's `CHANGELOG.md` still has every entry under the stable version.
 
 `release:notes` on its own reads `.changeset/status.json` when you don't pass a `--published` flag. CI runs `release:github` with `--published` set to the release plan, and it builds the same notes.
 
