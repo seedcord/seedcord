@@ -16,6 +16,7 @@ import {
     Database,
     FileCode2,
     FilePlus2,
+    FlaskConical,
     FolderInput,
     GalleryHorizontalEnd,
     Gauge,
@@ -350,6 +351,12 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
                 label: 'seedcord emojis',
                 gloss: "upload, list, download and delete your app's emojis from the terminal",
                 href: guide('tooling/emojis')
+            },
+            {
+                icon: FlaskConical,
+                label: 'testing',
+                gloss: 'test your whole bot in Vitest, on a fake Discord with servers and DMs',
+                href: guide('tooling/testing')
             },
             {
                 icon: SpellCheck,

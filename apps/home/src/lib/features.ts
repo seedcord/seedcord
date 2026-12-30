@@ -42,5 +42,6 @@ export const FEATURES = [
     'OpenTelemetry traces, metrics & logs',
     'web pages built with Vite',
     'plugin web routes',
+    'bot tests on a fake Discord',
     'eslint rules for discord.js'
 ] as const;

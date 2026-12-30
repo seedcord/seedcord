@@ -10,6 +10,7 @@ import {
     mistakeDuplicate,
     mistakeFixed,
     mistakeOption,
+    mistakePermission,
     mistakeReply,
     mistakeRoute
 } from '#lib/code/samples';
@@ -20,8 +21,9 @@ import type { ReactNode } from 'react';
 
 const TSC = 'tsc --noEmit';
 const ESLINT = 'eslint src';
+const VITEST = 'vitest run';
 
-// each output is what that command printed for the same code in the gateway mock bot
+// each output is what that command printed for the same code in a gateway bot
 const MISTAKES: { attempt: Attempt; code: string; filename: string }[] = [
     {
         attempt: {
@@ -97,11 +99,23 @@ const MISTAKES: { attempt: Attempt; code: string; filename: string }[] = [
     },
     {
         attempt: {
+            id: 'permission',
+            label: 'permission',
+            stage: 'test',
+            wrong: '.members.ban(user)',
+            command: VITEST,
+            output: 'FAIL  tests/ban.test.ts > bans a spammer\nDiscordAPIError[50013]: After /ban, Discord answered PUT /guilds/1455403875082178561 (Test Server)/bans/1455403875082178568 (spammer) with 403, Missing Permissions (50013). The bot needs BanMembers.'
+        },
+        code: mistakePermission,
+        filename: 'handlers/ban.ts'
+    },
+    {
+        attempt: {
             id: 'fixed',
             label: 'fixed',
             stage: 'Discord',
-            command: `${TSC} && ${ESLINT}`,
-            output: '$ seedcord dev\n[trace]: Dispatch - slash:probe handled in 301ms'
+            command: `${TSC} && ${ESLINT} && ${VITEST}`,
+            output: 'Tests  1 passed (1)\n\n$ seedcord dev\n[trace]: Dispatch - slash:probe handled in 301ms'
         },
         code: mistakeFixed,
         filename: 'handlers/search.ts'
@@ -111,7 +125,8 @@ const MISTAKES: { attempt: Attempt; code: string; filename: string }[] = [
 const TOOLING = [
     { term: 'seedcord ask', does: 'searches the guide with a question, a pasted error, or an error code.' },
     { term: 'seedcord dev', does: 'logs JSON and takes commands on stdin without a terminal.' },
-    { term: 'pnpm create seedcord', does: 'has a flag for every question.' },
+    { term: '@seedcord/testing', does: 'runs your whole bot in Vitest, on a fake Discord.' },
+    { term: 'CLI flags', does: 'let your agent skip the prompts.' },
     { term: 'AGENTS.md', does: 'comes with every new project, beside a skill and llms.txt.' }
 ] as const;
 
