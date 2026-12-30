@@ -53,6 +53,20 @@ describe('projectFacts', () => {
 });
 
 describe('CliUsage', () => {
+    it("exits with a failed command's exit code", async () => {
+        const exit = vi.spyOn(process, 'exit').mockImplementation(() => undefined as never);
+        onTestFinished(() => {
+            exit.mockRestore();
+            process.exitCode = undefined;
+        });
+        process.exitCode = 1;
+
+        await CliUsage.exit();
+
+        // node exits with 0 when process.exit() gets an explicit undefined
+        expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+    });
+
     it('records the code of a logged error that the CLI rebuilt from workerd under seedcord dev', async () => {
         const configHome = mkdtempDisposableSync(join(tmpdir(), 'seedcord-xdg-'));
         onTestFinished(() => configHome.remove());
