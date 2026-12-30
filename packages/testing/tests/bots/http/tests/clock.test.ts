@@ -14,6 +14,12 @@ const MINUTE_MS = 60 * 1000;
 const realSetTimeout = setTimeout;
 const database = (ms: number): Promise<void> => new Promise((resolve) => void realSetTimeout(resolve, ms));
 
+// don't use a real timer here. on Windows, even a 5ms timer can take longer than the kit's WORK_GRACE_MS
+async function shortWork(): Promise<void> {
+    // run more turns than the kit's QUIET_TURNS, otherwise the test would pass without the extra wait it checks
+    for (let turn = 0; turn < 10; turn += 1) await new Promise((resolve) => void setImmediate(resolve));
+}
+
 const post = (core: TestCore, guild: TestGuild): Promise<unknown> =>
     core.rest.post(Routes.channelMessages(guild.general.id), { body: { content: 'news' } });
 
@@ -64,7 +70,7 @@ test("advance() also waits for short work when the timer doesn't return its prom
     core,
     discord
 }) => {
-    setTimeout(() => void database(5).then(() => post(core, guild)), MINUTE_MS);
+    setTimeout(() => void shortWork().then(() => post(core, guild)), MINUTE_MS);
 
     await discord.advance(MINUTE_MS);
 

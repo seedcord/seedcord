@@ -8,6 +8,11 @@ import { setupError } from './setupError';
 
 const HOUR_MS = 60 * 60 * 1000;
 
+// the real timer, saved before a test fakes the clock
+const realSetTimeout = setTimeout;
+// for a test that already used some of its timeout
+const realWait = (ms: number): Promise<void> => new Promise((resolve) => void realSetTimeout(resolve, ms));
+
 test('advance() moves every clock that a bot can read', async ({ discord }) => {
     const clocks = {
         date: () => Date.now(),
@@ -48,12 +53,13 @@ test("a date before Discord's first id is an error", ({ guild }) => {
     expect(() => guild.member('alice')).toThrow(setupError('start in 2015'));
 });
 
-test("an action fails after it takes 80% of the test's timeout", { timeout: 1000 }, async ({ discord, guild }) => {
+test("a stuck action fails before the test's own timeout", { timeout: 2000 }, async ({ discord, guild }) => {
+    await realWait(600);
     const sent = Promise.withResolvers<never>();
     // a slow route doesn't work here because discord.js cancels its request after 15 seconds
     vi.spyOn(TextChannel.prototype, 'send').mockReturnValueOnce(sent.promise);
 
-    const joining = expect(guild.join('alice')).rejects.toThrow('still working 0.8s after alice joined');
+    const joining = expect(guild.join('alice')).rejects.toThrow(/still working [01]\.\ds after alice joined/);
     await expect(discord.advance(HOUR_MS)).rejects.toThrow('still working');
     await joining;
 
@@ -79,6 +85,7 @@ test('an action that fails during advance() can still be awaited after it', asyn
 });
 
 test('advance() throws an error with a hint when it runs too long', { timeout: 1500 }, async ({ discord }) => {
+    await realWait(600);
     const timer = setInterval(() => undefined, 1);
     await expect(discord.advance(1000 * HOUR_MS)).rejects.toThrow('timers on the way');
     clearInterval(timer);

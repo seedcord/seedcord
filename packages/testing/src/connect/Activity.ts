@@ -56,7 +56,7 @@ export class Activity {
         // the bot's own copy. waitUntil() in a handler reads it
         private readonly scope: typeof requestScope,
         private readonly discord: Pick<Discord, 'busy' | 'awaitsAnswer'>,
-        private readonly busyLimitMs: number
+        private readonly busyLimitMs: () => number
     ) {}
 
     // what the test did before the running code. for a timer, that's the action that started it
@@ -126,14 +126,15 @@ export class Activity {
     // another action. otherwise a test couldn't act while one handler sleeps
     public async settle(label: string, own?: Action): Promise<void> {
         const started = realNow();
+        const limitMs = this.busyLimitMs();
         const isIgnored = (action: Action): boolean => own !== undefined && action !== own && isAsleep(action);
         do {
             let quiet = 0;
             while (quiet < QUIET_TURNS) {
                 await nextTurn();
                 quiet = this.isBusy(isIgnored) ? 0 : quiet + 1;
-                if (realNow() - started > this.busyLimitMs) {
-                    throw new SeedcordError(SeedcordErrorCode.TestingBotStillBusy, [label, this.busyLimitMs / 1000]);
+                if (realNow() - started > limitMs) {
+                    throw new SeedcordError(SeedcordErrorCode.TestingBotStillBusy, [label, limitMs]);
                 }
             }
         } while (await this.continues(isIgnored));
@@ -142,7 +143,7 @@ export class Activity {
     }
 
     // isBusy() can be false while the bot still works:
-    // - after a handler opens a collector, until it calls Discord
+    // - after a handler opens a collector until it calls Discord
     // - in a collector's callback because discord.js doesn't wait for it
     // - after a timer's callback starts work and doesn't return its promise
     // - in work with a timeout, like a query with a time limit
@@ -167,8 +168,9 @@ export class Activity {
         const own = this.current.getStore();
         for (let turn = 0; turn < QUIET_TURNS; turn += 1) await nextTurn();
         const started = realNow();
+        const limitMs = this.busyLimitMs();
         let lastActive = started;
-        while (this.isBusy((action) => action === own) && realNow() - started < this.busyLimitMs) {
+        while (this.isBusy((action) => action === own) && realNow() - started < limitMs) {
             if (this.isAnotherAwake(own)) lastActive = realNow();
             else if (realNow() - lastActive > WORK_GRACE_MS) return;
             await nextTurn();

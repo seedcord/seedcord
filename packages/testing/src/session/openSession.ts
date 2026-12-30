@@ -37,7 +37,7 @@ interface ConnectionParts extends Pick<BotProject, 'privilegedIntents'> {
     onLateWork(error: Error): void;
 }
 
-export async function openSession(project: BotProject, busyLimitMs: number): Promise<TestSession> {
+export async function openSession(project: BotProject, busyLimitMs: () => number): Promise<TestSession> {
     const errors = new BotErrors();
     const onGap = (error: Error): void => errors.addGap(error);
     const signer = await Signer.create();
