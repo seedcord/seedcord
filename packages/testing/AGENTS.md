@@ -52,7 +52,7 @@ Removing something that nobody needs is also good work.
 
 Never write one from memory. Try these in order:
 
-1. **Discord's API spec.** `vp run discord:spec` downloads it into `src/discord/spec`. It covers field types, limits, routes, and which component fits where. The `discord-spec` workflow runs it every Monday and opens a PR if something changed. When Discord adds something, run this first. You may not need to change any code.
+1. **Discord's API spec.** `vp run discord:spec` downloads it into `src/discord/spec`. It covers field types, limits, routes, and which component fits where. The `discord-spec` workflow runs it every Monday and opens a PR if something changed. When Discord adds something, run this first. You may not need to change any code. The spec is wrong in a few places, and `scripts/src/testing/specCorrections.ts` fixes those. The command fails if Discord changes one of them. Compare the new spec with our correction, then update or delete it.
 2. **A package we already use,** like `discord-api-types`, `@discordjs/rest`, `es-toolkit`, or `@seedcord/utils`. If you need a new package, pick one that's well maintained and read how it works first.
 3. **A test against the real Discord.** We save the real answers in `tests/discord/parity`, and the fake has to give the same ones. If a saved answer is different from Discord's docs, trust the saved answer.
 4. **Discord's docs.** Use them when a bot can't test the rule. Then add the rule to the [list of things we couldn't check](agents/DECISIONS.md#what-we-couldnt-check).

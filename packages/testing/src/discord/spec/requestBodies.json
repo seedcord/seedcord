@@ -249,8 +249,6 @@
         "type": "object",
         "required": ["name"],
         "properties": {
-            "default_permission": { "type": "boolean" },
-            "nsfw": { "type": "boolean" },
             "name": { "type": "string", "minLength": 1, "maxLength": 32 },
             "name_localizations": {
                 "type": ["object", "null"],
@@ -299,7 +297,9 @@
                 "uniqueItems": true
             },
             "handler": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/ApplicationCommandHandler" }] },
-            "type": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/ApplicationCommandType" }] }
+            "type": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/ApplicationCommandType" }] },
+            "default_permission": { "type": "boolean" },
+            "nsfw": { "type": "boolean" }
         },
         "additionalProperties": false
     },
@@ -448,8 +448,6 @@
     "ApplicationCommandPatchRequestPartial": {
         "type": "object",
         "properties": {
-            "default_permission": { "type": "boolean" },
-            "nsfw": { "type": "boolean" },
             "name": { "type": "string", "minLength": 1, "maxLength": 32 },
             "name_localizations": {
                 "type": ["object", "null"],
@@ -497,7 +495,9 @@
                 "minItems": 1,
                 "uniqueItems": true
             },
-            "handler": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/ApplicationCommandHandler" }] }
+            "handler": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/ApplicationCommandHandler" }] },
+            "default_permission": { "type": "boolean" },
+            "nsfw": { "type": "boolean" }
         },
         "additionalProperties": false
     },
@@ -651,8 +651,6 @@
         "type": "object",
         "required": ["name"],
         "properties": {
-            "default_permission": { "type": "boolean" },
-            "nsfw": { "type": "boolean" },
             "name": { "type": "string", "minLength": 1, "maxLength": 32 },
             "name_localizations": {
                 "type": ["object", "null"],
@@ -702,7 +700,9 @@
             },
             "handler": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/ApplicationCommandHandler" }] },
             "type": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/ApplicationCommandType" }] },
-            "id": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/SnowflakeType" }] }
+            "id": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/SnowflakeType" }] },
+            "default_permission": { "type": "boolean" },
+            "nsfw": { "type": "boolean" }
         },
         "additionalProperties": false
     },
@@ -1264,10 +1264,11 @@
     },
     "ComponentEmojiForRequest": {
         "type": "object",
+        "required": [],
         "properties": {
-            "animated": { "type": "boolean" },
             "id": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/SnowflakeType" }] },
-            "name": { "type": "string", "maxLength": 32 }
+            "name": { "type": "string", "maxLength": 32 },
+            "animated": { "type": "boolean" }
         },
         "additionalProperties": false
     },
@@ -1693,8 +1694,6 @@
         "type": "object",
         "required": ["type", "file"],
         "properties": {
-            "name": {},
-            "size": {},
             "type": {
                 "type": "integer",
                 "enum": [13],
@@ -1703,7 +1702,9 @@
             },
             "id": { "type": ["integer", "null"], "minimum": 0, "format": "int32" },
             "spoiler": { "type": ["boolean", "null"] },
-            "file": { "$ref": "#/$defs/UnfurledMediaRequestWithAttachmentReferenceRequired" }
+            "file": { "$ref": "#/$defs/UnfurledMediaRequestWithAttachmentReferenceRequired" },
+            "name": {},
+            "size": {}
         },
         "additionalProperties": false
     },
@@ -1950,7 +1951,6 @@
     "GuildPatchRequestPartial": {
         "type": "object",
         "properties": {
-            "owner_id": { "type": "string" },
             "name": { "type": "string", "minLength": 2, "maxLength": 100 },
             "description": { "type": ["string", "null"], "minLength": 0, "maxLength": 300 },
             "region": { "type": ["string", "null"] },
@@ -1980,7 +1980,8 @@
             "rules_channel_id": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/SnowflakeType" }] },
             "safety_alerts_channel_id": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/SnowflakeType" }] },
             "public_updates_channel_id": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/SnowflakeType" }] },
-            "premium_progress_bar_enabled": { "type": ["boolean", "null"] }
+            "premium_progress_bar_enabled": { "type": ["boolean", "null"] },
+            "owner_id": { "type": "string" }
         },
         "additionalProperties": false
     },
@@ -3417,7 +3418,9 @@
         "type": "object",
         "properties": {
             "permissions": {
-                "anyOf": [{ "type": "string", "pattern": "^\\d+$" }, { "type": "integer" }, { "type": "null" }]
+                "type": ["array", "null"],
+                "items": { "$ref": "#/$defs/ApplicationCommandPermission" },
+                "maxItems": 100
             }
         },
         "additionalProperties": false
@@ -3592,8 +3595,6 @@
     "RichEmbed": {
         "type": "object",
         "properties": {
-            "components": {},
-            "flags": {},
             "type": { "type": ["string", "null"], "maxLength": 152133 },
             "url": { "type": ["string", "null"], "maxLength": 2048, "format": "uri" },
             "title": { "type": ["string", "null"], "maxLength": 256 },
@@ -3607,12 +3608,15 @@
             "fields": { "type": ["array", "null"], "items": { "$ref": "#/$defs/RichEmbedField" }, "maxItems": 25 },
             "provider": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/RichEmbedProvider" }] },
             "video": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/RichEmbedVideo" }] },
-            "audio": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/RichEmbedAudio" }] }
+            "audio": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/RichEmbedAudio" }] },
+            "components": {},
+            "flags": {}
         },
         "additionalProperties": false
     },
     "RichEmbedAudio": {
         "type": "object",
+        "additionalProperties": true,
         "properties": {
             "url": { "type": ["string", "null"], "maxLength": 2048, "format": "uri" },
             "description": { "type": ["string", "null"], "maxLength": 4096 }
@@ -3620,6 +3624,7 @@
     },
     "RichEmbedAuthor": {
         "type": "object",
+        "additionalProperties": true,
         "properties": {
             "name": { "type": ["string", "null"], "maxLength": 256 },
             "url": { "type": ["string", "null"], "maxLength": 2048, "format": "uri" },
@@ -3638,6 +3643,7 @@
     },
     "RichEmbedFooter": {
         "type": "object",
+        "additionalProperties": true,
         "properties": {
             "text": { "type": ["string", "null"], "maxLength": 2048 },
             "icon_url": { "type": ["string", "null"], "maxLength": 2048, "format": "uri" }
@@ -3645,6 +3651,7 @@
     },
     "RichEmbedImage": {
         "type": "object",
+        "additionalProperties": true,
         "properties": {
             "url": { "type": ["string", "null"], "maxLength": 2048, "format": "uri" },
             "width": { "type": ["integer", "null"] },
@@ -3657,6 +3664,7 @@
     },
     "RichEmbedProvider": {
         "type": "object",
+        "additionalProperties": true,
         "properties": {
             "name": { "type": ["string", "null"], "maxLength": 256 },
             "url": { "type": ["string", "null"], "maxLength": 2048, "format": "uri" }
@@ -3664,6 +3672,7 @@
     },
     "RichEmbedThumbnail": {
         "type": "object",
+        "additionalProperties": true,
         "properties": {
             "url": { "type": ["string", "null"], "maxLength": 2048, "format": "uri" },
             "width": { "type": ["integer", "null"] },
@@ -3676,6 +3685,7 @@
     },
     "RichEmbedVideo": {
         "type": "object",
+        "additionalProperties": true,
         "properties": {
             "url": { "type": ["string", "null"], "maxLength": 2048, "format": "uri" },
             "width": { "type": ["integer", "null"] },
@@ -4116,6 +4126,7 @@
     "UnfurledMediaRequest": {
         "type": "object",
         "required": ["url"],
+        "additionalProperties": true,
         "properties": { "url": { "type": "string", "maxLength": 2048, "format": "uri" } }
     },
     "UnfurledMediaRequestWithAttachmentReferenceRequired": {
