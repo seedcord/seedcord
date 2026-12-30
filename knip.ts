@@ -19,6 +19,8 @@ export default {
     rules: {
         optionalPeerDependencies: 'off'
     },
+    // these files export the bot twice because create-seedcord writes them that way
+    ignoreIssues: { 'packages/testing/tests/bots/*/src/bot.ts': ['duplicates'] },
     tsdown: {
         config: ['vite.config.ts']
     },
@@ -35,6 +37,7 @@ export default {
                 'src/docs/{build-docs-artifacts,extract-docs,published-payload,preview-docs,prune-docs-site,purge-cdn-cache,sync-docs-to-artifacts,upload-docs-site}.ts',
                 'src/release/{changelog,create-github-release,lint-changesets,preview-release,release-gate,release-notes,release-plan,tidy-changelogs,update-dist-tags}.ts',
                 'src/guide/embed-guide-sections.ts',
+                'src/testing/update-discord-spec.ts',
                 'tests/**/*.test.ts'
             ],
             project: ['**/*.ts'],
@@ -62,6 +65,7 @@ export default {
                 '@seedcord/plugin-oauth',
                 '@seedcord/plugin-otel',
                 '@seedcord/plugin-tasks',
+                '@seedcord/testing',
                 '@types/better-sqlite3',
                 '@types/pg',
                 'better-sqlite3',
@@ -95,6 +99,8 @@ export default {
             ]
         },
         'packages/logger': { entry: [TYPE_TESTS, 'tests/fixtures/*.ts'] },
+        // seedcord loads a bot's files by folder
+        'packages/testing': { entry: ['tests/bots/**/*.ts'] },
         'packages/types': typeTestsOnly,
         'packages/utils': { entry: [TYPE_TESTS], ignore: ['tests/files/fixtures/**'] },
         'plugins/i18n': typeTestsAndFixtures,

@@ -1,0 +1,129 @@
+{
+    "name": "@seedcord/testing",
+    "version": "0.0.1",
+    "description": "Test your whole seedcord Discord bot in Vitest on a fake Discord, in servers and DMs",
+    "keywords": [
+        "bot-testing",
+        "discord",
+        "discord-bot",
+        "discord-mock",
+        "discord-testing",
+        "discord.js",
+        "discordjs",
+        "integration-testing",
+        "mock",
+        "seedcord",
+        "testing",
+        "typescript",
+        "vitest",
+        "vitest-plugin"
+    ],
+    "homepage": "https://seedcord.org",
+    "bugs": "https://github.com/seedcord/seedcord/issues",
+    "license": "Apache-2.0",
+    "author": "Dhruv <materwelondhruv@gmail.com> (https://materwelon.dev)",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/seedcord/seedcord.git",
+        "directory": "packages/testing"
+    },
+    "funding": "https://github.com/sponsors/materwelonDhruv",
+    "files": [
+        "dist",
+        "package.json",
+        "README.md",
+        "LICENSE"
+    ],
+    "type": "module",
+    "types": "./dist/index.d.mts",
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.mts",
+                "default": "./dist/index.mjs"
+            }
+        },
+        "./vitest": {
+            "import": {
+                "types": "./dist/vitest.index.d.mts",
+                "default": "./dist/vitest.index.mjs"
+            }
+        }
+    },
+    "scripts": {
+        "build": "vp pack",
+        "clean": "rm -rf dist",
+        "lint": "eslint '**/*.{ts,tsx}' --max-warnings=0 --cache --no-error-on-unmatched-pattern",
+        "lint:fix": "eslint '**/*.{ts,tsx}' --fix --max-warnings=0 --cache --no-error-on-unmatched-pattern",
+        "tc": "tsgo --noEmit && tsgo --noEmit -p tests/bots/gateway && tsgo --noEmit -p tests/bots/few-intents && tsgo --noEmit -p tests/bots/http && tsgo --noEmit -p tests/bots/edge",
+        "test": "vp test run",
+        "test:watch": "vp test dev",
+        "coverage": "vp test run --coverage"
+    },
+    "dependencies": {
+        "@discordjs/rest": "catalog:deps",
+        "@mswjs/interceptors": "^0.45.16",
+        "@sapphire/snowflake": "^4.0.1",
+        "@seedcord/errors": "workspace:^",
+        "@seedcord/event-emitter": "workspace:^",
+        "@seedcord/types": "workspace:^",
+        "@seedcord/utils": "workspace:^",
+        "discord-api-types": "catalog:deps",
+        "es-toolkit": "catalog:deps",
+        "image-size": "^2.4.0",
+        "tough-cookie": "^6.1.1",
+        "type-fest": "catalog:deps",
+        "zod": "catalog:deps"
+    },
+    "devDependencies": {
+        "@cloudflare/vitest-plugin": "catalog:test",
+        "@discordjs/builders": "catalog:peer",
+        "@seedcord/core": "workspace:^",
+        "@seedcord/eslint-config": "workspace:^",
+        "@seedcord/gateway": "workspace:^",
+        "@seedcord/http": "workspace:^",
+        "@seedcord/plugin-oauth": "workspace:^",
+        "@seedcord/plugin-tasks": "workspace:^",
+        "@seedcord/prose": "workspace:^",
+        "@seedcord/tsconfig": "workspace:^",
+        "@seedcord/tsdown-config": "workspace:^",
+        "@seedcord/vite-config": "workspace:^",
+        "cf": "catalog:deps",
+        "discord.js": "catalog:peer",
+        "envapt": "catalog:peer",
+        "keyv": "catalog:deps",
+        "seedcord": "workspace:^",
+        "vite": "catalog:deps",
+        "vitest": "catalog:test"
+    },
+    "peerDependencies": {
+        "@cloudflare/vitest-plugin": "catalog:peer",
+        "@seedcord/core": "workspace:^1.0.0-rc.0",
+        "@seedcord/gateway": "workspace:^1.0.0-rc.0",
+        "@seedcord/http": "workspace:^1.0.0-rc.0",
+        "discord.js": "catalog:peer",
+        "envapt": "catalog:peer",
+        "seedcord": "workspace:^1.0.0-rc.0",
+        "typescript": "catalog:consumerTypes",
+        "vite": "catalog:peer",
+        "vitest": "catalog:peer"
+    },
+    "peerDependenciesMeta": {
+        "@cloudflare/vitest-plugin": {
+            "optional": true
+        },
+        "@seedcord/gateway": {
+            "optional": true
+        },
+        "@seedcord/http": {
+            "optional": true
+        },
+        "discord.js": {
+            "optional": true
+        }
+    },
+    "engines": {
+        "bun": ">=1.4.2",
+        "node": "^24.22.1 || >=26.12.1"
+    }
+}

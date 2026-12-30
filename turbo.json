@@ -126,6 +126,20 @@
         "@seedcord/http#test": {
             "dependsOn": ["^build", "@seedcord/http#build"]
         },
+        "@seedcord/testing#lint": {
+            "dependsOn": ["^build", "@seedcord/testing#build"]
+        },
+        "@seedcord/testing#lint:fix": {
+            "dependsOn": ["^build", "@seedcord/testing#build"],
+            "cache": false
+        },
+        "@seedcord/testing#tc": {
+            "dependsOn": ["^build", "@seedcord/testing#build"]
+        },
+        "@seedcord/testing#test": {
+            "dependsOn": ["^build", "@seedcord/testing#build"],
+            "env": ["RUNNER_OS"]
+        },
         "@seedcord/guide#test": {
             "dependsOn": ["^build", "//#docs:artifacts"]
         },

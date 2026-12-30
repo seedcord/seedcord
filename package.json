@@ -42,6 +42,7 @@
         "prepare": "vp config",
         "knip": "knip",
         "react-doctor": "react-doctor --verbose",
+        "discord:spec": "vpx scripts/src/testing/update-discord-spec.ts",
         "cs": "changeset --since next",
         "cs:enter": "changeset pre enter next",
         "cs:exit": "changeset pre exit",
