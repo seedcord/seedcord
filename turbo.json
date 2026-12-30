@@ -29,6 +29,7 @@
                 "@seedcord/plugin-oauth#build",
                 "@seedcord/plugin-otel#build",
                 "@seedcord/plugin-tasks#build",
+                "@seedcord/testing#build",
                 "@seedcord/types#build",
                 "@seedcord/utils#build",
                 "discord-component-embed#build",

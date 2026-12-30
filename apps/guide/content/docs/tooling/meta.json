@@ -3,14 +3,21 @@
     "root": true,
     "pages": [
         "index",
+        "---Running your bot---",
         "dev",
         "hot-reload",
+        "tunnel",
+        "---Writing code---",
         "codegen",
         "make",
+        "lint",
+        "---Testing---",
+        "testing",
+        "testing-time",
+        "---Updating Discord---",
         "commands",
         "emojis",
-        "tunnel",
-        "lint",
+        "---The CLI itself---",
         "ask",
         "telemetry"
     ]
