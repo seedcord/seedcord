@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import './subscriptions';
+import './transportCore';
 
 // both entries export this module, each with its own Seedcord beside it
 

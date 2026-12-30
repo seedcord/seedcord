@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import './env-bootstrap';
 import './logger-bootstrap';
 import './subscriptions';
+import './transportCore';
 
 export * from '#bDecorators/index';
 

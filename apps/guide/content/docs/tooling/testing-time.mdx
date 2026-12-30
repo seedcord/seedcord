@@ -40,13 +40,13 @@ To start a test on a certain date, call [`vi.setSystemTime()`](https://vitest.de
 
 ### When a handler waits by itself
 
-You might also have a handler that waits in the middle of its work, like a countdown that edits its reply. A ten second countdown really takes ten seconds if you `await` it right away. That's longer than Vitest gives a test by default, so the test fails. Start the command without `await`, move the clock, and then wait for it:
+You might also have a handler that waits in the middle of its work, like a countdown that edits its reply. A one minute countdown really takes a minute if you `await` it right away. A test only has 15 seconds by default, so it fails. Start the command without `await`, move the clock, and then wait for it:
 
 ```ts plain
 const counting = alice.slash('countdown');
-await discord.advance('5s');
+await discord.advance('30s');
 await bob.send('hurry up');
-await discord.advance('5s');
+await discord.advance('30s');
 
 const reply = await counting;
 expect(reply.text).toBe('Liftoff!');

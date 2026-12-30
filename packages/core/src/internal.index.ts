@@ -201,5 +201,6 @@ export { resultFor, runAfter } from '#src/dispatch/runAfter';
 export { OnceTracker } from '#src/dispatch/OnceTracker';
 // each transport declaration-merges its own default keys into this
 export type { DefaultSubscriptions } from '#subscribers/types/Subscriptions';
+export type { TransportCores } from '#src/interfaces/TransportCores';
 export { interactionFaultSource } from '#subscribers/interactionFaultSource';
 export type { Initializeable } from '#src/plugin/Plugin';

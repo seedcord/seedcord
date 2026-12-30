@@ -14,6 +14,8 @@ import type { Plugin } from 'vite';
 
 const RESOLVED_MODULE = `\0${PROJECT_MODULE}`;
 const TEST_ENV_FILE = '.env.test';
+// vitest's default of 5 seconds is too short on a slow machine because the first test in a file also loads the bot
+const TEST_TIMEOUT_MS = 15_000;
 
 export interface SeedcordTestOptions {
     /** The folder with the bot's `seedcord.config.ts`. The folder you run Vitest in by default. */
@@ -34,6 +36,8 @@ export interface SeedcordTestOptions {
  * Loads your bot in Vitest. `test` from `@seedcord/testing` then gives each test a running bot.
  *
  * The bot gets a fake token. Put any other variable that it needs in `.env.test`. Tests don't read `.env`.
+ *
+ * Each test has 15 seconds to finish. You can change that with Vitest's `testTimeout`.
  *
  * @example
  * ```ts
@@ -97,6 +101,7 @@ function loadBot({ config, setupFiles }: Runtime, source: (viteRoot: string) => 
                 resolve: { tsconfigPaths: true },
                 test: {
                     ...config.test,
+                    testTimeout: user.test?.testTimeout ?? TEST_TIMEOUT_MS,
                     // the user's files can import something that copies setTimeout when it loads
                     setupFiles: [...setupFiles, ...usersFiles],
                     sequence: { setupFiles: 'list' }

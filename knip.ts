@@ -99,8 +99,8 @@ export default {
             ]
         },
         'packages/logger': { entry: [TYPE_TESTS, 'tests/fixtures/*.ts'] },
-        // seedcord loads a bot's files by folder
-        'packages/testing': { entry: ['tests/bots/**/*.ts'] },
+        // vitest is off because the test bots' configs import the kit's dist, which CI hasn't built yet
+        'packages/testing': { entry: ['tests/**/*.ts'], vitest: false },
         'packages/types': typeTestsOnly,
         'packages/utils': { entry: [TYPE_TESTS], ignore: ['tests/files/fixtures/**'] },
         'plugins/i18n': typeTestsAndFixtures,
