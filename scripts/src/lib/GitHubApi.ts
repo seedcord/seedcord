@@ -1,6 +1,7 @@
 import { RequestError } from '@octokit/request-error';
 import { Octokit } from '@octokit/rest';
 import { HttpStatus } from '@seedcord/utils/internal/http';
+import { limitAsync } from 'es-toolkit';
 
 import type { RestEndpointMethodTypes } from '@octokit/rest';
 
@@ -16,6 +17,8 @@ interface NewRelease {
 }
 
 const PAGE_SIZE = 100;
+// github answers 429 when too many commit lists load at once
+const COMMIT_LISTS_AT_ONCE = 4;
 
 // github sends a commit author as {} when it can't link the commit email to an account
 const humanLogin = (account: { login?: string; type?: string } | null | undefined): string | undefined =>
@@ -104,14 +107,14 @@ export class GitHubApi {
         await this.octokit.rest.pulls.requestReviewers({ ...this.repoRef, pull_number: pull, reviewers: pending });
     }
 
-    async pullRequestCommitAuthors(pull: number): Promise<string[]> {
+    readonly pullRequestCommitAuthors = limitAsync(async (pull: number): Promise<string[]> => {
         const commits = await this.octokit.paginate(this.octokit.rest.pulls.listCommits, {
             ...this.repoRef,
             pull_number: pull,
             per_page: PAGE_SIZE
         });
         return commits.map(({ author }) => humanLogin(author)).filter((login) => login !== undefined);
-    }
+    }, COMMIT_LISTS_AT_ONCE);
 
     async labels(issue: number): Promise<string[]> {
         const labels = await this.octokit.paginate(this.octokit.rest.issues.listLabelsOnIssue, {

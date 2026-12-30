@@ -1,3 +1,5 @@
+import { setImmediate as nextTurn } from 'node:timers/promises';
+
 import { describe, expect, it } from 'vite-plus/test';
 
 import { GitHubApi } from '#src/lib/GitHubApi';
@@ -62,6 +64,27 @@ describe('GitHubApi contributors', () => {
             'bob',
             'alice'
         ]);
+    });
+});
+
+describe('GitHubApi commit lookups', () => {
+    it('sends only a few commit lookups at a time', async () => {
+        let running = 0;
+        let busiest = 0;
+        const fetcher: typeof fetch = async () => {
+            running += 1;
+            busiest = Math.max(busiest, running);
+            await nextTurn();
+            running -= 1;
+            return ok([{ author: { login: 'alice', type: 'User' } }]);
+        };
+        const api = new GitHubApi('owner/repo', 'token', fetcher);
+        const pulls = Array.from({ length: 40 }, (_, index) => index + 1);
+
+        const authors = await Promise.all(pulls.map((pull) => api.pullRequestCommitAuthors(pull)));
+
+        expect(authors).toEqual(pulls.map(() => ['alice']));
+        expect(busiest).toBeLessThan(10);
     });
 });
 
