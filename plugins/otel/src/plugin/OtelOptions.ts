@@ -1,3 +1,5 @@
+import { Converters, Envapter } from 'envapt';
+
 import type { Resource } from '@opentelemetry/resources';
 import type { LoggerProviderOptions } from '@opentelemetry/sdk-logs';
 import type { MeterProviderOptions } from '@opentelemetry/sdk-metrics';
@@ -13,6 +15,10 @@ import type { ExtractStrict } from 'type-fest';
 export interface OtelSdkConfig {
     traces?: TracerProviderOptions;
     metrics?: MeterProviderOptions;
+    /**
+     * Don't use `ConsoleLogRecordExporter` here together with `OtelLogSink`. Each printed record would become a new
+     * one because seedcord turns console output into log lines.
+     */
     logs?: LoggerProviderOptions;
     /**
      * Every provider gets this resource unless its own section sets one. Its attributes replace the
@@ -54,7 +60,7 @@ export interface OtelOptions {
      * The base address of your OTLP collector, like `http://localhost:4318`. The plugin adds `v1/traces`,
      * `v1/metrics`, and `v1/logs` to it. A signal's own env var, like `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`,
      * takes priority over this. If you leave this out, the plugin reads `OTEL_EXPORTER_OTLP_ENDPOINT`. If none
-     * of them is set, the plugin writes that signal to the console.
+     * of them is set, the plugin writes traces and metrics to the console and doesn't export logs.
      */
     endpoint?: string;
     /**
@@ -97,5 +103,5 @@ export type ProviderOptions = Pick<OtelOptions, (typeof PROVIDER_OPTIONS)[number
 export type Switch = ExtractStrict<keyof OtelOptions, 'traces' | 'metrics' | 'logs'>;
 
 export function isOn(options: Pick<OtelOptions, Switch>, signal: Switch): boolean {
-    return options[signal] !== false;
+    return !Envapter.getAs('OTEL_SDK_DISABLED', Converters.Boolean, false) && options[signal] !== false;
 }

@@ -29,7 +29,9 @@ export default new Seedcord({
 
 On Cloudflare Workers, the bundler picks the plugin's edge build from the same [`Otel`](ref:plugin-otel/Otel) import.
 
-The plugin adds `v1/traces`, `v1/metrics`, and `v1/logs` to [`endpoint`](ref:plugin-otel/OtelOptions.endpoint) and sends each signal to its own path. If you leave `endpoint` out, it reads the address from `OTEL_EXPORTER_OTLP_ENDPOINT`, so `attach('otel', Otel)` without a third argument works once that variable is set. If a signal doesn't get an address from `endpoint` or any of the variables below, the plugin writes that signal to the console.
+The plugin adds `v1/traces`, `v1/metrics`, and `v1/logs` to [`endpoint`](ref:plugin-otel/OtelOptions.endpoint) and sends each signal to its own path. If you leave `endpoint` out, it reads the address from `OTEL_EXPORTER_OTLP_ENDPOINT`, so `attach('otel', Otel)` without a third argument works once that variable is set.
+
+Without an address from `endpoint` or any of the variables below, the plugin writes traces and metrics to the console. It doesn't write logs there because seedcord's [logger](/built-ins/logging) already prints them.
 
 The plugin reads OpenTelemetry's standard variables:
 
@@ -46,8 +48,15 @@ The plugin reads OpenTelemetry's standard variables:
 | `OTEL_EXPORTER_OTLP_TIMEOUT` | how many ms the plugin waits for one export before it gives up. 10000 on a server and 2000 on Workers by default. `_TRACES_TIMEOUT`, `_METRICS_TIMEOUT`, and `_LOGS_TIMEOUT` set one signal's timeout |
 | `OTEL_SERVICE_NAME` | the service name your backend groups the data under |
 | `OTEL_RESOURCE_ATTRIBUTES` | more resource attributes, like `team=ops,deployment.environment=production` |
+| `OTEL_SDK_DISABLED` | `true` turns off all three signals |
 
 {/* prettier-ignore-end */}
+
+<Callout type="tip">
+
+You can put `OTEL_SDK_DISABLED=true` in your [`.env.test`](/tooling/testing#settings-and-data) to turn the plugin off in tests. It would print every trace and metric there otherwise.
+
+</Callout>
 
 A resource describes what sent the data, like the service name. Remember to set `OTEL_SERVICE_NAME` before you deploy. Without it, OpenTelemetry sets the service name to `unknown_service:` plus the process name, like `unknown_service:node`, so your backend can't separate two bots. Hosted backends usually need a key as well. Put it in the headers:
 

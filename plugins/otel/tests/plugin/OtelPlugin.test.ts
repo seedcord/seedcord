@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createServer } from 'node:http';
-import { stripVTControlCharacters } from 'node:util';
+import { inspect, stripVTControlCharacters } from 'node:util';
 
 import { context, logs, metrics, trace } from '@opentelemetry/api';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
@@ -69,6 +69,34 @@ describe('where the plugin exports', () => {
 
         expect(pathsOf(collector)).toContain('/custom');
         expect(pathsOf(collector)).not.toContain('/v1/traces');
+    });
+
+    it("prints traces and metrics without an endpoint, but not logs because seedcord's logger prints those", async () => {
+        const print = vi.spyOn(console, 'dir').mockImplementation(() => undefined);
+        using _print = { [Symbol.dispose]: () => print.mockRestore() };
+        await using bot = await attachOtel();
+        await using running = await bot.start();
+
+        writeSignals();
+        await running.stop();
+
+        const printed = print.mock.calls.map(([record]) => inspect(record, { depth: 4 })).join('\n');
+        expect(printed).toContain("name: 'lookup'");
+        expect(printed).toContain("name: 'lookups'");
+        expect(printed).not.toContain('looked up');
+    });
+
+    it("doesn't export any signal with OTEL_SDK_DISABLED=true", async () => {
+        await using collector = await startFakeCollector();
+        using _env = withEnv({ OTEL_SDK_DISABLED: 'true' });
+        await using bot = await attachOtel({ options: { endpoint: collector.url } });
+        await using running = await bot.start();
+
+        await dispatcherFor(bot.host)();
+        writeSignals();
+        await running.stop();
+
+        expect(collector.exports).toEqual([]);
     });
 
     it('gives up on a collector that never answers after OTEL_EXPORTER_OTLP_TIMEOUT', { timeout: 3000 }, async () => {

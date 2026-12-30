@@ -10,7 +10,7 @@ npm-debug.*
 # local env files
 .env*
 !.env.example
-!/packages/testing/tests/bots/*/.env.test
+!.env.test
 
 # typescript
 *.tsbuildinfo
