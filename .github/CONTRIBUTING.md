@@ -118,6 +118,12 @@ Check a mock's `src/bot.ts` for what else it connects to. The gateway mock attac
 
 Try every change a bot author would notice in a mock, and use it like they would. Unit tests miss things you only catch by using the bot, like a confusing error message or a button that stops responding after a restart.
 
+Each mock also has tests that run it on a fake Discord with [`@seedcord/testing`](../packages/testing/README.md). They don't need a token or an `.env` file, so you can run them before you set up a real bot:
+
+```bash
+vp -C mocks/gateway run test
+```
+
 When you add or change a handler in a mock, run `vp -C mocks/<name> run codegen`. The gate fails on a stale generated file.
 
 ## Hooks
@@ -157,7 +163,7 @@ Run `vp run prePush` before you open the PR. It checks the packages that your br
     feat!: move errors out of core
     ```
 
-3. **Add a changeset** with `vp run cs` when you change a published package in a way that someone on the latest release will notice. Skip it when you fix code that isn't on `main` yet. Read [`skills/changeset-guidelines`](../.agents/skills/changeset-guidelines/SKILL.md) before you write it. A breaking change is a minor bump while seedcord is pre-1.0. `vp run lint:changesets` checks the format, and CI runs it.
+3. **Add a changeset** with `vp run cs` when you change a published package in a way that someone on the latest release will notice. Skip it when you fix code that isn't on `main` yet. Read [`skills/changeset-guidelines`](../.agents/skills/changeset-guidelines/SKILL.md) before you write it. A breaking change needs a major bump in a package past 1.0, so ask in the issue before you make one. A package on `0.x` can break in a minor. `vp run lint:changesets` checks the format, and CI runs it.
 
     To see your changeset as the GitHub release post, commit it and run `vp run release:preview`. It writes the post for the stable release on `main` to `release.md` in the repo root, and `--pre` writes the one for the next prerelease. It versions a temporary copy of `HEAD`, so it doesn't mess with your checkout.
 

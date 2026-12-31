@@ -94,7 +94,7 @@ export const WithConnections = OAuth.with({
 });
 ```
 
-The call for an extra scope returns `undefined` for a user who hasn't granted it yet. Send that user to a login link that lists the scope.
+The call for an extra scope returns `undefined` for a user who logged in but hasn't granted it yet. Send that user to a login link that lists the scope.
 
 ```ts twoslash title="src/handlers/Accounts.ts"
 // ---cut-start---
@@ -135,6 +135,12 @@ export class Accounts extends SlashHandler<'accounts'> {
 ```
 
 `loginUrl({ scopes: ['connections'] })` builds a link that requests `connections` in addition to your `scopes`. After that login, `connections()` returns their accounts. A link can only list scopes from `extraScopes`, and TS flags anything else.
+
+<Callout type="warning">
+
+`connections()` throws if the user never logged in at all. You need to [catch that error](#when-a-user-has-to-log-in-again) as well and send them the same link.
+
+</Callout>
 
 ## Adding your bot to a server
 
