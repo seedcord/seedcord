@@ -1,6 +1,6 @@
 # @seedcord/eslint-plugin
 
-## 0.6.0-rc.0
+## 0.6.0
 
 ### ✨ Minor
 
@@ -8,12 +8,13 @@
 
 ### 🩹 Patch
 
+- Added a table to the README with each rule's recommended setting and whether `--fix` can fix it (#515). ([#514](https://github.com/seedcord/seedcord/pull/514), thanks [@Kathund](https://github.com/Kathund))
 - Fixed `no-raw-interaction-acks` so it flags a raw ack on any discord.js interaction in a handler, like an overflow menu click. ([#506](https://github.com/seedcord/seedcord/pull/506))
 - Fixed `no-djs-builder-import` so it flags every builder that `discord.js` re-exports, like the overflow menu, collapsible, color picker, and `SelectMenuBuilder`. ([#506](https://github.com/seedcord/seedcord/pull/506))
 
 #### 📦 Seedcord packages
 
-- `eslint-plugin-discordjs` 0.2.3 → 0.3.0-rc.0
+- `eslint-plugin-discordjs` 0.2.3 → 0.3.0
 
 ## 0.5.3
 

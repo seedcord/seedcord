@@ -1,5 +1,24 @@
 # @seedcord/plugin-i18n
 
+## 0.2.0
+
+### 💥 Breaking
+
+- The i18n plugin now stops your bot at startup when `path` doesn't have the `.ftl` file for `base`. If you only translate commands, add that file and leave it empty. ([#509](https://github.com/seedcord/seedcord/pull/509), thanks [@camdzic](https://github.com/camdzic))
+
+### ✨ Minor
+
+- Added `i18n.localizations()` to format a message in every locale that has a `.ftl` file. You can pass the result to any Discord field that takes a `LocalizationMap`. ([#509](https://github.com/seedcord/seedcord/pull/509), thanks [@camdzic](https://github.com/camdzic))
+
+### 🩹 Patch
+
+- Updated the package keywords on npm. ([`af34bb5`](https://github.com/seedcord/seedcord/commit/af34bb538358e74637130f47cabf629515fdfc54))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 1.0.0-rc.1 → 1.0.0
+- `@seedcord/utils` 1.0.0-rc.1 → 1.0.0
+
 ## 0.1.3-rc.0
 
 ### 🩹 Patch

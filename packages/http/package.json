@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/http",
-    "version": "1.0.0-rc.1",
+    "version": "1.0.0",
     "description": "HTTP interactions transport for seedcord, the TypeScript framework for Discord bots. Runs on your own server or on Cloudflare Workers.",
     "keywords": [
         "bot-framework",

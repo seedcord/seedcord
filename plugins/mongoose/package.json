@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/plugin-mongoose",
-    "version": "0.9.1-rc.0",
+    "version": "0.10.0",
     "description": "Connect a seedcord bot to MongoDB with Mongoose",
     "keywords": [
         "database",
@@ -75,7 +75,7 @@
         "mongoose": "catalog:peer"
     },
     "peerDependencies": {
-        "@seedcord/core": "workspace:^1.0.0-rc.0",
+        "@seedcord/core": "workspace:^1.0.0",
         "envapt": "catalog:peer",
         "mongoose": "catalog:peer",
         "typescript": "catalog:consumerTypes"

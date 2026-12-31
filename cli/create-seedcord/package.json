@@ -1,6 +1,6 @@
 {
     "name": "create-seedcord",
-    "version": "0.8.1-rc.1",
+    "version": "0.8.1",
     "description": "Scaffold a Discord bot with seedcord, the TypeScript framework for Discord bots.",
     "keywords": [
         "bot-framework",

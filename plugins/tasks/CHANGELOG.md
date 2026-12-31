@@ -1,21 +1,28 @@
 # @seedcord/plugin-tasks
 
-## 0.3.0-rc.0
+## 0.3.0
+
+### 💥 Breaking
+
+- Fixed a bug where cron jobs lost their state when a bot with a `kv` driver restarted. A task you paused is now still paused after a restart, and a task with `maxRuns: 1` no longer runs again each time the bot starts. Call the new `reset()` if you want that task to run again. ([#507](https://github.com/seedcord/seedcord/pull/507), thanks [@camdzic](https://github.com/camdzic))
 
 ### ✨ Minor
 
+- Added `reset()` to the tasks plugin, which clears a cron job's run count and your last `pause()` or `resume()`. ([#507](https://github.com/seedcord/seedcord/pull/507), thanks [@camdzic](https://github.com/camdzic))
 - Each task's `execute()` now runs inside every attached plugin's `aroundWork` hook, so a tracing plugin can wrap a task run. ([#502](https://github.com/seedcord/seedcord/pull/502))
 
 ### 🩹 Patch
 
+- Updated the package keywords on npm. ([`af34bb5`](https://github.com/seedcord/seedcord/commit/af34bb538358e74637130f47cabf629515fdfc54))
+
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/core` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/gateway` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/http` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/logger` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/errors` 0.25.1 → 1.0.0
+- `@seedcord/utils` 0.25.1 → 1.0.0
+- `@seedcord/logger` 0.25.1 → 1.0.0
+- `@seedcord/core` 0.25.1 → 1.0.0
+- `@seedcord/gateway` 0.25.1 → 1.0.0
+- `@seedcord/http` 0.25.1 → 1.0.0
 
 ## 0.2.1
 

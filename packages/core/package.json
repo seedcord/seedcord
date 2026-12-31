@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/core",
-    "version": "1.0.0-rc.1",
+    "version": "1.0.0",
     "description": "Core of seedcord, the TypeScript framework for Discord bots, shared by the gateway and http transports.",
     "keywords": [
         "bot-framework",

@@ -1,5 +1,23 @@
 # @seedcord/plugin-mongoose
 
+## 0.10.0
+
+### ✨ Minor
+
+- Fixed `_id` typed as a string on service documents. Mongoose stores a `Types.ObjectId` there, so call `toHexString()` where you need a string. A document interface doesn't need to extend `MongooseDocument` anymore, and a schema with string ids declares `_id: string` in its interface. ([#508](https://github.com/seedcord/seedcord/pull/508), thanks [@camdzic](https://github.com/camdzic))
+- Raised the oldest `mongoose` version that the plugin supports to 9.13.6. Update your bot's copy if it's older. ([#518](https://github.com/seedcord/seedcord/pull/518))
+
+### 🩹 Patch
+
+- Updated the package keywords on npm. ([`af34bb5`](https://github.com/seedcord/seedcord/commit/af34bb538358e74637130f47cabf629515fdfc54))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 1.0.0-rc.1 → 1.0.0
+- `@seedcord/utils` 1.0.0-rc.1 → 1.0.0
+- `@seedcord/logger` 1.0.0-rc.1 → 1.0.0
+- `@seedcord/types` 1.0.0-rc.1 → 1.0.0
+
 ## 0.9.1-rc.0
 
 ### 🩹 Patch

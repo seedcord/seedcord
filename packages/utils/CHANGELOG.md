@@ -1,15 +1,6 @@
 # @seedcord/utils
 
-## 1.0.0-rc.1
-
-### 🩹 Patch
-
-#### 📦 Seedcord packages
-
-- `@seedcord/errors` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/types` 1.0.0-rc.0 → 1.0.0-rc.1
-
-## 1.0.0-rc.0
+## 1.0.0
 
 ### 🩹 Patch
 
@@ -18,8 +9,8 @@
 
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/types` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/errors` 0.25.1 → 1.0.0
+- `@seedcord/types` 0.25.1 → 1.0.0
 
 ## 0.10.1
 

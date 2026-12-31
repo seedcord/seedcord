@@ -1,13 +1,13 @@
 # @seedcord/eslint-config
 
-## 3.1.1-rc.0
+## 3.1.1
 
 ### 🩹 Patch
 
 #### 📦 Seedcord packages
 
-- `eslint-plugin-discordjs` 0.2.3 → 0.3.0-rc.0
-- `@seedcord/eslint-plugin` 0.5.3 → 0.6.0-rc.0
+- `@seedcord/eslint-plugin` 0.5.3 → 0.6.0
+- `eslint-plugin-discordjs` 0.2.3 → 0.3.0
 
 ## 3.1.0
 

@@ -1,35 +1,13 @@
 # @seedcord/core
 
-## 1.0.0-rc.1
-
-### 💥 Major (breaking)
-
-- Renamed `'button'` to `'actions'` in `RowComponent`, its `super(...)` calls, and its `type` property. Its `component` is now `ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>`. ([#506](https://github.com/seedcord/seedcord/pull/506))
-
-### ✨ Minor
-
-- Raised the `@discordjs/builders` peer floor to 1.16.0 for overflow menus, collapsibles, and color pickers. ([#506](https://github.com/seedcord/seedcord/pull/506))
-- Added `MenuActionItemHandler` and `@MenuActionItemRoute` to handle clicks on overflow menu items. seedcord reports a fault in that handler with `interactionKind: 'menu-action-item'`. ([#506](https://github.com/seedcord/seedcord/pull/506))
-- Added `overflow_menu`, `overflow_menu_group`, `menu_action_item`, `collapsible`, `collapsible_item`, and `color_picker` keys to `BuilderComponent`. ([#506](https://github.com/seedcord/seedcord/pull/506))
-
-### 🩹 Patch
-
-#### 📦 Seedcord packages
-
-- `@seedcord/errors` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/custom-id` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/event-emitter` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/logger` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/types` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/utils` 1.0.0-rc.0 → 1.0.0-rc.1
-
-## 1.0.0-rc.0
+## 1.0.0
 
 ### 💥 Major (breaking)
 
 - `core.bus` now has only `publish`, `on`, `once`, `off`, and `waitFor`, and `publish` no longer returns a boolean. Call `off` where you called `removeListener`. ([#505](https://github.com/seedcord/seedcord/pull/505))
 - `FolderExports` no longer takes `dir: null`. ([#505](https://github.com/seedcord/seedcord/pull/505))
 - Moved `DispatchEvent` from `@seedcord/core` to `@seedcord/core/plugin`, next to the other plugin hook types. Importing it from `@seedcord/gateway` or `@seedcord/http` still works. ([#502](https://github.com/seedcord/seedcord/pull/502))
+- Renamed `'button'` to `'actions'` in `RowComponent`, its `super(...)` calls, and its `type` property. Its `component` is now `ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>`. ([#506](https://github.com/seedcord/seedcord/pull/506))
 
 ### ✨ Minor
 
@@ -39,22 +17,26 @@
 - Added the `aroundWork` plugin hook and the protected `this.around()` method that runs it. Wrap work that your plugin starts itself, like a job on a timer, in `this.around()` to run every attached plugin's `aroundWork` hook around it. ([#502](https://github.com/seedcord/seedcord/pull/502))
 - Added `transport` and `runtime` to `CoreBase`, so a plugin built on core's `Plugin` can read which transport the bot uses and whether it runs on a server or on Workers. ([`4d75d66`](https://github.com/seedcord/seedcord/commit/4d75d66cec7d9e0638706aeec5f0cf9454ebbe8e))
 - Added `WebhookEvents` and its payload types for the webhook events that Discord posts to a bot. Event handlers on both transports take them. ([#501](https://github.com/seedcord/seedcord/pull/501))
+- Raised the `@discordjs/builders` peer floor to 1.16.0 for overflow menus, collapsibles, and color pickers. ([#506](https://github.com/seedcord/seedcord/pull/506))
+- Added `MenuActionItemHandler` and `@MenuActionItemRoute` to handle clicks on overflow menu items. seedcord reports a fault in that handler with `interactionKind: 'menu-action-item'`. ([#506](https://github.com/seedcord/seedcord/pull/506))
+- Added `overflow_menu`, `overflow_menu_group`, `menu_action_item`, `collapsible`, `collapsible_item`, and `color_picker` keys to `BuilderComponent`. ([#506](https://github.com/seedcord/seedcord/pull/506))
 - Added the `rateLimited` bus key, which seedcord publishes each time the REST client holds a request until a Discord rate limit resets. seedcord also logs the wait at debug level on the `bot` channel. ([`831ab41`](https://github.com/seedcord/seedcord/commit/831ab41e8439b823f492b86d52dd5fcbdda442ad))
 
 ### 🩹 Patch
 
+- `@seedcord/gateway`, `@seedcord/http`, and `@seedcord/testing` import more internals from here. ([#517](https://github.com/seedcord/seedcord/pull/517))
 - `@seedcord/gateway` and `@seedcord/http` import more internals from here. ([#500](https://github.com/seedcord/seedcord/pull/500))
 - Fixed `core.url` under `seedcord dev` on a gateway bot with `dev.tunnel` set to a URL. It returned your localhost address, so a plugin like OAuth built its links from localhost. ([#501](https://github.com/seedcord/seedcord/pull/501))
 - Fixed `FolderExports` importing the files under its `exclude` folders when it loads. If a file there threw on import, `load()` and `scan()` threw too, and the error showed up twice in your logs. ([`1a4c469`](https://github.com/seedcord/seedcord/commit/1a4c469ba47ca459906d22bb63446de89fcdda92))
 
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/event-emitter` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/logger` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/types` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/custom-id` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/errors` 0.25.1 → 1.0.0
+- `@seedcord/event-emitter` 0.25.1 → 1.0.0
+- `@seedcord/utils` 0.25.1 → 1.0.0
+- `@seedcord/logger` 0.25.1 → 1.0.0
+- `@seedcord/types` 0.25.1 → 1.0.0
+- `@seedcord/custom-id` 0.25.1 → 1.0.0
 
 ## 0.15.0
 

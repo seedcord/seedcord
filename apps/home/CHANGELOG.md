@@ -1,29 +1,18 @@
 # @seedcord/home
 
-## 0.0.6-rc.1
+## 0.0.6
 
 ### 🩹 Patch
 
 #### 📦 Seedcord packages
 
-- `eslint-plugin-discordjs` 0.2.3 → 0.3.0-rc.0
-- `discord-component-embed` 1.1.2 → 1.2.0-rc.0
-- `@seedcord/errors` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/eslint-plugin` 0.5.3 → 0.6.0-rc.0
-- `@seedcord/ui` 0.2.5-rc.0 → 0.2.5-rc.1
-- `@seedcord/custom-id` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/utils` 1.0.0-rc.0 → 1.0.0-rc.1
-
-## 0.0.6-rc.0
-
-### 🩹 Patch
-
-#### 📦 Seedcord packages
-
-- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/custom-id` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/ui` 0.2.4 → 0.2.5-rc.0
+- `@seedcord/eslint-plugin` 0.5.3 → 0.6.0
+- `eslint-plugin-discordjs` 0.2.3 → 0.3.0
+- `@seedcord/errors` 0.25.1 → 1.0.0
+- `discord-component-embed` 1.1.2 → 1.2.0
+- `@seedcord/utils` 0.25.1 → 1.0.0
+- `@seedcord/custom-id` 0.25.1 → 1.0.0
+- `@seedcord/ui` 0.2.4 → 0.2.5
 
 ## 0.0.5
 

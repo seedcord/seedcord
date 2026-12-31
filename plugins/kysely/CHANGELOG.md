@@ -1,5 +1,22 @@
 # @seedcord/plugin-kysely-postgres
 
+## 0.11.0
+
+### ✨ Minor
+
+- Raised the oldest `kysely` version that the plugin supports to 0.29.10. Update your bot's copy if it's older. ([#518](https://github.com/seedcord/seedcord/pull/518))
+
+### 🩹 Patch
+
+- Updated the package keywords on npm. ([`af34bb5`](https://github.com/seedcord/seedcord/commit/af34bb538358e74637130f47cabf629515fdfc54))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/errors` 1.0.0-rc.1 → 1.0.0
+- `@seedcord/utils` 1.0.0-rc.1 → 1.0.0
+- `@seedcord/logger` 1.0.0-rc.1 → 1.0.0
+- `@seedcord/types` 1.0.0-rc.1 → 1.0.0
+
 ## 0.10.1-rc.0
 
 ### 🩹 Patch

@@ -1,19 +1,17 @@
 # create-seedcord
 
-## 0.8.1-rc.1
+## 0.8.1
 
 ### 🩹 Patch
 
-- Updated the button starter to build its row with `RowComponent<'actions'>`. ([#506](https://github.com/seedcord/seedcord/pull/506))
-
-## 0.8.1-rc.0
-
-### 🩹 Patch
-
+- Updated the package description and keywords on npm. ([`af34bb5`](https://github.com/seedcord/seedcord/commit/af34bb538358e74637130f47cabf629515fdfc54))
+- Changed the `AGENTS.md` of a new project to send coding agents to seedcord's current rules on the site. Those rules also cover features that came out after you created the project. ([#517](https://github.com/seedcord/seedcord/pull/517))
+- Updated the `tsconfig.json` and `.gitignore` of a new project for tests. TypeScript now checks the `tests` folder, and you can commit `.env.test`. ([#518](https://github.com/seedcord/seedcord/pull/518))
 - New projects no longer start with `subscribers: { path: null }` in `bot.ts`. ([#500](https://github.com/seedcord/seedcord/pull/500))
 - A new bot now installs each package that seedcord takes as a peer, like `discord.js` and `vite`, at the major that seedcord supports. ([#463](https://github.com/seedcord/seedcord/pull/463))
 - Fixed the `/ping` command that a new project starts with. It reported a one-way time as its roundtrip, and now measures from the interaction to its reply. ([`b283cfe`](https://github.com/seedcord/seedcord/commit/b283cfe2f21f11cdfcf4842bbc34e18823271f9a))
 - Fixed a bug where a release candidate of `create-seedcord` installed the stable seedcord packages into a new project. It now installs from the `next` tag, the same as a `-next` prerelease. ([#503](https://github.com/seedcord/seedcord/pull/503))
+- Updated the button starter to build its row with `RowComponent<'actions'>`. ([#506](https://github.com/seedcord/seedcord/pull/506))
 
 ## 0.8.0
 

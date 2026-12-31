@@ -1,17 +1,18 @@
 # @seedcord/plugin-oauth
 
-## 0.3.1-rc.0
+## 0.3.1
 
 ### 🩹 Patch
 
+- Updated the package keywords on npm. ([`af34bb5`](https://github.com/seedcord/seedcord/commit/af34bb538358e74637130f47cabf629515fdfc54))
 - Fixed the `revoke()` docs to match Discord, which revokes every token of one authorization. They used to claim it ended all of a user's grants to your app. ([`e6e7516`](https://github.com/seedcord/seedcord/commit/e6e7516505f3207540201591a6ce31afbd1678dd))
 
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/core` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/types` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/errors` 0.25.1 → 1.0.0
+- `@seedcord/utils` 0.25.1 → 1.0.0
+- `@seedcord/types` 0.25.1 → 1.0.0
+- `@seedcord/core` 0.25.1 → 1.0.0
 
 ## 0.3.0
 

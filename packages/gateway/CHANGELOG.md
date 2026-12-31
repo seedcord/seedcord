@@ -1,53 +1,36 @@
 # @seedcord/gateway
 
-## 1.0.0-rc.1
-
-### 💥 Major (breaking)
-
-- Renamed `'button'` to `'actions'` in `RowComponent`, its `super(...)` calls, and its `type` property. Its `component` is now `ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>`. ([#506](https://github.com/seedcord/seedcord/pull/506))
-
-### ✨ Minor
-
-- Raised the `@discordjs/builders` peer floor to 1.16.0 for overflow menus, collapsibles, and color pickers. ([#506](https://github.com/seedcord/seedcord/pull/506))
-- Raised the `discord.js` peer floor to 14.29.0 for overflow menu clicks. ([#506](https://github.com/seedcord/seedcord/pull/506))
-- Added `MenuActionItemHandler` and `@MenuActionItemRoute` to handle clicks on overflow menu items. seedcord reports a fault in that handler with `interactionKind: 'menu-action-item'`. ([#506](https://github.com/seedcord/seedcord/pull/506))
-- Added `overflow_menu`, `overflow_menu_group`, `menu_action_item`, `collapsible`, `collapsible_item`, and `color_picker` keys to `BuilderComponent`. ([#506](https://github.com/seedcord/seedcord/pull/506))
-
-### 🩹 Patch
-
-#### 📦 Seedcord packages
-
-- `@seedcord/core` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/errors` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/custom-id` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/event-emitter` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/logger` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/types` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/utils` 1.0.0-rc.0 → 1.0.0-rc.1
-
-## 1.0.0-rc.0
+## 1.0.0
 
 ### 💥 Major (breaking)
 
 - `subscribers`, `bot.interactions`, `bot.commands`, and a gateway bot's `bot.events` are now optional, and none of them takes `path: null` anymore. Delete `path: null`, and delete the whole key when nothing else is left in it. ([#500](https://github.com/seedcord/seedcord/pull/500))
+- Renamed `'button'` to `'actions'` in `RowComponent`, its `super(...)` calls, and its `type` property. Its `component` is now `ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>`. ([#506](https://github.com/seedcord/seedcord/pull/506))
 
 ### ✨ Minor
 
+- Added support for strings in the `onConfirm`, `onCancel`, and `onTimeout` options of `getConfirmation()`. ([#518](https://github.com/seedcord/seedcord/pull/518))
 - Added `core.transport` and `core.runtime`, typed for your bot. On a gateway bot, `core.transport` is `'gateway'` and `core.runtime` is `'server'`. On an http bot, `core.transport` is `'http'` and `core.runtime` is `'server'` or `'edge'`, depending on where it runs. ([`4d75d66`](https://github.com/seedcord/seedcord/commit/4d75d66cec7d9e0638706aeec5f0cf9454ebbe8e))
+- Raised the `@discordjs/builders` peer floor to 1.16.0 for overflow menus, collapsibles, and color pickers. ([#506](https://github.com/seedcord/seedcord/pull/506))
+- Raised the `discord.js` peer floor to 14.29.0 for overflow menu clicks. ([#506](https://github.com/seedcord/seedcord/pull/506))
 - A gateway bot's event handlers now also take `applicationAuthorized` and `applicationDeauthorized`, which Discord posts to your bot's web server when someone installs or removes your app. One handler can take them alongside discord.js events. ([#501](https://github.com/seedcord/seedcord/pull/501))
+- Added `MenuActionItemHandler` and `@MenuActionItemRoute` to handle clicks on overflow menu items. seedcord reports a fault in that handler with `interactionKind: 'menu-action-item'`. ([#506](https://github.com/seedcord/seedcord/pull/506))
+- Added `overflow_menu`, `overflow_menu_group`, `menu_action_item`, `collapsible`, `collapsible_item`, and `color_picker` keys to `BuilderComponent`. ([#506](https://github.com/seedcord/seedcord/pull/506))
 - Added the event types for the `aroundRequest`, `aroundRest`, `aroundKv`, and `aroundWork` plugin hooks, like `RestEvent` and `WorkEvent`, so a plugin can import them from its transport package. ([#502](https://github.com/seedcord/seedcord/pull/502))
 
 ### 🩹 Patch
 
+- Fixed `update()` and `edit()` failing on a message that has plain text or embeds. Both now replace the old text and embeds with your components. ([#518](https://github.com/seedcord/seedcord/pull/518))
+
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/core` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/event-emitter` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/logger` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/types` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/custom-id` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/core` 0.25.1 → 1.0.0
+- `@seedcord/errors` 0.25.1 → 1.0.0
+- `@seedcord/event-emitter` 0.25.1 → 1.0.0
+- `@seedcord/utils` 0.25.1 → 1.0.0
+- `@seedcord/logger` 0.25.1 → 1.0.0
+- `@seedcord/types` 0.25.1 → 1.0.0
+- `@seedcord/custom-id` 0.25.1 → 1.0.0
 
 ## 0.12.0
 

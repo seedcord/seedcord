@@ -1,29 +1,10 @@
 # seedcord
 
-## 1.0.0-rc.1
-
-### ✨ Minor
-
-- Raised the `@discordjs/builders` peer floor to 1.16.0 for overflow menus, collapsibles, and color pickers. ([#506](https://github.com/seedcord/seedcord/pull/506))
-
-### 🩹 Patch
-
-- Fixed `seedcord dev` reloading a plugin when you save a file that the plugin only imports with `?url`. ([`daadd8f`](https://github.com/seedcord/seedcord/commit/daadd8f3b1cc59f2bd5c459537180dabfc4d091a))
-
-#### 📦 Seedcord packages
-
-- `@seedcord/core` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/errors` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/event-emitter` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/logger` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/types` 1.0.0-rc.0 → 1.0.0-rc.1
-- `@seedcord/utils` 1.0.0-rc.0 → 1.0.0-rc.1
-
-## 1.0.0-rc.0
+## 1.0.0
 
 ### 🎉 Stable
 
-- Starts the 1.0.0 release candidates. From 1.0.0 on, seedcord only makes breaking changes in a major release. `seedcord`, both transports, and the packages they re-export now share one version. ([`91c498b`](https://github.com/seedcord/seedcord/commit/91c498bd89fa98861a5720718863e06a8d7021db))
+- Released 1.0.0, the first stable version of seedcord. From now on, seedcord only makes breaking changes in a major release. `seedcord`, both transports, and the packages they re-export now share one version. ([`91c498b`](https://github.com/seedcord/seedcord/commit/91c498bd89fa98861a5720718863e06a8d7021db))
 
 ### 💥 Major (breaking)
 
@@ -32,19 +13,27 @@
 
 ### ✨ Minor
 
+- Raised the oldest versions that `seedcord` supports to `vite` 8.4.5 and `@cloudflare/vite-plugin` 2.2.3. Update both in your bot if they're older. ([#518](https://github.com/seedcord/seedcord/pull/518))
 - Fixed a bug where `seedcord` couldn't read `cloudflare.config.ts` on `@cloudflare/vite-plugin` 2.0, which changed what its config loader returns. The plugin's peer range now starts at 2.0.1, and `vite`'s starts at 8.4.2. ([#463](https://github.com/seedcord/seedcord/pull/463))
 - `seedcord dev` now points your app's webhook events URL at its tunnel and subscribes your app to the webhook events that you have handlers for. A gateway bot now gets a tunnel once it has a webhook event handler as well. ([#501](https://github.com/seedcord/seedcord/pull/501))
+- Raised the `@discordjs/builders` peer floor to 1.16.0 for overflow menus, collapsibles, and color pickers. ([#506](https://github.com/seedcord/seedcord/pull/506))
 
 ### 🩹 Patch
 
+- Fixed `seedcord dev` exiting with code 0 when your bot can't start. ([#517](https://github.com/seedcord/seedcord/pull/517))
+- Fixed `seedcord dev` reloading an edge bot once on its first start when the bot doesn't import `envapt`. ([#518](https://github.com/seedcord/seedcord/pull/518))
+- Fixed third-party plugins loading a second copy of `@seedcord/core` when your bot's folder doesn't have its own `package.json`. The CLI now finds those plugins by reading the `package.json` in the closest parent folder. ([#517](https://github.com/seedcord/seedcord/pull/517))
+- Changed the one-time note about anonymous usage data into a yes or no question, which your first `seedcord` command now asks in a terminal. ([`b487e4d`](https://github.com/seedcord/seedcord/commit/b487e4d1269725616d47405c7a13909edd31f89c))
+- Fixed `seedcord dev` reloading a plugin when you save a file that the plugin only imports with `?url`. ([`daadd8f`](https://github.com/seedcord/seedcord/commit/daadd8f3b1cc59f2bd5c459537180dabfc4d091a))
+
 #### 📦 Seedcord packages
 
-- `@seedcord/errors` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/core` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/event-emitter` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/utils` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/logger` 0.25.1 → 1.0.0-rc.0
-- `@seedcord/types` 0.25.1 → 1.0.0-rc.0
+- `@seedcord/core` 0.25.1 → 1.0.0
+- `@seedcord/errors` 0.25.1 → 1.0.0
+- `@seedcord/event-emitter` 0.25.1 → 1.0.0
+- `@seedcord/utils` 0.25.1 → 1.0.0
+- `@seedcord/logger` 0.25.1 → 1.0.0
+- `@seedcord/types` 0.25.1 → 1.0.0
 
 ## 0.25.1
 

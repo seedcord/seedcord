@@ -1,12 +1,6 @@
 # @seedcord/errors
 
-## 1.0.0-rc.1
-
-### 🩹 Patch
-
-- `@seedcord/core` and `seedcord` import more internals from here. ([`f4d1683`](https://github.com/seedcord/seedcord/commit/f4d16831120519a310746591e89f0a269953d9f6))
-
-## 1.0.0-rc.0
+## 1.0.0
 
 ### 💥 Major (breaking)
 
@@ -16,11 +10,13 @@
 
 ### ✨ Minor
 
+- Added the error codes that `@seedcord/testing` throws. ([#517](https://github.com/seedcord/seedcord/pull/517))
 - Added the `CoreRestRouteUnavailable` error code for the `aroundRest` hook. ([#502](https://github.com/seedcord/seedcord/pull/502))
 
 ### 🩹 Patch
 
 - `CliTunnelNotVerified` now also covers a webhook events URL that Discord rejected. ([#501](https://github.com/seedcord/seedcord/pull/501))
+- `@seedcord/core` and `seedcord` import more internals from here. ([`f4d1683`](https://github.com/seedcord/seedcord/commit/f4d16831120519a310746591e89f0a269953d9f6))
 
 ## 0.17.1
 

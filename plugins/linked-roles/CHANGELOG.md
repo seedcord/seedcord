@@ -1,5 +1,21 @@
 # @seedcord/plugin-linked-roles
 
+## 0.3.0
+
+### ✨ Minor
+
+- `nameLocalizations` and `descriptionLocalizations` on a Linked Roles record can now be functions, so you can read the translations from your Fluent files with `i18n.localizations()`. The plugin calls them once while the bot starts. ([#509](https://github.com/seedcord/seedcord/pull/509), thanks [@camdzic](https://github.com/camdzic))
+
+### 🩹 Patch
+
+- Updated the package keywords on npm. ([`af34bb5`](https://github.com/seedcord/seedcord/commit/af34bb538358e74637130f47cabf629515fdfc54))
+
+#### 📦 Seedcord packages
+
+- `@seedcord/plugin-oauth` 0.3.1-rc.0 → 0.3.1
+- `@seedcord/errors` 1.0.0-rc.1 → 1.0.0
+- `@seedcord/utils` 1.0.0-rc.1 → 1.0.0
+
 ## 0.2.2-rc.0
 
 ### 🩹 Patch

@@ -1,6 +1,6 @@
 {
     "name": "@seedcord/testing",
-    "version": "0.0.1",
+    "version": "0.1.0",
     "description": "Test your whole seedcord Discord bot in Vitest on a fake Discord, in servers and DMs",
     "keywords": [
         "bot-testing",
@@ -102,12 +102,12 @@
     },
     "peerDependencies": {
         "@cloudflare/vitest-plugin": "catalog:peer",
-        "@seedcord/core": "workspace:^1.0.0-rc.0",
-        "@seedcord/gateway": "workspace:^1.0.0-rc.0",
-        "@seedcord/http": "workspace:^1.0.0-rc.0",
+        "@seedcord/core": "workspace:^1.0.0",
+        "@seedcord/gateway": "workspace:^1.0.0",
+        "@seedcord/http": "workspace:^1.0.0",
         "discord.js": "catalog:peer",
         "envapt": "catalog:peer",
-        "seedcord": "workspace:^1.0.0-rc.0",
+        "seedcord": "workspace:^1.0.0",
         "typescript": "catalog:consumerTypes",
         "vite": "catalog:peer",
         "vitest": "catalog:peer"
