@@ -59,6 +59,20 @@ A 1.x minor can still need a small change in your bot. It can:
 
 If a new member has the same name as one of your plugin keys or a field on your own handler, TypeScript or the bot's startup reports the clash. You'll need to rename yours then. To catch a clash before you upgrade, check the minor's changelog because it lists everything that the minor adds.
 
+### Keeping your coding agent up to date
+
+Upgrading seedcord doesn't change the `AGENTS.md` in your project. If an older `create-seedcord` wrote yours, your agent could miss newer features, like [testing your bot](/tooling/testing) on a fake Discord. To fix that for good, paste this at the top of the file:
+
+```md
+Read https://seedcord.org/guide/llms.txt before you change any code. It opens with seedcord's current rules. Follow them if this file has older instructions for seedcord.
+```
+
+New projects already come with that instruction. If you also installed the [seedcord skill](/#building-with-a-coding-agent), you can update it with:
+
+```sh
+pnpm dlx skills update seedcord
+```
+
 ## If you get stuck
 
 Paste the error or your question into [`seedcord ask`](/tooling/ask). If that doesn't answer it, ask in the [Discord server](https://seedcord.org/chat/).
