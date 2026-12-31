@@ -107,9 +107,9 @@ catalogs:
     discord.js: ^14.29.0
     envapt: ^9.2.0
     kysely: ^0.29.10
-    mongoose: ^9.13.6
+    mongoose: ^9.13.7
     typescript: ^6.0.3
-    vite: ^8.4.5
+    vite: ^8.4.6
     vitest: ^5.1.2
     wrangler: ^4.177.0
   consumerTypes:
