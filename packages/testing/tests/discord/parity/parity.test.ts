@@ -36,6 +36,25 @@ beforeAll(async () => {
 
 afterAll(() => admin.cleanUp());
 
+describe('a message with null component fields', () => {
+    const link = { type: 2, style: 5, custom_id: null, url: 'https://seedcord.org' };
+    test.for([
+        { name: 'a user select without defaults', components: [{ type: 5, custom_id: 'pick', default_values: null }] },
+        {
+            name: 'two link buttons without custom ids',
+            components: [
+                { ...link, label: 'Docs' },
+                { ...link, label: 'Site' }
+            ]
+        }
+    ])('$name', async ({ components }) => {
+        const answer = await admin.call('POST', `/channels/${adminIds.channel}/messages`, {
+            components: [{ type: 1, components }]
+        });
+        expect(answer.status).toBe(200);
+    });
+});
+
 describe('a request that Discord refuses', () => {
     test.for([...badMessages, ...badCommands, ...Object.entries(unknowns)])('%s', async ([, toCall]) => {
         await compareRefusal(admin, toCall(adminIds));

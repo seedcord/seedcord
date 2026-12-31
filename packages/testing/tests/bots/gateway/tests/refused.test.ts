@@ -182,10 +182,18 @@ describe('permissions in a channel', () => {
     });
 });
 
-test("the error for a link button explains that the bot doesn't get the click", async ({ guild }) => {
-    const docs = new ButtonBuilder().setLabel('Docs').setURL('https://seedcord.org').setStyle(ButtonStyle.Link);
-    const row = new ActionRowBuilder<ButtonBuilder>({ components: [docs] });
-    const panel = guild.general.message(guild.bot, { content: 'Read this', components: [row] });
+test.for([{}, { custom_id: null }])("the bot doesn't get a link click with %j", async (fields, { guild }) => {
+    const docs = {
+        type: ComponentType.Button,
+        style: ButtonStyle.Link,
+        label: 'Docs',
+        url: 'https://seedcord.org',
+        ...fields
+    } as const;
+    const panel = guild.general.message(guild.bot, {
+        components: [{ type: ComponentType.ActionRow, components: [docs] }]
+    });
+    expect(panel.components).toMatchObject([{ customId: undefined }]);
     await expect(guild.member('alice').click(panel, 'Docs')).rejects.toThrow(/"Docs".*link.*visit\(url\)/);
 });
 

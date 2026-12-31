@@ -45,7 +45,7 @@ export function* componentsV2In(components: readonly MessageComponent[]): Genera
 }
 
 export function* layoutProblems(components: readonly MessageComponent[], v2: boolean): Broken {
-    yield* repeatedIds(components);
+    yield* prepareComponents(components);
     const placed = [...walkComponents(components)];
     if (placed.length > MAX_COMPONENTS) {
         yield broken(
@@ -86,7 +86,7 @@ export function* modalProblems(components: readonly ModalComponent[]): Broken {
         const message = `Must be between 1 and ${String(MAX_MODAL_COMPONENTS)} in length.`;
         yield broken(['components'], 'BASE_TYPE_BAD_LENGTH', message);
     }
-    yield* repeatedIds(components);
+    yield* prepareComponents(components);
     for (const { component, path } of walkComponents(components)) {
         yield* selectProblems(component, path);
         if ('disabled' in component && component.disabled) {
@@ -209,7 +209,7 @@ function* selectProblems(component: AnyComponent, path: Path): Broken {
     }
 }
 
-function* defaultProblems(defaults: readonly unknown[] = [], max = 1, path: Path): Broken {
+function* defaultProblems(defaults: readonly unknown[], max = 1, path: Path): Broken {
     if (defaults.length <= max) return;
     yield broken(
         path,
@@ -236,10 +236,17 @@ function* optionProblems(menu: APIStringSelectComponent, path: Path): Broken {
     if ((min ?? 1) > most) yield outsideLimit([...path, 'min_values'], tooHigh(most));
 }
 
-function* repeatedIds(components: readonly AnyComponent[]): Broken {
+// Discord's request schema accepts null for fields that discord-api-types models as absent.
+function omitNullFields(component: object): void {
+    if ('custom_id' in component && component.custom_id === null) delete component.custom_id;
+    if ('default_values' in component && component.default_values === null) delete component.default_values;
+}
+
+function* prepareComponents(components: readonly AnyComponent[]): Broken {
     const customIds = new Set<string>();
     const ids = new Set<number>();
     for (const { component, path } of walkComponents(components)) {
+        omitNullFields(component);
         if (component.id) {
             if (ids.has(component.id)) {
                 yield broken([...path, 'id'], 'COMPONENT_ID_DUPLICATED', 'Component id cannot be duplicated');
