@@ -363,8 +363,9 @@ describe('the rendered edge project', () => {
         const ignored = gitignore.split('\n');
 
         expect(tsconfig.include).toEqual(expect.arrayContaining(['tests/**/*.ts', 'vitest.config.ts']));
+        expect(ignored).toContain('.env*');
         // git uses the last line that matches a file
-        expect(ignored.indexOf('!.env.test')).toBeGreaterThan(ignored.indexOf('.env*'));
+        expect(ignored.indexOf('!.env.test')).toBeGreaterThan(ignored.lastIndexOf('.env*'));
     });
 
     it("lets pnpm run workerd's install script", async () => {

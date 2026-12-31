@@ -2,4 +2,4 @@
 '@seedcord/gateway': minor
 ---
 
-`getConfirmation()` now accepts a string for `onConfirm`, `onCancel`, and `onTimeout`, the same as `reply()` does.
+Added support for strings in the `onConfirm`, `onCancel`, and `onTimeout` options of `getConfirmation()`.
