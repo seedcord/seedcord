@@ -66,7 +66,7 @@ export abstract class OtelPlugin extends Plugin {
                 `${paint.sky('endpoint')} ${paint.sky(`'${options.endpoint}'`)} isn't an http or https URL. Pass one like ${paint.sky('http://localhost:4318')}`
             );
         }
-        // true is fine because the preload starts every signal anyway
+        // true is fine because it's the default
         const configured = PROVIDER_OPTIONS.filter((key) => options[key] !== undefined && options[key] !== true);
         if (configured.length > 0 && this.#preloaded !== undefined) {
             this.rejectOptions(
@@ -95,7 +95,7 @@ export abstract class OtelPlugin extends Plugin {
             stack.defer(() => signals.flush());
         }
         signals.reportTo(diagLoggerOf(this.logger.withLabel(SDK_LABEL)));
-        // with the preload this is every signal. the constructor already rejects an option that turns one off
+        // this can ignore the options with the preload because the constructor already rejected any that turn a signal off
         const { on } = signals;
 
         const gateway = isGatewayCore(core);

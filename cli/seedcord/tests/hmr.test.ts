@@ -317,7 +317,6 @@ describe('HmrPlugin', () => {
 
             const plugin = hmrPlugin.plugin;
             if (typeof plugin.configureServer === 'function') {
-                // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- Vite types configureServer with a `this` context, which blocks a direct call
                 (plugin.configureServer as (server: ViteDevServer) => void)(serverMock);
             }
         });

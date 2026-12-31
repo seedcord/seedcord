@@ -132,7 +132,7 @@ export function componentsOf(message: ShownIn): TestComponent[] {
 }
 
 function textOn(component: Shown): string | undefined {
-    if ('label' in component || 'emoji' in component) return component.label ?? component.emoji?.name ?? undefined;
+    if ('label' in component || 'emoji' in component) return component.label ?? component.emoji?.name;
     return 'placeholder' in component ? component.placeholder : undefined;
 }
 

@@ -1,4 +1,4 @@
-import { BaseReplySender, replyFileInfo } from '@seedcord/core/internal';
+import { BaseReplySender, clearedContent, replyFileInfo } from '@seedcord/core/internal';
 import { InteractionResponseType, MessageFlags, Routes } from 'discord-api-types/v10';
 
 import { InteractionRest } from './InteractionRest';
@@ -65,6 +65,10 @@ function callbackData(reply: SerializedReply, flags: number): MessageBody {
     };
 }
 
+function editData(reply: SerializedReply): MessageBody & typeof clearedContent {
+    return { ...callbackData(reply, MessageFlags.IsComponentsV2), ...clearedContent };
+}
+
 /**
  * Writes interaction responses over the Discord REST callback and webhook endpoints. Only the dispatcher
  * constructs it.
@@ -101,11 +105,7 @@ export class ReplySender extends BaseReplySender<SentMessage> {
     }
 
     protected async writeUpdate(reply: SerializedReply): Promise<SentMessage | undefined> {
-        const result = await this.callback(
-            InteractionResponseType.UpdateMessage,
-            callbackData(reply, MessageFlags.IsComponentsV2),
-            reply.files
-        );
+        const result = await this.callback(InteractionResponseType.UpdateMessage, editData(reply), reply.files);
         return this.createdMessage(result);
     }
 
@@ -161,7 +161,7 @@ export class ReplySender extends BaseReplySender<SentMessage> {
 
     private async editMessage(route: `/${string}`, reply: SerializedReply): Promise<SentMessage> {
         const result = await this.rest.patch(route, {
-            body: callbackData(reply, MessageFlags.IsComponentsV2),
+            body: editData(reply),
             ...(reply.files && { files: this.rawFiles(reply.files) })
         });
         // justified: a webhook message PATCH returns the edited message

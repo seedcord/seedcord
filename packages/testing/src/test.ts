@@ -13,7 +13,8 @@ import { setupProblem } from '#src/setupProblem';
 import type { TestGuild } from '#src/actors/TestGuild';
 import type { TestCore } from '#src/session/TestCore';
 
-// keep this below 1. otherwise Vitest's own timeout would end the test, and its error wouldn't show the stuck action
+// one action can use this share of the test's remaining time. keep this below 1. otherwise Vitest would time out first
+// with an error that doesn't show the stuck action
 const BUSY_SHARE = 0.8;
 // keep this below BUSY_SHARE. a jump that's too long would otherwise get the error for a stuck handler
 const JUMP_SHARE = 0.7;
@@ -52,10 +53,14 @@ export const test = base
 
         // Vitest reads a timeout of 0 as no timeout
         const timeoutMs = task.timeout === 0 ? Infinity : task.timeout;
-        const session = await openSession(botProject(), timeoutMs * BUSY_SHARE);
+        let countsFrom = vi.getRealSystemTime();
+        const msLeft = (): number => Math.max(0, countsFrom + timeoutMs - vi.getRealSystemTime());
+        const session = await openSession(botProject(), () => msLeft() * BUSY_SHARE);
         owned.use(connectNetwork(session));
         TestClock.shared.watch(session.timers);
         owned.defer(async () => {
+            // count again from here because Vitest's timeout doesn't include this cleanup
+            countsFrom = vi.getRealSystemTime();
             const forgotten = session.actions.findForgotten();
             await session.finish(restoreClock);
             // a failed test might not have reached its await
@@ -67,7 +72,7 @@ export const test = base
         onCleanup(() => untilTestEnds.disposeAsync());
 
         return new TestDiscord(new Views(session), (ms) =>
-            jump(ms, timeoutMs * JUMP_SHARE, () => session.untilAsleep())
+            jump(ms, msLeft() * JUMP_SHARE, () => session.untilAsleep())
         );
     })
     .extend('guild', ({ discord }): TestGuild => discord.guild('Test Server'))

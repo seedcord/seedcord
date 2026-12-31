@@ -19,7 +19,8 @@ const CONFIRM_IDS = {
     cancel: CONFIRM_DEF.encode({ choice: 'cancel' })
 };
 
-type Outcome = ReplyResponse | (() => Promisable<ReplyResponse>);
+type OutcomeReply = ReplyResponse | string;
+type Outcome = OutcomeReply | (() => Promisable<OutcomeReply>);
 
 type ConfirmPrompt = string | ((ids: { confirm: string; cancel: string }) => Promisable<ReplyResponse>);
 

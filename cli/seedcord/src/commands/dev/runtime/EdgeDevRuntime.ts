@@ -3,7 +3,6 @@ import { basename, dirname } from 'node:path';
 import { fromWireError, wrapHot } from '@seedcord/core/internal';
 import { displayPath } from '@seedcord/errors/internal';
 import { installNodeDefaults } from '@seedcord/logger/node';
-import { filterCirculars } from '@seedcord/utils';
 import { BotLayout } from '@seedcord/utils/internal';
 import chalk from 'chalk';
 
@@ -32,7 +31,7 @@ import type {
     SeedcordFrameworkEvents,
     SeedcordInstance
 } from '@seedcord/types/internal';
-import type { Plugin, ViteDevServer } from 'vite';
+import type { ViteDevServer } from 'vite';
 
 interface EdgeStarted extends StartedRuntime {
     readonly port: number;
@@ -40,23 +39,6 @@ interface EdgeStarted extends StartedRuntime {
 
 function workerChannel(server: ViteDevServer): DevChannel<SeedcordCliEvents, SeedcordFrameworkEvents> {
     return wrapHot<SeedcordCliEvents, SeedcordFrameworkEvents>(botEnvironment(server.environments).hot);
-}
-
-// cloudflare/workers-sdk#16339, remove once it's fixed
-// the plugin's Response.json throws on an error with a circular field
-function invokeErrorsAsJson(): Plugin {
-    return {
-        name: 'seedcord:invoke-errors-as-json',
-        configureServer(server) {
-            const { hot } = botEnvironment(server.environments);
-            const handleInvoke = hot.handleInvoke.bind(hot);
-            hot.handleInvoke = async (payload) => {
-                const result = await handleInvoke(payload);
-                if (!('error' in result)) return result;
-                return { error: filterCirculars<unknown>(result.error, { mode: 'json' }) };
-            };
-        }
-    };
 }
 
 export class EdgeDevRuntime extends BaseDevRuntime<ResolvedEdgeTarget, EdgeStarted> {
@@ -97,7 +79,6 @@ export class EdgeDevRuntime extends BaseDevRuntime<ResolvedEdgeTarget, EdgeStart
                 mode: { kind: 'dev', root: config.root, cwd: process.cwd() }
             }),
             hmr.plugin,
-            invokeErrorsAsJson(),
             cloudflare.plugins(),
             files.client.vitePlugin({ edge: true }),
             config.vitePlugins.create()

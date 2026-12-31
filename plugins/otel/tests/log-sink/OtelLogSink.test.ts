@@ -1,4 +1,5 @@
 import { SeverityNumber } from '@opentelemetry/api';
+import { InteractionKind } from '@seedcord/core';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { OtelLogSink } from '#src/log-sink/OtelLogSink';
@@ -50,5 +51,17 @@ describe('OtelLogSink', () => {
 
         const handler = bot.spans().find((span) => span.name === 'handler');
         expect(bot.records()[0]?.spanContext?.spanId).toBe(handler?.spanContext().spanId);
+    });
+
+    it("logs a line for a dispatch that the plugin doesn't trace", async () => {
+        await using bot = await boot();
+
+        await bot.dispatch({
+            kind: InteractionKind.Autocomplete,
+            execute: () => Promise.resolve(new OtelLogSink().onLog(LINE))
+        });
+
+        expect(bot.spans()).toEqual([]);
+        expect(bot.records()[0]?.body).toBe('slow gate');
     });
 });

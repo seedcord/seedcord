@@ -16,7 +16,7 @@
         "test:watch": "vp test dev"
     },
     "dependencies": {
-        "@fumari/image-size": "^0.1.1",
+        "@fumari/image-size": "^0.1.3",
         "@seedcord/brand": "workspace:^",
         "@seedcord/custom-id": "workspace:^",
         "@seedcord/errors": "workspace:^",

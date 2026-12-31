@@ -4,7 +4,7 @@ import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-http';
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { defaultResource, resourceFromAttributes } from '@opentelemetry/resources';
-import { BatchLogRecordProcessor, ConsoleLogRecordExporter, LoggerProvider } from '@opentelemetry/sdk-logs';
+import { BatchLogRecordProcessor, LoggerProvider } from '@opentelemetry/sdk-logs';
 import { ConsoleMetricExporter, MeterProvider } from '@opentelemetry/sdk-metrics';
 import { BatchSpanProcessor, ConsoleSpanExporter, TracerProvider } from '@opentelemetry/sdk-trace';
 import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions';
@@ -27,6 +27,7 @@ import type {
     TracerProvider as ApiTracerProvider
 } from '@opentelemetry/api';
 import type { Resource } from '@opentelemetry/resources';
+import type { LogRecordProcessor } from '@opentelemetry/sdk-logs';
 import type { IMetricReader, PushMetricExporter } from '@opentelemetry/sdk-metrics';
 
 export interface ProviderDefaults {
@@ -86,6 +87,17 @@ function envTimeoutMs(env: string, fallback: number): number {
         throw new SeedcordTypeError(SeedcordErrorCode.ConfigInvalidEnv, [name, 'a whole number of ms, like 10000']);
     }
     return ms;
+}
+
+function logProcessors(
+    own: LogRecordProcessor[] | undefined,
+    config: ExporterConfig | null
+): (() => LogRecordProcessor[]) | undefined {
+    if (own !== undefined) return () => own;
+    // don't print the records because OtelLogSink would read each one
+    // from the console and end up recording it again
+    if (config === null) return undefined;
+    return () => [new BatchLogRecordProcessor({ exporter: new OTLPLogExporter(config) })];
 }
 
 // covers stopping the providers. the exporter's timeout already covers its own export
@@ -225,21 +237,13 @@ export class Signals implements AsyncDisposable {
         // the bot's own provider gets one set for the whole process
         if (meter !== undefined) owned.use(defaults.runtimeMetrics());
         else if (on.metrics) startRuntimeMetricsOnce(defaults.runtimeMetrics);
-        startProvider(
-            GLOBALS.logs,
-            () =>
-                new LoggerProvider({
-                    resource,
-                    ...sdkConfig?.logs,
-                    processors: sdkConfig?.logs?.processors ?? [
-                        new BatchLogRecordProcessor({
-                            exporter: exporters.logs
-                                ? new OTLPLogExporter(exporters.logs)
-                                : new ConsoleLogRecordExporter()
-                        })
-                    ]
-                })
-        );
+        const processors = logProcessors(sdkConfig?.logs?.processors, exporters.logs);
+        if (processors !== undefined) {
+            startProvider(
+                GLOBALS.logs,
+                () => new LoggerProvider({ resource, ...sdkConfig?.logs, processors: processors() })
+            );
+        }
 
         if (on.traces) {
             const manager = defaults.contextManager();

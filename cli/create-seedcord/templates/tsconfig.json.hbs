@@ -16,11 +16,12 @@
     },
     "include": [
         "src/**/*.ts",
+        "tests/**/*.ts",
         "eslint.config.ts",
         "prettier.config.ts",
+        "vitest.config.ts",
         "seedcord.config.ts"{{#if isEdge}},
         "cloudflare.config.ts",
         ".cloudflare/types/index.d.ts"{{/if}}
-    ],
-    "exclude": ["node_modules", "dist"]
+    ]
 }

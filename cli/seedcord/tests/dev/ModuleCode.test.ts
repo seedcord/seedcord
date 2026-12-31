@@ -16,7 +16,8 @@ function node(id: string, file: string, importers: EnvironmentModuleNode[] = [])
 function built(code: ModuleCode, id: string, source: string): void {
     const { handler } = code.transform as { handler: (this: unknown, source: string, id: string) => void };
     // justified: the handler reads only getCombinedSourcemap from its plugin context
-    handler.call({ getCombinedSourcemap: () => ({ mappings: 'AAAA' }) } as Rollup.TransformPluginContext, source, id);
+    const context = { getCombinedSourcemap: () => ({ mappings: 'AAAA' }) as Rollup.SourceMap };
+    handler.call(context, source, id);
 }
 
 // justified: changed() calls only transformRequest, and a rebuild here gives the same code

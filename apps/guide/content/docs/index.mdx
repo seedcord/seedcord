@@ -163,8 +163,8 @@ The same [`seedcord build`](/build) makes whatever your host needs:
 
 You can also write all of this with a coding agent. seedcord is newer than most models' training data, so your agent reads the API from this guide, where it's always current. seedcord gives your agent several ways to do that:
 
-- **`AGENTS.md`.** `create-seedcord` writes an `AGENTS.md` into every new project, plus a `CLAUDE.md` that imports it. `AGENTS.md` tells the agent where to read the docs, how a command works in seedcord, and what to run before the agent says a change is finished.
-- **The seedcord skill.** A skill is a set of instructions that your agent loads when a task needs them. The seedcord skill has the core rules from `AGENTS.md`, plus the steps for starting a new bot or porting a discord.js one. That makes it useful before you even have a project. To install it into your agent, run:
+- **`AGENTS.md`.** `create-seedcord` writes an `AGENTS.md` into every new project, plus a `CLAUDE.md` that imports it. `AGENTS.md` sends the agent to seedcord's current rules on this site, so they don't go out of date in your project. It also tells the agent where your files go and what to run before it calls a change finished.
+- **The seedcord skill.** A skill is a set of instructions that your agent loads when a task needs them. The seedcord skill has those same rules, plus the steps for starting a new bot or porting a discord.js one. That makes it useful before you even have a project. To install it into your agent, run:
 
     ```sh
     pnpm dlx skills add https://seedcord.org

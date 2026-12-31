@@ -20,8 +20,7 @@ const WORKER_ROUTED = [
     'warn'
 ] as const satisfies readonly ConsoleMethod[];
 
-// workaround for cloudflare/workers-sdk#16251. @cloudflare/vite-plugin's runner never awaits a hot.send, and workerd
-// cancels it once an empty response ends the request. move this back to the dev channel once the plugin gets fixed
+// don't move these to the dev channel. the CLI never receives what the worker sends there while bot.ts is still loading
 export function forwardLogsToCli(): void {
     const registry = LoggerChannelRegistry.instance;
     // eslint-disable-next-line no-console -- console is the transport

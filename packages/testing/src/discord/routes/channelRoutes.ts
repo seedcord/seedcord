@@ -185,9 +185,12 @@ function changesIn(body: Except<NewChannelBody, 'name' | 'type'>): Partial<Chann
     };
 }
 
+// a bot can leave one of the two fields out, although the type has both
+const NO_EMOJI = { emoji_id: null, emoji_name: null };
+
 function settingsIn(body: ChannelSettings): ChannelSettings {
     const { default_reaction_emoji: emoji } = body;
-    const shown = emoji && { emoji_id: emoji.emoji_id ?? null, emoji_name: emoji.emoji_name ?? null };
+    const shown = emoji && { ...NO_EMOJI, ...emoji };
     return {
         ...pick(body, [
             'default_auto_archive_duration',

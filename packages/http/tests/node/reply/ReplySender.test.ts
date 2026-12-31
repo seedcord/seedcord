@@ -52,6 +52,7 @@ function senderFor(rest: RestMock): ReplySender {
 
 const reply: ReplyResponse = { components: [new TextDisplayBuilder().setContent('hi')] };
 const serialized = serializeReply(reply, ROUTE).components;
+const edited = { components: serialized, flags: V2, content: null, embeds: [] };
 
 interface CallbackBody {
     type: number;
@@ -273,7 +274,7 @@ describe('ReplySender.deferUpdate', () => {
 });
 
 describe('ReplySender.update', () => {
-    it('POSTs a callback type 7 with with_response and the v2 flag on a fresh component', async () => {
+    it('POSTs a callback type 7 with with_response and the v2 flag, and clears the old text and embeds', async () => {
         const rest = restMock();
 
         await senderFor(rest).update(reply);
@@ -281,7 +282,7 @@ describe('ReplySender.update', () => {
         const { route, options } = postCall(rest);
         expect(route).toBe(CALLBACK_ROUTE);
         expect(options.query?.get('with_response')).toBe('true');
-        expect(options.body).toEqual({ type: 7, data: { components: serialized, flags: V2 } });
+        expect(options.body).toEqual({ type: 7, data: edited });
     });
 
     it('returns the updated message off the callback resource', async () => {
@@ -397,7 +398,7 @@ describe('ReplySender.followUp', () => {
 });
 
 describe('ReplySender.edit', () => {
-    it('PATCHes @original with the v2 flag on the bare form', async () => {
+    it('PATCHes @original with the v2 flag on the bare form, and clears the old text and embeds', async () => {
         const rest = restMock();
         const sender = senderFor(rest);
         await sender.reply(reply);
@@ -406,7 +407,7 @@ describe('ReplySender.edit', () => {
 
         const { route, options } = patchCall(rest);
         expect(route).toBe(ORIGINAL_ROUTE);
-        expect(options.body).toEqual({ components: serialized, flags: V2 });
+        expect(options.body).toEqual(edited);
     });
 
     it('PATCHes the target message id on the targeted form', async () => {
