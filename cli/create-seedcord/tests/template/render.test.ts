@@ -357,6 +357,16 @@ describe('the rendered edge project', () => {
         expect(tsconfig.compilerOptions.types).toEqual(['node', 'vite/client']);
     });
 
+    it.each([GATEWAY, HTTP, EDGE])('sets up tsconfig.json and .gitignore for tests', async (answers) => {
+        const tsconfig = JSON.parse(await renderOne(answers, 'tsconfig.json')) as { include: string[] };
+        const gitignore = await renderOne(answers, '.gitignore');
+        const ignored = gitignore.split('\n');
+
+        expect(tsconfig.include).toEqual(expect.arrayContaining(['tests/**/*.ts', 'vitest.config.ts']));
+        // git uses the last line that matches a file
+        expect(ignored.indexOf('!.env.test')).toBeGreaterThan(ignored.indexOf('.env*'));
+    });
+
     it("lets pnpm run workerd's install script", async () => {
         expect(await renderOne(EDGE, 'pnpm-workspace.yaml')).toBe(
             'allowBuilds:\n    unrs-resolver: false\n    workerd: true\n'

@@ -30,7 +30,7 @@ export default defineConfig({ plugins: [seedcord()] });
 
 The plugin reads `seedcord.config.ts` to find your bot, like the CLI does. It looks for that file in the folder where you run Vitest. If you run your tests from the root of a monorepo, pass the bot's folder with `seedcord({ root: import.meta.dirname })`.
 
-You also need to add `"tests/**/*.ts"` to the `include` list in your `tsconfig.json`. Your editor can then complete command names in your tests, and your tests can import through aliases like `#components/*`.
+You also need `"tests/**/*.ts"` in the `include` list of your `tsconfig.json`, so add it if it isn't there yet. Your editor can then complete command names in your tests, and your tests can import through aliases like `#components/*`.
 
 ## Your first test
 
