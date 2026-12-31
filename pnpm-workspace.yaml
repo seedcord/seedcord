@@ -16,6 +16,7 @@ overrides:
   'zod@4': ^4.6.7
   vite@*: catalog:deps
   vitest@*: catalog:test
+  'ws@8': ^8.23.4
 
 packageExtensions:
   ink-testing-library:

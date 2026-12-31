@@ -2,7 +2,7 @@
 title: 'seedcord 1.0'
 description: seedcord 1.0 is out. What it promises for your bot, what changed since the release candidate, like a testing kit and overflow menus, and what's coming next.
 authors: [materwelonDhruv]
-created: 2026-12-29
+created: 2026-12-30
 cover:
     src: ./cover.webp
     alt: The back of a cream envelope on a dark desk, closed with a red wax seal. The seedcord watermelon logo is pressed into the wax. To the left, the full-color logo sits above seedcord and 1.0 stable release.
@@ -149,6 +149,13 @@ Beyond menus, a modal can also have a color picker now, and `this.fields.getPick
 
 rc.1 also renamed `RowComponent`'s `'button'` type to `'actions'`, because a row can hold a menu as well as buttons.
 
+### Replies
+
+Two smaller things that make replies easier to work with:
+
+- `this.update()` and `this.edit()` now work on a message with plain text or embeds too, like one your bot sent before you switched to components. The new components replace what was there.
+- On a gateway bot, `getConfirmation()` takes a plain string for `onConfirm`, `onCancel`, and `onTimeout`, the same way `reply()` does.
+
 ### Plugins
 
 The plugins still have their own 0.x versions, and a few of them changed:
@@ -185,4 +192,11 @@ pnpm exec seedcord codegen
 
 pnpm only installs a release once it's a day old, so if you're reading this on release day, give it until tomorrow.
 
-1.0 needs `discord.js` 14.29.0 or later and `@discordjs/builders` 1.16.0 or later, so bump those if yours are older. If you're coming from 0.25, check out the release notes for [rc.0](https://github.com/seedcord/seedcord/releases/tag/release-2026.12.14), [rc.1](https://github.com/seedcord/seedcord/releases/tag/release-2026.12.24), and [1.0](https://github.com/seedcord/seedcord/releases) for the breaking changes. Each one only lists what changed since the one before it.
+That command only updates seedcord's own packages, so check these too and bump any that are older:
+
+- `discord.js` 14.29.0 and `@discordjs/builders` 1.16.0
+- `vite` 8.4.5
+- `@cloudflare/vite-plugin` 2.2.3, if your bot runs on Workers
+- `kysely` 0.29.10 or `mongoose` 9.13.6, if you use that plugin
+
+If you're coming from 0.25, check out the release notes for [rc.0](https://github.com/seedcord/seedcord/releases/tag/release-2026.12.14), [rc.1](https://github.com/seedcord/seedcord/releases/tag/release-2026.12.24), and [1.0](https://github.com/seedcord/seedcord/releases) for the breaking changes. Each one only lists what changed since the one before it.
