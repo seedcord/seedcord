@@ -9,7 +9,7 @@ Every page after this one assumes you've picked how Discord reaches your bot. Th
 
 Your bot opens a websocket to Discord and holds it open. Over that connection, Discord sends the events for the [intents](https://docs.discord.com/developers/events/gateway#gateway-intents) your bot asks for, like messages, joins, reactions, and voice. Some of those intents are privileged, so you also have to turn those on in the Developer Portal.
 
-discord.js caches guilds, channels, roles, and members from those events, and its helpers read from that cache. For example, with the Guilds intent on, `interaction.guild` returns the cached guild.
+discord.js caches guilds, channels, roles, and members from those events, and its helpers read from that cache. For example, with the Guilds intent on, `interaction.guild` returns the cached guild. If your bot is in hundreds of servers, you can [limit what discord.js caches](/build/memory) to save memory.
 
 Your bot has to keep that connection open. That means a gateway bot needs a long-running process on a [server](/build/server) (under Node or Bun, or as one Bun binary).
 

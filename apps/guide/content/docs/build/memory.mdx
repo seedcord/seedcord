@@ -1,0 +1,108 @@
+---
+title: Using less memory
+description: Lower a gateway bot's RAM usage by limiting what discord.js keeps in its cache, with a config you can copy into clientOptions in your bot.ts.
+---
+
+A gateway bot runs on discord.js, and discord.js caches the servers, members, and messages that Discord sends your bot. That cache is small while your bot is in a few servers. In hundreds of servers, it can take up most of the RAM your bot uses. You can limit that cache in `clientOptions`, which seedcord passes to the discord.js client unchanged.
+
+An http bot doesn't have this cache because it doesn't run on discord.js.
+
+## Remove the intents you don't use
+
+Start with your [intents](/discord-application#turn-on-the-intents-you-need) because your bot only caches what Discord sends it. `GuildMembers` and `GuildPresences` add a lot to the cache. In a test with 500 servers of 250 members each, the cache took 195 MB right after the bot joined them. Without those two intents, it took 61 MB.
+
+## Limit messages and presences
+
+Messages use even more once people start chatting because discord.js keeps up to 200 of them in every channel. By default, it doesn't remove a message because of its age. This config keeps fewer messages, removes the old ones, and doesn't store presences (who's online and what they're playing):
+
+```ts twoslash title="src/bot.ts"
+import { resolve } from 'node:path';
+
+import { Seedcord } from '@seedcord/gateway';
+import { GatewayIntentBits, Options } from 'discord.js';
+
+export const seedcord = new Seedcord({
+    bot: {
+        clientOptions: {
+            intents: [
+                GatewayIntentBits.Guilds,
+                GatewayIntentBits.GuildMessages
+            ],
+            makeCache: Options.cacheWithLimits({
+                MessageManager: 25, // per channel
+                PresenceManager: 0
+            }),
+            sweepers: {
+                // in seconds
+                messages: { interval: 10 * 60, lifetime: 30 * 60 }
+            }
+        },
+        events: { path: resolve(import.meta.dirname, './events') }
+    }
+});
+```
+
+Every 10 minutes, `sweepers.messages` removes the messages that are more than 30 minutes old.
+
+The `PresenceManager` line only matters if your bot has the `GuildPresences` intent. With that line, your bot still gets `presenceUpdate`, but the old presence and `member.presence` are always `null`. Leave it out if your bot reads either one.
+
+Here's how much memory the cache used in that test at three sizes. Both intents were on, and each server got 300 messages across 5 channels:
+
+{/* prettier-ignore-start */}
+
+| servers | discord.js default | this config | this config, after the old messages are removed |
+| --- | --- | --- | --- |
+| 50 | 50 MB | 28 MB | 15 MB |
+| 500 | 490 MB | 277 MB | 144 MB |
+| 1,000 | 980 MB | 552 MB | 288 MB |
+
+{/* prettier-ignore-end */}
+
+A script made up those servers, so expect different numbers from your own bot. Set `MessageManager` and `lifetime` by how far back your bot needs to read.
+
+## Get events for older messages
+
+<Callout type="warning">
+
+discord.js doesn't emit an edit, a delete, or a reaction for a message that isn't in the cache. With the config above, that includes messages older than about 30 minutes and any that aren't among the newest 25 in their channel.
+
+</Callout>
+
+Even without this config, your bot misses those events after a restart because the cache starts empty. If it needs events for older messages, like reactions on a role menu that people use for months, turn on partials:
+
+```ts twoslash title="src/bot.ts"
+import { resolve } from 'node:path';
+
+import { Seedcord } from '@seedcord/gateway';
+import { GatewayIntentBits, Partials } from 'discord.js';
+
+export const seedcord = new Seedcord({
+    bot: {
+        clientOptions: {
+            intents: [
+                GatewayIntentBits.Guilds,
+                GatewayIntentBits.GuildMessages,
+                GatewayIntentBits.GuildMessageReactions
+            ],
+            partials: [
+                Partials.Message,
+                Partials.Reaction,
+                Partials.User // for a removed reaction
+            ]
+            // keep makeCache and sweepers from the first sample
+        },
+        events: { path: resolve(import.meta.dirname, './events') }
+    }
+});
+```
+
+Your handlers can now get a _partial_ message, which can be missing fields like `content` and `author`. If `message.partial` is `true`, call `await message.fetch()` to load the rest. In a reaction handler, that message is `reaction.message`. `fetch()` can't bring back a deleted message or the text from before an edit, so to log those you'll need to save each message yourself when it arrives.
+
+## Caches to leave on
+
+You'll find configs online that set almost every cache to 0. They use even less memory, but parts of your bot can stop working, often without an error. It's best to leave these at their defaults. Here's what happens if you set one to 0:
+
+- **`GuildMemberManager`**: your bot won't get `guildMemberUpdate` or `guildMemberRemove` for a member who isn't cached, and `voiceChannel.members` is empty.
+- **`UserManager`**: your bot doesn't use less memory because each cached message and member then keeps its own copy of the user.
+- **`VoiceStateManager`**: `member.voice.channel` is always `null`, so your bot can't tell who's in a voice channel.
+- **`GuildEmojiManager`** and **`ApplicationEmojiManager`**: your bot won't start if it uses [seedcord's emojis](/components#emojis-by-name).

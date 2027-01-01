@@ -9,6 +9,7 @@
         "data-files",
         "server",
         "containers",
+        "memory",
         "workers",
         "package",
         "embed"
