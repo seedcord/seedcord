@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
+import { ENVIRONMENT_KEYS } from 'envapt';
 import { describe, expect, it, onTestFinished, vi } from 'vite-plus/test';
 
 import { ShellMode } from '#src/core/ShellMode';
@@ -120,6 +121,38 @@ Envapter.useSource(new PortableSource(Envapter.source.readVars()));
         expect(output).toContain('fixture:runtime deployed');
         expect(output).toContain('fixture:custom composed');
         expect(output).toContain('fixture:override changed');
+    });
+
+    it.each([
+        ['gateway', GATEWAY_BOT],
+        ['http', HTTP_BOT]
+    ] as const)("runs a %s bot in the build's mode unless the shell or .env sets one", async (kind, fixture) => {
+        const projectDir = await copyFixture(fixture);
+        const bot = join(projectDir, 'src/bot.ts');
+        await writeFile(bot, `import './mode-probe';\n${await readFile(bot, 'utf8')}`);
+        await writeFile(
+            join(projectDir, 'src/mode-probe.ts'),
+            `import { Envapter } from 'envapt';
+console.log(\`fixture:mode \${Envapter.environment} with \${Envapter.get('LOADED_FILE')}\`);
+`
+        );
+        await writeFile(join(projectDir, '.env.development'), 'LOADED_FILE=.env.development\n');
+        await writeFile(join(projectDir, '.env.production'), 'LOADED_FILE=.env.production\n');
+        onTestFinished(() => {
+            vi.unstubAllEnvs();
+        });
+        await quickBuildRunner().run(projectDir);
+        // otherwise the bot inherits the NODE_ENV that the build set in this process
+        for (const key of ENVIRONMENT_KEYS) vi.stubEnv(key, undefined);
+        const start = (): Promise<string> => smoke(kind, process.execPath, [join(projectDir, 'dist/index.mjs')]);
+
+        expect(await start()).toContain('fixture:mode production with .env.production');
+
+        await writeFile(join(projectDir, '.env'), 'ENV=development\n');
+        expect(await start()).toContain('fixture:mode development with .env.development');
+
+        vi.stubEnv('ENV', 'production');
+        expect(await start()).toContain('fixture:mode production with .env.production');
     });
 
     it('bundles in the mode the shell sets', async () => {

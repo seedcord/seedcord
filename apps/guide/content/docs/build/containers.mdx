@@ -77,7 +77,7 @@ CMD ["node", "--enable-source-maps", "dist/index.mjs"]
 | `pnpm install --prod` in `deps` | It skips the dev dependencies. |
 | `chown node:node /app` | Your own code can create folders in `/app` at runtime. Docker deletes those folders when it replaces the container. To keep one, mount [a volume](#keeping-the-bots-own-files) at it. |
 | `USER node` | The bot runs as the image's built-in `node` user, which doesn't have root rights in the container. |
-| `ENV ENV=production` | A built bot on Node doesn't keep the mode it was built in. If you leave this line out, it runs in [development mode](/build/env#in-a-built-bot). |
+| `ENV ENV=production` | It keeps the bot in production even if you build it in another mode. Without this line, the bot runs in [the mode you built it in](/build/env#in-a-built-bot). |
 | `--enable-source-maps` | Node reads the source maps next to each file in `dist`, so a stack trace points at your `.ts` lines. |
 | `dist/index.mjs` | The build writes it when [your config](/build/config) sets `build.start`. A bot from `pnpm create seedcord` sets it. Without the key, the build writes a bot for other code to import, and the `CMD` can't run that. |
 | `HEALTHCHECK` | Docker probes the bot's [web server](/build/server#the-web-server) on port 3000 at `/health`, the defaults for both transports, and `docker ps` shows the result. The probe runs node because the slim image doesn't include curl or wget. |

@@ -1,4 +1,4 @@
-import { merge, PortableSource } from 'envapt';
+import { ENVIRONMENT_KEYS, merge, PortableSource } from 'envapt';
 
 import type { Envapter, Source } from 'envapt';
 
@@ -22,17 +22,18 @@ interface ViteEnvOptions {
 
 export function bindViteEnv(
     envapter: typeof Envapter,
-    vite: Record<string, unknown>,
+    vite: Record<string, unknown> & { MODE: string },
     { bindings, directory }: ViteEnvOptions = {}
 ): Disposable {
     // vite has alrdy applied envPrefix to the exposed user vars
     const { MODE: mode, BASE_URL: _baseUrl, DEV: _dev, PROD: _prod, SSR: _ssr, ...values } = vite;
-    const source =
-        bindings === undefined
-            ? envapter.source
-            : merge(
-                  (key) => (key === 'MODE' && typeof mode === 'string' ? mode : undefined),
-                  new PortableSource(bindings)
-              );
-    return bindEnv(envapter, merge(source, new PortableSource(values)), directory);
+    const runtime = bindings === undefined ? envapter.source : new PortableSource(bindings);
+    const source = merge(runtime, new PortableSource(values));
+    const binding = bindEnv(envapter, source, directory);
+    // check first because envapt picks its .env files before it reads a mode from them.
+    // otherwise a bot with ENV=development in .env would load .env.production
+    if (!ENVIRONMENT_KEYS.some((key) => envapter.has(key))) {
+        envapter.useSource(merge((key) => (key === 'MODE' ? mode : undefined), source));
+    }
+    return binding;
 }
