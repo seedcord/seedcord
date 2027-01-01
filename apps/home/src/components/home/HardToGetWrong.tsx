@@ -123,9 +123,12 @@ const MISTAKES: { attempt: Attempt; code: string; filename: string }[] = [
 ];
 
 const TOOLING = [
+    {
+        term: '@seedcord/testing',
+        does: 'lets your agent test your whole bot on a fake Discord before it hands you a change.'
+    },
     { term: 'seedcord ask', does: 'searches the guide with a question, a pasted error, or an error code.' },
     { term: 'seedcord dev', does: 'logs JSON and takes commands on stdin without a terminal.' },
-    { term: '@seedcord/testing', does: 'runs your whole bot in Vitest, on a fake Discord.' },
     { term: 'CLI flags', does: 'let your agent skip the prompts.' },
     { term: 'AGENTS.md', does: 'comes with every new project, beside a skill and llms.txt.' }
 ] as const;
