@@ -48,7 +48,9 @@ export class InteractionEngine {
 
     public async handle(request: Request): Promise<Response> {
         const [response, outcome] = await this.respond(request);
-        this.logger.trace(`${paint.sky.bold(request.method)} ${outcome} ${paint.amber(String(response.status))}`);
+        this.logger.traceLazy(
+            () => `${paint.sky.bold(request.method)} ${outcome} ${paint.amber(String(response.status))}`
+        );
         return response;
     }
 

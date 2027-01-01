@@ -6,6 +6,7 @@ import { GatedMetadataKey } from '#src/metadataKeys';
 import { discardCommits, runCheck, runCommits } from './effects';
 import { slowGateMonitor } from './slowGate';
 
+import type { DispatchContext } from '#src/dispatch/DispatchContext';
 import type { Gate, GateContextBase } from './Gate';
 
 // a combinator (`and`/`or`) reports once under its joined name.
@@ -41,22 +42,27 @@ export async function runGates(
 // dispatchers call this before execute, inside the boundary, to let the boundary render a refusal
 export async function runHandlerGates(
     handlerCtor: object,
-    ctx: GateContextBase,
+    context: () => GateContextBase,
     observe?: GateObserver
 ): Promise<void> {
     // justified: getMetadata returns any, and this key only ever stores the @Gated gate array
     const gates = Reflect.getMetadata(GatedMetadataKey, handlerCtor) as readonly Gate<GateContextBase>[] | undefined;
     if (!gates) return;
+    const ctx = context();
     await runGates(gates, { ...ctx, ...ctx.dispatch[MemberValues] }, observe);
 }
 
-// discord rejects a response to an interaction that isn't acked within 3s
-export async function runInteractionGates(handlerCtor: object, ctx: GateContextBase): Promise<void> {
+// discord only accepts the first response to an interaction within 3s
+export async function runInteractionGates(
+    handlerCtor: object,
+    dispatch: DispatchContext,
+    context: () => GateContextBase
+): Promise<void> {
     const monitor = slowGateMonitor();
     try {
-        await runHandlerGates(handlerCtor, ctx, monitor?.observe);
+        await runHandlerGates(handlerCtor, context, monitor?.observe);
     } finally {
         // a refusing gate spent budget too
-        monitor?.report(ctx.dispatch.declaredRoute);
+        monitor?.report(dispatch.declaredRoute);
     }
 }

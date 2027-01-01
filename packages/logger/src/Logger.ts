@@ -66,6 +66,11 @@ export class Logger implements ILogger {
         this.dispatch('trace', msg, args);
     }
 
+    /** @internal calls message() only when this channel logs at trace */
+    public traceLazy(message: () => string): void {
+        if (this.registry.logs('trace', this.channel)) this.trace(message());
+    }
+
     private dispatch(level: LogLevel, message: string, args: unknown[]): void {
         this.registry.dispatch({
             level,

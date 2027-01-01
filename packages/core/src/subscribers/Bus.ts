@@ -210,18 +210,17 @@ export class Bus {
         event: KeyOfSubscribers,
         data: AllSubscriptions[KeyOfSubscribers]
     ): void {
-        waitUntil(this.#processSubscriber(event, data));
+        const registrations = this.#subscribersMap.get(event);
+        if (registrations?.length) waitUntil(this.#runSubscribers(registrations, event, data));
         // justified: a generic key can't reduce SubscriptionTuples[K], but data is this event's payload by the signature
         this.#listeners.deliver(event, ...([data] as SubscriptionTuples[KeyOfSubscribers]));
     }
 
-    async #processSubscriber<KeyOfSubscribers extends SubscriptionKey>(
+    async #runSubscribers<KeyOfSubscribers extends SubscriptionKey>(
+        registrations: readonly SubscriberRegistration[],
         subscriberName: KeyOfSubscribers,
         data: AllSubscriptions[KeyOfSubscribers]
     ): Promise<void> {
-        const registrations = this.#subscribersMap.get(subscriberName);
-        if (!registrations) return;
-
         const pending = registrations.reduce<Promise<void>[]>((acc, entry) => {
             // claimed before awaiting so a re-entrant publish can't run it twice mid-flight
             if (!this.#onceRuns.claim(entry, subscriberName)) return acc;

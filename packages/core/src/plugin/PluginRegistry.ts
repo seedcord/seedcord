@@ -173,6 +173,10 @@ export class PluginRegistry {
             .toArray();
     }
 
+    public get hasMembers(): boolean {
+        return this.claimed.size > 0;
+    }
+
     public readsCommandFile(file: string): boolean {
         return this.list.some(({ instance }) => readsCommandFile(instance, file));
     }

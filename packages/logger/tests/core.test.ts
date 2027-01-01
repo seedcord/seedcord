@@ -86,6 +86,20 @@ describe('level gate', () => {
         expect(sink.records.map((r) => r.message)).toEqual(['verbose']);
     });
 
+    it.each([
+        { channel: 'events', built: 1, messages: ['took 3ms'] },
+        { channel: 'default', built: 0, messages: [] }
+    ])('builds a lazy trace $built times on the $channel channel', ({ channel, built, messages }) => {
+        const sink = new FakeSink('console');
+        registry.configure({ level: 'info', console: sink, channels: { events: { level: 'trace' } } });
+        const message = vi.fn(() => 'took 3ms');
+
+        new Logger('X', { channel }).traceLazy(message);
+
+        expect(message).toHaveBeenCalledTimes(built);
+        expect(sink.records.map((r) => r.message)).toEqual(messages);
+    });
+
     it('dispatches a debug record under a trace floor', () => {
         const sink = new FakeSink('console');
         registry.configure({ level: 'trace', console: sink });

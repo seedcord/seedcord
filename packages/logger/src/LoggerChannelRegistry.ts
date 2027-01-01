@@ -99,8 +99,17 @@ export class LoggerChannelRegistry {
         this.onSinkRun = track;
     }
 
+    /** @internal */
+    public logs(level: LogLevel, channel: LoggerChannelId): boolean {
+        return passesLevel(level, this.routeOf(channel).level);
+    }
+
+    private routeOf(channel: LoggerChannelId): Route {
+        return this.channels.get(channel) ?? this.route;
+    }
+
     public dispatch(record: LogRecord): void {
-        const route = this.channels.get(record.channel) ?? this.route;
+        const route = this.routeOf(record.channel);
         if (!passesLevel(record.level, route.level)) return;
 
         const muted = this.isConsoleMuted();

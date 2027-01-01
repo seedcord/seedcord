@@ -62,6 +62,10 @@ export class AroundHooks {
         return new AroundHooks(chains, report);
     }
 
+    public get hooksDispatch(): boolean {
+        return this.chains.aroundDispatch.hooks.length > 0;
+    }
+
     // the dispatcher passes its own broken hook because it answers the user with an error card when aroundDispatch breaks
     public dispatch<Result extends DispatchResult>(
         event: () => DispatchEvent,

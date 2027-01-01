@@ -60,13 +60,13 @@ export class InteractionRun extends DispatchRun<DispatchResult, RunnableMiddlewa
     protected async steps(): Promise<DispatchResult> {
         const { HandlerCtor, core, dispatch, logger, target } = this.config;
         this.warnIfUnhandled();
-        logger.trace(`Processing ${paint.sky.bold(dispatch.routeId)} with ${paint.mute(HandlerCtor.name)}`);
+        logger.traceLazy(() => `Processing ${paint.sky.bold(dispatch.routeId)} with ${paint.mute(HandlerCtor.name)}`);
         await this.members();
         // built before the middleware so a constructor that throws skips the chain
         const handler = core[HostPlugins].assertMembersKept(target.handler(), dispatch);
         if (!('responder' in target)) {
             await this.middleware(target.middlewares);
-            await this.phase('gates', () => runInteractionGates(HandlerCtor, target.gateContext()));
+            await this.phase('gates', () => runInteractionGates(HandlerCtor, dispatch, () => target.gateContext()));
         }
         await this.phase('handler', () => handler.execute());
         return { outcome: 'handled' };

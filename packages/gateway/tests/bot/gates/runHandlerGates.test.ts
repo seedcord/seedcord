@@ -45,7 +45,7 @@ describe('runHandlerGates', () => {
         }
 
         await expect(
-            runHandlerGates(Handler, interactionGateContext(fakeInteraction(), core, dispatch))
+            runHandlerGates(Handler, () => interactionGateContext(fakeInteraction(), core, dispatch))
         ).rejects.toBeInstanceOf(Notice);
     });
 
@@ -57,7 +57,7 @@ describe('runHandlerGates', () => {
         }
 
         await expect(
-            runHandlerGates(Handler, interactionGateContext(fakeInteraction(), core, dispatch))
+            runHandlerGates(Handler, () => interactionGateContext(fakeInteraction(), core, dispatch))
         ).resolves.toBeUndefined();
     });
 
@@ -76,7 +76,7 @@ describe('runHandlerGates', () => {
         // empty payload, the gate refuses regardless of the derived actor
         const payload = [] as unknown as Parameters<typeof eventGateContext>[1];
         await expect(
-            runHandlerGates(Handler, eventGateContext('messageCreate', payload, core, dispatch))
+            runHandlerGates(Handler, () => eventGateContext('messageCreate', payload, core, dispatch))
         ).rejects.toBeInstanceOf(Notice);
     });
 });

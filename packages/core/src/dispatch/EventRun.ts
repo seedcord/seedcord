@@ -105,7 +105,7 @@ export class EventRun<Lens extends HandlerLens, Name extends EventName<Lens>> ex
     private async handlerSteps(Ctor: EventHandlerCtor<Lens>): Promise<FailedStep | null> {
         const { transport, logger, name, args } = this.config;
         const { dispatch } = this.scope;
-        logger.trace(`Processing ${paint.sky.bold(name)} with ${paint.mute(Ctor.name)}`);
+        logger.traceLazy(() => `Processing ${paint.sky.bold(name)} with ${paint.mute(Ctor.name)}`);
         const handler = transport.core[HostPlugins].assertMembersKept(
             new Ctor(args, transport.core, dispatch),
             dispatch
@@ -113,7 +113,7 @@ export class EventRun<Lens extends HandlerLens, Name extends EventName<Lens>> ex
         const step = (phase: HandlerPhase, run: () => Promisable<void>): Promise<FailedStep | null> =>
             this.step(phase, Ctor.name, run, () => Ctor.name);
         const gatesFailed = await step('gates', () =>
-            runHandlerGates(Ctor, transport.gateContext(name, args, dispatch))
+            runHandlerGates(Ctor, () => transport.gateContext(name, args, dispatch))
         );
         return gatesFailed ?? step('handler', () => handler.execute());
     }

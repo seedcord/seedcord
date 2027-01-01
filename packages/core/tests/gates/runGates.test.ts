@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vite-plus/test';
+import { describe, it, expect, vi } from 'vite-plus/test';
 
 import { and, or } from '#gates/combinators';
 import { defineEffectGate, defineGate } from '#gates/Gate';
@@ -211,10 +211,29 @@ describe('gate observer', () => {
         const handler = {};
         Reflect.defineMetadata(GatedMetadataKey, [probe], handler);
 
-        await runHandlerGates(handler, ctx, (name) => {
-            seen.push(name);
-        });
+        await runHandlerGates(
+            handler,
+            () => ctx,
+            (name) => {
+                seen.push(name);
+            }
+        );
 
         expect(seen).toEqual(['probe']);
+    });
+});
+
+describe('runHandlerGates', () => {
+    it.each([
+        { handler: 'a gated handler', gates: [defineGate('probe', () => {})], built: 1 },
+        { handler: 'a handler without gates', gates: undefined, built: 0 }
+    ])('builds the gate context $built times for $handler', async ({ gates, built }) => {
+        const handler = {};
+        if (gates) Reflect.defineMetadata(GatedMetadataKey, gates, handler);
+        const context = vi.fn(() => ctx);
+
+        await runHandlerGates(handler, context);
+
+        expect(context).toHaveBeenCalledTimes(built);
     });
 });

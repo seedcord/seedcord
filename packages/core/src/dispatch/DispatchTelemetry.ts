@@ -68,8 +68,8 @@ export class DispatchTelemetry {
             durationMs,
             queuedMs: this.queuedMs
         });
-        logger().trace(
-            `${paint.sky.bold(dispatch.routeId)} ${outcome} ${paint.mute('in')} ${Math.round(durationMs)}ms`
+        logger().traceLazy(
+            () => `${paint.sky.bold(dispatch.routeId)} ${outcome} ${paint.mute('in')} ${Math.round(durationMs)}ms`
         );
     }
 

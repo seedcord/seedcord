@@ -120,19 +120,26 @@ export abstract class DispatchRun<Result extends DispatchResult, Middleware exte
         if (failed) throw new StepFailure(failed);
     }
 
-    protected members(): Promise<void> {
+    // a plugin's aroundDispatch gets every phase, even one without work
+    private skips(hasWork: boolean): boolean {
+        return !hasWork && !this.scope.core[HostPlugins].around.hooksDispatch;
+    }
+
+    protected async members(): Promise<void> {
         const { core, dispatch, origin } = this.scope;
-        return this.phase(
+        if (this.skips(core[HostPlugins].hasMembers)) return;
+        await this.phase(
             'members',
             () => core[HostPlugins].buildMembers(dispatch, origin),
             () => 'dispatchMembers'
         );
     }
 
-    protected middleware(steps: readonly MiddlewareStep<Middleware>[]): Promise<void> {
+    protected async middleware(steps: readonly MiddlewareStep<Middleware>[]): Promise<void> {
+        if (this.skips(steps.length > 0)) return;
         const { core, dispatch } = this.scope;
         let running = '';
-        return this.phase(
+        await this.phase(
             'middleware',
             async () => {
                 for (const entry of steps) {

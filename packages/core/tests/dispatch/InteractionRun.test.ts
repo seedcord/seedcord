@@ -6,9 +6,11 @@ import { defineGate } from '#gates/Gate';
 import { DispatchContext } from '#src/dispatch/DispatchContext';
 import { InteractionRun } from '#src/dispatch/InteractionRun';
 import { GatedMetadataKey, InteractionKind } from '#src/metadataKeys';
+import { Plugin } from '#src/plugin/Plugin';
 import { Silence } from '#stops/Silence';
 import { TestSender } from '#tests/reply/helpers';
 import { interactionRunConfig } from '#tests/utils/interactionRunConfig';
+import { TestPluginHost } from '#tests/utils/TestPluginHost';
 
 import type { GateContextBase } from '#gates/Gate';
 import type { InteractionRunConfig } from '#src/dispatch/InteractionRun';
@@ -89,6 +91,29 @@ describe('InteractionRun', () => {
             ['interactionDispatching', config.dispatch.id],
             ['interactionDispatched', config.dispatch.id]
         ]);
+    });
+
+    it("builds a plugin's dispatch members when the plugin doesn't have aroundDispatch", async () => {
+        const build = vi.fn(() => undefined);
+        class Adds extends Plugin {
+            public override readonly dispatchMembers = { added: build };
+        }
+        class Done {
+            execute = vi.fn();
+        }
+        const host = new TestPluginHost();
+        host.attach('adds', Adds);
+
+        await new InteractionRun(
+            interactionRunConfig(
+                InteractionKind.Autocomplete,
+                Done,
+                { responder: { clear: vi.fn() }, handler: () => new Done() },
+                host
+            )
+        ).run();
+
+        expect(build).toHaveBeenCalledOnce();
     });
 
     it('clears the choices when an autocomplete handler throws a Silence', async () => {

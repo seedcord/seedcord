@@ -45,8 +45,9 @@ export class WriteAttempt {
         });
 
         // after publish so a throwing sink doesn't reach the publish above
-        logger().trace(
-            `${paint.sky.bold(dispatch.routeId)} ${report.method} ${report.outcome} ${paint.mute('in')} ${Math.round(durationMs)}ms`
+        logger().traceLazy(
+            () =>
+                `${paint.sky.bold(dispatch.routeId)} ${report.method} ${report.outcome} ${paint.mute('in')} ${Math.round(durationMs)}ms`
         );
     }
 }
