@@ -45,8 +45,8 @@ export function requireCategory(
     world: World,
     guild: GuildState,
     { type, parent_id: id }: { readonly type: ChannelType; readonly parent_id?: string | null | undefined }
-): void {
-    if (!id) return;
+): ChannelState | undefined {
+    if (!id) return undefined;
     const refuse = (code: string, message: string): Refusal => Refusal.invalidField('parent_id', code, message);
     const parent = world.channels.get(id);
     if (parent?.guild_id !== guild.id) throw refuse('CHANNEL_PARENT_INVALID', 'Category does not exist');
@@ -58,9 +58,20 @@ export function requireCategory(
         .values()
         .filter(({ parent_id: parentId }) => parentId === id)
         .toArray();
-    if (inside.length < MAX_IN_CATEGORY) return;
+    if (inside.length < MAX_IN_CATEGORY) return parent;
     const message = `Maximum number of channels in category reached (${String(MAX_IN_CATEGORY)})`;
     throw refuse('CHANNEL_PARENT_MAX_CHANNELS', message);
+}
+
+// don't call this if parent_id is the same as before because Discord then checks less
+export function requirePlace(world: World, guild: GuildState, channel: Parameters<typeof requireCategory>[2]): void {
+    const category = requireCategory(world, guild, channel);
+    if (!category) {
+        world.caller.requireInGuild(guild, 'ManageChannels');
+        return;
+    }
+    const missing = world.caller.missingIn(category, 'ManageChannels');
+    if (missing.length > 0) throw Refusal.forbidden(world.caller.explainInChannel(category, missing));
 }
 
 export function requireAtMost(field: string, value: number | null | undefined, max: number): void {

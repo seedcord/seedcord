@@ -7,9 +7,8 @@ import { fileFlows } from './fileFlows';
 import { mentionFlows } from './mentionFlows';
 
 import type { Ids } from './refusals';
+import type { Step } from './runFlow';
 
-type AnsweredId = string;
-export type Step = (method: string, path: string, body?: object, file?: File) => Promise<AnsweredId>;
 export type Flow = (step: Step, ids: Ids) => Promise<unknown>;
 
 const V2 = MessageFlags.IsComponentsV2;

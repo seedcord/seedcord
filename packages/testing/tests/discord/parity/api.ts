@@ -52,7 +52,8 @@ export class Server {
     }
 
     public async cleanUp(): Promise<void> {
-        for (const path of this.created) await this.call('DELETE', path);
+        // newest first because the bot can need a role to see a channel
+        for (const path of this.created.toReversed()) await this.call('DELETE', path);
     }
 }
 

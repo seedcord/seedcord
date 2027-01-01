@@ -80,7 +80,7 @@ export class RouteContext {
     // Discord answers with an empty list when the bot can't read the history
     public history(request: ApiRequest): MessageState[] {
         const channel = this.channel(request);
-        const missing = this.world.missingIn(channel, this.world.caller.user.id, ['ReadMessageHistory']);
+        const missing = this.world.caller.missingIn(channel, 'ReadMessageHistory');
         return missing.length > 0 ? [] : this.world.messagesIn(channel);
     }
 

@@ -6,10 +6,11 @@ Record first, then write the rule, because guesses about Discord are often wrong
 
 ## What you need
 
-Ask the maintainer before you record. You need a bot token and two servers from them:
+Ask the maintainer before you record. You need a bot token and up to three servers from them:
 
 - In `PARITY_ADMIN_GUILD`, the bot is an admin. The recorder creates channels and roles there. The bot can't have any commands in that server because the recorder would delete them. If the bot has one there, the recorder stops before it changes anything.
 - In `PARITY_LIMITED_GUILD`, the bot has few permissions. Only read things there, or send requests that Discord will refuse.
+- In `PARITY_MANAGER_GUILD`, the bot isn't an admin, and its role has Manage Channels, Manage Roles, and Manage Webhooks. Only `permissions.test.ts` needs this server. The recorder takes the bot's permissions away in the channels that it creates because Discord doesn't check them for an admin.
 
 Give the token to Node with `--env-file`, so it's never in your commands or their output. That file has to have it as `DISCORD_BOT_TOKEN`.
 
@@ -24,8 +25,8 @@ Give the token to Node with `--env-file`, so it's never in your commands or thei
 
 ## How to record
 
-1. Add your case. Put a single request that Discord might refuse in `refusals.ts`. Put a series of requests in the `*Flows.ts` file that fits.
-2. Record only your new case. Run this in `packages/testing`:
+1. Add your case. Put a single request that Discord might refuse in `refusals.ts`. Put a series of requests in the `*Flows.ts` file that fits. If the bot has to be without a permission, use `permissionFlows.ts`.
+2. Record only your new case. For one in `permissionFlows.ts`, set `PARITY_MANAGER_GUILD` in place of the other two servers. Run this in `packages/testing`:
 
     ```sh
     RECORD_DISCORD=1 PARITY_ADMIN_GUILD=<id> PARITY_LIMITED_GUILD=<id> node --env-file=<the bot's .env> \

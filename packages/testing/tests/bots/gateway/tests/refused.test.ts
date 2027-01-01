@@ -144,10 +144,10 @@ describe('the error for a request that Discord refuses', () => {
                 body: [{ id: guild.general.id, parent_id: parent }]
             });
 
-        await expect(move(tickets.id)).rejects.toThrow('Missing Access');
+        await expect(move(tickets.id)).rejects.toThrow('Missing Permissions');
         discord.expectError(/needs ManageChannels in #general\..*guild\.bot\.grant\('ManageChannels'\)/);
         guild.general.allow(guild.bot, 'ManageChannels');
-        await expect(move(tickets.id)).rejects.toThrow('Missing Access');
+        await expect(move(tickets.id)).rejects.toThrow('Missing Permissions');
         discord.expectError('needs ManageChannels in #tickets.');
     });
 

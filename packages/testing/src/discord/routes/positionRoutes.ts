@@ -1,10 +1,9 @@
 import { HttpStatus } from '@seedcord/utils/internal/http';
-import { ChannelType, GatewayDispatchEvents, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
+import { ChannelType, GatewayDispatchEvents, RESTJSONErrorCodes } from 'discord-api-types/v10';
 
-import { requireCategory } from '#src/discord/channelRules';
+import { requirePlace } from '#src/discord/channelRules';
 import { requireChangedOverwrites } from '#src/discord/overwrites';
 import { rolePayload } from '#src/discord/payloads';
-import { hasAll } from '#src/discord/permissions';
 import { Refusal } from '#src/discord/Refusal';
 import { compareRoles } from '#src/discord/roles';
 import { requestBody } from '#src/discord/spec/requestBody';
@@ -45,8 +44,9 @@ export function positionRoutes(context: RouteContext): Route[] {
                 const wanted = channel.type === ChannelType.GuildCategory ? undefined : sent.parent_id;
                 const parentId = wanted === undefined ? channel.parent_id : wanted;
                 const parent = world.channels.get(parentId ?? '');
-                const copied = sent.lock_permissions ? parent?.permission_overwrites : undefined;
                 const changesParent = parentId !== channel.parent_id;
+                // Discord ignores lock_permissions unless parent_id changes
+                const copied = changesParent && sent.lock_permissions ? parent?.permission_overwrites : undefined;
                 return [{ position: sent.position, channel, parentId, parent, changesParent, copied }];
             });
             if (moves.filter(({ changesParent }) => changesParent).length > 1) {
@@ -90,30 +90,20 @@ export function positionRoutes(context: RouteContext): Route[] {
 }
 
 // https://docs.discord.com/developers/resources/guild#modify-guild-channel-positions
-function requireMovable(world: World, guild: GuildState, move: ChannelMove): void {
-    requirePlaceable(world, guild, move);
-    if (move.copied) requireChangedOverwrites(world, move.channel, move.copied);
-}
-
-function requirePlaceable(
+function requireMovable(
     world: World,
     guild: GuildState,
-    { channel, parentId, parent, changesParent }: ChannelMove
+    { channel, parentId, parent, changesParent, copied }: ChannelMove
 ): void {
     const { caller } = world;
-    const canManage = (place: ChannelState): boolean =>
-        world.missingIn(place, caller.user.id, ['ManageChannels']).length === 0;
-    const canPlace = parent ? canManage(parent) : hasAll(caller.permissions(guild), PermissionFlagsBits.ManageChannels);
-    if (!changesParent) {
-        if (!canPlace) caller.requireInGuild(guild, 'ManageChannels');
+    if (changesParent) {
+        caller.requireInChannel(channel, 'ManageChannels');
+        requirePlace(world, guild, { type: channel.type, parent_id: parentId });
+        if (copied) requireChangedOverwrites(world, channel, copied);
         return;
     }
-    requireCategory(world, guild, { type: channel.type, parent_id: parentId });
-    const canMove = canManage(channel);
-    if (canPlace && canMove) return;
-    const lacking = canMove ? parent : channel;
-    const needs = `${caller.label} needs ManageChannels in ${lacking ? `#${lacking.name}` : guild.name}.`;
-    throw Refusal.missingAccess(caller.explain(needs, ['ManageChannels'], guild));
+    const managesCategory = parent && caller.missingIn(parent, 'ManageChannels').length === 0;
+    if (!managesCategory) caller.requireInGuild(guild, 'ManageChannels');
 }
 
 function moveChannel(world: World, { channel, parentId, changesParent, position, copied }: ChannelMove): void {

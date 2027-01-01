@@ -212,12 +212,12 @@ describe('a request that moves channels', () => {
         const mine = world.addChannel(guild, 'mine', GuildCategory, managed);
         const other = world.addChannel(guild, 'other', GuildCategory);
         const ticket = world.addChannel(guild, 'ticket', GuildText, { parent_id: mine.id });
-        const missingAccess = { code: RESTJSONErrorCodes.MissingAccess };
+        Object.assign(ticket, managed);
 
         for (const parent of [other.id, null]) {
-            await expect(move(server, { id: ticket.id, parent_id: parent })).resolves.toMatchObject(missingAccess);
+            await expect(move(server, { id: ticket.id, parent_id: parent })).resolves.toMatchObject(refused);
         }
-        await expect(move(server, { id: server.general, parent_id: mine.id })).resolves.toMatchObject(missingAccess);
+        await expect(move(server, { id: server.general, parent_id: mine.id })).resolves.toMatchObject(refused);
         server.grant('ManageChannels');
         await expect(move(server, { id: ticket.id, parent_id: other.id })).resolves.toMatchObject({ status: 204 });
     });

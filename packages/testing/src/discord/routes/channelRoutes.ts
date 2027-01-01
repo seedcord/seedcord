@@ -4,7 +4,7 @@ import { omit } from 'es-toolkit/object/omit';
 import { pick } from 'es-toolkit/object/pick';
 
 import { channelName } from '#src/discord/channelName';
-import { requireCategory, requireChannelLimits, requireTypeChange } from '#src/discord/channelRules';
+import { requireChannelLimits, requirePlace, requireTypeChange } from '#src/discord/channelRules';
 import {
     requireChangedOverwrites,
     requireNewOverwrites,
@@ -74,7 +74,7 @@ export function channelRoutes(context: RouteContext): Route[] {
             requireChannelLimits(newType, body);
             requireRoomForChannel(world, guild);
             requireNewOverwrites(world, guild, fields.permission_overwrites ?? []);
-            requireCategory(world, guild, { type: newType, parent_id: fields.parent_id });
+            requirePlace(world, guild, { type: newType, parent_id: fields.parent_id });
             // with an empty list, Discord still copies the category's overwrites
             const own = body.permission_overwrites?.length ? fields : omit(fields, ['permission_overwrites']);
             const channel = world.addChannel(guild, name, newType, own);
@@ -97,7 +97,8 @@ export function channelRoutes(context: RouteContext): Route[] {
             requireTypeChange(channel, type);
             requireChannelLimits(type, body);
             if (overwrites) requireChangedOverwrites(world, channel, overwrites);
-            if (parentId !== channel.parent_id) requireCategory(world, guild, { type, parent_id: parentId });
+            const changesParent = parentId !== undefined && parentId !== channel.parent_id;
+            if (changesParent) requirePlace(world, guild, { type, parent_id: parentId });
             Object.assign(channel, changes, { type, settings: { ...channel.settings, ...settingsIn(body) } });
             if (body.name) channel.name = channelName(type, body.name);
             world.gatewayChannels.emit(GatewayDispatchEvents.ChannelUpdate, channel);
@@ -112,7 +113,9 @@ export function channelRoutes(context: RouteContext): Route[] {
         }),
         route('POST', '/channels/:channel/typing', (request) => {
             const channel = context.channel(request);
-            world.caller.requireInChannel(channel, sendPermission(channel));
+            const missing = world.caller.missingIn(channel, sendPermission(channel));
+            // Discord sends 50001 here. for a message, it's 50013
+            if (missing.length > 0) throw Refusal.missingAccess(world.caller.explainInChannel(channel, missing));
         }),
 
         route('PUT', '/channels/:channel/permissions/:target', (request) => {

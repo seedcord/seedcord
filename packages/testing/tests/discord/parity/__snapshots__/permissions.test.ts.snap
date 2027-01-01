@@ -1,0 +1,1050 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`copying a category's permissions 1`] = `
+[
+  {
+    "GET /users/@me": {
+      "body": "<user <id 2>>",
+      "status": 200,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 3>",
+        "name": "testing-parity",
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "1024",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "type": 4,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 4>",
+        "name": "testing-parity",
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "1024",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "type": 4,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 5>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": "<id 3>",
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "562949953422336",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "PUT /channels/<id 3>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 4>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "GET /channels/<id 5>": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 5>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": "<id 3>",
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "562949953422336",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "GET /channels/<id 5>": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 5>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": "<id 4>",
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "1024",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "2048",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+]
+`;
+
+exports[`moving a channel into a category that the bot can't see 1`] = `
+[
+  {
+    "GET /users/@me": {
+      "body": "<user <id 2>>",
+      "status": 200,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/roles": {
+      "body": {
+        "color": 0,
+        "colors": {
+          "primary_color": 0,
+          "secondary_color": null,
+          "tertiary_color": null,
+        },
+        "description": null,
+        "flags": 0,
+        "hoist": false,
+        "icon": null,
+        "id": "<id 3>",
+        "managed": false,
+        "mentionable": false,
+        "name": "testing-parity",
+        "permissions": "0",
+        "position": 1,
+        "unicode_emoji": null,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PUT /guilds/<id 1>/members/<id 2>/roles/<id 3>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 4>",
+        "name": "testing-parity",
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 3>",
+            "type": 0,
+          },
+          {
+            "allow": "0",
+            "deny": "1024",
+            "id": "<id 1>",
+            "type": 0,
+          },
+        ],
+        "position": "<position>",
+        "type": 4,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 5>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "562949953422336",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /guilds/<id 1>/members/<id 2>/roles/<id 3>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /channels/<id 5>": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 5>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": "<id 4>",
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "562949953422336",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PUT /guilds/<id 1>/members/<id 2>/roles/<id 3>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+]
+`;
+
+exports[`moving a channel that the bot can't see 1`] = `
+[
+  {
+    "GET /users/@me": {
+      "body": "<user <id 2>>",
+      "status": 200,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/roles": {
+      "body": {
+        "color": 0,
+        "colors": {
+          "primary_color": 0,
+          "secondary_color": null,
+          "tertiary_color": null,
+        },
+        "description": null,
+        "flags": 0,
+        "hoist": false,
+        "icon": null,
+        "id": "<id 3>",
+        "managed": false,
+        "mentionable": false,
+        "name": "testing-parity",
+        "permissions": "0",
+        "position": 1,
+        "unicode_emoji": null,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PUT /guilds/<id 1>/members/<id 2>/roles/<id 3>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 4>",
+        "name": "testing-parity",
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "1024",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "type": 4,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 5>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 3>",
+            "type": 0,
+          },
+          {
+            "allow": "0",
+            "deny": "562949953422336",
+            "id": "<id 1>",
+            "type": 0,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /guilds/<id 1>/members/<id 2>/roles/<id 3>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "code": 50001,
+      "status": 403,
+    },
+  },
+  {
+    "PATCH /channels/<id 5>": {
+      "code": 50001,
+      "status": 403,
+    },
+  },
+  {
+    "PUT /guilds/<id 1>/members/<id 2>/roles/<id 3>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+]
+`;
+
+exports[`moving a channel without ManageChannels 1`] = `
+[
+  {
+    "GET /users/@me": {
+      "body": "<user <id 2>>",
+      "status": 200,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 3>",
+        "name": "testing-parity",
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "1024",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "type": 4,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 4>",
+        "name": "testing-parity",
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "1024",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "type": 4,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 5>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": "<id 3>",
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "562949953422336",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "PUT /channels/<id 5>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 5>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 5>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "code": 50013,
+      "status": 403,
+    },
+  },
+  {
+    "PUT /channels/<id 5>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 5>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /channels/<id 5>": {
+      "code": 50013,
+      "status": 403,
+    },
+  },
+  {
+    "PUT /channels/<id 5>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 3>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 3>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 3>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 3>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 3>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /channels/<id 5>": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 5>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": "<id 4>",
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "562949953422336",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PUT /channels/<id 3>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 4>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 4>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 4>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "code": 50013,
+      "status": 403,
+    },
+  },
+  {
+    "PUT /channels/<id 4>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 4>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /channels/<id 5>": {
+      "code": 50013,
+      "status": 403,
+    },
+  },
+  {
+    "PUT /channels/<id 4>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PATCH /guilds/<id 1>/channels": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 4>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "code": 50013,
+      "status": 403,
+    },
+  },
+  {
+    "PUT /channels/<id 4>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+]
+`;
+
+exports[`the bot's own webhook without ManageWebhooks 1`] = `
+[
+  {
+    "GET /users/@me": {
+      "body": "<user <id 2>>",
+      "status": 200,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 3>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "562949953422336",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "POST /channels/<id 3>/webhooks": {
+      "body": {
+        "application_id": "<id 2>",
+        "avatar": null,
+        "channel_id": "<id 3>",
+        "guild_id": "<id 1>",
+        "id": "<id 4>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 2>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PUT /channels/<id 3>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "GET /webhooks/<id 4>": {
+      "body": {
+        "application_id": "<id 2>",
+        "avatar": null,
+        "channel_id": "<id 3>",
+        "guild_id": "<id 1>",
+        "id": "<id 4>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 2>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "GET /channels/<id 3>/webhooks": {
+      "code": 50013,
+      "status": 403,
+    },
+  },
+  {
+    "PATCH /webhooks/<id 4>": {
+      "code": 50013,
+      "status": 403,
+    },
+  },
+  {
+    "DELETE /webhooks/<id 4>": {
+      "code": 50013,
+      "status": 403,
+    },
+  },
+]
+`;
+
+exports[`typing without the permission to send 1`] = `
+[
+  {
+    "GET /users/@me": {
+      "body": "<user <id 2>>",
+      "status": 200,
+    },
+  },
+  {
+    "POST /guilds/<id 1>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 3>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "562949953422336",
+            "id": "<id 1>",
+            "type": 0,
+          },
+          {
+            "allow": "1024",
+            "deny": "0",
+            "id": "<id 2>",
+            "type": 1,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "POST /channels/<id 3>/threads": {
+      "body": {
+        "bitrate": 64000,
+        "flags": 0,
+        "guild_id": "<id 1>",
+        "id": "<id 4>",
+        "last_message_id": null,
+        "member": {
+          "flags": 1,
+          "id": "<id 4>",
+          "join_timestamp": "<time>",
+          "user_id": "<id 2>",
+        },
+        "member_count": 1,
+        "message_count": 0,
+        "name": "testing-parity",
+        "owner_id": "<id 2>",
+        "parent_id": "<id 3>",
+        "rate_limit_per_user": 0,
+        "rtc_region": null,
+        "thread_metadata": {
+          "archive_timestamp": "<time>",
+          "archived": false,
+          "auto_archive_duration": 4320,
+          "create_timestamp": "<time>",
+          "locked": false,
+        },
+        "total_message_sent": 0,
+        "type": 11,
+        "user_limit": 0,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "PUT /channels/<id 3>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /channels/<id 3>/typing": {
+      "code": 50001,
+      "status": 403,
+    },
+  },
+  {
+    "POST /channels/<id 4>/typing": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "PUT /channels/<id 3>/permissions/<id 2>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /channels/<id 3>/typing": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /channels/<id 4>/typing": {
+      "code": 50001,
+      "status": 403,
+    },
+  },
+]
+`;

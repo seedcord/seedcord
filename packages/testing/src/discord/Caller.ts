@@ -46,6 +46,10 @@ export class Caller {
         return this.world.canSee(channel, this.user.id);
     }
 
+    public missingIn(channel: ChannelState, ...names: PermissionName[]): PermissionName[] {
+        return this.world.missingIn(channel, this.user.id, names);
+    }
+
     // only bots have intents
     public requireMembersIntent(): void {
         if (this.isBot) this.world.intents.requireMembers();
@@ -57,19 +61,22 @@ export class Caller {
     }
 
     public requireInChannel(channel: ChannelState, ...names: PermissionName[]): void {
-        const missing = this.world.missingIn(channel, this.user.id, ['ViewChannel', ...names]);
+        const missing = this.missingIn(channel, 'ViewChannel', ...names);
         if (missing.length === 0) return;
         const guild = this.world.guildOf(channel);
         if (guild) this.member(guild); // throws a clearer error for someone who isn't in the server
         if (!missing.includes('ViewChannel')) {
             if (!guild) throw Refusal.notInDm();
-            const needs = `${this.label} needs ${missing.join(', ')} in #${channel.name}.`;
-            throw Refusal.forbidden(this.explain(needs, missing, guild));
+            throw Refusal.forbidden(this.explainInChannel(channel, missing));
         }
-        const needs = `${this.label} needs ViewChannel in #${channel.name}.`;
         throw Refusal.missingAccess(
-            notInPrivateThread(this.label, channel) ?? this.explain(needs, ['ViewChannel'], guild)
+            notInPrivateThread(this.label, channel) ?? this.explainInChannel(channel, ['ViewChannel'])
         );
+    }
+
+    public explainInChannel(channel: ChannelState, missing: readonly PermissionName[]): string {
+        const needs = `${this.label} needs ${missing.join(', ')} in #${channel.name}.`;
+        return this.explain(needs, missing, this.world.guildOf(channel));
     }
 
     public explain(needs: string, names: readonly PermissionName[], guild: GuildState | undefined): string {

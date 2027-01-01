@@ -124,7 +124,9 @@ export function channelPermissions(guild: GuildState, member: MemberState, chann
     apply(overwrites.filter(({ id, type }) => type === OverwriteType.Role && member.roles.includes(id)));
     apply(overwrites.filter(({ id, type }) => type === OverwriteType.Member && id === member.user.id));
 
-    if (!hasAll(bits, PermissionFlagsBits.ViewChannel)) return NO_PERMISSIONS;
+    // Discord lets a bot move a channel into a category that it can't see
+    const isCategory = channel.type === ChannelType.GuildCategory;
+    if (!isCategory && !hasAll(bits, PermissionFlagsBits.ViewChannel)) return NO_PERMISSIONS;
     // https://docs.discord.com/developers/topics/permissions#implicit-permissions
     if (isVoice(channel) && !hasAll(bits, PermissionFlagsBits.Connect)) return PermissionFlagsBits.ViewChannel;
     return timeoutEnd(member) ? bits & TIMED_OUT : bits;

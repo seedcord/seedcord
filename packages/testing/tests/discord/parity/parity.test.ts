@@ -5,10 +5,10 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { fakeServer, idOf, realServer } from './api';
 import { flows } from './flows';
 import { badCommands, badMessages, commandPath, forbidden, unknowns } from './refusals';
+import { runFlow } from './runFlow';
 import { Summary } from './summary';
 
 import type { Server } from './api';
-import type { Step } from './flows';
 import type { Call, Ids } from './refusals';
 
 const ADMINISTRATOR = 1n << 3n;
@@ -50,18 +50,8 @@ describe('without the permission', () => {
 
 describe('a flow', () => {
     test.for(Object.entries(flows))('%s', async ([, run]) => {
-        const summary = new Summary();
-        summary.clean([adminIds.application, adminIds.guild, adminIds.channel]);
-        const answers: Record<string, object>[] = [];
-        const step: Step = async (method, path, body, file) => {
-            const answer = await admin.call(method, path, body, file);
-            answers.push({ [`${method} ${String(summary.clean(path))}`]: summary.answer(answer) });
-            const [first] = [answer.body].flat();
-            const hasId = answer.status < 300 && typeof first === 'object' && first !== null && 'id' in first;
-            return hasId ? String(first.id) : '';
-        };
-        await run(step, adminIds);
-        expect(answers).toMatchSnapshot();
+        const known = [adminIds.application, adminIds.guild, adminIds.channel];
+        expect(await runFlow(admin, known, (step) => run(step, adminIds))).toMatchSnapshot();
     });
 });
 
