@@ -1,5 +1,5 @@
 import { codeBlock } from '@seedcord/ui/cards';
-import { range } from 'es-toolkit';
+import { range } from 'es-toolkit/math/range';
 
 import { discordMarkdown } from './discordMarkdown';
 import { foldSets, nameTexts } from './foldSets';

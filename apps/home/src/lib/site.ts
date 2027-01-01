@@ -1,6 +1,6 @@
 import { OG_SIZE } from '@seedcord/ui/cards';
 import { HOME } from '@seedcord/ui/site';
-import { upperFirst } from 'es-toolkit';
+import { upperFirst } from 'es-toolkit/string/upperFirst';
 
 export { DISCORD_URL } from '@seedcord/brand';
 export { AUTHOR_GITHUB_URL, AUTHOR_URL, GUIDE_URL, NPM_ORG_URL, REPO_URL } from '@seedcord/ui/site';

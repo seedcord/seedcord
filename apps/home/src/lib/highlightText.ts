@@ -1,4 +1,4 @@
-import { compact } from 'es-toolkit';
+import { compact } from 'es-toolkit/array/compact';
 
 interface Marks {
     root: Element;

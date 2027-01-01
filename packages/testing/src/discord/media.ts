@@ -1,7 +1,8 @@
 import { posix } from 'node:path';
 
 import { ComponentType } from 'discord-api-types/v10';
-import { omit, pick } from 'es-toolkit';
+import { omit } from 'es-toolkit/object/omit';
+import { pick } from 'es-toolkit/object/pick';
 
 import { objectsIn, walkComponents } from './components';
 import { REFERENCE } from './fileNames';

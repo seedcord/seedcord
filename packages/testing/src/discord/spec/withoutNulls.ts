@@ -1,4 +1,7 @@
-import { isNull, isPlainObject, mapValues, omitBy } from 'es-toolkit';
+import { mapValues } from 'es-toolkit/object/mapValues';
+import { omitBy } from 'es-toolkit/object/omitBy';
+import { isNull } from 'es-toolkit/predicate/isNull';
+import { isPlainObject } from 'es-toolkit/predicate/isPlainObject';
 
 import type { z } from 'zod';
 

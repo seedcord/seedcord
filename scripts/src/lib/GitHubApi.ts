@@ -1,7 +1,7 @@
 import { RequestError } from '@octokit/request-error';
 import { Octokit } from '@octokit/rest';
 import { HttpStatus } from '@seedcord/utils/internal/http';
-import { limitAsync } from 'es-toolkit';
+import { limitAsync } from 'es-toolkit/promise/limitAsync';
 
 import type { RestEndpointMethodTypes } from '@octokit/rest';
 

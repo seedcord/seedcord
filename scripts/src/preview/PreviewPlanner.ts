@@ -1,4 +1,4 @@
-import { delay } from 'es-toolkit';
+import { delay } from 'es-toolkit/promise/delay';
 
 import { PREVIEW_APPS } from '#src/preview/PreviewSite';
 

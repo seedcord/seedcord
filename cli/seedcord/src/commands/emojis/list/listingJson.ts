@@ -1,5 +1,5 @@
 import { posixRelative } from '@seedcord/utils/internal';
-import { pick } from 'es-toolkit';
+import { pick } from 'es-toolkit/object/pick';
 
 import type { EmojiState } from '#commands/emojis/readEmojis';
 import type { EmojiFile } from '@seedcord/utils/internal';

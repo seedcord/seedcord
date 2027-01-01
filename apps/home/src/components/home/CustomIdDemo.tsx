@@ -2,7 +2,7 @@
 
 import { CustomId } from '@seedcord/custom-id';
 import { Icon, Input, SegmentedControl, cn, tw } from '@seedcord/ui';
-import { attempt } from 'es-toolkit';
+import { attempt } from 'es-toolkit/util/attempt';
 import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 

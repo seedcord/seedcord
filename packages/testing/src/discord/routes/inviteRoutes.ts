@@ -1,5 +1,5 @@
 import { ChannelType, GatewayDispatchEvents, InviteType, PermissionFlagsBits } from 'discord-api-types/v10';
-import { isMatch } from 'es-toolkit/compat';
+import isMatch from 'es-toolkit/compat/isMatch';
 
 import { requireAtMost } from '#src/discord/channelRules';
 import { findInvite, workingInvites } from '#src/discord/invites';

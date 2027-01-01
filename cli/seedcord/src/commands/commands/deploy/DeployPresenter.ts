@@ -1,7 +1,7 @@
 import { unlessCancelled } from '@seedcord/cli-prompts';
 import { GLOBAL_ID, skippedNote } from '@seedcord/core/internal';
 import { paint } from '@seedcord/errors';
-import { sumBy } from 'es-toolkit';
+import { sumBy } from 'es-toolkit/math/sumBy';
 
 import { commandLabel } from '#commands/commands/commandRows';
 import { plural } from '#core/format';

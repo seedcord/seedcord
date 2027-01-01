@@ -1,4 +1,4 @@
-import { clamp } from 'es-toolkit';
+import { clamp } from 'es-toolkit/math/clamp';
 import { useState } from 'react';
 
 export interface ScrollApi<Item> {

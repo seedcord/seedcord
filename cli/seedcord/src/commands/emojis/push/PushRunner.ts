@@ -2,7 +2,7 @@ import { stat } from 'node:fs/promises';
 
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordRangeError, throwSingleOrAggregate } from '@seedcord/errors/internal';
-import { partition } from 'es-toolkit';
+import { partition } from 'es-toolkit/array/partition';
 
 import { unknownName } from '#commands/emojis/EmojiDiff';
 import { rejectionOf } from '#commands/emojis/EmojiSession';

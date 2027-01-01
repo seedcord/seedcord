@@ -1,5 +1,5 @@
 import { HttpStatus } from '@seedcord/utils/internal/http';
-import { pick } from 'es-toolkit';
+import { pick } from 'es-toolkit/object/pick';
 import { z } from 'zod';
 
 import { applicationPayload } from '#src/discord/application';

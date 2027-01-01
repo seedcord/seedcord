@@ -1,4 +1,5 @@
-import { keyBy, mapValues } from 'es-toolkit';
+import { keyBy } from 'es-toolkit/array/keyBy';
+import { mapValues } from 'es-toolkit/object/mapValues';
 
 export const PREVIEW_APPS = [
     {

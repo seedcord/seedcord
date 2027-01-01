@@ -1,4 +1,4 @@
-import { isPlainObject } from 'es-toolkit';
+import { isPlainObject } from 'es-toolkit/predicate/isPlainObject';
 import { z } from 'zod';
 
 import { broken } from '#src/discord/schemas/problems';

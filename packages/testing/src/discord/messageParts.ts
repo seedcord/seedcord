@@ -1,5 +1,5 @@
 import { EmbedType, MessageReferenceType, MessageType, PollLayoutType } from 'discord-api-types/v10';
-import { pick } from 'es-toolkit';
+import { pick } from 'es-toolkit/object/pick';
 
 import type { ChannelState } from './state';
 import type {

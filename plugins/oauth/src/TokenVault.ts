@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
-import { once } from 'es-toolkit';
+import { once } from 'es-toolkit/function/once';
 
 import type { OAuthScope } from './UserCalls';
 import type { EpochMs } from '@seedcord/types';

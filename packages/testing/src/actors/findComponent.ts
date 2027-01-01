@@ -1,6 +1,6 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
-import { partition } from 'es-toolkit';
+import { partition } from 'es-toolkit/array/partition';
 
 import { isSelectMenu, walkComponents } from '#src/discord/components';
 

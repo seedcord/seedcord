@@ -1,6 +1,6 @@
 import { paint } from '@seedcord/errors';
 import { displayPath } from '@seedcord/errors/internal';
-import { partition } from 'es-toolkit';
+import { partition } from 'es-toolkit/array/partition';
 
 import { settleStep } from '#commands/emojis/outcome';
 import { approved, picked } from '#commands/emojis/prompts';

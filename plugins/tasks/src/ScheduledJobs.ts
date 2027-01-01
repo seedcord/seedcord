@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import { paint } from '@seedcord/errors';
-import { clamp, once } from 'es-toolkit';
+import { once } from 'es-toolkit/function/once';
+import { clamp } from 'es-toolkit/math/clamp';
 
 import type { LoadedTask } from './TaskRegistry';
 import type { TaskRunner } from './TaskRunner';

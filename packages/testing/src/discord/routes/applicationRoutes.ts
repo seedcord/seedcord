@@ -1,4 +1,4 @@
-import { omit } from 'es-toolkit';
+import { omit } from 'es-toolkit/object/omit';
 
 import { APPLICATION_SETTINGS, applicationPayload } from '#src/discord/application';
 import { hasEnded } from '#src/discord/Entitlements';

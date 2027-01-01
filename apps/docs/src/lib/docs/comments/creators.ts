@@ -1,4 +1,4 @@
-import { escape as escapeHtml } from 'es-toolkit';
+import { escape as escapeHtml } from 'es-toolkit/string/escape';
 
 import type { CommentParagraph, FormatContext } from '#lib/docs/types';
 import type { VersionedDocsEngine } from '@seedcord/docs-engine';

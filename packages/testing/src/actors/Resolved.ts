@@ -1,4 +1,5 @@
-import { isEmptyObject, omit } from 'es-toolkit';
+import { omit } from 'es-toolkit/object/omit';
+import { isEmptyObject } from 'es-toolkit/predicate/isEmptyObject';
 
 import { interactionMemberPayload } from '#src/discord/payloads';
 import { setupProblem } from '#src/setupProblem';

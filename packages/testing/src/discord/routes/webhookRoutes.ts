@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 import { ChannelType, GatewayDispatchEvents, RESTJSONErrorCodes, WebhookType } from 'discord-api-types/v10';
-import { omit } from 'es-toolkit';
+import { omit } from 'es-toolkit/object/omit';
 
 import { bytesIn, isAccepted } from '#src/discord/images';
 import { isThread } from '#src/discord/permissions';

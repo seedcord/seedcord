@@ -1,7 +1,8 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, SeedcordRangeError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { asError, isPlainObject } from '@seedcord/utils/internal';
-import { delay, random } from 'es-toolkit';
+import { random } from 'es-toolkit/math/random';
+import { delay } from 'es-toolkit/promise/delay';
 
 import type { KvEvent } from './KvEvent';
 import type { KvVersionedDriver } from '@seedcord/types';

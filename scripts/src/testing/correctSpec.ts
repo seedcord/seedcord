@@ -1,5 +1,9 @@
-import { cloneDeepWith, isPlainObject } from 'es-toolkit';
-import { get, isMatch, isObject, set } from 'es-toolkit/compat';
+import get from 'es-toolkit/compat/get';
+import isMatch from 'es-toolkit/compat/isMatch';
+import isObject from 'es-toolkit/compat/isObject';
+import set from 'es-toolkit/compat/set';
+import { cloneDeepWith } from 'es-toolkit/object/cloneDeepWith';
+import { isPlainObject } from 'es-toolkit/predicate/isPlainObject';
 
 export type Schema = Record<string, unknown>;
 type Operation = Partial<

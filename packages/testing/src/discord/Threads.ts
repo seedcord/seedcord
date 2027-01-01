@@ -7,7 +7,7 @@ import {
     RESTJSONErrorCodes,
     ThreadAutoArchiveDuration
 } from 'discord-api-types/v10';
-import { omitBy } from 'es-toolkit';
+import { omitBy } from 'es-toolkit/object/omitBy';
 
 import { channelName } from './channelName';
 import { knownTags, requireRoomForPin, requireTag } from './channelRules';

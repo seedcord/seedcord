@@ -1,5 +1,5 @@
 import { embedding } from '@seedcord/docs-search';
-import { chunk } from 'es-toolkit';
+import { chunk } from 'es-toolkit/array/chunk';
 
 import type { CloudflareApi } from '#src/lib/CloudflareApi';
 

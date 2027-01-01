@@ -4,7 +4,7 @@ import { SeedcordError } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
 import { HostAugmentTarget } from '@seedcord/types/internal';
 import { GatewayIntentBits } from 'discord-api-types/v10';
-import { lowerCase } from 'es-toolkit';
+import { lowerCase } from 'es-toolkit/string/lowerCase';
 
 import { Activity } from '#src/connect/Activity';
 import { HttpConnection } from '#src/connect/HttpConnection';

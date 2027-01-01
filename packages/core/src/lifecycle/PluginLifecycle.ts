@@ -2,7 +2,7 @@ import { SeedcordErrorCode, isSeedcordError, paint } from '@seedcord/errors';
 import { throwSingleOrAggregate } from '@seedcord/errors/internal';
 import { Logger } from '@seedcord/logger';
 import { HostPlugins } from '@seedcord/types/internal';
-import { sumBy } from 'es-toolkit';
+import { sumBy } from 'es-toolkit/math/sumBy';
 
 import { LEARN_TASK_TIMEOUT_MS } from '#hmr/HmrManager';
 import { StartupPhase } from '#src/lifecycle/phases';

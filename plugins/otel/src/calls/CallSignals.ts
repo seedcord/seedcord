@@ -8,7 +8,7 @@ import {
 } from '@opentelemetry/semantic-conventions';
 import { keepDefined } from '@seedcord/utils';
 import { HttpStatus } from '@seedcord/utils/internal/http';
-import { mapKeys } from 'es-toolkit';
+import { mapKeys } from 'es-toolkit/object/mapKeys';
 
 import { errorTypeOf, markFailed } from '#src/dispatch/markFailed';
 import { ATTR, METRIC } from '#src/plugin/names';

@@ -1,7 +1,7 @@
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { asError, vitePluginThrew, withoutQuery } from '@seedcord/utils/internal';
-import { sumBy } from 'es-toolkit';
+import { sumBy } from 'es-toolkit/math/sumBy';
 
 import { BOT_ENVIRONMENT } from '#core/modules/botEnvironment';
 

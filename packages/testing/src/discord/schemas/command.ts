@@ -1,5 +1,5 @@
 import { ApplicationCommandOptionType, ApplicationCommandType, Locale } from 'discord-api-types/v10';
-import { sumBy } from 'es-toolkit';
+import { sumBy } from 'es-toolkit/math/sumBy';
 import { z } from 'zod';
 
 import { countCharacters } from '#src/discord/limits';

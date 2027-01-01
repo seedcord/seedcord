@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
-import { flatMapAsync, uniq } from 'es-toolkit';
+import { flatMapAsync } from 'es-toolkit/array/flatMapAsync';
+import { uniq } from 'es-toolkit/array/uniq';
 import { normalizePath } from 'vite';
 
 import { hostPath } from '#core/modules/hostPath';

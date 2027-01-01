@@ -1,5 +1,5 @@
 import { toBaseUrl } from '@seedcord/utils/internal/http';
-import { trimStart } from 'es-toolkit';
+import { trimStart } from 'es-toolkit/string/trimStart';
 
 // a bot can be hosted under a path, like https://example.com/bot. some proxies pass the request on as
 // /bot/oauth/callback, and some cut the /bot part off first. matches() accepts both.

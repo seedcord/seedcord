@@ -12,7 +12,8 @@ import {
 import { validateIndex } from '@seedcord/docs-engine';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { Converters, Envapter } from 'envapt';
-import { chunk, limitAsync } from 'es-toolkit';
+import { chunk } from 'es-toolkit/array/chunk';
+import { limitAsync } from 'es-toolkit/promise/limitAsync';
 
 import type { SiteBucket } from '#src/docs/DocsSiteUpload';
 import type { ListObjectsV2CommandOutput } from '@aws-sdk/client-s3';

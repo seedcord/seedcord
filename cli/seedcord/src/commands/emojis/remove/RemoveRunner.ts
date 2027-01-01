@@ -1,6 +1,6 @@
 import { rm } from 'node:fs/promises';
 
-import { compact } from 'es-toolkit';
+import { compact } from 'es-toolkit/array/compact';
 
 import { assertNoneFailed } from '#commands/emojis/outcome';
 import { EMOJI_STEPS, readEmojis } from '#commands/emojis/readEmojis';

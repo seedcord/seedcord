@@ -1,5 +1,5 @@
 import { SiteBuild } from '@seedcord/docs-engine';
-import { limitAsync } from 'es-toolkit';
+import { limitAsync } from 'es-toolkit/promise/limitAsync';
 
 import type { DocsSiteFile } from '#src/docs/DocsSiteFiles';
 

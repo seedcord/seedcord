@@ -1,5 +1,9 @@
 import { ChannelType, GatewayIntentBits, GuildSystemChannelFlags } from 'discord-api-types/v10';
-import { isNil, omit, omitBy, partition, pick } from 'es-toolkit';
+import { partition } from 'es-toolkit/array/partition';
+import { omit } from 'es-toolkit/object/omit';
+import { omitBy } from 'es-toolkit/object/omitBy';
+import { pick } from 'es-toolkit/object/pick';
+import { isNil } from 'es-toolkit/predicate/isNil';
 
 import { isThread } from './permissions';
 

@@ -1,4 +1,6 @@
-import { isPlainObject, omit, sortBy } from 'es-toolkit';
+import { sortBy } from 'es-toolkit/array/sortBy';
+import { omit } from 'es-toolkit/object/omit';
+import { isPlainObject } from 'es-toolkit/predicate/isPlainObject';
 
 import type { Answer } from './api';
 import type { APIOverwrite as Overwrite } from 'discord-api-types/v10';

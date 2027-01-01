@@ -1,4 +1,4 @@
-import { mapValues } from 'es-toolkit';
+import { mapValues } from 'es-toolkit/object/mapValues';
 
 import type { DiagLogFunction, DiagLogger } from '@opentelemetry/api';
 import type { Logger } from '@seedcord/logger';

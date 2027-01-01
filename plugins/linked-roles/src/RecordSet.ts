@@ -1,7 +1,8 @@
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordRangeError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { keepDefined } from '@seedcord/utils';
-import { difference, sortBy } from 'es-toolkit';
+import { difference } from 'es-toolkit/array/difference';
+import { sortBy } from 'es-toolkit/array/sortBy';
 
 import { DISCORD_LIMITS, KEY_CHARACTERS, KEY_CHARACTERS_RULE, RECORD_KINDS } from './LinkedRoleRecord';
 

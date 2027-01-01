@@ -3,7 +3,7 @@ import process from 'node:process';
 
 import { WORDMARK } from '@seedcord/errors/internal';
 import { Converters, Envapter } from 'envapt';
-import { sum } from 'es-toolkit';
+import { sum } from 'es-toolkit/math/sum';
 
 const enabled = Envapter.getAs('SEEDCORD_DEV_PROFILE', Converters.Boolean, false);
 

@@ -1,5 +1,5 @@
 import { TextDisplay } from 'discord-component-embed';
-import { range } from 'es-toolkit';
+import { range } from 'es-toolkit/math/range';
 
 import { codeNames } from './discordMarkdown';
 

@@ -1,4 +1,4 @@
-import { takeWhile } from 'es-toolkit';
+import { takeWhile } from 'es-toolkit/array/takeWhile';
 
 import { twinBlocks } from '@seedcord/ui/markdown';
 

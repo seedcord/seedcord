@@ -1,4 +1,4 @@
-import { mean } from 'es-toolkit';
+import { mean } from 'es-toolkit/math/mean';
 
 import { ATTR, METRIC } from '#src/plugin/names';
 

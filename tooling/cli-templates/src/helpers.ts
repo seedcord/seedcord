@@ -1,4 +1,7 @@
-import { camelCase, kebabCase, pascalCase, snakeCase } from 'es-toolkit';
+import { camelCase } from 'es-toolkit/string/camelCase';
+import { kebabCase } from 'es-toolkit/string/kebabCase';
+import { pascalCase } from 'es-toolkit/string/pascalCase';
+import { snakeCase } from 'es-toolkit/string/snakeCase';
 
 import type { SharedHelperName, TemplateHelper } from './helperNames';
 

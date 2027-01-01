@@ -1,7 +1,7 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { ApplicationCommandType, InteractionType, MessageReferenceType, Routes } from 'discord-api-types/v10';
-import { isPlainObject } from 'es-toolkit';
+import { isPlainObject } from 'es-toolkit/predicate/isPlainObject';
 
 import { outcomeOf, settleAnswer } from '#src/discord/answers';
 import { isForum } from '#src/discord/channelRules';

@@ -4,7 +4,8 @@ import { SeedcordError } from '@seedcord/errors/internal';
 import { discordErrorOf } from '@seedcord/utils/internal';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { RESTJSONErrorCodes, Routes } from 'discord-api-types/v10';
-import { difference, union } from 'es-toolkit';
+import { difference } from 'es-toolkit/array/difference';
+import { union } from 'es-toolkit/array/union';
 
 import { AuthorizationFlow } from './AuthorizationFlow';
 import { MountedPath } from './MountedPath';

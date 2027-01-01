@@ -1,4 +1,4 @@
-import { isNotNil } from 'es-toolkit';
+import { isNotNil } from 'es-toolkit/predicate/isNotNil';
 import { parseSync, Visitor } from 'vite';
 
 import type { BotImport } from '@seedcord/types/internal';

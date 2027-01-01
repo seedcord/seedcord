@@ -4,7 +4,7 @@ import timers from 'node:timers';
 import timersPromises from 'node:timers/promises';
 import { promisify } from 'node:util';
 
-import { delay } from 'es-toolkit';
+import { delay } from 'es-toolkit/promise/delay';
 import { vi } from 'vitest';
 
 import type { Scheduler } from 'node:timers/promises';

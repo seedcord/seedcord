@@ -1,4 +1,4 @@
-import { filterAsync } from 'es-toolkit';
+import { filterAsync } from 'es-toolkit/array/filterAsync';
 
 import type { DevEnvironment, EnvironmentModuleNode, Plugin } from 'vite';
 

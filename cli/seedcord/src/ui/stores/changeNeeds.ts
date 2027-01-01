@@ -1,4 +1,4 @@
-import { upperFirst } from 'es-toolkit';
+import { upperFirst } from 'es-toolkit/string/upperFirst';
 
 export const CHANGE_NEEDS = {
     restart: { title: 'Restart required', reason: 'A change needs a full restart.', key: 'r', after: 'to restart' },

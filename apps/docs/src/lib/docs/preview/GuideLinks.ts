@@ -5,7 +5,9 @@ import { SymbolRef } from '@seedcord/docs-engine/client';
 import { PREVIEW_EMOJI } from '@seedcord/ui/cards';
 import { twinBlocks } from '@seedcord/ui/markdown';
 import { GUIDE } from '@seedcord/ui/site';
-import { once, sumBy, takeWhile } from 'es-toolkit';
+import { once } from 'es-toolkit/function/once';
+import { sumBy } from 'es-toolkit/math/sumBy';
+import { takeWhile } from 'es-toolkit/array/takeWhile';
 import { frontmatter } from 'fumadocs-core/content/md/frontmatter';
 import { visit } from 'unist-util-visit';
 

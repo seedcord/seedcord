@@ -1,6 +1,7 @@
 import { Snowflake } from '@sapphire/snowflake';
 import { ChannelType, GatewayDispatchEvents, MessageFlags, MessageType } from 'discord-api-types/v10';
-import { isPlainObject, omit } from 'es-toolkit';
+import { omit } from 'es-toolkit/object/omit';
+import { isPlainObject } from 'es-toolkit/predicate/isPlainObject';
 
 import { emojisIn, filledIn } from './components';
 import { isForward, refuseStickers, requireForwardSource, requireOnlyForward, requireSomething } from './contentRules';

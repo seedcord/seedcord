@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { posix } from 'node:path';
 
-import { cloneDeepWith } from 'es-toolkit';
+import { cloneDeepWith } from 'es-toolkit/object/cloneDeepWith';
 
 // in front of the name of a file that the same message uploads
 export const REFERENCE = 'attachment://';

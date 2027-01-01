@@ -1,7 +1,7 @@
 import { releaseSites } from '@seedcord/brand';
 import { isSeedcordError, SeedcordErrorCode } from '@seedcord/errors';
 import { Converters, Envapter } from 'envapt';
-import { omit } from 'es-toolkit';
+import { omit } from 'es-toolkit/object/omit';
 
 import { Prompter } from '#src/Prompter';
 import { userAgentName } from '#src/userAgentName';

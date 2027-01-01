@@ -8,7 +8,7 @@ import {
 } from '@seedcord/core/internal';
 import { FolderExports } from '@seedcord/core/plugin';
 import { Logger } from '@seedcord/logger';
-import { noop } from 'es-toolkit';
+import { noop } from 'es-toolkit/function/noop';
 
 import type { GuildState } from '#src/discord/state';
 import type { World } from '#src/discord/World';

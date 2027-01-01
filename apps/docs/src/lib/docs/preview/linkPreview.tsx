@@ -1,6 +1,8 @@
 import { accentColor, markdownLink, PREVIEW_EMOJI, SITE_ACCENT, SITE_LINK } from '@seedcord/ui/cards';
 import { pluralize } from '@seedcord/utils/internal';
-import { chunk, sum, sumBy } from 'es-toolkit';
+import { chunk } from 'es-toolkit/array/chunk';
+import { sum } from 'es-toolkit/math/sum';
+import { sumBy } from 'es-toolkit/math/sumBy';
 
 import { DocsPage } from '#lib/docs/DocsPage';
 import { entityPath } from '#lib/docs/entityJsonLd';

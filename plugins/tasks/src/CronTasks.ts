@@ -3,7 +3,7 @@ import { SeedcordRangeError, SeedcordTypeError } from '@seedcord/errors/internal
 import { keepDefined, parseDuration } from '@seedcord/utils';
 import { asError } from '@seedcord/utils/internal';
 import { Cron, CronDate } from 'croner';
-import { omit } from 'es-toolkit';
+import { omit } from 'es-toolkit/object/omit';
 
 import { CronJob, freshRecord } from './CronJob';
 import { requireTimezone } from './requireTimezone';

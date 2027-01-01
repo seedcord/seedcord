@@ -3,7 +3,8 @@ import { parse } from 'node:path';
 
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordTypeError, throwSingleOrAggregate } from '@seedcord/errors/internal';
-import { partition, pascalCase } from 'es-toolkit';
+import { partition } from 'es-toolkit/array/partition';
+import { pascalCase } from 'es-toolkit/string/pascalCase';
 
 import { BotLayout } from './BotLayout';
 

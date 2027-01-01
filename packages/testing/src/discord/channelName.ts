@@ -1,5 +1,5 @@
 import { ChannelType } from 'discord-api-types/v10';
-import { trim } from 'es-toolkit';
+import { trim } from 'es-toolkit/string/trim';
 
 const DASHED: ReadonlySet<ChannelType> = new Set([
     ChannelType.GuildText,

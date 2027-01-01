@@ -2,7 +2,7 @@ import { unescape } from 'node:querystring';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
-import { mapValues } from 'es-toolkit';
+import { mapValues } from 'es-toolkit/object/mapValues';
 
 import { tooHigh, tooLow } from './limits';
 import { Refusal } from './Refusal';

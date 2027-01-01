@@ -1,5 +1,7 @@
 import { ChannelType, GatewayDispatchEvents, RESTJSONErrorCodes } from 'discord-api-types/v10';
-import { omit, partition, pick } from 'es-toolkit';
+import { partition } from 'es-toolkit/array/partition';
+import { omit } from 'es-toolkit/object/omit';
+import { pick } from 'es-toolkit/object/pick';
 
 import { channelName } from '#src/discord/channelName';
 import { requireCategory, requireChannelLimits, requireTypeChange } from '#src/discord/channelRules';

@@ -1,6 +1,6 @@
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
-import { noop } from 'es-toolkit';
+import { noop } from 'es-toolkit/function/noop';
 import isAnimated from 'is-animated';
 
 import { ACCEPTED_HINT, bytesIn, isAccepted } from '#src/discord/images';

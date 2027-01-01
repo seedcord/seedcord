@@ -1,7 +1,8 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
-import { snakeCase } from 'es-toolkit';
-import { has, unset } from 'es-toolkit/compat';
+import has from 'es-toolkit/compat/has';
+import unset from 'es-toolkit/compat/unset';
+import { snakeCase } from 'es-toolkit/string/snakeCase';
 import { z } from 'zod';
 
 import { withCleanReferences } from '#src/discord/fileNames';

@@ -13,7 +13,8 @@ import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { keepDefined } from '@seedcord/utils';
 import { toBaseUrl, webUrl } from '@seedcord/utils/internal/http';
 import { Converters, Envapter } from 'envapt';
-import { mapValues, once } from 'es-toolkit';
+import { once } from 'es-toolkit/function/once';
+import { mapValues } from 'es-toolkit/object/mapValues';
 
 import { ATTR } from '#src/plugin/names';
 import { isOn } from '#src/plugin/OtelOptions';

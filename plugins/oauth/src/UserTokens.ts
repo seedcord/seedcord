@@ -1,7 +1,7 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 import { KeyedQueue } from '@seedcord/utils/internal';
-import { delay } from 'es-toolkit';
+import { delay } from 'es-toolkit/promise/delay';
 
 import { TokenEndpoint } from './TokenEndpoint';
 import { noSavedTokens, TokenVault } from './TokenVault';

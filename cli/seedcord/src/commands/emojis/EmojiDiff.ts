@@ -1,6 +1,8 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordTypeError } from '@seedcord/errors/internal';
-import { differenceBy, partition, uniq } from 'es-toolkit';
+import { differenceBy } from 'es-toolkit/array/differenceBy';
+import { partition } from 'es-toolkit/array/partition';
+import { uniq } from 'es-toolkit/array/uniq';
 
 import type { EmojiFile } from '@seedcord/utils/internal';
 

@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
-import { debounce } from 'es-toolkit';
+import { debounce } from 'es-toolkit/function/debounce';
 
 import { cliLogger } from '#core/cliLogger';
 

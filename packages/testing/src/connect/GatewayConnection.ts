@@ -1,7 +1,7 @@
 import { paint } from '@seedcord/errors';
 import { GatewayDispatchEvents, GatewayIntentBits, GatewayOpcodes } from 'discord-api-types/v10';
 import { Events } from 'discord.js';
-import { pick } from 'es-toolkit';
+import { pick } from 'es-toolkit/object/pick';
 
 import { applicationPayload } from '#src/discord/application';
 import { membersNamed } from '#src/discord/membersNamed';

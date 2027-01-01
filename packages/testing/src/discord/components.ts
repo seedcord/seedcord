@@ -1,5 +1,6 @@
 import { ComponentType, MenuActionItemStyle, SeparatorSpacingSize } from 'discord-api-types/v10';
-import { defaults, isObject } from 'es-toolkit/compat';
+import defaults from 'es-toolkit/compat/defaults';
+import isObject from 'es-toolkit/compat/isObject';
 
 import type {
     APIMessage,

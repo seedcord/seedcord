@@ -3,7 +3,7 @@ import * as path from 'node:path';
 
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
-import { partition } from 'es-toolkit';
+import { partition } from 'es-toolkit/array/partition';
 // node's esm loader needs the .js because picomatch doesn't have an exports map
 import picomatch from 'picomatch/posix.js';
 

@@ -1,5 +1,5 @@
 import { GLOBAL_ID } from '@seedcord/core/internal';
-import { sumBy } from 'es-toolkit';
+import { sumBy } from 'es-toolkit/math/sumBy';
 
 import type { GuildSummary } from '@seedcord/core/internal';
 import type { APIApplicationCommand } from 'discord-api-types/v10';

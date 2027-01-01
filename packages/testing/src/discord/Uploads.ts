@@ -4,7 +4,8 @@ import { posix } from 'node:path';
 
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { RESTJSONErrorCodes } from 'discord-api-types/v10';
-import { pick, sum } from 'es-toolkit';
+import { sum } from 'es-toolkit/math/sum';
+import { pick } from 'es-toolkit/object/pick';
 
 import { contentTypeOf } from './contentTypeOf';
 import { cleanFileName } from './fileNames';

@@ -2,7 +2,9 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { isPlainObject, mapValues, omit } from 'es-toolkit';
+import { mapValues } from 'es-toolkit/object/mapValues';
+import { omit } from 'es-toolkit/object/omit';
+import { isPlainObject } from 'es-toolkit/predicate/isPlainObject';
 
 import { correctSpec } from './correctSpec';
 import { SPEC_CORRECTIONS } from './specCorrections';

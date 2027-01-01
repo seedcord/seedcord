@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
-import { takeWhile } from 'es-toolkit';
+import { takeWhile } from 'es-toolkit/array/takeWhile';
 
 import { DEPENDENCIES, entriesOf, HEADING, isStable, VERSION_START, versionOf } from '#src/release/changelog-format';
 import { ChangelogSections } from '#src/release/ChangelogSections';

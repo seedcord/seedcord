@@ -1,6 +1,6 @@
 import { SeedcordErrorCode } from '@seedcord/errors/codes';
 import seedcordRules from '@seedcord/eslint-plugin';
-import { sumBy } from 'es-toolkit';
+import { sumBy } from 'es-toolkit/math/sumBy';
 import discordjsRules from 'eslint-plugin-discordjs';
 
 // a numeric enum also maps each number back to its name

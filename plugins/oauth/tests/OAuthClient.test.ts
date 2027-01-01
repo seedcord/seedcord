@@ -2,7 +2,7 @@ import { REST } from '@discordjs/rest';
 import { MemoryDriver } from '@seedcord/core';
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { HttpStatus } from '@seedcord/utils/internal/http';
-import { delay } from 'es-toolkit';
+import { delay } from 'es-toolkit/promise/delay';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
 import { OAuthClient } from '#src/OAuthClient';

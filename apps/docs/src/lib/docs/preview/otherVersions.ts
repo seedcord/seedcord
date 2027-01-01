@@ -1,4 +1,4 @@
-import { memoize } from 'es-toolkit';
+import { memoize } from 'es-toolkit/function/memoize';
 
 import { ActiveVersion } from '#lib/docs/ActiveVersion';
 import { newDocsEngine } from '#lib/docs/engine';

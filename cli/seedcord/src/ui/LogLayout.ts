@@ -1,5 +1,5 @@
 import { assertNever } from '@seedcord/utils';
-import { sumBy } from 'es-toolkit';
+import { sumBy } from 'es-toolkit/math/sumBy';
 
 import { formatClock } from '#ui/format';
 

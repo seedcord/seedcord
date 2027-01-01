@@ -1,5 +1,5 @@
 import { ApplicationCommandType, RESTJSONErrorCodes } from 'discord-api-types/v10';
-import { countBy } from 'es-toolkit';
+import { countBy } from 'es-toolkit/array/countBy';
 
 import { commandPayload } from '#src/discord/payloads';
 import { Refusal } from '#src/discord/Refusal';

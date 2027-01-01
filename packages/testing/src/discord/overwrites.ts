@@ -1,6 +1,7 @@
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { ChannelType, GatewayDispatchEvents, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
-import { isEqual, sortBy } from 'es-toolkit';
+import { sortBy } from 'es-toolkit/array/sortBy';
+import { isEqual } from 'es-toolkit/predicate/isEqual';
 
 import { guildPermissions, hasAll, isAdmin, isThread, namesOf, NO_PERMISSIONS } from './permissions';
 import { Refusal } from './Refusal';

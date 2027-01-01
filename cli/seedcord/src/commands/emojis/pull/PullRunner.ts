@@ -4,7 +4,7 @@ import { basename, dirname, join } from 'node:path';
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, throwSingleOrAggregate } from '@seedcord/errors/internal';
 import { emojiClashes, emojiFileAt } from '@seedcord/utils/internal';
-import { partition } from 'es-toolkit';
+import { partition } from 'es-toolkit/array/partition';
 
 import { assertNoneFailed } from '#commands/emojis/outcome';
 import { EMOJI_STEPS, readEmojisOnDiscord, readFolder } from '#commands/emojis/readEmojis';

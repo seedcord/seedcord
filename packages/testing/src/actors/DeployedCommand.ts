@@ -7,7 +7,8 @@ import {
     InteractionContextType,
     PermissionFlagsBits
 } from 'discord-api-types/v10';
-import { compact, partition } from 'es-toolkit';
+import { compact } from 'es-toolkit/array/compact';
+import { partition } from 'es-toolkit/array/partition';
 
 import { hasMessages } from '#src/discord/channelRules';
 import { installOwners } from '#src/discord/installOwners';

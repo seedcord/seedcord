@@ -1,4 +1,4 @@
-import { capitalize } from 'es-toolkit';
+import { capitalize } from 'es-toolkit/string/capitalize';
 
 /**
  * Options for the `prettify` function.

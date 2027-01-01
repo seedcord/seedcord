@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { isPlainObject } from 'es-toolkit';
+import { isPlainObject } from 'es-toolkit/predicate/isPlainObject';
 
 import { fileAtRef } from '#src/lib/fileAtRef';
 import { posixRelative } from '#src/lib/paths';

@@ -3,7 +3,9 @@ import { Buffer } from 'node:buffer';
 import { makeURLSearchParams } from '@discordjs/rest';
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { OAuth2Routes } from 'discord-api-types/v10';
-import { compact, difference, union } from 'es-toolkit';
+import { compact } from 'es-toolkit/array/compact';
+import { difference } from 'es-toolkit/array/difference';
+import { union } from 'es-toolkit/array/union';
 
 import { PendingCookie } from './PendingCookie';
 

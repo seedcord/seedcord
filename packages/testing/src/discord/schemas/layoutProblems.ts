@@ -1,5 +1,5 @@
 import { ButtonStyle, ComponentType, MenuActionItemStyle } from 'discord-api-types/v10';
-import { sumBy } from 'es-toolkit';
+import { sumBy } from 'es-toolkit/math/sumBy';
 
 import { isSelectMenu, walkComponents } from '#src/discord/components';
 import { isUnicodeEmoji } from '#src/discord/emojis';

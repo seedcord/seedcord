@@ -1,4 +1,4 @@
-import { forEachAsync } from 'es-toolkit';
+import { forEachAsync } from 'es-toolkit/array/forEachAsync';
 
 import { PREVIEW_APPS, PreviewSite } from '#src/preview/PreviewSite';
 

@@ -1,7 +1,7 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError, throwSingleOrAggregate } from '@seedcord/errors/internal';
 import { isInside } from '@seedcord/utils/internal';
-import { compact } from 'es-toolkit';
+import { compact } from 'es-toolkit/array/compact';
 
 import { preloadFiles } from '#core/modules/Preload';
 

@@ -1,5 +1,5 @@
 import { ButtonStyle, ChannelType, ComponentType, MessageFlags, RESTJSONErrorCodes } from 'discord-api-types/v10';
-import { omit } from 'es-toolkit';
+import { omit } from 'es-toolkit/object/omit';
 import { describe, expect, test } from 'vitest';
 
 import { bitsOf } from '#src/discord/permissions';

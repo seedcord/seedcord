@@ -1,6 +1,6 @@
 import { HttpStatus } from '@seedcord/utils/internal/http';
 import { GatewayDispatchEvents, RESTJSONErrorCodes } from 'discord-api-types/v10';
-import { omit } from 'es-toolkit';
+import { omit } from 'es-toolkit/object/omit';
 
 import { rolePayload } from '#src/discord/payloads';
 import { hasAll } from '#src/discord/permissions';
