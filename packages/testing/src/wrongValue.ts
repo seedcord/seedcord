@@ -8,8 +8,12 @@ export function wrongValue(
     got: unknown,
     ...advice: readonly string[]
 ): SeedcordTypeError {
-    // undefined usually comes from a find() that didn't match
-    const passed = got === undefined ? 'undefined' : 'something else';
-    const problem = `${what} has to be ${expected}. This test passed ${passed}.`;
+    const problem = `${what} has to be ${expected}. This test passed ${describeValue(got)}.`;
     return new SeedcordTypeError(SeedcordErrorCode.TestingSetupInvalid, [[problem, ...advice].join(' ')]);
+}
+
+function describeValue(got: unknown): string {
+    // usually comes from a find() that didn't match
+    if (got === undefined) return 'undefined';
+    return got === '' ? 'an empty string' : 'something else';
 }

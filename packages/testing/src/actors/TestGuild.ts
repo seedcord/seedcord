@@ -269,6 +269,8 @@ export class TestGuild {
      * in your bot's `emojis` config is already there. If a gateway bot is already running, it only gets the new emoji
      * with the `GuildExpressions` intent.
      *
+     * Your bot needs `ManageGuildExpressions` to change or delete this emoji because the server's owner made it.
+     *
      * @example
      * ```ts
      * guild.emoji('party', { id: Vars.partyEmojiId });
@@ -284,7 +286,7 @@ export class TestGuild {
         const howToGet = "Use the object from the first guild.emoji() call, or your bot's Emojis if its config has it";
         this.#requireNew('an emoji', existing, { name, id }, () => howToGet);
         requireAccepted(`an emoji with the name "${name}"`, () => validate(changedEmoji, { name }));
-        const emoji = session.setUp(() => session.world.addEmoji(this.id, { name }, id));
+        const emoji = session.setUp(() => session.world.addEmoji(this.id, { name, id }));
         return { id: emoji.id, name, mention: `<:${name}:${emoji.id}>` };
     }
 

@@ -70,7 +70,7 @@ export class Messages {
     public post(sent: NewMessage): MessageState {
         const { channel, author, visibleTo } = sent;
         const { data, files } = this.compose(sent, this.blank(channel, author));
-        const message = this.store(channel, { data, files, visibleTo, reactions: new Map() });
+        const message = this.store(channel, { data, files, visibleTo });
         // an interaction's reply is a webhook message too
         if (data.webhook_id === undefined) this.threadMembers.add(channel, [author.id]);
         this.addMentioned(channel, message);
@@ -81,7 +81,7 @@ export class Messages {
     public postLoading({ channel, author, visibleTo, extra }: Except<NewMessage, 'body' | 'files'>): MessageState {
         const flags = MessageFlags.Loading | ephemeralFlag(visibleTo);
         const data = { ...this.blank(channel, author), ...extra, flags };
-        return this.store(channel, { data, files: [], visibleTo, reactions: new Map() });
+        return this.store(channel, { data, files: [], visibleTo });
     }
 
     public fillLoading(message: MessageState, sent: NewMessage): MessageState {
@@ -159,7 +159,7 @@ export class Messages {
             content,
             ...(reference && { message_reference: reference })
         };
-        this.store(channel, { data, files: [], visibleTo: undefined, reactions: new Map() });
+        this.store(channel, { data, files: [], visibleTo: undefined });
     }
 
     private linked(
@@ -187,7 +187,8 @@ export class Messages {
         return emptyMessage(this.world.newId(), channel.id, author);
     }
 
-    private store(channel: ChannelState, message: MessageState): MessageState {
+    private store(channel: ChannelState, created: Except<MessageState, 'reactions' | 'edits'>): MessageState {
+        const message: MessageState = { ...created, reactions: new Map(), edits: 0 };
         const { id } = message.data;
         this.world.messages.set(id, message);
         if (message.visibleTo !== undefined) return message;
@@ -250,6 +251,7 @@ export class Messages {
         requireSomething(next);
 
         message.files = files;
+        message.edits += 1;
         // Discord doesn't show a message as edited when only its flags change
         const isShown = Object.keys(edited).some((field) => field !== 'flags');
         Object.assign(data, next, isShown && { edited_timestamp: new Date().toISOString() });

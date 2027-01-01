@@ -1,8 +1,9 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 import { ChannelType, GatewayDispatchEvents, RESTJSONErrorCodes, WebhookType } from 'discord-api-types/v10';
 import { omit } from 'es-toolkit';
 
+import { bytesIn, isAccepted } from '#src/discord/images';
 import { isThread } from '#src/discord/permissions';
 import { Refusal } from '#src/discord/Refusal';
 import { reports } from '#src/discord/schemas/problems';
@@ -14,6 +15,7 @@ import { route } from './Route';
 
 import type { ApiRequest } from '#src/discord/ApiRequest';
 import type { ChannelState, WebhookState } from '#src/discord/state';
+import type { World } from '#src/discord/World';
 import type { Route } from './Route';
 import type { RouteContext } from './RouteContext';
 import type {
@@ -49,8 +51,7 @@ export function webhookRoutes(context: RouteContext): Route[] {
         webhooksWhere(({ channel_id: id }) => id === channel.id);
     const channelFor = (request: ApiRequest): ChannelState =>
         withWebhooksAllowed(context.channel(request, 'ManageWebhooks'));
-    const managed = (request: ApiRequest): WebhookState => {
-        const webhook = context.webhook(request);
+    const managed = (webhook: WebhookState): WebhookState => {
         world.caller.requireInChannel(world.channel(webhook.channel_id), 'ManageWebhooks');
         return webhook;
     };
@@ -72,9 +73,12 @@ export function webhookRoutes(context: RouteContext): Route[] {
             omit(change(context.webhook(request), request.parse(changedWithToken)), ['user'])
         ),
         route('DELETE', WITH_TOKEN, (request) => remove(context.webhook(request))),
-        route('GET', '/webhooks/:webhook', managed),
+        route('GET', '/webhooks/:webhook', (request) => {
+            const webhook = context.webhook(request);
+            return isOwn(world, webhook) ? webhook : managed(webhook);
+        }),
         route('PATCH', '/webhooks/:webhook', (request) => {
-            const webhook = managed(request);
+            const webhook = managed(context.webhook(request));
             const body = request.parse(changedWebhook);
             const { channel_id: channelId } = body;
             if (channelId) {
@@ -85,7 +89,7 @@ export function webhookRoutes(context: RouteContext): Route[] {
             }
             return change(webhook, body);
         }),
-        route('DELETE', '/webhooks/:webhook', (request) => remove(managed(request))),
+        route('DELETE', '/webhooks/:webhook', (request) => remove(managed(context.webhook(request)))),
         route('GET', '/guilds/:guild/webhooks', (request) => {
             const guild = context.guild(request, 'ManageWebhooks');
             return webhooksWhere(({ guild_id: id }) => id === guild.id);
@@ -106,9 +110,9 @@ export function webhookRoutes(context: RouteContext): Route[] {
                 token,
                 url: `https://discord.com/api/webhooks/${id}/${token}`,
                 name,
-                avatar: avatar ? newHash() : null,
+                avatar: newAvatar(avatar) ?? null,
                 channel_id: channel.id,
-                application_id: world.applicationId,
+                application_id: world.caller.isBot ? world.applicationId : null,
                 user: world.caller.user,
                 ...(channel.guild_id !== undefined && { guild_id: channel.guild_id })
             };
@@ -120,10 +124,21 @@ export function webhookRoutes(context: RouteContext): Route[] {
 }
 
 function changesIn({ name, avatar }: RESTPatchAPIWebhookWithTokenJSONBody): Partial<WebhookState> {
-    return {
-        ...(name !== undefined && { name }),
-        ...(avatar !== undefined && { avatar: avatar === null ? null : newHash() })
-    };
+    const changed = newAvatar(avatar);
+    return { ...(name !== undefined && { name }), ...(changed !== undefined && { avatar: changed }) };
+}
+
+// undefined keeps the old avatar, like Discord does for text that isn't a data URI. any other bad file clears it
+function newAvatar(image: string | null | undefined): string | null | undefined {
+    if (!image) return image === undefined ? undefined : null;
+    const file = bytesIn(image);
+    if (!file) return undefined;
+    // Discord returns the same hash for the same image
+    return isAccepted(file) ? createHash('md5').update(file).digest('hex') : null;
+}
+
+function isOwn({ caller, applicationId }: World, webhook: WebhookState): boolean {
+    return caller.isBot && webhook.application_id === applicationId;
 }
 
 function withWebhooksAllowed(channel: ChannelState): ChannelState {
@@ -134,8 +149,4 @@ function withWebhooksAllowed(channel: ChannelState): ChannelState {
 // discord.js only accepts a webhook url with a token of 68 characters
 function newToken(): string {
     return randomBytes(TOKEN_BYTES).toString('base64url');
-}
-
-function newHash(): string {
-    return crypto.randomUUID().replaceAll('-', '');
 }

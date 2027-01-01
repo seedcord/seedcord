@@ -9,7 +9,7 @@ import {
     requireOverwriteTarget,
     setOverwrites
 } from '#src/discord/overwrites';
-import { isThread } from '#src/discord/permissions';
+import { isThread, sendPermission } from '#src/discord/permissions';
 import { Refusal } from '#src/discord/Refusal';
 import { requestBody } from '#src/discord/spec/requestBody';
 import { trimmedName } from '#src/discord/spec/trimmed';
@@ -108,7 +108,10 @@ export function channelRoutes(context: RouteContext): Route[] {
             removeChannel(world, guild, channel);
             return shown;
         }),
-        route('POST', '/channels/:channel/typing', (request) => void context.channel(request, 'SendMessages')),
+        route('POST', '/channels/:channel/typing', (request) => {
+            const channel = context.channel(request);
+            world.caller.requireInChannel(channel, sendPermission(channel));
+        }),
 
         route('PUT', '/channels/:channel/permissions/:target', (request) => {
             const channel = context.channel(request);

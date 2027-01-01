@@ -45,6 +45,17 @@ describe("a file's url", () => {
         await expect(statusOf(server, (url) => void url.searchParams.set('hm', 'a'))).resolves.toBe(404);
     });
 
+    test("returns the file with Discord's type for it", async () => {
+        const server = new FakeServer();
+        const typeOf = async (name: string): Promise<string | null> => {
+            const { url } = await upload(server, new File(['hi'], name));
+            const { headers } = await server.discord.fetch(url);
+            return headers.get('content-type');
+        };
+        await expect(typeOf('notes.txt')).resolves.toBe('text/plain; charset=utf-8');
+        await expect(typeOf('notes')).resolves.toBe('application/octet-stream');
+    });
+
     test('still works after the bot adds a width and height to it', async () => {
         const resize = (url: URL): void => {
             url.searchParams.set('width', '300');

@@ -1,7 +1,7 @@
 import { SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
 
-import { sentMessages } from '#src/discord/Interactions';
+import { sentMessages } from '#src/discord/answers';
 
 import { describeAnswer } from './describeAnswer';
 import { ownGetters } from './ownGetters';
@@ -17,6 +17,10 @@ import type { Views } from './Views';
  *
  * If the bot deleted its deferred answer, this is the first follow-up. After `update()` or `deferUpdate()`, it's the
  * message that has the button or the select menu.
+ *
+ * If a click only makes the bot delete the message with the button, only `deleted` works. The other members throw a
+ * {@link SeedcordError}. `getConfirmation()` deletes its message if you don't pass `onConfirm` or `onCancel`. Read the
+ * bot's answer from the `followUps` of the command's reply then.
  *
  * If the bot opened a modal, only `modal` and `followUps` work until the bot sends a follow-up. The message's own
  * members, like `text`, throw a {@link SeedcordError} that shows what the bot did.
@@ -40,10 +44,13 @@ export class TestReply extends TestMessage {
         this.#action = action;
         // console.log() would throw if it read a getter for something that the bot didn't send
         if (interaction.answer.kind === 'modal') ownGetters(this, 'modal');
-        const showMessage = (): void => ownGetters(this, ...PRINTED);
-        if (sentMessages(interaction).length > 0) showMessage();
-        else interaction.onMessage = showMessage;
-        ownGetters(this, 'followUps');
+        const showMessage = (): void => ownGetters(this, ...PRINTED, 'followUps');
+        if (sentMessages(interaction).length > 0) {
+            showMessage();
+            return;
+        }
+        if (!this.#isRemoved) ownGetters(this, 'followUps');
+        interaction.onMessage = showMessage;
     }
 
     /**
@@ -57,10 +64,24 @@ export class TestReply extends TestMessage {
         return new TestModal(answer.modal);
     }
 
-    /** The messages that the bot sent after this one, oldest first. */
+    /**
+     * The messages that the bot sent after this one, oldest first.
+     *
+     * @throws A {@link SeedcordError} if the bot only deleted the message that had the button.
+     */
     public get followUps(): readonly TestMessage[] {
+        if (this.#isRemoved) throw missing(this.#views, this.#interaction, this.#action, 'a message');
         const [, ...rest] = sentMessages(this.#interaction);
         return rest.map((message) => this.#views.message(message));
+    }
+
+    /** Whether someone deleted the message. This also works when the bot only deleted the message with the button. */
+    public override get deleted(): boolean {
+        return this.#isRemoved || super.deleted;
+    }
+
+    get #isRemoved(): boolean {
+        return this.#interaction.answer.kind === 'removed' && sentMessages(this.#interaction).length === 0;
     }
 
     /** @internal */

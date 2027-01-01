@@ -46,6 +46,21 @@ export function nodeRuntime(project: TestProject): Runtime {
     };
 }
 
+// gen-esm-wrapper writes these files for discord-api-types and other packages. each one reexports a CommonJS file.
+// vitest runs that file itself on Workers, where its default export can miss some of its named ones
+const IMPORT_CJS = [
+    'import * as all from $1;',
+    "const isWhole = Object.keys(all).every((name) => name === 'default' || name in Object(all.default));",
+    'const mod = isWhole ? all.default : all;'
+].join(' ');
+const esmWrappers: Plugin = {
+    name: 'seedcord:testing-esm-wrappers',
+    transform: {
+        filter: { id: /\.mjs/, code: /^import mod from ["']\..+["'];\s+export default mod;/ },
+        handler: (code) => ({ code: code.replace(/import mod from (.+?);/, IMPORT_CJS), map: null })
+    }
+};
+
 export async function edgeRuntime(target: EdgeTarget, testEnv: NodeJS.Dict<string>): Promise<Runtime> {
     const { cloudflareTest } = await import('@cloudflare/vitest-plugin').catch((error: unknown) => {
         const why = `${paint.bold('@seedcord/testing')} runs an edge bot in Cloudflare's own runtime.`;
@@ -63,15 +78,8 @@ export async function edgeRuntime(target: EdgeTarget, testEnv: NodeJS.Dict<strin
         miniflare: { bindings: { ...testEnv, ...TEST_ENV } }
     });
     return {
-        plugins: [worker],
-        config: {
-            // the enums in these packages are undefined when workerd loads the commonjs builds
-            test: {
-                deps: {
-                    optimizer: { ssr: { enabled: true, include: ['discord-api-types/v10', '@discordjs/builders'] } }
-                }
-            }
-        },
+        plugins: [worker, esmWrappers],
+        config: {},
         prelude: [
             "export { env as platformEnv } from 'cloudflare:workers';",
             `globalThis[Symbol.for('${BAKED_IDS_KEY}')] = '${IDS_FROM_DISCORD}';`

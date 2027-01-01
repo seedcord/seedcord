@@ -3,6 +3,8 @@ import { test } from '@seedcord/testing';
 import { ApplicationIntegrationType, ButtonStyle, ChannelType, ComponentType, Routes } from 'discord-api-types/v10';
 import { expect } from 'vitest';
 
+import { STAFF_SERVER } from '../src/plugins/WebPages';
+
 test('opens a forum post for a suggestion', async ({ guild }) => {
     const forum = guild.channel('suggestions', { type: ChannelType.GuildForum });
     const alice = guild.member('alice');
@@ -22,6 +24,20 @@ test('answers in private when nobody made a forum', async ({ guild }) => {
     expect(answer.ephemeral).toBe(true);
     expect(answer.followUps).toEqual([]);
     expect(guild.general.messages).toEqual([]);
+});
+
+test('a command for one server only shows up there', async ({ guild, discord }) => {
+    const staff = discord.guild('Staff', { id: STAFF_SERVER });
+    const answer = await staff.member('mod').slash('pages');
+    expect(answer.text).toContain('/app/echo');
+    await expect(guild.member('alice').slash('pages')).rejects.toThrow(/only has .*pages.* in Staff/);
+});
+
+test('a test can use the server of a command after the bot started', async ({ discord }) => {
+    await discord.start();
+    const staff = discord.guild('Staff', { id: STAFF_SERVER });
+    const answer = await staff.member('mod').slash('pages');
+    expect(answer.text).toContain('/app/echo');
 });
 
 test('a Fault is an error in the test because seedcord reports it', async ({ guild, discord }) => {

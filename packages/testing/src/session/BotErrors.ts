@@ -17,6 +17,8 @@ export type ErrorClass = abstract new (...args: never[]) => Error;
 export type ErrorMatcher = number | string | RegExp | ErrorClass;
 
 export function isErrorMatcher(value: unknown): value is ErrorMatcher {
+    // includes('') is true for every message
+    if (value === '') return false;
     return ['number', 'string', 'function'].includes(typeof value) || value instanceof RegExp;
 }
 

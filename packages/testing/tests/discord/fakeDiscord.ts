@@ -6,6 +6,7 @@ import { bitsOf } from '#src/discord/permissions';
 import type { PermissionName } from '#src/discord/permissions';
 import type { GuildState } from '#src/discord/state';
 import type { World } from '#src/discord/World';
+import type { APIRole } from 'discord-api-types/v10';
 
 const APPLICATION_ID = '1195232619718254663';
 const PRIVILEGED = GatewayIntentBits.GuildMembers | GatewayIntentBits.MessageContent;
@@ -44,8 +45,15 @@ export class FakeServer {
     }
 
     public grant(...permissions: PermissionName[]): void {
-        const role = this.world.role(this.guild, this.guild.personalRoles.get(this.world.bot.id) ?? '');
-        role.permissions = String(BigInt(role.permissions) | bitsOf(permissions));
+        this.botRole.permissions = String(BigInt(this.botRole.permissions) | bitsOf(permissions));
+    }
+
+    public revoke(...permissions: PermissionName[]): void {
+        this.botRole.permissions = String(BigInt(this.botRole.permissions) & ~bitsOf(permissions));
+    }
+
+    public get botRole(): APIRole {
+        return this.world.role(this.guild, this.guild.personalRoles.get(this.world.bot.id) ?? '');
     }
 
     public async call(method: string, path: string, body?: object): Promise<BotAnswer> {

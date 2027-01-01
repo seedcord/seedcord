@@ -13,6 +13,7 @@ import {
 } from 'discord-api-types/v10';
 import { z } from 'zod';
 
+import { isLoading, messageIn, outcomeOf } from './answers';
 import { filledIn } from './components';
 import { installOwners } from './installOwners';
 import { interactionMemberPayload } from './payloads';
@@ -22,6 +23,7 @@ import { validate } from './schemas/validate';
 import { requestBody } from './spec/requestBody';
 import { MAX_FILE_BYTES } from './Uploads';
 
+import type { Answer } from './answers';
 import type { ApiRequest, UploadedFile } from './ApiRequest';
 import type { ModalComponent } from './components';
 import type { Messages, NewMessage } from './Messages';
@@ -53,16 +55,6 @@ export interface Modal {
     readonly components: readonly ModalComponent[];
 }
 
-type Answer =
-    | { readonly kind: 'none' }
-    // a deferred reply is a message with the Loading flag
-    | { readonly kind: 'message'; readonly message: MessageState }
-    | { readonly kind: 'modal'; readonly modal: Modal }
-    | { readonly kind: 'choices'; readonly choices: readonly Choice[] };
-
-// 'withdrawn' means that the bot deferred and then deleted the empty message
-export type Outcome = Answer['kind'] | 'deferred' | 'withdrawn';
-
 export interface Interaction {
     readonly id: string;
     readonly token: string;
@@ -72,6 +64,7 @@ export interface Interaction {
     readonly owners: APIAuthorizingIntegrationOwnersMap;
     // the message whose button or menu the user clicked
     readonly source: MessageState | undefined;
+    readonly sourceEdits: number | undefined;
     readonly command: CommandBody | undefined;
     readonly customId: string | undefined;
     readonly followUps: MessageState[];
@@ -109,6 +102,7 @@ export class Interactions {
         const { user, channel, source } = rest;
         const interaction: Interaction = {
             ...rest,
+            sourceEdits: source?.edits,
             command,
             customId: 'custom_id' in data ? String(data.custom_id) : undefined,
             // a button still runs from the account of whoever used the command, even when someone else clicks it
@@ -203,7 +197,10 @@ export class Interactions {
             case InteractionResponseType.UpdateMessage:
             case InteractionResponseType.DeferredMessageUpdate: {
                 const source = this.sourceOf(interaction);
-                if (type === UpdateMessage) this.messages.edit(source, data, files);
+                if (type === DeferredMessageUpdate) {
+                    return { kind: 'acknowledged', message: source };
+                }
+                this.messages.edit(source, data, files);
                 return { kind: 'message', message: source };
             }
             case InteractionResponseType.ApplicationCommandAutocompleteResult: {
@@ -260,7 +257,7 @@ export class Interactions {
 
     // https://docs.discord.com/developers/interactions/receiving-and-responding#interaction-callback-response-object
     private callbackResult({ id, type: interactionType, answer }: Interaction, type: InteractionResponseType): object {
-        const message = answer.kind === 'message' ? answer.message : undefined;
+        const message = messageIn(answer);
         const showsMessage = type === ChannelMessageWithSource || type === UpdateMessage;
         return {
             interaction: {
@@ -325,7 +322,7 @@ export class Interactions {
 
     public messageOf({ answer, followUps }: Interaction, request: ApiRequest): MessageState {
         const id = request.param('message');
-        const original = answer.kind === 'message' ? answer.message : undefined;
+        const original = messageIn(answer);
         const message =
             id === '@original' || id === original?.data.id ? original : followUps.find(({ data }) => data.id === id);
         if (!message || !this.world.messages.has(message.data.id)) throw Refusal.unknown('message');
@@ -337,22 +334,8 @@ function isOnlyOnAccount({ owners }: Interaction): boolean {
     return owners[ApplicationIntegrationType.GuildInstall] === undefined;
 }
 
-function isLoading({ data }: MessageState): boolean {
-    return ((data.flags ?? 0) & MessageFlags.Loading) !== 0;
-}
-
 function isInTime({ id }: Interaction): boolean {
     return Date.now() - DiscordSnowflake.timestampFrom(id) <= RESPONSE_WINDOW_MS;
-}
-
-export function outcomeOf({ messages, channels }: World, { answer }: Interaction): Outcome {
-    if (answer.kind !== 'message' || !isLoading(answer.message)) return answer.kind;
-    const { id, channel_id: channelId } = answer.message.data;
-    return messages.has(id) && channels.has(channelId) ? 'deferred' : 'withdrawn';
-}
-
-export function sentMessages({ answer, followUps }: Interaction): readonly MessageState[] {
-    return answer.kind === 'message' && !isLoading(answer.message) ? [answer.message, ...followUps] : followUps;
 }
 
 function messageTypeOf({ type, command }: Interaction): MessageType {

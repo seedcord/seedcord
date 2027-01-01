@@ -101,6 +101,7 @@ export default {
         'packages/logger': { entry: [TYPE_TESTS, 'tests/fixtures/*.ts'] },
         'packages/testing': {
             entry: ['tests/**/*.ts'],
+            ignore: ['tests/bots/http/tests/fixtures/**'],
             // off because knip would load the test bots' configs, and they fail without the kit's dist
             vitest: false,
             // only loaded on bun because bun has it built in

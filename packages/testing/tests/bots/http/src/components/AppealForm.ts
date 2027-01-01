@@ -1,6 +1,6 @@
 import { ButtonBuilder } from '@discordjs/builders';
 import { BuilderComponent, CustomId, RowComponent } from '@seedcord/http';
-import { ButtonStyle, TextInputStyle } from 'discord-api-types/v10';
+import { ButtonStyle, TextInputStyle } from 'discord-api-types/payloads';
 
 const MAX_ATTEMPTS = 9;
 

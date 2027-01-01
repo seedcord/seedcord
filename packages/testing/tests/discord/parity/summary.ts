@@ -6,6 +6,7 @@ import type { APIOverwrite as Overwrite } from 'discord-api-types/v10';
 const ID = /\d{17,20}/g;
 const TIME = /^\d{4}-\d\d-\d\dT[\d:.]+(\+00:00|Z)$/;
 const SIGNATURE = /\?ex=\w+&is=\w+&hm=\w+&$/; // on the url of an uploaded file
+const RANDOM_NAME = /(?<=^|\/)[\da-f]{16}(?=\.|$)/g;
 
 // Discord sends these without documenting them
 const UNDOCUMENTED = [
@@ -27,18 +28,12 @@ const UNDOCUMENTED = [
 ];
 
 // Discord finds these out by looking inside the uploaded file
-const NOT_IN_FAKE_MEDIA = [
-    'content_scan_metadata',
-    'content_type',
-    'flags',
-    'loading_state',
-    'placeholder',
-    'placeholder_version'
-];
+const NOT_IN_FAKE_MEDIA = ['content_scan_metadata', 'flags', 'loading_state', 'placeholder', 'placeholder_version'];
 
 // replaces ids, times and names because they differ in every run
 export class Summary {
     private readonly ids = new Map<string, string>();
+    private readonly avatars = new Map<string, string>();
 
     // only compares the codes because Discord rewords its messages
     public refusal({ status, body }: Answer): object {
@@ -65,6 +60,7 @@ export class Summary {
 
     private cleanField(key: string, child: unknown, parent: object): unknown {
         if (key === 'token') return '<token>';
+        if (key === 'avatar' && typeof child === 'string') return aliasOf(child, 'avatar', this.avatars);
         if (key === 'code' && 'inviter' in parent) return '<invite code>';
         if (key === 'guild' && 'inviter' in parent) return '<guild>'; // has the real server's name and settings
         if (key === 'url' && 'token' in parent) return '<webhook url>';
@@ -77,12 +73,16 @@ export class Summary {
 
     private cleanText(text: string): string {
         if (TIME.test(text)) return '<time>';
-        return text.replace(SIGNATURE, '').replaceAll(ID, (id) => {
-            const alias = this.ids.get(id) ?? `<id ${String(this.ids.size + 1)}>`;
-            this.ids.set(id, alias);
-            return alias;
-        });
+        const cleaned = text.replace(SIGNATURE, '').replaceAll(RANDOM_NAME, '<random name>');
+        return cleaned.replaceAll(ID, (id) => aliasOf(id, 'id', this.ids));
     }
+}
+
+// numbered because a snapshot has to show when a value changes
+function aliasOf(value: string, kind: string, aliases: Map<string, string>): string {
+    const alias = aliases.get(value) ?? `<${kind} ${String(aliases.size + 1)}>`;
+    aliases.set(value, alias);
+    return alias;
 }
 
 // Discord sends a v2 message's "Cannot send an empty message" as [message, code]

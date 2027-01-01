@@ -3,14 +3,17 @@ import {
     GatewayDispatchEvents,
     MessageFlags,
     MessageType,
+    OverwriteType,
     RESTJSONErrorCodes
 } from 'discord-api-types/v10';
 import { describe, expect, test } from 'vitest';
 
 import { guildCreatePayload } from '#src/discord/payloads';
+import { bitsOf } from '#src/discord/permissions';
 
 import { FakeServer } from './fakeDiscord';
 
+import type { PermissionName } from '#src/discord/permissions';
 import type { ChannelState } from '#src/discord/state';
 
 const { MissingAccess, MissingPermissions, ThreadLocked } = RESTJSONErrorCodes;
@@ -51,6 +54,25 @@ test('a message in an archived thread makes the thread active before it arrives'
         { event: ThreadMemberUpdate, id: thread.id, user_id: server.world.bot.id },
         { event: MessageCreate, content: 'a' }
     ]);
+});
+
+test('typing in a thread takes SendMessagesInThreads', async () => {
+    const { server, thread } = await serverWithThread();
+    const deny = (permission: PermissionName): void => {
+        const overwrite = {
+            id: server.guild.id,
+            type: OverwriteType.Role,
+            allow: '0',
+            deny: String(bitsOf([permission]))
+        };
+        server.world.channel(server.general).permission_overwrites = [overwrite];
+    };
+    const type = (): Promise<unknown> => server.call('POST', `/channels/${thread.id}/typing`);
+
+    deny('SendMessages');
+    await expect(type()).resolves.toMatchObject({ status: 204 });
+    deny('SendMessagesInThreads');
+    await expect(type()).resolves.toMatchObject({ code: MissingPermissions });
 });
 
 test('the bot gets its membership again when someone opens an archived thread', async () => {

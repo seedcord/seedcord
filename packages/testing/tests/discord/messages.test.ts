@@ -1,4 +1,5 @@
-import { ButtonStyle, ComponentType, MessageFlags, RESTJSONErrorCodes } from 'discord-api-types/v10';
+import { ButtonStyle, ChannelType, ComponentType, MessageFlags, RESTJSONErrorCodes } from 'discord-api-types/v10';
+import { omit } from 'es-toolkit';
 import { describe, expect, test } from 'vitest';
 
 import { bitsOf } from '#src/discord/permissions';
@@ -33,6 +34,87 @@ test('a misspelled field is an error', async () => {
     const server = new FakeServer();
     const send = server.call('POST', `/channels/${server.general}/messages`, { content: 'a', embed: [] });
     await expect(send).rejects.toThrow(/embed\b/);
+});
+
+describe('a nested field that is null works like a missing field', () => {
+    const user = { type: ComponentType.UserSelect, custom_id: 'user' };
+    const channel = { type: ComponentType.ChannelSelect, custom_id: 'channel' };
+    const text = { type: ComponentType.StringSelect, custom_id: 'text' };
+    const option = { label: 'a', value: 'a', default: true };
+    const button = { type: ComponentType.Button, style: ButtonStyle.Primary, custom_id: 'a', label: 'a' };
+    const link = { type: ComponentType.Button, style: ButtonStyle.Link, label: 'a', url: 'https://seedcord.org' };
+    const premium = { type: ComponentType.Button, style: ButtonStyle.Premium, sku_id: '1195232619718254663' };
+    const inRow = (...components: object[]): object => ({
+        components: [{ type: ComponentType.ActionRow, components }]
+    });
+    const limits = { min_values: null, max_values: null };
+
+    test.for([
+        ['a select menu', inRow({ ...user, ...limits, default_values: null, placeholder: null }), inRow(user)],
+        ['the channel types of a menu', inRow({ ...channel, channel_types: null }), inRow(channel)],
+        [
+            'the limits of a menu with a default',
+            inRow({ ...text, ...limits, options: [{ ...option, description: null, emoji: null }] }),
+            inRow({ ...text, options: [option] })
+        ],
+        ['a button', inRow({ ...button, url: null, sku_id: null, emoji: null }), inRow(button)],
+        ['two links', inRow({ ...link, custom_id: null }, { ...link, custom_id: null }), inRow(link, link)],
+        ['a premium button', inRow({ ...premium, custom_id: null, url: null, label: null }), inRow(premium)],
+        [
+            'an embed',
+            { embeds: [{ title: 'a', description: null, fields: null, footer: null, image: null }] },
+            { embeds: [{ title: 'a' }] }
+        ],
+        [
+            'the allowed mentions',
+            { content: '<@1195232619718254663>', allowed_mentions: { users: null, parse: null, roles: null } },
+            { content: '<@1195232619718254663>', allowed_mentions: {} }
+        ]
+    ] as const)('in %s', async ([, withNull, without]) => {
+        const server = new FakeServer();
+        const messages = `/channels/${server.general}/messages`;
+        const sent = async (body: object): Promise<object> => {
+            const { id } = await server.call('POST', messages, body);
+            // justified: the route returns a message
+            return omit((await server.read(`${messages}/${id}`)) as APIMessage, ['id', 'timestamp']);
+        };
+        expect(await sent(withNull)).toEqual(await sent(without));
+
+        const { id } = await server.call('POST', messages, { content: 'a' });
+        await expect(server.call('PATCH', `${messages}/${id}`, withNull)).resolves.toMatchObject({ status: 200 });
+    });
+
+    test('in a forum post, and in a message from a webhook', async () => {
+        const server = new FakeServer();
+        server.grant('ManageWebhooks');
+        const body = inRow({ ...user, default_values: null });
+        const forum = server.world.addChannel(server.guild, 'help', ChannelType.GuildForum);
+        const post = { name: 'a', message: body };
+        await expect(server.call('POST', `/channels/${forum.id}/threads`, post)).resolves.toMatchObject({
+            status: 201
+        });
+
+        const send = async (channel: string): ReturnType<FakeServer['call']> => {
+            const { id } = await server.call('POST', `/channels/${channel}/webhooks`, { name: 'logs' });
+            const { token = '' } = server.world.webhooks.get(id) ?? {};
+            return server.call('POST', `/webhooks/${id}/${token}?wait=true`, { ...body, thread_name: null });
+        };
+        await expect(send(server.general)).resolves.toMatchObject({ status: 200 });
+        await expect(send(forum.id)).resolves.toMatchObject({
+            code: RESTJSONErrorCodes.WebhooksPostedToForumChannelsMustHaveAThreadNameOrThreadId
+        });
+    });
+
+    test('but null still clears the content in an edit', async () => {
+        const server = new FakeServer();
+        const messages = `/channels/${server.general}/messages`;
+        const { id } = await server.call('POST', messages, { content: 'a', embeds: [{ title: 'a' }] });
+        await server.call('PATCH', `${messages}/${id}`, { content: null });
+        await expect(server.read(`${messages}/${id}`)).resolves.toMatchObject({
+            content: '',
+            embeds: [{ title: 'a' }]
+        });
+    });
 });
 
 test('enforce_nonce without a nonce sends every message', async () => {
