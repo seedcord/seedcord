@@ -1,13 +1,14 @@
+import { posix } from 'node:path';
+
 import { ComponentType } from 'discord-api-types/v10';
 import { omit, pick } from 'es-toolkit';
 
 import { objectsIn, walkComponents } from './components';
+import { REFERENCE } from './fileNames';
 import { Refusal } from './Refusal';
 
 import type { MessageComponent } from './components';
 import type { APIAttachment, APIEmbed } from 'discord-api-types/v10';
-
-const REFERENCE = 'attachment://';
 
 // what "attachment://name" points at. undefined for a normal url
 function referenced(url: string, files: readonly APIAttachment[]): { file: APIAttachment | undefined } | undefined {
@@ -18,7 +19,7 @@ function referenced(url: string, files: readonly APIAttachment[]): { file: APIAt
 
 // Discord sends 0 here for a file that isn't a picture. the attachment itself doesn't have a width or height
 function shownFile(file: APIAttachment): object {
-    return { width: 0, height: 0, ...pick(file, ['url', 'proxy_url', 'width', 'height']) };
+    return { width: 0, height: 0, ...pick(file, ['url', 'proxy_url', 'width', 'height', 'content_type']) };
 }
 
 export function linkFiles(
@@ -43,18 +44,14 @@ export function linkFiles(
             const message = `The referenced attachment ("${value.url}") was not found`;
             throw refuse([...path, 'url'], 'UNFURLED_MEDIA_ITEM_REFERENCED_ATTACHMENT_NOT_FOUND', message);
         }
-        const { id, content_type: type } = file;
-        Object.assign(value, {
-            id: newId(),
-            ...shownFile(file),
-            ...(type !== undefined && { content_type: type }),
-            attachment_id: id
-        });
+        Object.assign(value, { id: newId(), ...shownFile(file), attachment_id: file.id });
     }
     for (const { component } of walkComponents(components)) {
         if (component.type !== ComponentType.File) continue;
         const file = files.find(({ url }) => url === component.file.url);
-        if (file) Object.assign(component, { name: file.filename, size: file.size });
+        if (!file) continue;
+        const { name: stem, ext } = posix.parse(file.filename);
+        Object.assign(component, { name: `${file.title ?? stem}${ext}`, size: file.size });
     }
 }
 

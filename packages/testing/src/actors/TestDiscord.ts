@@ -4,7 +4,7 @@ import { parseDuration } from '@seedcord/utils';
 import { ApplicationIntegrationType, GatewayDispatchEvents, OAuth2Scopes } from 'discord-api-types/v10';
 
 import { givePersonalRole } from '#src/discord/givePersonalRole';
-import { guildCreatePayload } from '#src/discord/payloads';
+import { guildCreatePayload, guildPayload } from '#src/discord/payloads';
 import { bitsOf, NO_PERMISSIONS } from '#src/discord/permissions';
 import { isErrorMatcher } from '#src/session/BotErrors';
 import { setupProblem } from '#src/setupProblem';
@@ -48,13 +48,16 @@ export class TestDiscord {
      * The bot's config can list server ids in `commands.guilds` and `bot.emojis`. The test's servers get those ids
      * first, in the same order. Pass an `id` for a server that your code looks up by its id.
      *
+     * When the bot starts, the kit adds every other server that the config or `@RegisterCommand('guild', [...])` lists.
+     * Pass the `id` of one to get it under your own name.
+     *
      * Use `join()` to test what the bot does when someone adds it to a server.
      *
      * @throws A {@link SeedcordError} if the test already has a server with that name and you don't pass an `id`.
      * @throws A {@link SeedcordError} if something else in the test has that id.
      */
     public guild(name: string, options: GuildOptions = {}): TestGuild {
-        return this.#views.session.setUp(() => this.#addGuild(name, options));
+        return this.#views.session.setUp(() => this.#claimGuild(name, options) ?? this.#addGuild(name, options));
     }
 
     /**
@@ -98,6 +101,18 @@ export class TestDiscord {
 
     #run<Result>(method: string, start: () => Promise<Result>): Promise<Result> {
         return this.#views.session.actions.run(`discord.${method}()`, start);
+    }
+
+    // a server that the kit added when the bot started. the bot is already in it
+    #claimGuild(name: string, { id, permissions = [] }: GuildOptions): TestGuild | undefined {
+        const { session } = this.#views;
+        const state = id === undefined ? undefined : session.claimGuild(id);
+        if (!state) return undefined;
+        state.name = name;
+        session.world.emit(GatewayDispatchEvents.GuildUpdate, guildPayload(session.world, state));
+        const guild = this.#views.guild(state);
+        guild.bot.grant(...permissions);
+        return guild;
     }
 
     #addGuild(name: string, { id, permissions = [] }: GuildOptions): TestGuild {
@@ -257,7 +272,8 @@ export class TestDiscord {
      * @param matcher - A Discord error code, a `SeedcordErrorCode`, an error class, part of the message, or a regular
      *   expression for it.
      * @throws A {@link SeedcordError} if the bot didn't hit an error like that.
-     * @throws A {@link SeedcordTypeError} if you pass `undefined`, like a code with a typo in its name.
+     * @throws A {@link SeedcordTypeError} if you pass an empty string, or `undefined`, like a code with a typo in its
+     *   name.
      */
     public expectError(matcher: ErrorMatcher): Error {
         if (!isErrorMatcher(matcher)) {

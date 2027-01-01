@@ -234,7 +234,7 @@ export class Discord {
     }
 
     private async handle(user: APIUser, request: ApiRequest, routes = this.routesFor(user)): Promise<unknown> {
-        await this.messages.uploads.measure(request.files.map(({ file }) => file));
+        await this.messages.uploads.read(request.files.map(({ file }) => file));
         // set for each request because the bot's handlers can run inside a person's request
         return this.world.caller.run(user, () => find(routes, request).handle(request));
     }
@@ -264,8 +264,11 @@ export class Discord {
     }
 
     private download(url: URL): Response {
-        const file = this.messages.uploads.at(url);
-        if (file) return new Response(file);
+        const upload = this.messages.uploads.at(url);
+        if (upload) {
+            const { file, type = 'application/octet-stream' } = upload;
+            return new Response(file, { headers: { 'content-type': type } });
+        }
         if (url.pathname.includes('attachments/')) return new Response(null, { status: HttpStatus.NotFound });
         // an avatar, an icon, or an emoji
         return new Response(ONE_PIXEL_PNG, { headers: { 'content-type': 'image/png' } });

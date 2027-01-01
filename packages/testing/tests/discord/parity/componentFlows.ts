@@ -44,6 +44,51 @@ export const componentFlows: Record<string, Flow> = {
         ];
         await step('POST', messages, { flags: V2, components: [{ type: 24, items }, text] });
     },
+    'null in the fields of a message': async (step, { channel }) => {
+        const messages = `/channels/${channel}/messages`;
+        const send = (...components: object[]): Promise<string> =>
+            step('POST', messages, { components: [{ type: 1, components }] });
+        const link = { type: 2, style: 5, label: 'a', url: 'https://seedcord.org', custom_id: null };
+        await send(link, link);
+        await send({ ...button, url: null, sku_id: null, emoji: null });
+        const limits = { placeholder: null, min_values: null, max_values: null };
+        await send({ type: 5, custom_id: 'a', default_values: null, ...limits });
+        await send({ type: 8, custom_id: 'a', channel_types: null });
+        const option = { label: 'a', value: 'a', default: true, description: null, emoji: null };
+        await send({ type: 3, custom_id: 'a', options: [option], ...limits });
+        const embed = { title: 'a', description: null, fields: null, footer: null, image: null, author: null };
+        await step('POST', messages, { embeds: [embed] });
+        const icon = { icon_url: 'https://seedcord.org/icon.png' };
+        for (const author of [{ name: null }, { name: '' }, {}, icon]) {
+            await step('POST', messages, { embeds: [{ title: 'a', author }] });
+        }
+        for (const footer of [{ text: null }, { text: '' }, {}, icon]) {
+            await step('POST', messages, { embeds: [{ title: 'a', footer }] });
+        }
+        for (const embed of [{ author: {} }, { author: icon }, { footer: {} }, { footer: icon }]) {
+            await step('POST', messages, { embeds: [embed] });
+        }
+        await step('POST', messages, { content: 'a', allowed_mentions: { parse: null, users: null, roles: null } });
+        await step('POST', messages, { content: 'a', embeds: null, components: null, flags: null, tts: null });
+    },
+    'an embed picture without a url': async (step, { channel }) => {
+        const messages = `/channels/${channel}/messages`;
+        for (const picture of [{ url: null }, { url: '' }, {}]) {
+            for (const embed of [{ image: picture }, { thumbnail: picture }]) {
+                await step('POST', messages, { embeds: [{ title: 'a', ...embed }] });
+                await step('POST', messages, { embeds: [embed] });
+            }
+        }
+    },
+    'an empty url in an embed or a component': async (step, { channel }) => {
+        const messages = `/channels/${channel}/messages`;
+        const parts = [{ url: '' }, { author: { name: 'a', url: '' } }, { author: { name: 'a', icon_url: '' } }];
+        for (const part of [...parts, { footer: { text: 'a', icon_url: '' } }]) {
+            await step('POST', messages, { embeds: [{ title: 'a', ...part }] });
+        }
+        const gallery = { type: 12, items: [{ media: { url: '' } }] };
+        await step('POST', messages, { flags: V2, components: [gallery] });
+    },
     'components that Discord fills in': async (step, { channel }) => {
         const options = [{ label: 'a', value: 'a' }];
         const menus = [

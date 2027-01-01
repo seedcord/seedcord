@@ -1,10 +1,12 @@
 import https from 'node:https';
 import { text as readText } from 'node:stream/consumers';
 
+import { SeedcordErrorCode } from '@seedcord/gateway';
 import { test } from '@seedcord/testing';
-import { REST, WebhookClient } from 'discord.js';
+import { ApplicationCommandOptionType, Events, GatewayDispatchEvents, REST, Routes, WebhookClient } from 'discord.js';
 import { describe, expect, test as outside } from 'vitest';
 
+import type { GatewayDispatchPayload } from 'discord.js';
 import type { IncomingMessage } from 'node:http';
 import type { LookupFunction } from 'node:net';
 
@@ -23,6 +25,25 @@ async function viaNodeHttps(url: string): Promise<string> {
     https.get(url, { lookup }, resolve).on('error', reject);
     return readText(await promise);
 }
+
+test('autocomplete() sends the type of an attached file', async ({ guild, core, discord }) => {
+    const options = [
+        { type: ApplicationCommandOptionType.Attachment, name: 'file', description: 'The file' },
+        { type: ApplicationCommandOptionType.String, name: 'tag', description: 'Its tag', autocomplete: true }
+    ];
+    const body = { name: 'upload', description: 'Saves a file', options };
+    await core.rest.post(Routes.applicationCommands(guild.bot.id), { body });
+    const packets: GatewayDispatchPayload[] = [];
+    core.bot.client.on(Events.Raw, (packet: GatewayDispatchPayload) => void packets.push(packet));
+
+    // justified: the bot deploys this one in the test, and codegen doesn't have it
+    const inputs = { file: new File(['hi'], 'notes.txt') } as never;
+    await guild.member('alice').autocomplete('upload' as never, 'tag' as never, 'a', inputs);
+
+    discord.expectError(SeedcordErrorCode.TestingHandlerMissing);
+    const typed = packets.find(({ t }) => t === GatewayDispatchEvents.InteractionCreate);
+    expect(JSON.stringify(typed)).toContain('"content_type":"text/plain; charset=utf-8"');
+});
 
 describe('a call to discord.com', () => {
     test("gets the fake's answer from the global fetch", async ({ guild }) => {

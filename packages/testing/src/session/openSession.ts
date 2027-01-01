@@ -1,6 +1,7 @@
 import { requestScope } from '@seedcord/core/internal';
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
+import { Logger } from '@seedcord/logger';
 import { HostAugmentTarget } from '@seedcord/types/internal';
 import { GatewayIntentBits } from 'discord-api-types/v10';
 import { lowerCase } from 'es-toolkit';
@@ -22,7 +23,7 @@ import type { BotProject } from './BotProject';
 import type { BotRun } from './TestSession';
 import type { Seedcord as GatewayBot } from '@seedcord/gateway';
 import type { Core as HttpCore } from '@seedcord/http';
-import type { ILogSink } from '@seedcord/types';
+import type { ILogSink, LoggerConfig } from '@seedcord/types';
 
 type AnyBot = GatewayBot | (HttpBot & HttpCore & { readonly [HostAugmentTarget]: '@seedcord/http' });
 
@@ -72,17 +73,20 @@ function prepare(bot: AnyBot, { logs }: BotProject, discord: Discord, errors: Bo
             for (const value of args) if (Error.isError(value)) errors.addThrown(value);
         }
     };
+    const testLogger: LoggerConfig = {
+        ...logger,
+        file: false,
+        ...(!logs && { console: false }),
+        sinks: [...(logger?.sinks ?? []), loggedErrors]
+    };
     Object.assign(bot.config, {
         server: { ...bot.config.server, port: false },
         // Vitest reports these itself
         errors: { ...bot.config.errors, catchProcessErrors: false },
-        logger: {
-            ...logger,
-            file: false,
-            ...(!logs && { console: false }),
-            sinks: [...(logger?.sinks ?? []), loggedErrors]
-        }
+        logger: testLogger
     });
+    // needed on Workers because ConfigSetup logs before the bot configures its logger
+    Logger.configure(testLogger);
     bot.rest.options.makeRequest = callDiscord; // undici's requests would time out in a long discord.advance()
     bot.bus.on('unknownException', ({ error }) => errors.addThrown(error));
     bot.bus.on('unhandledInteractionError', ({ error }) => errors.addThrown(error));

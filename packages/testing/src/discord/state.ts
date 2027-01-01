@@ -134,6 +134,8 @@ export interface MessageState {
     readonly visibleTo: string | undefined;
     // user ids by emoji
     readonly reactions: Map<string, Set<string>>;
+    // a count because two edits can have the same edited_timestamp on the kit's clock
+    edits: number;
     pinnedAt?: string | undefined;
 }
 

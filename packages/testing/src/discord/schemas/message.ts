@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { countCharacters, tooLong } from '#src/discord/limits';
 import { requestBody } from '#src/discord/spec/requestBody';
 import { trimmedName } from '#src/discord/spec/trimmed';
+import { withoutNestedNulls, withoutNulls } from '#src/discord/spec/withoutNulls';
 
 import { layoutProblems, modalProblems } from './layoutProblems';
 import { broken, outsideLimit, reports, required, schemeProblems } from './problems';
@@ -35,20 +36,22 @@ const MAX_EMBED_CHARACTERS = 6000;
 const MAX_POLL_ANSWER = 55;
 
 // these check each field against Discord's spec. the functions below check the limits that the spec doesn't have
-const newMessage = requestBody<RESTPostAPIChannelMessageJSONBody>('MessageCreateRequest');
-const changedMessage = requestBody<RESTPatchAPIChannelMessageJSONBody>('MessageEditRequestPartial');
-const forumPost = trimmedName(requestBody<RESTPostAPIGuildForumThreadsJSONBody>('CreateForumThreadRequest'));
-export const interactionMessage = requestBody<RESTPostAPIChannelMessageJSONBody>(
+const contentBody = <Body>(name: Parameters<typeof requestBody>[0]): z.ZodType<Body> =>
+    withoutNulls(requestBody<Body>(name));
+const newMessage = contentBody<RESTPostAPIChannelMessageJSONBody>('MessageCreateRequest');
+const changedMessage = withoutNestedNulls(requestBody<RESTPatchAPIChannelMessageJSONBody>('MessageEditRequestPartial'));
+const forumPost = trimmedName(contentBody<RESTPostAPIGuildForumThreadsJSONBody>('CreateForumThreadRequest'));
+export const interactionMessage = contentBody<RESTPostAPIChannelMessageJSONBody>(
     'IncomingWebhookInteractionRequest'
 ).check(reports(botMessageProblems));
-export const executeWebhook = requestBody<RESTPostAPIWebhookWithTokenJSONBody>('IncomingWebhookRequestPartial').check(
+export const executeWebhook = contentBody<RESTPostAPIWebhookWithTokenJSONBody>('IncomingWebhookRequestPartial').check(
     reports(botMessageProblems),
     reports(({ username }) => webhookNameProblems('username', username))
 );
 export const withoutLegacyFields = z.custom<APIMessage>().check(reports(legacyFieldProblems));
 export const OLD_FIELDS_HINT =
     'The message still has its old text or embeds. An edit to components also has to send content: null and embeds: [].';
-export const showModal = requestBody<APIModalInteractionResponseCallbackData>(
+export const showModal = contentBody<APIModalInteractionResponseCallbackData>(
     'ModalInteractionCallbackRequestData'
 ).check(reports(({ components }) => modalProblems(components)));
 
@@ -146,8 +149,9 @@ function* embedProblems(embeds: readonly APIEmbed[]): Broken {
     for (const [index, embed] of embeds.entries()) {
         const at = ['embeds', String(index)];
         const { title, description, footer, author, fields, image, thumbnail } = embed;
-        const shown = [title, description, footer, author, fields?.length, image, thumbnail];
-        if (!shown.some(Boolean)) yield required([...at, 'description']);
+        const shown = [title, description, author?.name, fields?.length, image?.url, thumbnail?.url];
+        // the icon counts because Discord accepts an embed that only has a footer icon
+        if (![...shown, footer?.text, footer?.icon_url].some(Boolean)) yield required([...at, 'description']);
         yield* schemeProblems(embed.url, [...at, 'url']);
         yield* schemeProblems(author?.url, [...at, 'author', 'url']);
     }

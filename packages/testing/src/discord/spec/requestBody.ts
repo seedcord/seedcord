@@ -4,6 +4,7 @@ import { snakeCase } from 'es-toolkit';
 import { has, unset } from 'es-toolkit/compat';
 import { z } from 'zod';
 
+import { withCleanReferences } from '#src/discord/fileNames';
 import { broken, fieldErrors, flatten } from '#src/discord/schemas/problems';
 
 import $defs from './requestBodies.json' with { type: 'json' };
@@ -25,7 +26,7 @@ export function requestBody<Body>(name: keyof typeof $defs): z.ZodType<Body> {
     const schema = z.lazy(() => z.fromJSONSchema({ ...schemas[name], $defs: schemas })) as z.ZodType<Body>;
 
     return z.unknown().transform((body, { issues }) => {
-        const result = parse(schema, body);
+        const result = parse(schema, withCleanReferences(body));
         if (result.success) return result.data;
         for (const issue of result.error.issues.flatMap(flatten)) {
             const errors = fieldErrors(issue, rangeOf(name, issue));
@@ -37,12 +38,22 @@ export function requestBody<Body>(name: keyof typeof $defs): z.ZodType<Body> {
 
 function parse<Body>(schema: z.ZodType<Body>, body: unknown): z.ZodSafeParseResult<Body> {
     const result = schema.safeParse(body, { reportInput: true });
-    const extra = result.error?.issues.flatMap(flatten).filter((issue) => issue.code === 'unrecognized_keys') ?? [];
-    return extra.length > 0 ? parse(schema, withoutFields(body, extra)) : result;
+    const issues = result.error?.issues.flatMap(flatten) ?? [];
+    const extra = issues
+        .filter((issue) => issue.code === 'unrecognized_keys')
+        .flatMap(({ path, keys }) => keys.map((key) => [...path, key]));
+    requireKnown(body, extra);
+    // Discord reads an empty url as a missing one
+    const emptyUrls = issues.filter((issue) => issue.code === 'invalid_format' && issue.format === 'url');
+    const ignored = [...extra, ...emptyUrls.filter(({ input }) => input === '').map(({ path }) => path)];
+    if (ignored.length === 0) return result;
+    const copy = structuredClone(body);
+    // justified: zod found each of these paths in the body
+    for (const path of ignored) unset(copy, path);
+    return parse(schema, copy);
 }
 
-function withoutFields(body: unknown, extra: readonly z.core.$ZodIssueUnrecognizedKeys[]): unknown {
-    const paths = extra.flatMap(({ path, keys }) => keys.map((key) => [...path, key]));
+function requireKnown(body: unknown, paths: readonly PropertyKey[][]): void {
     const unknown = paths.filter((path) => {
         const name = String(path.at(-1));
         // Discord ignores these. discord.js sends some, like a thread's type in message.startThread()
@@ -56,10 +67,6 @@ function withoutFields(body: unknown, extra: readonly z.core.$ZodIssueUnrecogniz
             unknown.map((path) => path.map(String).join('.'))
         ]);
     }
-    const copy = structuredClone(body);
-    // justified: zod found each key at this path in the body
-    for (const path of paths) unset(copy, path);
-    return copy;
 }
 
 function* fieldNamesIn(schema: JsonSchema | boolean | undefined): Generator<string> {

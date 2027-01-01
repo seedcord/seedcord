@@ -141,6 +141,23 @@ export const channelFlows: Record<string, Flow> = {
         await step('PATCH', channels, [{ id: channel, parent_id: null, lock_permissions: true }]);
         await step('GET', `/channels/${channel}`);
     },
+    'one request that moves several channels': async (step, { guild }) => {
+        const channels = `/guilds/${guild}/channels`;
+        const category = await step('POST', channels, { ...privateIn(guild), type: 4 });
+        const first = await step('POST', channels, privateIn(guild));
+        const second = await step('POST', channels, privateIn(guild));
+        await step(
+            'PATCH',
+            channels,
+            [first, second].map((id) => ({ id, parent_id: category }))
+        );
+        await step('GET', `/channels/${first}`);
+        await step('PATCH', channels, [
+            { id: first, parent_id: category },
+            { id: first, position: 0 }
+        ]);
+        await step('GET', `/channels/${first}`);
+    },
     'an overwrite on a thread, and one for a role that nobody made': async (step, { guild }) => {
         const channel = await step('POST', `/guilds/${guild}/channels`, privateIn(guild));
         const thread = await step('POST', `/channels/${channel}/threads`, { name: 'a', type: 11 });

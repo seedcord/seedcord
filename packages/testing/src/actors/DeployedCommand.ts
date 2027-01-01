@@ -7,13 +7,14 @@ import {
     InteractionContextType,
     PermissionFlagsBits
 } from 'discord-api-types/v10';
-import { partition } from 'es-toolkit';
+import { compact, partition } from 'es-toolkit';
 
 import { hasMessages } from '#src/discord/channelRules';
 import { installOwners } from '#src/discord/installOwners';
 import { isDm } from '#src/discord/Messages';
 import { describeMissing, hasAll, namesOf, NO_PERMISSIONS } from '#src/discord/permissions';
 import { isSubcommand } from '#src/discord/schemas/command';
+import { setupProblem } from '#src/setupProblem';
 
 import type { CommandOption, ValueOption } from '#src/discord/schemas/command';
 import type { ChannelState, CommandState } from '#src/discord/state';
@@ -47,13 +48,25 @@ export class DeployedCommand {
         type: ApplicationCommandType,
         route: string
     ): DeployedCommand {
-        const reachable = world.commands
-            .filter(({ guild_id: guildId }) => guildId === undefined || guildId === channel.guild_id)
+        const deployed = world.commands
             // Discord shows a server's own command in place of a global one with the same name
             .toSorted((left, right) => Number(left.guild_id === undefined) - Number(right.guild_id === undefined))
             .flatMap((command) => DeployedCommand.routesOf(command));
-        const found = reachable.find(({ command, route: other }) => command.body.type === type && other === route);
+        const [reachable, elsewhere] = partition(
+            deployed,
+            ({ command: { guild_id: guildId } }) => guildId === undefined || guildId === channel.guild_id
+        );
+        const isWanted = ({ command, route: other }: DeployedCommand): boolean =>
+            command.body.type === type && other === route;
+        const found = reachable.find(isWanted);
         if (found) return found;
+        const guildIds = compact(elsewhere.filter(isWanted).map(({ command }) => command.guild_id));
+        if (guildIds.length > 0) {
+            const places = guildIds.map((id) => `${world.guild(id).name} (${id})`);
+            throw setupProblem(
+                `The bot only has ${labelOf(type, route)} in ${places.join(' and ')}. Use it in a server with that id. If your test doesn't have one yet, add it with discord.guild('Partner', { id }).`
+            );
+        }
         throw new SeedcordError(SeedcordErrorCode.TestingCommandUnknown, [
             labelOf(type, route),
             reachable.map(({ command, route: other }) => labelOf(command.body.type, other))

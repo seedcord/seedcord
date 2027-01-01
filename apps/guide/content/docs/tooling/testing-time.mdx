@@ -223,7 +223,7 @@ For a [webhook event](/events/webhook-events), call `discord.webhookEvent()` wit
 ```ts plain
 await discord.webhookEvent(WebhookEvents.ApplicationAuthorized, {
     user: alice.account,
-    scopes: ['applications.commands']
+    scopes: [OAuth2Scopes.ApplicationsCommands]
 });
 ```
 

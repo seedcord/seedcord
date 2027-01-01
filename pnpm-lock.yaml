@@ -1876,6 +1876,9 @@ importers:
       '@seedcord/event-emitter':
         specifier: workspace:^
         version: link:../event-emitter
+      '@seedcord/logger':
+        specifier: workspace:^
+        version: link:../logger
       '@seedcord/types':
         specifier: workspace:^
         version: link:../types
@@ -1891,6 +1894,12 @@ importers:
       image-size:
         specifier: ^2.4.0
         version: 2.4.0
+      is-animated:
+        specifier: ^3.0.22
+        version: 3.0.22
+      mime:
+        specifier: ^4.1.2
+        version: 4.1.2
       tough-cookie:
         specifier: ^6.1.1
         version: 6.1.1
@@ -9419,6 +9428,10 @@ packages:
   is-alphanumerical@2.0.1:
     resolution: {integrity: sha512-hmbYhX/9MUMF5uh7tOXyK/n0ZvWpad5caBA17GsC6vyuCqaWliRG5K1qS9inmUhEMaOBIW7/whAnSwveW/LtZw==}
 
+  is-animated@3.0.22:
+    resolution: {integrity: sha512-xeSWwqIqh69d8Fp1iWUv5Y6F09v7bWxyX3Fi31BGzstxmmJ8vmO60aUInwFgGHfSgeo/77BQBfC+PwbTEr2Q7A==}
+    engines: {node: '>=20.0.0'}
+
   is-array-buffer@3.0.5:
     resolution: {integrity: sha512-DDfANUiiG2wC1qawP66qlTugJeL5HyzMpfr8lLK+jMQirGzNod0B12cFB/9q838Ru27sBwfw78/rdoU7RERz6A==}
     engines: {node: '>= 0.4'}
@@ -10156,6 +10169,11 @@ packages:
   micromatch@4.0.8:
     resolution: {integrity: sha512-PXwfBhYu0hBCPw8Dn0E+WDYb7af3dSLVWKi3HGv84IdF4TyFoC0ysxFd0Goxw7nSv4T/PzEJQxsYsEiFCKo2BA==}
     engines: {node: '>=8.6'}
+
+  mime@4.1.2:
+    resolution: {integrity: sha512-ikRzZ2RwbUVDyL9SsU0f2Phcmav4yq5r8faH5ZZKHtOZrMBLnrQOrj0uvqZ5R1uQnj+RO7Wcklw/lAf81mP9LQ==}
+    engines: {node: '>=16'}
+    hasBin: true
 
   mimic-fn@2.1.0:
     resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
@@ -18000,6 +18018,8 @@ snapshots:
       is-alphabetical: 2.0.1
       is-decimal: 2.0.1
 
+  is-animated@3.0.22: {}
+
   is-array-buffer@3.0.5:
     dependencies:
       call-bind: 1.0.9
@@ -18989,6 +19009,8 @@ snapshots:
     dependencies:
       braces: 3.0.3
       picomatch: 2.3.2
+
+  mime@4.1.2: {}
 
   mimic-fn@2.1.0: {}
 

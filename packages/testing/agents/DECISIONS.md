@@ -2,6 +2,8 @@
 
 You can question any decision in this file if you have proof, like a test that passes for a broken bot. Without proof, keep it.
 
+Only add a decision that someone would otherwise undo or report as a bug. Write it in one line, and leave it out if the code, its TSDoc, or a test already shows it. Open work belongs in an issue. Delete a line once it stops being true.
+
 ## Keep these
 
 - `mod.in(channel).send('hi')` reads like what a person does. Keep new methods on the person who does the thing.

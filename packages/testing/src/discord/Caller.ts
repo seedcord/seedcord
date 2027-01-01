@@ -72,7 +72,7 @@ export class Caller {
         );
     }
 
-    private explain(needs: string, names: readonly PermissionName[], guild: GuildState | undefined): string {
+    public explain(needs: string, names: readonly PermissionName[], guild: GuildState | undefined): string {
         const member = guild?.members.get(this.user.id);
         if (!guild || !member || !this.isBot || timeoutEnd(member)) return describeMissing(needs, member);
         const held = guildPermissions(guild, member);

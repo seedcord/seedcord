@@ -20,7 +20,7 @@ import { GatewayChannels } from './GatewayChannels';
 import { Intents } from './Intents';
 import { newChannel } from './newChannel';
 import { newUser } from './newUser';
-import { channelPayload, joinedThread, memberPayload, rolePayload, voiceStatePayload } from './payloads';
+import { channelPayload, emojiPayload, joinedThread, memberPayload, rolePayload, voiceStatePayload } from './payloads';
 import {
     bitsOf,
     channelPermissions,
@@ -68,7 +68,7 @@ export class World {
     public readonly channels = new Map<string, ChannelState>();
     public readonly messages = new Map<string, MessageState>();
     public readonly webhooks = new Map<string, WebhookState>();
-    public readonly emojis: EmojiStore;
+    public readonly emojis = new EmojiStore();
     public readonly invites = new Map<string, InviteState>();
     public readonly entitlements = new Entitlements();
     // ids of users who installed the bot on their own account
@@ -90,7 +90,6 @@ export class World {
         this.bot = newUser(applicationId, 'your-bot', true);
         this.users.set(this.bot.id, this.bot);
         this.intents = new Intents(this.bot.id);
-        this.emojis = new EmojiStore(this.bot);
         this.appOwner = this.addUser('app-owner');
     }
 
@@ -241,8 +240,10 @@ export class World {
         });
     }
 
-    public addEmoji(owner: string, fields: NewEmoji, id = this.newId()): StoredEmoji {
-        const added = this.emojis.add(owner, this.chosenId(id), fields);
+    public addEmoji(owner: string, { id = this.newId(), ...fields }: NewEmoji): StoredEmoji {
+        const guild = this.guilds.get(owner);
+        const user = guild ? this.user(guild.ownerId) : this.bot;
+        const added = this.emojis.add(owner, { user, ...fields, id: this.chosenId(id) });
         this.emitEmojis(owner);
         return added;
     }
@@ -250,7 +251,8 @@ export class World {
     public emitEmojis(owner: string): void {
         // Discord doesn't send an event for the application's own emojis
         if (!this.guilds.has(owner)) return;
-        this.emit(GatewayDispatchEvents.GuildEmojisUpdate, { guild_id: owner, emojis: this.emojis.of(owner) });
+        const emojis = this.emojis.of(owner).map(emojiPayload);
+        this.emit(GatewayDispatchEvents.GuildEmojisUpdate, { guild_id: owner, emojis });
     }
 
     public dmWith(user: APIUser): ChannelState {
@@ -307,8 +309,9 @@ export class World {
 
     public guild(id: string): GuildState {
         const guild = this.guilds.get(id);
-        if (!guild) throw Refusal.unknown('guild');
-        return guild;
+        if (guild) return guild;
+        const hint = `No server in this test has the id ${id}. If your bot has that id in its code, add the server with discord.guild('Its name', { id: '${id}' }).`;
+        throw Refusal.unknown('guild', hint);
     }
 
     public guildOf(channel: ChannelState): GuildState | undefined {

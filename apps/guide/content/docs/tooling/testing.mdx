@@ -103,7 +103,7 @@ An ephemeral reply isn't in `channel.messages` because nobody else in the channe
 
 </Callout>
 
-`text` holds the message's text, with its embeds and [text displays](/components) included. Its buttons, select menus, and [overflow menu](/components/actions#overflow-menus) items are in `components`, so you can check that a button is there or that it's `disabled`. For anything else, `message.data` has the message the way Discord's API returns it. Channels, roles, members, and servers have a `data` as well. A channel's topic is in `channel.data.topic`, for example.
+`text` holds the message's text, with its embeds and [text displays](/components) included. Its buttons, select menus, and [overflow menu](/components/actions#overflow-menus) items are in `components`, so you can check that a button is there or that it's `disabled`. For anything else, `message.data` has the message the way Discord's API returns it. In a seedcord reply, `data.content` is empty because the text is in a text display. Make sure to check `text` for those. Channels, roles, members, and servers have a `data` as well. A channel's topic is in `channel.data.topic`, for example.
 
 Your bot can also send more than one message for the same command. The reply is the first one, and the rest are in its `followUps`. Say your handler asks for a [confirm](/components/confirm) and then sends its answer. That answer belongs to the command, so look for it on the prompt:
 

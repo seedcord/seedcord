@@ -310,6 +310,7 @@ exports[`a flow > a file that a component or an embed shows 1`] = `
           {
             "file": {
               "attachment_id": "<id 4>",
+              "content_type": "text/plain; charset=utf-8",
               "height": 0,
               "id": "<id 5>",
               "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 4>/log.txt",
@@ -380,6 +381,7 @@ exports[`a flow > a file that a component or an embed shows 1`] = `
         "embeds": [
           {
             "image": {
+              "content_type": "image/png",
               "height": 0,
               "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 8>/a.png",
               "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 8>/a.png",
@@ -407,6 +409,7 @@ exports[`a flow > a file that a component or an embed shows 1`] = `
       "body": {
         "attachments": [
           {
+            "content_type": "image/png",
             "filename": "a.png",
             "id": "<id 10>",
             "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 10>/a.png",
@@ -929,6 +932,340 @@ exports[`a flow > a forwarded message 1`] = `
 ]
 `;
 
+exports[`a flow > a link to a file that Discord renames 1`] = `
+[
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [
+          {
+            "file": {
+              "attachment_id": "<id 4>",
+              "content_type": "text/plain; charset=utf-8",
+              "height": 0,
+              "id": "<id 5>",
+              "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 4>/my_notes.txt",
+              "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 4>/my_notes.txt",
+              "width": 0,
+            },
+            "id": 1,
+            "name": "my notes.txt",
+            "size": 2,
+            "spoiler": false,
+            "type": 13,
+          },
+        ],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 32768,
+        "id": "<id 6>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [
+          {
+            "file": {
+              "attachment_id": "<id 7>",
+              "content_type": "text/plain; charset=utf-8",
+              "height": 0,
+              "id": "<id 8>",
+              "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 7>/my_notes.txt",
+              "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 7>/my_notes.txt",
+              "width": 0,
+            },
+            "id": 1,
+            "name": "my notes.txt",
+            "size": 2,
+            "spoiler": false,
+            "type": 13,
+          },
+        ],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 32768,
+        "id": "<id 9>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "components.0.file.url: UNFURLED_MEDIA_ITEM_REFERENCED_ATTACHMENT_NOT_FOUND",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [
+          {
+            "file": {
+              "attachment_id": "<id 10>",
+              "content_type": "text/plain; charset=utf-8",
+              "height": 0,
+              "id": "<id 11>",
+              "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 10>/the_log.txt",
+              "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 10>/the_log.txt",
+              "width": 0,
+            },
+            "id": 1,
+            "name": "my notes.txt",
+            "size": 2,
+            "spoiler": false,
+            "type": 13,
+          },
+        ],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 32768,
+        "id": "<id 12>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "components.0.file.url: UNFURLED_MEDIA_ITEM_REFERENCED_ATTACHMENT_NOT_FOUND",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [
+          {
+            "file": {
+              "attachment_id": "<id 13>",
+              "content_type": "image/png",
+              "height": 0,
+              "id": "<id 14>",
+              "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 13>/b.png",
+              "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 13>/b.png",
+              "width": 0,
+            },
+            "id": 1,
+            "name": "my notes.png",
+            "size": 2,
+            "spoiler": false,
+            "type": 13,
+          },
+        ],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 32768,
+        "id": "<id 15>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [
+          {
+            "file": {
+              "attachment_id": "<id 16>",
+              "content_type": "text/plain; charset=utf-8",
+              "height": 0,
+              "id": "<id 17>",
+              "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 16>/naive.txt",
+              "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 16>/naive.txt",
+              "width": 0,
+            },
+            "id": 1,
+            "name": "naïve.txt",
+            "size": 2,
+            "spoiler": false,
+            "type": 13,
+          },
+        ],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 32768,
+        "id": "<id 18>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "components.0.file.url: UNFURLED_MEDIA_ITEM_REFERENCED_ATTACHMENT_NOT_FOUND",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "image": {
+              "content_type": "image/png",
+              "height": 2,
+              "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 19>/my_pic.png",
+              "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 19>/my_pic.png",
+              "width": 3,
+            },
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 20>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "image": {
+              "content_type": "image/png",
+              "height": 2,
+              "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 21>/my_pic.png",
+              "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 21>/my_pic.png",
+              "width": 3,
+            },
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 22>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "footer": {
+              "icon_url": "https://cdn.discordapp.com/attachments/<id 3>/<id 23>/my_pic.png",
+              "proxy_icon_url": "https://media.discordapp.net/attachments/<id 3>/<id 23>/my_pic.png",
+              "text": "a",
+            },
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 24>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+]
+`;
+
 exports[`a flow > a message and its edits 1`] = `
 [
   {
@@ -1077,6 +1414,7 @@ exports[`a flow > a picture 1`] = `
       "body": {
         "attachments": [
           {
+            "content_type": "image/png",
             "filename": "a.png",
             "height": 2,
             "id": "<id 4>",
@@ -1117,6 +1455,7 @@ exports[`a flow > a picture 1`] = `
         "embeds": [
           {
             "image": {
+              "content_type": "image/png",
               "height": 2,
               "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 6>/a.png",
               "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 6>/a.png",
@@ -2100,6 +2439,7 @@ exports[`a flow > an attachment with a number as its id 1`] = `
       "body": {
         "attachments": [
           {
+            "content_type": "text/plain; charset=utf-8",
             "description": "c",
             "filename": "b.txt",
             "id": "<id 4>",
@@ -2131,6 +2471,233 @@ exports[`a flow > an attachment with a number as its id 1`] = `
 ]
 `;
 
+exports[`a flow > an embed picture without a url 1`] = `
+[
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 4>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "embeds.0.description: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 5>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "embeds.0.description: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 6>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "embeds.0.description: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 7>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "embeds.0.description: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 8>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "embeds.0.description: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 9>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "embeds.0.description: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+]
+`;
+
 exports[`a flow > an empty message 1`] = `
 [
   {
@@ -2150,6 +2717,141 @@ exports[`a flow > an empty message 1`] = `
       "code": 50035,
       "errors": [
         "embeds.0.description: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+]
+`;
+
+exports[`a flow > an empty url in an embed or a component 1`] = `
+[
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 4>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "author": {
+              "name": "a",
+            },
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 5>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "author": {
+              "name": "a",
+            },
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 6>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "footer": {
+              "text": "a",
+            },
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 7>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "components.0.items.0.media.url: BASE_TYPE_REQUIRED",
       ],
       "status": 400,
     },
@@ -2196,6 +2898,7 @@ exports[`a flow > an icon in an embed 1`] = `
       "body": {
         "attachments": [
           {
+            "content_type": "image/png",
             "filename": "a.png",
             "height": 2,
             "id": "<id 6>",
@@ -4015,6 +4718,490 @@ exports[`a flow > fields that a route ignores 1`] = `
 ]
 `;
 
+exports[`a flow > images that Discord can refuse 1`] = `
+[
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "code": 50035,
+      "errors": [
+        "image: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /applications/<id 1>/emojis": {
+      "code": 50035,
+      "errors": [
+        "image: BINARY_TYPE_INVALID_DATA_URI",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "code": 50035,
+      "errors": [
+        "image: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /applications/<id 1>/emojis": {
+      "code": 50035,
+      "errors": [
+        "image: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "code": 50046,
+      "status": 400,
+    },
+  },
+  {
+    "POST /applications/<id 1>/emojis": {
+      "code": 50046,
+      "status": 400,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "code": 50046,
+      "status": 400,
+    },
+  },
+  {
+    "POST /applications/<id 1>/emojis": {
+      "code": 50046,
+      "status": 400,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "code": 50046,
+      "status": 400,
+    },
+  },
+  {
+    "POST /applications/<id 1>/emojis": {
+      "code": 50046,
+      "status": 400,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "code": 50035,
+      "errors": [
+        "image: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /applications/<id 1>/emojis": {
+      "code": 50035,
+      "errors": [
+        "image: BINARY_TYPE_INVALID_DATA_URI",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "body": {
+        "animated": false,
+        "available": true,
+        "id": "<id 4>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /guilds/<id 2>/emojis/<id 4>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /applications/<id 1>/emojis": {
+      "body": {
+        "animated": false,
+        "available": true,
+        "id": "<id 5>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /applications/<id 1>/emojis/<id 5>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "body": {
+        "animated": true,
+        "available": true,
+        "id": "<id 6>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /guilds/<id 2>/emojis/<id 6>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /applications/<id 1>/emojis": {
+      "body": {
+        "animated": true,
+        "available": true,
+        "id": "<id 7>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /applications/<id 1>/emojis/<id 7>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "body": {
+        "animated": false,
+        "available": true,
+        "id": "<id 8>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /guilds/<id 2>/emojis/<id 8>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /applications/<id 1>/emojis": {
+      "body": {
+        "animated": false,
+        "available": true,
+        "id": "<id 9>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /applications/<id 1>/emojis/<id 9>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "body": {
+        "animated": false,
+        "available": true,
+        "id": "<id 10>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /guilds/<id 2>/emojis/<id 10>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /applications/<id 1>/emojis": {
+      "body": {
+        "animated": false,
+        "available": true,
+        "id": "<id 11>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /applications/<id 1>/emojis/<id 11>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "code": 50035,
+      "errors": [
+        "image: BINARY_TYPE_MAX_SIZE",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /applications/<id 1>/emojis": {
+      "code": 50035,
+      "errors": [
+        "image: BINARY_TYPE_MAX_SIZE",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "code": 50035,
+      "errors": [
+        "image: BINARY_TYPE_MAX_SIZE",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /applications/<id 1>/emojis": {
+      "code": 50035,
+      "errors": [
+        "image: BINARY_TYPE_MAX_SIZE",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /channels/<id 3>/webhooks": {
+      "body": {
+        "application_id": "<id 1>",
+        "avatar": null,
+        "channel_id": "<id 3>",
+        "guild_id": "<id 2>",
+        "id": "<id 12>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 1>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PATCH /webhooks/<id 12>": {
+      "body": {
+        "application_id": "<id 1>",
+        "avatar": "<avatar>",
+        "channel_id": "<id 3>",
+        "guild_id": "<id 2>",
+        "id": "<id 12>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 1>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PATCH /webhooks/<id 12>": {
+      "body": {
+        "application_id": "<id 1>",
+        "avatar": "<avatar>",
+        "channel_id": "<id 3>",
+        "guild_id": "<id 2>",
+        "id": "<id 12>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 1>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PATCH /webhooks/<id 12>": {
+      "body": {
+        "application_id": "<id 1>",
+        "avatar": "<avatar>",
+        "channel_id": "<id 3>",
+        "guild_id": "<id 2>",
+        "id": "<id 12>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 1>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PATCH /webhooks/<id 12>": {
+      "body": {
+        "application_id": "<id 1>",
+        "avatar": null,
+        "channel_id": "<id 3>",
+        "guild_id": "<id 2>",
+        "id": "<id 12>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 1>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PATCH /webhooks/<id 12>": {
+      "body": {
+        "application_id": "<id 1>",
+        "avatar": "<avatar>",
+        "channel_id": "<id 3>",
+        "guild_id": "<id 2>",
+        "id": "<id 12>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 1>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PATCH /webhooks/<id 12>": {
+      "body": {
+        "application_id": "<id 1>",
+        "avatar": null,
+        "channel_id": "<id 3>",
+        "guild_id": "<id 2>",
+        "id": "<id 12>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 1>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PATCH /webhooks/<id 12>": {
+      "body": {
+        "application_id": "<id 1>",
+        "avatar": "<avatar>",
+        "channel_id": "<id 3>",
+        "guild_id": "<id 2>",
+        "id": "<id 12>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 1>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PATCH /webhooks/<id 12>": {
+      "body": {
+        "application_id": "<id 1>",
+        "avatar": null,
+        "channel_id": "<id 3>",
+        "guild_id": "<id 2>",
+        "id": "<id 12>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 1>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PATCH /webhooks/<id 12>": {
+      "body": {
+        "application_id": "<id 1>",
+        "avatar": "<avatar>",
+        "channel_id": "<id 3>",
+        "guild_id": "<id 2>",
+        "id": "<id 12>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 1>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PATCH /webhooks/<id 12>": {
+      "body": {
+        "application_id": "<id 1>",
+        "avatar": null,
+        "channel_id": "<id 3>",
+        "guild_id": "<id 2>",
+        "id": "<id 12>",
+        "name": "testing-parity",
+        "token": "<token>",
+        "type": 1,
+        "url": "<webhook url>",
+        "user": "<user <id 1>>",
+      },
+      "status": 200,
+    },
+  },
+  {
+    "DELETE /webhooks/<id 12>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+]
+`;
+
 exports[`a flow > invites 1`] = `
 [
   {
@@ -4701,6 +5888,562 @@ exports[`a flow > null for the options and choices of a command 1`] = `
 ]
 `;
 
+exports[`a flow > null in the fields of a message 1`] = `
+[
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [
+          {
+            "components": [
+              {
+                "id": 2,
+                "label": "a",
+                "style": 5,
+                "type": 2,
+                "url": "https://seedcord.org",
+              },
+              {
+                "id": 3,
+                "label": "a",
+                "style": 5,
+                "type": 2,
+                "url": "https://seedcord.org",
+              },
+            ],
+            "id": 1,
+            "type": 1,
+          },
+        ],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 4>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "a",
+                "id": 2,
+                "label": "a",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "id": 1,
+            "type": 1,
+          },
+        ],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 5>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "a",
+                "id": 2,
+                "max_values": 1,
+                "min_values": 1,
+                "type": 5,
+              },
+            ],
+            "id": 1,
+            "type": 1,
+          },
+        ],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 6>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "a",
+                "id": 2,
+                "max_values": 1,
+                "min_values": 1,
+                "type": 8,
+              },
+            ],
+            "id": 1,
+            "type": 1,
+          },
+        ],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 7>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "a",
+                "id": 2,
+                "max_values": 1,
+                "min_values": 1,
+                "options": [
+                  {
+                    "default": true,
+                    "label": "a",
+                    "value": "a",
+                  },
+                ],
+                "type": 3,
+              },
+            ],
+            "id": 1,
+            "type": 1,
+          },
+        ],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 8>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 9>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 10>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 11>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 12>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 13>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 14>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 15>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 16>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "title": "a",
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 17>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "embeds.0.description: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "embeds.0.description: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "code": 50035,
+      "errors": [
+        "embeds.0.description: BASE_TYPE_REQUIRED",
+      ],
+      "status": 400,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "",
+        "edited_timestamp": null,
+        "embeds": [
+          {
+            "type": "rich",
+          },
+        ],
+        "flags": 0,
+        "id": "<id 18>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 19>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 20>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+]
+`;
+
 exports[`a flow > one overwrite of a category with synced channels 1`] = `
 [
   {
@@ -4929,6 +6672,149 @@ exports[`a flow > one overwrite of a category with synced channels 1`] = `
         "type": 4,
       },
       "status": 200,
+    },
+  },
+  {
+    "GET /channels/<id 5>": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 2>",
+        "id": "<id 5>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": "<id 4>",
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "1024",
+            "id": "<id 2>",
+            "type": 0,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+]
+`;
+
+exports[`a flow > one request that moves several channels 1`] = `
+[
+  {
+    "POST /guilds/<id 2>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 2>",
+        "id": "<id 4>",
+        "name": "testing-parity",
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "1024",
+            "id": "<id 2>",
+            "type": 0,
+          },
+        ],
+        "position": "<position>",
+        "type": 4,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 2>",
+        "id": "<id 5>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "1024",
+            "id": "<id 2>",
+            "type": 0,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/channels": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 2>",
+        "id": "<id 6>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "1024",
+            "id": "<id 2>",
+            "type": 0,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 201,
+    },
+  },
+  {
+    "PATCH /guilds/<id 2>/channels": {
+      "code": 40009,
+      "status": 400,
+    },
+  },
+  {
+    "GET /channels/<id 5>": {
+      "body": {
+        "flags": 0,
+        "guild_id": "<id 2>",
+        "id": "<id 5>",
+        "last_message_id": null,
+        "name": "testing-parity",
+        "nsfw": false,
+        "parent_id": null,
+        "permission_overwrites": [
+          {
+            "allow": "0",
+            "deny": "1024",
+            "id": "<id 2>",
+            "type": 0,
+          },
+        ],
+        "position": "<position>",
+        "rate_limit_per_user": 0,
+        "topic": null,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "PATCH /guilds/<id 2>/channels": {
+      "body": undefined,
+      "status": 204,
     },
   },
   {
@@ -7969,6 +9855,404 @@ exports[`a flow > the most webhooks 1`] = `
 ]
 `;
 
+exports[`a flow > the names of uploaded files 1`] = `
+[
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "my_notes.txt",
+            "id": "<id 4>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 4>/my_notes.txt",
+            "size": 2,
+            "title": "my  notes",
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 4>/my_notes.txt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 5>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "lead_.txt",
+            "id": "<id 6>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 6>/lead_.txt",
+            "size": 2,
+            "title": "lead",
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 6>/lead_.txt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 7>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "dots..txt",
+            "id": "<id 8>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 8>/dots..txt",
+            "size": 2,
+            "title": "..dots.",
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 8>/dots..txt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 9>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a-b.c_.txt",
+            "id": "<id 10>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 10>/a-b.c_.txt",
+            "size": 2,
+            "title": "_a-b.c_",
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 10>/a-b.c_.txt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 11>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "abcd.txt",
+            "id": "<id 12>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 12>/abcd.txt",
+            "size": 2,
+            "title": "a[b]&c@d",
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 12>/abcd.txt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 13>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a_bc.txt",
+            "id": "<id 14>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 14>/a_bc.txt",
+            "size": 2,
+            "title": "b\\c",
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 14>/a_bc.txt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 15>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "naive_strae.txt",
+            "id": "<id 16>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 16>/naive_strae.txt",
+            "size": 2,
+            "title": "naïve straße",
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 16>/naive_strae.txt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 17>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.txt",
+            "id": "<id 18>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 18>/a.txt",
+            "size": 2,
+            "title": "日本 a",
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 18>/a.txt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 19>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "<random name>.txt",
+            "id": "<id 20>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 20>/<random name>.txt",
+            "size": 2,
+            "title": "日本語",
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 20>/<random name>.txt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 21>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "filename": "a",
+            "id": "<id 22>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 22>/a",
+            "size": 2,
+            "title": "a",
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 22>/a",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 23>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "filename": "hidden",
+            "id": "<id 24>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 24>/hidden",
+            "size": 2,
+            "title": ".hidden",
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 24>/hidden",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 25>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "filename": "<random name>",
+            "id": "<id 26>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 26>/<random name>",
+            "size": 2,
+            "title": "()",
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 26>/<random name>",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 27>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+]
+`;
+
 exports[`a flow > the same nonce twice 1`] = `
 [
   {
@@ -8621,6 +10905,1577 @@ exports[`a flow > the tags of posts 1`] = `
         "user_limit": 0,
       },
       "status": 201,
+    },
+  },
+]
+`;
+
+exports[`a flow > the types of uploaded files 1`] = `
+[
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.txt",
+            "id": "<id 4>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 4>/a.txt",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 4>/a.txt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 5>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/markdown; charset=utf-8",
+            "filename": "a.MD",
+            "id": "<id 6>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 6>/a.MD",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 6>/a.MD",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 7>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/csv; charset=utf-8",
+            "filename": "a.csv",
+            "id": "<id 8>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 8>/a.csv",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 8>/a.csv",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 9>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "application/json; charset=utf-8",
+            "filename": "a.json",
+            "id": "<id 10>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 10>/a.json",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 10>/a.json",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 11>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "application/xml; charset=utf-8",
+            "filename": "a.xml",
+            "id": "<id 12>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 12>/a.xml",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 12>/a.xml",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 13>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "image/svg+xml; charset=utf-8",
+            "filename": "a.svg",
+            "id": "<id 14>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 14>/a.svg",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 14>/a.svg",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 15>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/html; charset=utf-8",
+            "filename": "a.html",
+            "id": "<id 16>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 16>/a.html",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 16>/a.html",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 17>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/javascript; charset=utf-8",
+            "filename": "a.js",
+            "id": "<id 18>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 18>/a.js",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 18>/a.js",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 19>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/vnd.trolltech.linguist; charset=utf-8",
+            "filename": "a.ts",
+            "id": "<id 20>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 20>/a.ts",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 20>/a.ts",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 21>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.tsx",
+            "id": "<id 22>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 22>/a.tsx",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 22>/a.tsx",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 23>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.jsx",
+            "id": "<id 24>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 24>/a.jsx",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 24>/a.jsx",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 25>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/x-python; charset=utf-8",
+            "filename": "a.py",
+            "id": "<id 26>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 26>/a.py",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 26>/a.py",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 27>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/x-java; charset=utf-8",
+            "filename": "a.java",
+            "id": "<id 28>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 28>/a.java",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 28>/a.java",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 29>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/x-csrc; charset=utf-8",
+            "filename": "a.c",
+            "id": "<id 30>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 30>/a.c",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 30>/a.c",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 31>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/x-c++src; charset=utf-8",
+            "filename": "a.cpp",
+            "id": "<id 32>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 32>/a.cpp",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 32>/a.cpp",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 33>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/x-chdr; charset=utf-8",
+            "filename": "a.h",
+            "id": "<id 34>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 34>/a.h",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 34>/a.h",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 35>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.go",
+            "id": "<id 36>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 36>/a.go",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 36>/a.go",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 37>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "application/x-ruby; charset=utf-8",
+            "filename": "a.rb",
+            "id": "<id 38>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 38>/a.rb",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 38>/a.rb",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 39>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.php",
+            "id": "<id 40>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 40>/a.php",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 40>/a.php",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 41>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/x-sh; charset=utf-8",
+            "filename": "a.sh",
+            "id": "<id 42>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 42>/a.sh",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 42>/a.sh",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 43>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.toml",
+            "id": "<id 44>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 44>/a.toml",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 44>/a.toml",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 45>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.yml",
+            "id": "<id 46>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 46>/a.yml",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 46>/a.yml",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 47>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.yaml",
+            "id": "<id 48>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 48>/a.yaml",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 48>/a.yaml",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 49>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "application/sql; charset=utf-8",
+            "filename": "a.sql",
+            "id": "<id 50>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 50>/a.sql",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 50>/a.sql",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 51>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.lua",
+            "id": "<id 52>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 52>/a.lua",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 52>/a.lua",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 53>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.kt",
+            "id": "<id 54>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 54>/a.kt",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 54>/a.kt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 55>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.swift",
+            "id": "<id 56>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 56>/a.swift",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 56>/a.swift",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 57>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.cs",
+            "id": "<id 58>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 58>/a.cs",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 58>/a.cs",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 59>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/x-diff; charset=utf-8",
+            "filename": "a.diff",
+            "id": "<id 60>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 60>/a.diff",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 60>/a.diff",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 61>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/x-diff; charset=utf-8",
+            "filename": "a.patch",
+            "id": "<id 62>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 62>/a.patch",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 62>/a.patch",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 63>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.srt",
+            "id": "<id 64>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 64>/a.srt",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 64>/a.srt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 65>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "image/png",
+            "filename": "a.png",
+            "id": "<id 66>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 66>/a.png",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 66>/a.png",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 67>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "image/jpeg",
+            "filename": "a.jpg",
+            "id": "<id 68>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 68>/a.jpg",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 68>/a.jpg",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 69>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "image/webp",
+            "filename": "a.webp",
+            "id": "<id 70>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 70>/a.webp",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 70>/a.webp",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 71>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "audio/mpeg",
+            "filename": "a.mp3",
+            "id": "<id 72>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 72>/a.mp3",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 72>/a.mp3",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 73>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "audio/x-wav",
+            "filename": "a.wav",
+            "id": "<id 74>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 74>/a.wav",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 74>/a.wav",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 75>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "audio/ogg",
+            "filename": "a.ogg",
+            "id": "<id 76>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 76>/a.ogg",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 76>/a.ogg",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 77>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "audio/flac",
+            "filename": "a.flac",
+            "id": "<id 78>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 78>/a.flac",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 78>/a.flac",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 79>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "video/mp4",
+            "filename": "a.mp4",
+            "id": "<id 80>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 80>/a.mp4",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 80>/a.mp4",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 81>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "video/webm",
+            "filename": "a.webm",
+            "id": "<id 82>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 82>/a.webm",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 82>/a.webm",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 83>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "application/zip",
+            "filename": "a.zip",
+            "id": "<id 84>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 84>/a.zip",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 84>/a.zip",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 85>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "application/x-gzip",
+            "filename": "a.gz",
+            "id": "<id 86>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 86>/a.gz",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 86>/a.gz",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 87>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "application/pdf",
+            "filename": "a.pdf",
+            "id": "<id 88>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 88>/a.pdf",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 88>/a.pdf",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 89>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "application/x-msdos-program",
+            "filename": "a.exe",
+            "id": "<id 90>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 90>/a.exe",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 90>/a.exe",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 91>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "application/x-msdos-program",
+            "filename": "a.dll",
+            "id": "<id 92>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 92>/a.dll",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 92>/a.dll",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 93>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "filename": "a.zzz",
+            "id": "<id 94>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 94>/a.zzz",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 94>/a.zzz",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 95>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain; charset=utf-8",
+            "filename": "a.txt",
+            "id": "<id 96>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 96>/a.txt",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 96>/a.txt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 97>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "filename": "a",
+            "id": "<id 98>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 98>/a",
+            "size": 2,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 98>/a",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 99>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
+    },
+  },
+  {
+    "POST /channels/<id 3>/messages": {
+      "body": {
+        "attachments": [
+          {
+            "content_type": "text/plain",
+            "filename": "a.txt",
+            "id": "<id 100>",
+            "proxy_url": "https://media.discordapp.net/attachments/<id 3>/<id 100>/a.txt",
+            "size": 78,
+            "url": "https://cdn.discordapp.com/attachments/<id 3>/<id 100>/a.txt",
+          },
+        ],
+        "author": "<user <id 1>>",
+        "channel_id": "<id 3>",
+        "components": [],
+        "content": "a",
+        "edited_timestamp": null,
+        "embeds": [],
+        "flags": 0,
+        "id": "<id 101>",
+        "mention_everyone": false,
+        "mention_roles": [],
+        "mentions": [],
+        "pinned": false,
+        "timestamp": "<time>",
+        "tts": false,
+        "type": 0,
+      },
+      "status": 200,
     },
   },
 ]
@@ -9452,6 +13307,131 @@ exports[`a flow > webhooks 1`] = `
     "GET /webhooks/<id 4>": {
       "code": 10015,
       "status": 404,
+    },
+  },
+]
+`;
+
+exports[`a flow > which emojis are animated 1`] = `
+[
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "body": {
+        "animated": false,
+        "available": true,
+        "id": "<id 4>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /guilds/<id 2>/emojis/<id 4>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "body": {
+        "animated": true,
+        "available": true,
+        "id": "<id 5>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /guilds/<id 2>/emojis/<id 5>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "body": {
+        "animated": true,
+        "available": true,
+        "id": "<id 6>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /guilds/<id 2>/emojis/<id 6>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "body": {
+        "animated": false,
+        "available": true,
+        "id": "<id 7>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /guilds/<id 2>/emojis/<id 7>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "body": {
+        "animated": true,
+        "available": true,
+        "id": "<id 8>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /guilds/<id 2>/emojis/<id 8>": {
+      "body": undefined,
+      "status": 204,
+    },
+  },
+  {
+    "POST /guilds/<id 2>/emojis": {
+      "body": {
+        "animated": true,
+        "available": true,
+        "id": "<id 9>",
+        "managed": false,
+        "name": "testing_parity",
+        "require_colons": true,
+        "roles": [],
+      },
+      "status": 201,
+    },
+  },
+  {
+    "DELETE /guilds/<id 2>/emojis/<id 9>": {
+      "body": undefined,
+      "status": 204,
     },
   },
 ]

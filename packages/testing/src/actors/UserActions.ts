@@ -3,9 +3,9 @@ import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { ApplicationCommandType, InteractionType, MessageReferenceType, Routes } from 'discord-api-types/v10';
 import { isPlainObject } from 'es-toolkit';
 
+import { outcomeOf, settleAnswer } from '#src/discord/answers';
 import { isForum } from '#src/discord/channelRules';
 import { emojiKey } from '#src/discord/emojis';
-import { outcomeOf } from '#src/discord/Interactions';
 import { notInPrivateThread, threadBlocks } from '#src/discord/threadRules';
 import { setupProblem } from '#src/setupProblem';
 import { wrongValue } from '#src/wrongValue';
@@ -26,8 +26,9 @@ import { TestReply } from './TestReply';
 import { TestUser } from './TestUser';
 import { wrongArgument } from './wrongArgument';
 
+import type { Outcome } from '#src/discord/answers';
 import type { UserCall } from '#src/discord/Discord';
-import type { Choice, Interaction, NewInteraction, Outcome } from '#src/discord/Interactions';
+import type { Choice, Interaction, NewInteraction } from '#src/discord/Interactions';
 import type { ChannelState, MessageState } from '#src/discord/state';
 import type { TestSession } from '#src/session/TestSession';
 import type { SlashOptionValue } from './commandTypes';
@@ -73,8 +74,7 @@ export class UserActions {
     public async slash(route: string, inputs: OptionInputs = {}): Promise<TestReply> {
         await this.enter(this.channel);
         const found = this.visible(DeployedCommand.slash(this.session.world, this.channel, route));
-        await this.session.discord.messages.uploads.measure(Object.values(inputs));
-        const resolved = this.resolve();
+        const resolved = await this.resolveFiles(Object.values(inputs));
         const options = found.nest(this.optionsOf(found, inputs, resolved));
         const missing = found.options.find(({ name, required }) => required === true && inputs[name] === undefined);
         if (missing) throw invalidOption(route, missing.name, "It's required, and the test didn't pass it.");
@@ -103,7 +103,7 @@ export class UserActions {
             throw invalidOption(route, focused, "The option doesn't have autocomplete.");
         }
 
-        const resolved = this.resolve();
+        const resolved = await this.resolveFiles(Object.values(inputs));
         const filled = this.optionsOf(found, { ...inputs, [focused]: undefined }, resolved);
         // Discord sends the typed text as a string, even for a number option
         const typing = { type: option.type, name: focused, value: text, focused: true };
@@ -166,8 +166,7 @@ export class UserActions {
         if (user.id !== this.user.id) {
             throw setupProblem(`${this.user.username} can't submit a modal that the bot opened for ${user.username}.`);
         }
-        await this.session.discord.messages.uploads.measure(Object.values(fields).flat());
-        const resolved = this.resolve(channel);
+        const resolved = await this.resolveFiles(Object.values(fields).flat(), channel);
         const components = submittedModal(data, fields, resolved);
         return this.reply(`submitting "${title}"`, {
             type: InteractionType.ModalSubmit,
@@ -321,6 +320,11 @@ export class UserActions {
         return new Resolved(this.session.discord, this.user, channel);
     }
 
+    private async resolveFiles(inputs: readonly unknown[], channel?: ChannelState): Promise<Resolved> {
+        await this.session.discord.messages.uploads.read(inputs);
+        return this.resolve(channel);
+    }
+
     private optionsOf({ route, options }: DeployedCommand, inputs: OptionInputs, resolved: Resolved): object[] {
         const unknown = Object.keys(inputs).find((key) => !options.some(({ name }) => name === key));
         if (unknown !== undefined) throw invalidOption(route, unknown, "The command doesn't have that option.");
@@ -346,6 +350,7 @@ export class UserActions {
         const channel = details.channel ?? (source ? world.channel(source.data.channel_id) : this.channel);
         const before = errors.count;
         const interaction = await this.session.interact(action, { ...details, user: this.user, channel, source });
+        settleAnswer(world, interaction);
         const isAnswered = (): boolean => !UNANSWERED.has(outcomeOf(world, interaction));
         // a refused reply already counts as an error
         if (!isAnswered() && errors.count === before) {

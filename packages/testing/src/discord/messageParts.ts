@@ -88,13 +88,16 @@ export function snapshotOf(message: APIMessage): APIMessageSnapshot {
 }
 
 export function richEmbeds(embeds: readonly APIEmbed[] | null | undefined): APIEmbed[] {
-    return (embeds ?? []).map(({ title, description, fields, footer, author, ...rest }) => ({
+    return (embeds ?? []).map(({ title, description, fields, footer, author, image, thumbnail, ...rest }) => ({
         ...rest,
         type: EmbedType.Rich,
         ...(title && { title: title.trim() }),
         ...(description && { description: description.trim() }),
-        ...(footer && { footer: { ...footer, text: footer.text.trim() } }),
-        ...(author && { author: { ...author, name: author.name.trim() } }),
+        // Discord removes a picture without a url, a footer without text, and an author without a name
+        ...(image?.url && { image }),
+        ...(thumbnail?.url && { thumbnail }),
+        ...(footer?.text && { footer: { ...footer, text: footer.text.trim() } }),
+        ...(author?.name && { author: { ...author, name: author.name.trim() } }),
         ...(fields && {
             fields: fields.map(({ name, value, inline }) => ({
                 name: name.trim(),

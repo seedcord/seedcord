@@ -3,6 +3,7 @@ import { isNil, omit, omitBy, partition, pick } from 'es-toolkit';
 
 import { isThread } from './permissions';
 
+import type { StoredEmoji } from './EmojiStore';
 import type { ChannelState, CommandState, GuildState, MemberState, ThreadState } from './state';
 import type { World } from './World';
 import type {
@@ -12,9 +13,15 @@ import type {
     APIRole,
     APIThreadMember
 } from 'discord-api-types/v10';
+import type { Except } from 'type-fest';
 
 export function rolePayload(role: APIRole): APIRole & { description: null } {
     return { ...structuredClone(role), description: null, icon: null, unicode_emoji: null };
+}
+
+// Discord only shows the creator when a bot reads an emoji over REST
+export function emojiPayload(emoji: StoredEmoji): Except<StoredEmoji, 'user'> {
+    return omit(emoji, ['user']);
 }
 
 export function memberPayload(member: MemberState): APIGuildMember {
@@ -151,7 +158,7 @@ export function guildPayload(world: World, guild: GuildState): object {
         default_message_notifications: 0,
         explicit_content_filter: 0,
         roles: guild.roles.values().map(rolePayload).toArray(),
-        emojis: world.emojis.of(guild.id),
+        emojis: world.emojis.of(guild.id).map(emojiPayload),
         stickers: [],
         features: [],
         mfa_level: 0,

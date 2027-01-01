@@ -48,7 +48,7 @@ export class TestSession {
         this.errors = errors;
         this.run = run;
         this.launch = launch;
-        this.configSetup = new ConfigSetup(run.bot.config.bot, discord.world);
+        this.configSetup = new ConfigSetup(run.bot, discord.world);
     }
 
     public get bot(): TestCore {
@@ -92,6 +92,10 @@ export class TestSession {
 
     public addGuild(name: string, id = this.configSetup.nextGuildId()): GuildState {
         return this.world.addGuild(name, id);
+    }
+
+    public claimGuild(id: string): GuildState | undefined {
+        return this.configSetup.claim(id);
     }
 
     public async interact(label: string, options: NewInteraction): Promise<Interaction> {

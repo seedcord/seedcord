@@ -137,6 +137,20 @@ describe('the error for a request that Discord refuses', () => {
         discord.expectError(RESTJSONErrorCodes.UnknownChannel);
     });
 
+    test('shows where the bot needs ManageChannels to move a channel', async ({ guild, discord, core }) => {
+        const tickets = guild.channel('tickets', { type: ChannelType.GuildCategory });
+        const move = (parent: string): Promise<unknown> =>
+            core.bot.client.rest.patch(Routes.guildChannels(guild.id), {
+                body: [{ id: guild.general.id, parent_id: parent }]
+            });
+
+        await expect(move(tickets.id)).rejects.toThrow('Missing Access');
+        discord.expectError(/needs ManageChannels in #general\..*guild\.bot\.grant\('ManageChannels'\)/);
+        guild.general.allow(guild.bot, 'ManageChannels');
+        await expect(move(tickets.id)).rejects.toThrow('Missing Access');
+        discord.expectError('needs ManageChannels in #tickets.');
+    });
+
     test('explains that the old text is still in an edited message', async ({ guild, discord, core }) => {
         const sent = guild.general.message(guild.bot, 'Loading');
         const path = Routes.channelMessage(guild.general.id, sent.id);
@@ -182,18 +196,16 @@ describe('permissions in a channel', () => {
     });
 });
 
-test.for([{}, { custom_id: null }])("the bot doesn't get a link click with %j", async (fields, { guild }) => {
-    const docs = {
-        type: ComponentType.Button,
-        style: ButtonStyle.Link,
-        label: 'Docs',
-        url: 'https://seedcord.org',
-        ...fields
-    } as const;
-    const panel = guild.general.message(guild.bot, {
-        components: [{ type: ComponentType.ActionRow, components: [docs] }]
-    });
-    expect(panel.components).toMatchObject([{ customId: undefined }]);
+test("the error for a server that the test doesn't have shows how to add it", async ({ core, discord }) => {
+    const path = Routes.guildChannels('1195232619718254999');
+    await expect(core.rest.post(path, { body: { name: 'logs' } })).rejects.toThrow('Unknown Guild');
+    discord.expectError("{ id: '1195232619718254999' }");
+});
+
+test("the error for a link button says that Discord doesn't tell the bot about the click", async ({ guild }) => {
+    const docs = new ButtonBuilder().setLabel('Docs').setURL('https://seedcord.org').setStyle(ButtonStyle.Link);
+    const row = new ActionRowBuilder<ButtonBuilder>({ components: [docs] });
+    const panel = guild.general.message(guild.bot, { content: 'Read this', components: [row] });
     await expect(guild.member('alice').click(panel, 'Docs')).rejects.toThrow(/"Docs".*link.*visit\(url\)/);
 });
 

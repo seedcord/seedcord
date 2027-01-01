@@ -1,8 +1,13 @@
-import { ChannelType, MessageFlags, RESTJSONErrorCodes } from 'discord-api-types/v10';
+import { ChannelType, MessageFlags, OverwriteType, RESTJSONErrorCodes } from 'discord-api-types/v10';
 import { describe, expect, test } from 'vitest';
+
+import { bitsOf } from '#src/discord/permissions';
 
 import { FakeServer } from './fakeDiscord';
 
+import type { PermissionName } from '#src/discord/permissions';
+
+const { GuildCategory, GuildText } = ChannelType;
 const refused = { code: RESTJSONErrorCodes.MissingPermissions };
 
 describe('the order of roles', () => {
@@ -148,13 +153,97 @@ test("a channel can move into a category and copy the category's permissions", a
     });
 
     await server.call('PATCH', `/guilds/${guild.id}/channels`, [
-        { id: server.general, position: 7, parent_id: category.id, lock_permissions: true }
+        { id: server.general, parent_id: category.id, lock_permissions: true },
+        { id: server.general, position: 7 }
     ]);
 
     expect(world.channel(server.general)).toMatchObject({
         position: 7,
         parent_id: category.id,
         permission_overwrites: category.permission_overwrites
+    });
+});
+
+describe('a request that moves channels', () => {
+    const overwrite = (id: string, field: 'allow' | 'deny', permission: PermissionName): object => {
+        const nothing = { id, type: OverwriteType.Role, allow: '0', deny: '0' };
+        return { permission_overwrites: [{ ...nothing, [field]: String(bitsOf([permission])) }] };
+    };
+    const move = (server: FakeServer, ...moves: object[]): ReturnType<FakeServer['call']> =>
+        server.call('PATCH', `/guilds/${server.guild.id}/channels`, moves);
+
+    test('can reorder the channels of a category that the bot manages', async () => {
+        const server = new FakeServer();
+        const { guild, world } = server;
+        const managed = overwrite(server.botRole.id, 'allow', 'ManageChannels');
+        const category = world.addChannel(guild, 'tickets', GuildCategory, managed);
+        const ticket = world.addChannel(guild, 'ticket', GuildText, { parent_id: category.id });
+
+        await expect(move(server, { id: ticket.id, position: 9 })).resolves.toMatchObject({ status: 204 });
+        const both = [ticket.id, server.general].map((id) => ({ id, position: 4 }));
+        await expect(move(server, ...both)).resolves.toMatchObject(refused);
+        expect(ticket.position).toBe(9);
+
+        // the permission in the server is enough, even when the category denies it
+        server.grant('ManageChannels');
+        Object.assign(category, overwrite(server.botRole.id, 'deny', 'ManageChannels'));
+        await expect(move(server, { id: ticket.id, position: 5 })).resolves.toMatchObject({ status: 204 });
+    });
+
+    test("can reorder a channel that the bot can't see, and can't move it to another category", async () => {
+        const server = new FakeServer();
+        const { guild, world } = server;
+        server.grant('ManageChannels');
+        const category = world.addChannel(guild, 'tickets', GuildCategory);
+        const secret = world.addChannel(guild, 'secret', GuildText, overwrite(guild.id, 'deny', 'ViewChannel'));
+
+        await expect(move(server, { id: secret.id, position: 9 })).resolves.toMatchObject({ status: 204 });
+        await expect(move(server, { id: secret.id, parent_id: category.id })).resolves.toMatchObject({
+            status: 403,
+            code: RESTJSONErrorCodes.MissingAccess
+        });
+        expect(secret).toMatchObject({ position: 9, parent_id: null });
+    });
+
+    test('needs ManageChannels in the channel and in its new category', async () => {
+        const server = new FakeServer();
+        const { guild, world } = server;
+        const managed = overwrite(server.botRole.id, 'allow', 'ManageChannels');
+        const mine = world.addChannel(guild, 'mine', GuildCategory, managed);
+        const other = world.addChannel(guild, 'other', GuildCategory);
+        const ticket = world.addChannel(guild, 'ticket', GuildText, { parent_id: mine.id });
+        const missingAccess = { code: RESTJSONErrorCodes.MissingAccess };
+
+        for (const parent of [other.id, null]) {
+            await expect(move(server, { id: ticket.id, parent_id: parent })).resolves.toMatchObject(missingAccess);
+        }
+        await expect(move(server, { id: server.general, parent_id: mine.id })).resolves.toMatchObject(missingAccess);
+        server.grant('ManageChannels');
+        await expect(move(server, { id: ticket.id, parent_id: other.id })).resolves.toMatchObject({ status: 204 });
+    });
+
+    test('ignores a channel of another server', async () => {
+        const server = new FakeServer();
+        server.grant('ManageChannels');
+        const elsewhere = server.world.addChannel(server.world.addGuild('Other'), 'far', GuildText, { position: 1 });
+
+        await expect(move(server, { id: elsewhere.id, position: 9 })).resolves.toMatchObject({ status: 204 });
+        expect(elsewhere.position).toBe(1);
+    });
+
+    test("doesn't move any channel when Discord refuses one of them", async () => {
+        const server = new FakeServer();
+        const { guild, world } = server;
+        server.grant('ManageChannels');
+        const staff = world.addChannel(guild, 'staff', GuildCategory, overwrite(guild.id, 'deny', 'SendMessages'));
+        const other = world.addChannel(guild, 'other', GuildText, { position: 1 });
+
+        const locked = { id: server.general, parent_id: staff.id, lock_permissions: true };
+        await expect(move(server, { id: other.id, position: 7 }, locked)).resolves.toMatchObject(refused);
+        const both = [other.id, server.general].map((id) => ({ id, parent_id: staff.id }));
+        const code = RESTJSONErrorCodes.OnlyOneChannelCanHaveAParentIdModifiedAtATime;
+        await expect(move(server, ...both)).resolves.toMatchObject({ status: 400, code });
+        expect(other).toMatchObject({ position: 1, parent_id: null });
     });
 });
 
@@ -192,6 +281,19 @@ test('the bot needs ManageWebhooks to read a webhook without its token', async (
     expect(renamed).not.toHaveProperty('user');
     await expect(server.call('DELETE', `/webhooks/${id}/${token}`)).resolves.toMatchObject({ status: 204 });
     expect(server.world.webhooks.size).toBe(0);
+});
+
+test('only the bot can read its own webhook without ManageWebhooks', async () => {
+    const server = new FakeServer();
+    server.grant('ManageWebhooks');
+    const { id } = await server.call('POST', `/channels/${server.general}/webhooks`, { name: 'logs' });
+    server.revoke('ManageWebhooks');
+
+    await expect(server.call('GET', `/webhooks/${id}`)).resolves.toMatchObject({ status: 200 });
+    const { user: alice } = server.world.addMember(server.guild, server.world.addUser('alice'));
+    await expect(server.discord.act(alice, { method: 'GET', path: `/webhooks/${id}` })).rejects.toMatchObject(refused);
+    await expect(server.call('PATCH', `/webhooks/${id}`, { name: 'audit' })).resolves.toMatchObject(refused);
+    await expect(server.call('DELETE', `/webhooks/${id}`)).resolves.toMatchObject(refused);
 });
 
 test('a webhook cannot move to a channel of another server', async () => {

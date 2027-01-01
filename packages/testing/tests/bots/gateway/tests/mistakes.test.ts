@@ -129,6 +129,7 @@ describe('a value of the wrong type gets an error that shows what to pass', () =
     test('for an expected error', ({ discord }) => {
         // justified: an object with error codes returns undefined for a name with a typo
         expect(() => discord.expectError(undefined as never)).toThrow(setupError('first argument'));
+        expect(() => discord.expectError('')).toThrow(setupError('passed an empty text'));
         const early = (): unknown => discord.expectError(RESTJSONErrorCodes.MissingPermissions);
         expect(early).toThrow('after the action');
     });
