@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { bitsOf, describeMissing, guildPermissions, hasAll, timeoutEnd } from './permissions';
+import { bitsOf, describeMissing, guildPermissions, hasAll, isShutOut, timeoutEnd } from './permissions';
 import { Refusal } from './Refusal';
 import { compareRoles } from './roles';
 import { notInPrivateThread } from './threadRules';
@@ -67,7 +67,8 @@ export class Caller {
         if (guild) this.member(guild); // throws a clearer error for someone who isn't in the server
         if (!missing.includes('ViewChannel')) {
             if (!guild) throw Refusal.notInDm();
-            throw Refusal.forbidden(this.explainInChannel(channel, missing));
+            const needsConnect = isShutOut(channel, this.world.permissionsIn(channel, this.user.id));
+            throw Refusal.forbidden(this.explainInChannel(channel, needsConnect ? ['Connect'] : missing));
         }
         throw Refusal.missingAccess(
             notInPrivateThread(this.label, channel) ?? this.explainInChannel(channel, ['ViewChannel'])
@@ -85,10 +86,11 @@ export class Caller {
         const held = guildPermissions(guild, member);
         const absent = names.filter((name) => !hasAll(held, bitsOf([name])));
         const quoted = (list: readonly PermissionName[]): string => list.map((name) => `'${name}'`).join(', ');
-        // grant() can't undo a rule of the channel
-        const fix =
-            absent.length > 0 ? `guild.bot.grant(${quoted(absent)})` : `channel.allow(guild.bot, ${quoted(names)})`;
-        return `${needs} If your real bot has that permission in ${guild.name}, call ${fix} in the test.`;
+        if (absent.length > 0) {
+            return `${needs} If your real bot has that permission in ${guild.name}, call guild.bot.grant(${quoted(absent)}) in the test.`;
+        }
+        // a bot can lock a channel and then fail to post there. channel.allow() in the test would hide that bug
+        return `${needs} It has that permission in ${guild.name}, but the channel's own rules take it away. If your bot set those rules, it locked itself out, so fix the bot. If your real channel allows the bot, call channel.allow(guild.bot, ${quoted(names)}) in the test.`;
     }
 
     // a member can only act on someone whose highest role is lower

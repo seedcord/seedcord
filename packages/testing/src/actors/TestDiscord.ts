@@ -215,6 +215,7 @@ export class TestDiscord {
      * @param duration - Milliseconds, or a duration like `'30m'`.
      * @throws A {@link SeedcordTypeError} if the text isn't a duration.
      * @throws A {@link SeedcordRangeError} if the number is negative or isn't finite.
+     * @throws A {@link SeedcordError} if another `advance()` is still running.
      */
     public advance<const TText extends string>(duration: number | ValidDuration<TText>): Promise<void> {
         return this.#run('advance', async () => {
@@ -288,8 +289,11 @@ export class TestDiscord {
      * owner runs a command, `interaction.entitlements` includes it.
      *
      * @param event - The event's name in Discord's docs, like `'VOICE_STATE_UPDATE'`.
-     * @param data - The event's payload. For a person in it, pass `alice.account`. For a server, pass `guild.data`.
+     * @param data - The event's payload. For a person in it, pass `alice.account`, or `alice.data` for a `member`. For a
+     *   server, pass `guild.data`.
      * @throws A {@link SeedcordError} if Discord doesn't have that event.
+     * @throws A {@link SeedcordError} if the payload has the `channel_id` of a server's channel but no `guild_id`, unless
+     *   it's an ephemeral message.
      * @throws A {@link SeedcordError} if the bot runs on `@seedcord/http`, which doesn't receive gateway events.
      * @throws A {@link SeedcordError} if the payload has one of the test's own objects in it, like `alice`.
      */

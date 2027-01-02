@@ -61,10 +61,10 @@ export const test = base
         owned.defer(async () => {
             // count again from here because Vitest's timeout doesn't include this cleanup
             countsFrom = vi.getRealSystemTime();
-            const forgotten = session.actions.findForgotten();
+            const problem = session.actions.findForgotten() ?? session.findSkippedWait();
             await session.finish(restoreClock);
-            // a failed test might not have reached its await
-            if (forgotten && task.result?.state !== 'fail') throw forgotten;
+            // a failed test might not have reached its await or its advance()
+            if (problem && task.result?.state !== 'fail') throw problem;
         });
 
         // Vitest doesn't run onCleanup() when this function throws

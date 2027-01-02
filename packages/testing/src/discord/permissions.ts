@@ -111,10 +111,29 @@ export function guildPermissions(guild: GuildState, member: MemberState): bigint
 }
 
 export function channelPermissions(guild: GuildState, member: MemberState, channel: ChannelState): bigint {
+    const bits = withOverwrites(guild, member, channel);
+    if (bits === ALL) return ALL;
+    // https://docs.discord.com/developers/topics/permissions#implicit-permissions
+    if (!hasAll(bits, PermissionFlagsBits.ViewChannel)) return NO_PERMISSIONS;
+    if (isShutOut(channel, bits)) return PermissionFlagsBits.ViewChannel;
+    return timeoutEnd(member) ? bits & TIMED_OUT : bits;
+}
+
+// on Discord, a member without Connect only has ViewChannel in a voice channel
+export function isShutOut(channel: ChannelState, held: bigint): boolean {
+    return isVoice(channel) && !hasAll(held, PermissionFlagsBits.Connect);
+}
+
+// the result can include permissions that the member can't use because they can't see the channel, can't join it, or are
+// timed out
+export function withOverwrites(
+    guild: GuildState,
+    member: MemberState,
+    { permission_overwrites: overwrites }: ChannelState
+): bigint {
     let bits = guildPermissions(guild, member);
     if (bits === ALL) return ALL;
 
-    const { permission_overwrites: overwrites } = channel;
     const apply = (matching: ChannelState['permission_overwrites']): void => {
         const deny = union(matching.map((overwrite) => BigInt(overwrite.deny)));
         const allow = union(matching.map((overwrite) => BigInt(overwrite.allow)));
@@ -123,13 +142,7 @@ export function channelPermissions(guild: GuildState, member: MemberState, chann
     apply(overwrites.filter(({ id }) => id === guild.id));
     apply(overwrites.filter(({ id, type }) => type === OverwriteType.Role && member.roles.includes(id)));
     apply(overwrites.filter(({ id, type }) => type === OverwriteType.Member && id === member.user.id));
-
-    // Discord lets a bot move a channel into a category that it can't see
-    const isCategory = channel.type === ChannelType.GuildCategory;
-    if (!isCategory && !hasAll(bits, PermissionFlagsBits.ViewChannel)) return NO_PERMISSIONS;
-    // https://docs.discord.com/developers/topics/permissions#implicit-permissions
-    if (isVoice(channel) && !hasAll(bits, PermissionFlagsBits.Connect)) return PermissionFlagsBits.ViewChannel;
-    return timeoutEnd(member) ? bits & TIMED_OUT : bits;
+    return bits;
 }
 
 export function timeoutEnd({ communication_disabled_until: until }: MemberState): Date | null {
@@ -144,6 +157,10 @@ const THREADS: ReadonlySet<ChannelType> = new Set([
 
 export function isThread(channel: Pick<ChannelState, 'type'>): boolean {
     return THREADS.has(channel.type);
+}
+
+export function isDm({ type }: ChannelState): boolean {
+    return type === ChannelType.DM;
 }
 
 export function isVoice({ type }: ChannelState): boolean {

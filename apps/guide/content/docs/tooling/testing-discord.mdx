@@ -1,0 +1,125 @@
+---
+title: Faking Discord's answers
+description: Answer a request or send an event yourself in a test, to see what your bot does when Discord is down or to cover what the fake doesn't have.
+---
+
+Discord sometimes has an outage in the middle of a command. On the real Discord, you can't make that happen on purpose. In a test with [`@seedcord/testing`](/tooling/testing), your bot runs on a fake Discord. It answers most requests by itself, and you can answer one yourself to cause an outage like that.
+
+## Answer a request yourself
+
+Call [`discord.route()`](ref:testing/TestDiscord.route) with `discord` from the test's arguments. This route makes every message to a channel fail, like during an outage. Your bot can still reply to commands because replies use another request:
+
+```ts plain
+discord.route('POST', '/channels/:channel/messages', () => {
+    return new Response(null, { status: 503 });
+});
+```
+
+Make sure that such a route fails every time because your bot tries a request again after a 503 (three times by default). If only the first one fails, your code never gets the error.
+
+The path is the part after `/api/v10`. Where Discord's docs have an id like `{channel.id}`, write `:channel` to match any channel. To send JSON back, return an object. To also set the status, return a `Response` like the one above. If you forget the `return`, the test fails.
+
+Check the path for typos. The test only fails if your path isn't in Discord's docs and your bot never calls it.
+
+### Check what your bot sends
+
+A route can also show you the request itself. Wrap its function in [`vi.fn()`](https://vitest.dev/api/vi#vi-fn) and return `next()` from it, which sends the request on to the fake. You can then look at the calls after the action:
+
+```ts plain
+import type { RouteCall } from '@seedcord/testing';
+
+const banned = vi.fn(({ next }: RouteCall) => next());
+discord.route('PUT', '/guilds/:guild/bans/:user', banned);
+
+await mod.click(prompt, 'Confirm');
+expect(banned.mock.lastCall?.[0].reason).toBe('spam');
+```
+
+`reason` is the text that your bot sends for the audit log. Next to it, you can also read the request's `body`, its `query`, its `files`, and the ids from its path, like `params.user` here.
+
+### What the fake doesn't have
+
+You'll need a route of your own when your bot calls something that the fake doesn't have. Until you add one, the test fails with an error that shows the route. For example, the fake doesn't have a server's vanity url:
+
+```ts plain
+discord.route('GET', '/guilds/:guild/vanity-url', () => ({
+    code: 'seedcord',
+    uses: 12
+}));
+```
+
+The fake doesn't check a request that you answer yourself. If your bot doesn't have the permission to read the vanity url, this test won't notice.
+
+You have to answer requests for these parts of Discord yourself:
+
+{/* prettier-ignore-start */}
+
+| area | what the fake doesn't have |
+| --- | --- |
+| moderation | audit logs, AutoMod, pruning members |
+| server | scheduled events, onboarding, the welcome screen, vanity urls, changes to its pictures or owner |
+| messages | searching messages, the results of a poll, stickers, soundboards |
+| channels | stages, following an announcement channel |
+| your app | SKUs, creating or using up an entitlement, the permissions of a single command, changes to the bot's name or avatar |
+| webhooks | a webhook url from your settings because the fake only has webhooks that your bot made in the test |
+
+{/* prettier-ignore-end */}
+
+## Send an event yourself
+
+Some events don't have their own method in `@seedcord/testing`, like someone typing or a new entry in the audit log. On a gateway bot, you can send one with [`discord.dispatch()`](ref:testing/TestDiscord.dispatch). Use the name and the payload from Discord's docs:
+
+```ts plain
+await discord.dispatch('TYPING_START', {
+    guild_id: guild.id,
+    channel_id: guild.general.id,
+    user_id: alice.id,
+    member: alice.data,
+    timestamp: Math.floor(Date.now() / 1000)
+});
+```
+
+For a [webhook event](/events/webhook-events), call [`discord.webhookEvent()`](ref:testing/TestDiscord.webhookEvent) with the event that your handler listens to. On an [http bot](/gateway-or-http), those are the only events you can send. If a payload needs a whole user or server from your test, `alice.account` and `guild.data` have them:
+
+```ts plain
+await discord.webhookEvent(WebhookEvents.ApplicationAuthorized, {
+    user: alice.account,
+    scopes: [OAuth2Scopes.ApplicationsCommands]
+});
+```
+
+`dispatch()` and `webhookEvent()` don't change the server in the test, so your bot still gets the old data when it fetches something.
+
+Entitlements are the exception. You can send your bot one to test what someone gets after they pay. Until it ends, `this.event.entitlements` will have it whenever that person uses your bot. If the entitlement is for a server, everyone in that server has it. The two transports get it in different ways:
+
+```ts plain
+// on gateway
+await discord.dispatch('ENTITLEMENT_CREATE', entitlement);
+
+// on http
+await discord.webhookEvent(
+    WebhookEvents.EntitlementCreate,
+    entitlement
+);
+```
+
+## What only happens in production
+
+The fake follows Discord's rules closely. Some things only happen in production though, and a passing test doesn't cover them:
+
+{/* prettier-ignore-start */}
+
+| what | in production | in a test |
+| --- | --- | --- |
+| rate limits | too many requests [get a 429](https://docs.discord.com/developers/topics/rate-limits) | nothing is rate limited |
+| slowmode | limits how often members can write | members can write as often as they like |
+| threads and polls | a quiet thread [archives itself](https://docs.discord.com/developers/topics/threads), and a poll ends | neither happens, even after `advance()` |
+| web pages | your bot serves `client/` and `public/` | `visit()` gets a 404 for them because a test doesn't build them |
+| user-installed commands | also work in group DMs and in DMs with other people | work in servers and in DMs with your bot |
+| Bun | your code can call Discord with `node:https` or its own `undici` import | only `fetch()` and discord.js use the fake, so run those tests on Node |
+| Workers: `waitUntil()` | Cloudflare can cancel work that you didn't pass to it | that work finishes |
+| Workers: isolates | each isolate has its own copy of a `Map` | every request uses the same `Map` |
+
+{/* prettier-ignore-end */}
+
+Your bot also can't open a voice connection in a test. You can mock `@discordjs/voice` with `vi.mock()` to test the code that uses it.

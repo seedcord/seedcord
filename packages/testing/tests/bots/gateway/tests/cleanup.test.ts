@@ -1,7 +1,25 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
+import { waitUntil } from '@seedcord/gateway';
 import { test } from '@seedcord/testing';
+import { ActionRowBuilder, Events } from 'discord.js';
 import { beforeAll, beforeEach, expect, test as outside, vi } from 'vitest';
 
+import { YesButton } from '../src/components/YesButton';
+
+import type { TestCore } from '@seedcord/testing';
+import type { ButtonBuilder, Message } from 'discord.js';
+
+const MINUTE_MS = 60 * 1000;
+
 const failures: (string | undefined)[] = [];
+
+function afterPanel(core: TestCore, run: (panel: Message) => Promise<unknown>): void {
+    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(new YesButton().component);
+    core.bot.client.once(Events.MessageCreate, ({ channel }) => {
+        if (channel.isSendable()) waitUntil(channel.send({ components: [row] }).then(run));
+    });
+}
 
 beforeAll(() => {
     // the kit calls this once in each test's setup, after it fakes the clock
@@ -57,6 +75,54 @@ test.fails('a forgotten await on Promise.all() fails the test too', ({ guild }) 
     void Promise.all([guild.member('alice').send('hi'), guild.member('bob').send('hi')]);
 });
 
+// otherwise a test would pass for a bot that breaks after the wait
+test.fails('a test that ends while a handler waits on a timer fails', async ({ guild }) => {
+    await guild.member('mod').send('!giveaway');
+    expect(guild.general.messages).toHaveLength(2);
+});
+
+test.fails('it also fails when that handler has a collector', async ({ guild, core }) => {
+    core.bot.client.once(Events.MessageCreate, (message) => {
+        message.createReactionCollector({ time: MINUTE_MS });
+        waitUntil(sleep(MINUTE_MS));
+    });
+    await guild.member('alice').send('hi');
+});
+
+test.fails('it also fails when advance() only reaches a shorter timer of that handler', async ({
+    guild,
+    core,
+    discord
+}) => {
+    afterPanel(core, async (panel) => {
+        setTimeout(() => void panel.edit('30 seconds left'), MINUTE_MS / 2);
+        await sleep(MINUTE_MS);
+    });
+    await guild.member('alice').send('hi');
+    await discord.advance('30s');
+    expect(guild.general.messages.at(-1)?.text).toBe('30 seconds left');
+});
+
+test.fails('it also fails when that handler starts to wait after a click', async ({ guild, core }) => {
+    const alice = guild.member('alice');
+    afterPanel(core, async (panel) => {
+        const click = await panel.awaitMessageComponent();
+        await click.reply('Saved');
+        await sleep(MINUTE_MS);
+    });
+    await alice.send('hi');
+    const panel = guild.general.messages.at(-1);
+    if (!panel) throw new TypeError("the bot didn't send a panel");
+    const answer = await alice.click(panel, 'Yes');
+    expect(answer.text).toBe('Saved');
+});
+
+test.fails('it also fails when a new channel started that handler', async ({ guild, core }) => {
+    core.bot.client.once(Events.ChannelCreate, () => waitUntil(sleep(MINUTE_MS)));
+    expect(guild.channel('ticket').name).toBe('ticket');
+    await guild.member('alice').send('hi');
+});
+
 test.fails("a test that fails before its await only gets that check's error", ({ guild }) => {
     void guild.member('alice').send('hi');
     expect(guild.name).toBe('another name');
@@ -78,6 +144,11 @@ outside('and the next test has the real clock again', () => {
         expect.stringMatching(/didn't wait for .*guild\.join\(\)/),
         expect.stringMatching(/didn't wait for .*alice\.send\(\)/),
         expect.stringMatching(/didn't wait for .*alice\.send\(\)/),
+        expect.stringMatching(/ended before that timer ran.*discord\.advance\(ms\)/),
+        expect.stringContaining('ended before that timer ran'),
+        expect.stringContaining('ended before that timer ran'),
+        expect.stringContaining('ended before that timer ran'),
+        expect.stringContaining('The bot was still working'),
         expect.not.stringContaining("didn't wait"),
         expect.stringContaining('Take concurrent off')
     ]);

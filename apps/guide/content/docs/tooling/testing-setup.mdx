@@ -1,0 +1,130 @@
+---
+title: Preparing a test
+description: Create the channels, roles, and members that your bot expects in a test, and give it settings and a database that only your tests use.
+---
+
+Your bot might need a log channel, a muted role, or a database before its commands can do anything. With [`@seedcord/testing`](/tooling/testing), every test starts with a new server on a fake Discord. It only has an owner, your bot, and a `#general` channel in it, so add what your bot needs in the test itself.
+
+## Building the server
+
+Use `guild` from the test's arguments to add channels, roles, and people before anyone does anything:
+
+```ts plain
+const log = guild.channel('mod-log', {
+    id: Vars.modLogChannelId
+});
+const muted = guild.role('Muted');
+const admin = guild.role('Admin', { aboveBot: true });
+const boss = guild.member('boss', { roles: [admin] });
+```
+
+If your bot finds a channel or a role by its id, pass that `id` here. [`guild.emoji()`](ref:testing/TestGuild.emoji) accepts one for an emoji. The order of the roles matters as well because each new one is lower than your bot and the roles you added before it. `guild.member()` also makes a role if you pass `permissions`, so create the roles yourself when a test is about which role is higher. `aboveBot` puts a role above your bot's own role. Your bot can't ban or edit the `boss` here because of that.
+
+Everyone can see a new channel. To make it private, take `ViewChannel` away from everyone and give it back to your bot:
+
+```ts plain
+log.deny(guild.everyone, 'ViewChannel');
+log.allow(guild.bot, 'ViewChannel');
+```
+
+`allow()` and `deny()` also work with a member or any other role.
+
+For any other option, pass Discord's own fields in `data`. This voice channel only has room for two people:
+
+```ts plain
+const duo = guild.channel('Duo', {
+    type: ChannelType.GuildVoice,
+    data: { user_limit: 2 }
+});
+```
+
+`guild.role()` also accepts `data`, like `data: { mentionable: true }`.
+
+You can also choose a member's id. If a command [only runs for the ids in `ownerIds`](/checks/gates#who-counts-as-an-owner), add someone with one of them:
+
+```ts plain
+const owner = guild.member('owner', {
+    id: '221439658686939136'
+});
+```
+
+To test a welcome message, call `await guild.join('alice')`. It adds someone like `guild.member()` does, and a gateway bot with the `GuildMembers` intent also gets `guildMemberAdd`. To test what your bot does when someone adds it to a server, call [`await discord.join('New Server')`](ref:testing/TestDiscord.join). A gateway bot then gets `guildCreate`, and an http bot gets the `applicationAuthorized` [webhook event](/events/webhook-events).
+
+The server can also have messages from before your bot started. Add one with `guild.general.message()`, for example to test a button that your bot posted before its last restart:
+
+```ts plain
+const panel = guild.general.message(guild.bot, {
+    components: [new AppealRow(alice.id).component]
+});
+await alice.click(panel, OpenAppeal);
+```
+
+<Callout type="transport" only="gateway">
+
+discord.js doesn't have a message from `guild.general.message()` in its cache, the same as after a real restart. If your bot gives people a role for reacting to an old message, make sure to add `Partials.Message` and `Partials.Reaction` to its client options. Otherwise your handler won't run for that reaction.
+
+</Callout>
+
+## Settings and data
+
+Tests don't read your `.env` because it can hold real secrets. Put the variables that your bot needs in `.env.test`, with made-up values, and commit that file. If your `.gitignore` has `.env*` in it, you also need to add `!.env.test` below that line. You can skip the bot token because the Vitest plugin sets a fake one. Make sure your bot reads the variables [through envapt](/build/env) because Node doesn't have them in `process.env`.
+
+<Callout type="warning">
+
+In `.env.test`, make sure to set the url of a database that only the tests use. If you leave it out, your tests use the default from your code. On Node and Bun, they use the variable from your terminal if there is one. A cleanup step could then delete your own data.
+
+Your tests also use the [`kv` driver](/built-ins/drivers) from your bot's config. If the driver saves to a folder like `./.kv` or to a server, read its path or url from a variable as well so you can change it in `.env.test`.
+
+</Callout>
+
+Each test gets a new bot, but only your `bot.ts` runs again for it. A `Map` at the top of another file still has its data from the last test, and a timer there only starts once. Your database still has its rows as well. If you set a `kv` driver, the tasks plugin also saves its jobs there, and an old job can run in the middle of a later test. You have to clear all of those yourself in `afterEach()`.
+
+Vitest runs several test files at once though, so one file's cleanup can delete rows that another file still needs. If your files share a database, run them one at a time with [`fileParallelism: false`](https://vitest.dev/guide/parallelism).
+
+<Callout type="transport" only="edge">
+
+On Workers, you also have to [declare every variable from `.env.test` in `cloudflare.config.ts`](/build/workers#bindings-and-secrets). Your tests won't start otherwise. That way you find out about a missing variable before you deploy.
+
+Each test file starts with an empty D1 database and empty KV namespaces. To also empty them between two tests, call `reset()` from `cloudflare:test` in `afterEach()`. TypeScript only finds that import once you add `"@cloudflare/vitest-plugin/types"` to `types` in your `tsconfig.json`.
+
+</Callout>
+
+Only Discord is fake in your tests. If your bot calls another service, a test sends that request for real. To prevent that, [mock the call](https://vitest.dev/guide/mocking) with Vitest.
+
+<Callout type="transport" only="http">
+
+You have to turn on an http bot's privileged intents in the Developer Portal, where the tests can't read them. If your bot fetches members or other people's messages, tell the Vitest plugin which ones you turned on:
+
+```ts plain title="vitest.config.ts"
+seedcord({
+    privilegedIntents: ['GuildMembers', 'MessageContent']
+});
+```
+
+</Callout>
+
+## Your bot's own code
+
+In a test, you can import anything that your bot exports, like a `CustomId` or your database client. For your plugins, add `core` to the test's arguments. It's the same `core` that your handlers read from `this.core`, and on a gateway bot, `core.bot.client` is the discord.js client.
+
+With `core` in its arguments, a test starts the bot before its first line runs. Without it, the bot starts when someone first does something, like `alice.slash()`. That gives you time to set something up first. For example, your bot might post to a log channel when it starts:
+
+```ts plain
+test('says that it started', async ({ guild, discord }) => {
+    const log = guild.channel('mod-log', {
+        id: Vars.modLogChannelId
+    });
+    const core = await discord.start();
+    expect(log.messages.at(-1)?.text).toBe('Online');
+});
+```
+
+[`discord.start()`](ref:testing/TestDiscord.start) starts the bot after the channel is there, and it returns the same `core`. [`discord.restart()`](/tooling/testing-time#restart-the-bot) also returns one. Use that one after a restart because the old `core` belongs to the bot that stopped.
+
+Once the bot runs, a gateway bot gets an event for each role or channel that you add. If your bot answers that event with a message, call `await discord.advance(0)` before you read it so your bot has time to send it.
+
+## Testing a plugin
+
+If your plugin already has a [dev bot](/writing-plugins/dev-bot) in its package, the Vitest plugin finds it through the same `seedcord.config.ts`. In your tests, you can then run that bot's commands to use the plugin the way its users do.
+
+To test the plugin with other options, have the dev bot read them from an object in a file other than `bot.ts`. Only `bot.ts` runs again for a new bot, so a change to that object isn't lost. In a test, you can then change the object and call [`discord.restart()`](/tooling/testing-time#restart-the-bot) to start the bot with the new options. Change it back in `afterEach()` because the next test uses the same object.

@@ -1,5 +1,6 @@
 import { paint } from '@seedcord/errors';
 
+import { hasAnswer } from '#src/discord/answers';
 import { nextTurn } from '#src/nextTurn';
 import { setupProblem } from '#src/setupProblem';
 
@@ -101,7 +102,9 @@ export class TestSession {
     public async interact(label: string, options: NewInteraction): Promise<Interaction> {
         await this.start();
         const { interaction, payload } = this.discord.interactions.create(options);
-        await this.activity.run(label, (waitUntil) => this.connection.interaction(payload, waitUntil));
+        await this.activity.run(label, (waitUntil) => this.connection.interaction(payload, waitUntil), {
+            isAnswered: () => hasAnswer(this.world, interaction)
+        });
         return interaction;
     }
 
@@ -123,14 +126,17 @@ export class TestSession {
                 `discord.advance() can't move the clock after vi.useRealTimers(). Remove the ${paint.bold('vi.useRealTimers()')} call.`
             );
         }
+        // throw here, otherwise the two calls would wait for each other until the time limit
+        if (this.jumping) {
+            throw setupProblem(
+                `This test called discord.advance() while another discord.advance() was still running. Put ${paint.bold('await')} before the first one.`
+            );
+        }
         const { promise, resolve } = Promise.withResolvers<undefined>();
         this.jumping = promise;
         try {
             await this.start();
-            await this.activity.run(label, async () => {
-                await this.activity.reachTimers();
-                await move();
-            });
+            await this.activity.run(label, () => this.activity.jump(move));
         } finally {
             this.jumping = undefined;
             resolve(undefined);
@@ -155,7 +161,7 @@ export class TestSession {
 
     // asks for the activity each time because a restart replaces it
     public readonly timers: TimerWatcher = {
-        timeoutStarted: () => this.activity.timeoutStarted(),
+        timeoutStarted: (ms) => this.activity.timeoutStarted(ms),
         runTimer: (call) => this.activity.runTimer(call)
     };
 
@@ -195,6 +201,15 @@ export class TestSession {
         this.run = await this.launch();
         await this.start();
         return this.bot;
+    }
+
+    // call this before finish() because that stops the bot
+    public findSkippedWait(): Error | undefined {
+        const action = this.activity.findSleeper();
+        if (action === undefined) return undefined;
+        return setupProblem(
+            `After ${action}, a handler started a timer, and the test ended before that timer ran. Move the clock past it with ${paint.bold('await discord.advance(ms)')}, then check what the bot did. Otherwise the test passes even if the code that runs after the timer is broken.`
+        );
     }
 
     public async finish(restoreClock: () => void): Promise<void> {

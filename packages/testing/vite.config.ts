@@ -15,8 +15,6 @@ export default createViteConfig(import.meta.url, {
                     name: 'kit',
                     include: ['tests/**/*.test.ts'],
                     exclude: ['tests/bots/**'],
-                    // the seedcord() plugin sets this for a bot
-                    fakeTimers: { fakeNodeBuiltins: true },
                     // vitest throws without this because the bots' projects have another maxWorkers
                     sequence: { groupOrder: 1 }
                 }

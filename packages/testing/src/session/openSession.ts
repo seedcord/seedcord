@@ -48,6 +48,7 @@ export async function openSession(project: BotProject, busyLimitMs: () => number
         publicKey: signer.publicKey,
         clientSecret: TEST_ENV.DISCORD_CLIENT_SECRET,
         onRefusal: (call) => errors.addRefusal(call, activity?.label),
+        onComponents: (message) => activity?.componentsShown(message),
         onGap
     });
     const { privilegedIntents } = project;

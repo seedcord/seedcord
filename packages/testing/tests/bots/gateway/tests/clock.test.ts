@@ -84,6 +84,13 @@ test('an action that fails during advance() can still be awaited after it', asyn
     }
 });
 
+test('two calls to advance() at once get an error', async ({ discord }) => {
+    const first = discord.advance('1m');
+    await expect(discord.advance('1m')).rejects.toThrow(setupError('another discord.advance()'));
+    await first;
+    await discord.advance('1m');
+});
+
 test('advance() throws an error with a hint when it runs too long', { timeout: 1500 }, async ({ discord }) => {
     await realWait(600);
     const timer = setInterval(() => undefined, 1);

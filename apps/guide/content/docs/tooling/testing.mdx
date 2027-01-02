@@ -5,7 +5,7 @@ description: Test your whole bot in Vitest the way people use it in servers and 
 
 To check a change by hand, you'd have to start your bot, open Discord, run the command, and click through every prompt. You'd also need a second account to find out what someone without the right permission gets. Then you'd do it all again after the next change.
 
-[`@seedcord/testing`](https://github.com/seedcord/seedcord/tree/next/packages/testing) does those steps in a test instead. It runs your whole bot in [Vitest](https://vitest.dev) and connects it to a fake Discord in memory. You only have to write what people do there and what should happen after it. You don't need a bot token, and you don't have to change anything in your bot.
+[`@seedcord/testing`](ref:testing) does those steps in a test instead. It runs your whole bot in [Vitest](https://vitest.dev) and connects it to a fake Discord in memory. You only have to write what people do there and what should happen after it. You don't need a bot token, and you don't have to change anything in your bot.
 
 <Shell add="-D @seedcord/testing vitest" />
 
@@ -19,7 +19,7 @@ A bot on Cloudflare Workers also needs `@cloudflare/vitest-plugin`. Its tests ru
 
 ## Setting it up
 
-Add the plugin to a `vitest.config.ts` beside your `seedcord.config.ts`:
+Add the Vitest plugin to a `vitest.config.ts` beside your `seedcord.config.ts`:
 
 ```ts twoslash title="vitest.config.ts"
 import { seedcord } from '@seedcord/testing/vitest';
@@ -30,7 +30,7 @@ export default defineConfig({ plugins: [seedcord()] });
 
 The plugin reads `seedcord.config.ts` to find your bot, like the CLI does. It looks for that file in the folder where you run Vitest. If you run your tests from the root of a monorepo, pass the bot's folder with `seedcord({ root: import.meta.dirname })`.
 
-You also need `"tests/**/*.ts"` in the `include` list of your `tsconfig.json`, so add it if it isn't there yet. Your editor can then complete command names in your tests, and your tests can import through aliases like `#components/*`.
+You also need `"tests/**/*.ts"` in the `include` list of your `tsconfig.json`. Your editor can then complete command names in your tests, and you can import through aliases like `#components/*`.
 
 ## Your first test
 
@@ -55,7 +55,7 @@ test('bans a member after a confirm', async ({ guild }) => {
 });
 ```
 
-The `test` from `@seedcord/testing` is Vitest's own `test` with a few extra arguments. `guild` is a server with your bot already in it. The bot isn't an admin there, which is why the test gives it `BanMembers` first. `slash()` and `click()` both wait until your bot has answered, so you never have to wait for a reply yourself. You do have to put `await` in front of each call though. If you forget it, the next line runs before your bot is done, and the test fails.
+The `test` from `@seedcord/testing` is Vitest's own `test` with a few extra arguments. `guild` is a server with your bot already in it. The bot isn't an admin there, which is why the test gives it `BanMembers` first. After that, [`slash()`](ref:testing/TestUser.slash) and [`click()`](ref:testing/TestUser.click) each wait until your bot has answered, so you usually don't have to wait for a reply yourself. You do have to put `await` in front of each call though. If you forget it, the next line will run before your bot is done, and the test will fail.
 
 Run it like any other Vitest test:
 
@@ -63,24 +63,24 @@ Run it like any other Vitest test:
 
 Every test gets a new bot and a new server, so the ban above doesn't affect your other tests.
 
-Pass `slash()` the same route that you wrote in [`@SlashRoute`](/commands). Your editor completes it once [`seedcord codegen`](/tooling/codegen) has written your bot's types.
+Pass `slash()` the same route that you wrote in [`@SlashRoute`](/commands). Your editor completes it after you run [`seedcord codegen`](/tooling/codegen).
 
 ## What people can do
 
-`guild.member()` adds someone to the server. They can then do what a person does in Discord:
+[`guild.member()`](ref:testing/TestGuild.member) adds someone to the server. They can then do what a person does in Discord:
 
 {/* prettier-ignore-start */}
 
 | what | methods |
 | --- | --- |
-| use commands | `slash()`, `autocomplete()`, `contextMenu()` |
-| use components | `click()`, `select()`, `submit()` |
-| write messages | `send()`, `edit()`, `delete()`, `react()`, `unreact()` |
-| post in a forum | `post()` |
-| join a voice channel | `joinVoice()`, `leaveVoice()` |
-| change their roles or leave | `addRole()`, `removeRole()`, `leave()` |
-| open your bot's web routes, or the `url` of a link button | `visit()`, which can also log in with Discord |
-| do anything else | `rest`, which calls Discord's API as that person |
+| use commands | [`slash()`](ref:testing/TestUser.slash), [`autocomplete()`](ref:testing/TestUser.autocomplete), [`contextMenu()`](ref:testing/TestUser.contextMenu) |
+| use components | [`click()`](ref:testing/TestUser.click), [`select()`](ref:testing/TestUser.select), [`submit()`](ref:testing/TestUser.submit) |
+| write messages | [`send()`](ref:testing/TestUser.send), [`edit()`](ref:testing/TestUser.edit), [`delete()`](ref:testing/TestUser.delete), [`react()`](ref:testing/TestUser.react), [`unreact()`](ref:testing/TestUser.unreact) |
+| post in a forum | [`post()`](ref:testing/TestMember.post) |
+| join a voice channel | [`joinVoice()`](ref:testing/TestMember.joinVoice), [`leaveVoice()`](ref:testing/TestMember.leaveVoice) |
+| change their roles or leave | [`addRole()`](ref:testing/TestMember.addRole), [`removeRole()`](ref:testing/TestMember.removeRole), [`leave()`](ref:testing/TestMember.leave) |
+| open your bot's own web pages and log in with Discord | [`visit()`](ref:testing/TestUser.visit) |
+| do anything else | [`rest`](ref:testing/TestUser.rest), which calls Discord's API as that person |
 
 {/* prettier-ignore-end */}
 
@@ -103,16 +103,18 @@ An ephemeral reply isn't in `channel.messages` because nobody else in the channe
 
 </Callout>
 
-`text` holds the message's text, with its embeds and [text displays](/components) included. Its buttons, select menus, and [overflow menu](/components/actions#overflow-menus) items are in `components`, so you can check that a button is there or that it's `disabled`. For anything else, `message.data` has the message the way Discord's API returns it. In a seedcord reply, `data.content` is empty because the text is in a text display. Make sure to check `text` for those. Channels, roles, members, and servers have a `data` as well. A channel's topic is in `channel.data.topic`, for example.
+`text` holds the message's text, with its embeds and [text displays](/components) included. Its buttons, select menus, and [overflow menu](/components/actions#overflow-menus) items are in `components`, so you can check that a button is there or that it's `disabled`. For anything else, `message.data` has the message the way Discord's API returns it. Channels, roles, members, and servers have a `data` as well. Don't look for a seedcord reply's text in `data.content` though. It's empty because that text is in a text display.
 
-Your bot can also send more than one message for the same command. The reply is the first one, and the rest are in its `followUps`. Say your handler asks for a [confirm](/components/confirm) and then sends its answer. That answer belongs to the command, so look for it on the prompt:
+Your bot can also send more than one message for the same command. The reply is the first one, and the rest are in its `followUps`. Suppose your handler asks for a [confirm](/components/confirm) and then sends its answer with `this.followUp()`. That answer belongs to the command, so look for it on the prompt:
 
 ```ts plain
 await mod.click(prompt, 'Confirm');
 expect(prompt.followUps[0]?.text).toBe('Banned spammer.');
 ```
 
-People also change a server by hand, without your bot. Use `rest` for that. Here, an admin deletes the mod log, and the test checks that your bot still bans people:
+If you use [`onConfirm`](/components/confirm#replacing-the-prompt) for the answer, it replaces the prompt. You can then read it from `prompt.text`.
+
+Your bot isn't the only one that changes a server. People also do that by hand, and you can use `rest` for it in a test. In this one, an admin deletes the mod log before someone runs `/ban`:
 
 ```ts twoslash
 import { test } from '@seedcord/testing';
@@ -154,15 +156,13 @@ test('answers in DMs', async ({ discord }) => {
 
 Make sure the command has `InteractionContextType.BotDM` in its [contexts](/commands). Without it, Discord doesn't show the command in a DM, and the test fails with that reason.
 
-People can also use a user-installed bot in a server that it never joined. Discord only shows a command there if it has `ApplicationIntegrationType.UserInstall` in its [integration types](https://docs.discord.com/developers/interactions/application-commands#installation-context). To test that, make the bot leave the test's server first. Then add a member who has the bot installed on their account:
+People can also use a user-installed bot in a server that it never joined. Discord only shows a command there if it has `ApplicationIntegrationType.UserInstall` in its [integration types](https://docs.discord.com/developers/interactions/application-commands#installation-context). Make sure to set those because a test can't tell you that they're missing. To test the command there, make the bot leave the test's server first. Then add a member who has the bot installed on their account:
 
 ```ts plain
 await guild.bot.leave();
 const alice = guild.member(discord.user('alice'));
 const reply = await alice.slash('ping');
 ```
-
-To look for Alice in a list like `guild.bans`, make sure to use the `alice` that `guild.member()` returned. `toContain()` won't find the object from `discord.user()`, even after a ban. `alice.in(channel)` also returns another object.
 
 If your bot sends a DM without a command, like a reminder, read it from `alice.dm.messages`. People can turn off their DMs, so call `alice.closeDms()` to check what your bot does when Discord refuses its message. You then have to [expect that error](#errors-you-expect), like this:
 
@@ -174,7 +174,7 @@ discord.expectError(
 
 ## Buttons, menus, and modals
 
-`click()` finds a button by its label. You can also pass the [`CustomId`](/components/custom-ids) that your bot uses for it. The test then keeps working when you reword the label. If several buttons share one `CustomId`, like the ones that turn pages, you'll need the label to pick one. This test's button has its own `CustomId`:
+`click()` finds a button by its label. You can also pass the [`CustomId`](/components/custom-ids) that your bot uses for it. The test then keeps working when you reword the label. If several buttons share one `CustomId`, like the ones that turn pages, pass the label to pick one. This test's button has its own `CustomId`:
 
 ```ts plain title="tests/appeal.test.ts"
 import { OpenAppeal } from '../src/components/Appeal';
@@ -192,16 +192,16 @@ test('records an appeal', async ({ guild }) => {
 });
 ```
 
-Your bot opens a modal for that click, and `form` is the reply with that modal. `submit()` fills it in. Use each input's custom id or label as the key.
+Your bot opens a modal for that click, and `form` is the reply that holds it. `submit()` fills it in. Use each input's custom id or label as the key.
 
-`select()` finds a menu the way `click()` finds a button, and you also need to pass a list of what the person picked. If the menu has your own options, that list has their text. If it's one of Discord's user, role, or channel menus, the list has the ones you made in the test:
+`select()` finds a menu by its placeholder or its `CustomId`. After that, pass what the person picks. For your own options, that's an option's label or value. For Discord's user, role, and channel menus, pass the ones you made in the test. If the person picks several, pass a list:
 
 ```ts plain
-await alice.select(panel, 'Pick a color', ['Red']);
-await alice.select(panel, 'Pick a teammate', [bob]);
+await alice.select(panel, 'Pick a color', 'Red');
+await alice.select(panel, 'Pick your teammates', [bob, carol]);
 ```
 
-To test what happens when several people click at the same moment, start their actions together with `Promise.all()`. Here, your bot has to count all three clicks:
+To test what happens when several people click at the same moment, start their actions together with `Promise.all()`. Your bot has to count all three clicks in this giveaway:
 
 ```ts plain
 await Promise.all(
@@ -212,70 +212,11 @@ await Promise.all(
 expect(giveaway.text).toContain('3 entries');
 ```
 
-## Your bot's own code
-
-A test can import anything from your bot, like the `CustomId` above or your database client. For your plugins, add `core` to the test's arguments. It's the same `core` that your handlers read from `this.core`, and on a gateway bot, `core.bot.client` is the discord.js client.
-
-With `core` in its arguments, a test starts the bot before its first line runs. A gateway bot then gets an event for each role or channel that you add. If your bot answers that event with a message, call `await discord.advance(0)` before you read it so your bot has time to send it.
-
-## Building the server
-
-You can add the channels, roles, and people that your bot expects before anyone does anything:
-
-```ts plain
-const log = guild.channel('mod-log', {
-    id: Vars.modLogChannelId
-});
-const muted = guild.role('Muted');
-const admin = guild.role('Admin', { aboveBot: true });
-const boss = guild.member('boss', { roles: [admin] });
-```
-
-If your bot finds a channel, a role, or an emoji by its id, pass that `id` here. The order of the roles matters as well because each new one is lower than your bot and the roles you added before it. `guild.member()` also makes a role if you pass `permissions`, so create the roles yourself when a test is about which role is higher. `aboveBot` puts a role above your bot's own. Your bot can't ban or edit the `boss` here because of that.
-
-Everyone can see a new channel. To test a private one, take `ViewChannel` away with `log.deny(guild.everyone, 'ViewChannel')`. You can then call `log.allow()` with your bot, a member, or a role to let them see it again.
-
-For any other setting, pass Discord's own fields in `data`. This voice channel only has room for two people:
-
-```ts plain
-const duo = guild.channel('Duo', {
-    type: ChannelType.GuildVoice,
-    data: { user_limit: 2 }
-});
-```
-
-`guild.role()` also accepts `data`, like `data: { mentionable: true }`.
-
-A member can have a fixed id too. If a command [only runs for the ids in `ownerIds`](/checks/gates#who-counts-as-an-owner), add someone with one of them:
-
-```ts plain
-const owner = guild.member('owner', {
-    id: '221439658686939136'
-});
-```
-
-To test a welcome message, call `await guild.join('alice')`. It adds someone like `guild.member()` does, and a gateway bot with the `GuildMembers` intent also gets the event for a new member. Your bot can join a server in a test as well. `discord.join('New Server')` adds it to a new server and sends it the event for joining.
-
-`guild.general.message()` adds a message from before your bot started. Use it to test a button that your bot posted before its last restart:
-
-```ts plain
-const panel = guild.general.message(guild.bot, {
-    components: [new AppealRow(alice.id).component]
-});
-await alice.click(panel, OpenAppeal);
-```
-
-<Callout type="transport" only="gateway">
-
-discord.js doesn't have a message from `guild.general.message()` in its cache, the same as after a real restart. If your bot gives people a role for reacting to an old message, make sure to add `Partials.Message` and `Partials.Reaction` to its client options. Otherwise your handler won't run for that reaction.
-
-</Callout>
-
 ## Errors you expect
 
-The fake checks each request against Discord's rules, like permissions and length limits. When it refuses one, your bot gets the same error code that Discord would send. Even if your handler catches the error, the test fails because the real Discord would refuse that request too. Bots often fetch something to check whether it still exists, so a 404 for a fetch doesn't fail the test.
+The fake checks each request against Discord's rules, like permissions and length limits. When it refuses one, your bot gets the same error code that Discord would send. Even if your handler catches the error, the test fails because the real Discord would refuse that request too. Bots often fetch something to check whether it still exists, so a 404 for a fetch doesn't fail the test if your bot catches it.
 
-If the error is what you want to test, call `discord.expectError()` after the action that causes it:
+If the error is what you want to test, call [`discord.expectError()`](ref:testing/TestDiscord.expectError) after the action that causes it:
 
 ```ts twoslash title="tests/ban.test.ts"
 import { test } from '@seedcord/testing';
@@ -300,61 +241,33 @@ test("can't ban without the permission", async ({
 });
 ```
 
-The moderator has `BanMembers` in this test and the bot doesn't, so the fake refuses the ban. `expectError()` accepts a Discord error code, a [`SeedcordErrorCode`](ref:errors/SeedcordErrorCode), an error class, or part of the message as text or a regular expression. Each call covers one error, so call it twice if your bot hits two.
+The moderator has `BanMembers` in this test and the bot doesn't, so the fake refuses the ban. `expectError()` accepts a Discord error code, a [`SeedcordErrorCode`](ref:errors/SeedcordErrorCode), an error class, or part of the message as text or a regular expression. Each call covers one error. Call it twice if your bot hits two.
 
-A [`Fault`](/replying/faults) also fails the test, and so does a [`Notice`](ref:core/Notice) with `report` turned on. An ordinary `Notice` is just an answer. You can check its text like any other reply.
+A [`Fault`](/replying/faults) also fails the test, and so does a [`Notice`](ref:core/Notice) with `report` turned on. An ordinary `Notice` doesn't. You can check its text like any other reply.
 
-A click that your bot ignores also counts as an error, like someone else's click on a [public prompt](/components/confirm). Discord [shows that person an error](/components/actions), and you can expect it with `discord.expectError("didn't answer")`.
+A click that your bot ignores counts as an error, like someone else's click on a [public prompt](/components/confirm). Discord [shows that person an error](/components/actions), and you can expect it with `discord.expectError("didn't answer")`.
 
-The test also fails when your bot logs an error with `logger.error('It failed', error)`. Nobody gets a reply when a scheduled task or a plugin's web page crashes, so that log is how you find out about it. Make sure to pass the error itself. The test won't fail if you only log text.
+Discord hides a command from people who lack its [default permissions](/commands/missing#nobody-can-see-it). In a test, `slash()` throws for those people. Check the error message as well because `slash()` also throws if you mistype the command. This `/purge` needs `ManageMessages`:
+
+```ts plain
+const alice = guild.member('alice');
+
+await expect(alice.slash('purge')).rejects.toThrow(
+    "Discord doesn't show"
+);
+```
+
+The test also fails when your bot logs an error with `logger.error('It failed', error)`. Nobody gets a reply when a scheduled task or a plugin's web page crashes, so that log is how you find out about it. Remember to pass the error itself because the test won't fail if you only log text.
 
 <Callout type="transport" only="gateway">
 
-Discord doesn't send your bot an event if its client lacks the [intent](/events) for it, and Discord doesn't report that anywhere. If you have a handler for such an event, the test fails with an error that shows which intent to add. Messages in a server and direct messages need different intents though, and you only get that error if your bot has neither one. You don't get it for a missing [`MessageContent`](/events/messages) intent either. Your handler then runs with an empty `content`, the same as in production.
-
-</Callout>
-
-## Settings and data
-
-Tests don't read your `.env` because it can hold real secrets. Put the variables that your bot needs in `.env.test`, with made-up values, and commit that file. If your `.gitignore` has `.env*` in it, you also need to add `!.env.test` below that line. You can skip the bot token because the plugin sets a fake one. Your bot has to read the variables [through envapt](/build/env) because they aren't in `process.env`.
-
-<Callout type="warning">
-
-In `.env.test`, make sure to set the url of a database that only the tests use. If you leave it out, your tests use the default from your code or the variable from your terminal. A cleanup step could then delete your own data.
-
-Your tests also use the [`kv` driver](/built-ins/drivers) from your bot's config. If the driver saves to a folder like `./.kv` or to a server, read its path or url from a variable as well so you can change it in `.env.test`.
-
-</Callout>
-
-Only your `bot.ts` runs again for each test. Other data is still there in the next one, like rows in a database and a `Map` at the top of another file. An old job can also run in the middle of a later test because the tasks plugin saves its jobs in your `kv` driver. Clear all of those yourself in `afterEach()`. Vitest runs several test files at once though, so one file's cleanup can delete rows that another file still needs. If your files share a database, run them one at a time with [`fileParallelism: false`](https://vitest.dev/guide/parallelism).
-
-<Callout type="transport" only="edge">
-
-On Workers, you also have to [declare every variable from `.env.test` in `cloudflare.config.ts`](/build/workers#bindings-and-secrets). Your tests won't start otherwise. That way you find out about a missing variable before you deploy.
-
-Each test file starts with an empty D1 database and empty KV namespaces. To also empty them between two tests, call `reset()` from `cloudflare:test` in `afterEach()`. TypeScript only finds that import once you add `"@cloudflare/vitest-plugin/types"` to `types` in your `tsconfig.json`.
-
-Vitest can point at the wrong line of a failed test on Workers because of Cloudflare's plugin. When that happens, use the error's message to find the problem.
-
-</Callout>
-
-The fake only answers requests to Discord. If your bot calls another service, a test sends that request for real. To prevent that, [mock the call](https://vitest.dev/guide/mocking) with Vitest.
-
-<Callout type="transport" only="http">
-
-You have to turn on an http bot's privileged intents in the Developer Portal, where the tests can't read them. If your bot fetches members or other people's messages, tell the Vitest plugin which ones you turned on:
-
-```ts plain title="vitest.config.ts"
-seedcord({
-    privilegedIntents: ['GuildMembers', 'MessageContent']
-});
-```
+Discord doesn't send your bot an event if its client lacks the [intent](/events) for it, and Discord doesn't report that anywhere. When a test causes such an event and you have a handler for it, the test fails with an error that shows which intent to add. You don't get that error for a missing [`MessageContent`](/events/messages) intent. Your handler then runs with an empty `content`, the same as in production.
 
 </Callout>
 
 ## Trying a change without Discord
 
-A coding agent can't open Discord to look at what your bot does. It can write the steps as a test and print the answer:
+Without a test, a coding agent can't see what your bot does in Discord. It can write the steps as a test and print the answer:
 
 ```ts twoslash title="tests/try.test.ts"
 import { test } from '@seedcord/testing';
@@ -372,12 +285,6 @@ test('try the ban prompt', async ({ guild }) => {
 
 <Shell exec="vitest run tests/try.test.ts --silent=false" />
 
-Make sure to pass `--silent=false` because Vitest hides the output of a passing test when an agent runs it. To print your bot's own logs there as well, use `seedcord({ logs: true })` in `vitest.config.ts`. You can try something out like this yourself too. If you want to keep the test, turn the `console.log()` into an `expect()`.
+You need `--silent=false` because Vitest hides the output of a passing test when an agent runs it. To print your bot's own logs there as well, use `seedcord({ logs: true })` in `vitest.config.ts`. You can try something out like this yourself too. If you want to keep the test, turn the `console.log()` into an `expect()`.
 
-## Testing a plugin
-
-A plugin needs a bot to run in. If yours already has a [dev bot](/writing-plugins/dev-bot) in its package, the Vitest plugin finds it through the same `seedcord.config.ts`. Your tests then use the plugin through that bot's commands, like its users do.
-
-To test the plugin with other options, have the dev bot read them from an object in another file. In a test, you can then change that object and call [`discord.restart()`](/tooling/testing-time#restart-the-bot) to start the bot with the new options. Change it back in `afterEach()` because the next test uses the same object.
-
-Next, [test what depends on time](/tooling/testing-time), like a cooldown, a scheduled unban, or a handler without a `defer()`.
+Most bots also read settings or a database, so [give your tests their own](/tooling/testing-setup) next. After that, you can [skip a cooldown or a scheduled unban](/tooling/testing-time), or [see what your bot does when Discord is down](/tooling/testing-discord).

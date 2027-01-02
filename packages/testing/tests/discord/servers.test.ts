@@ -205,6 +205,29 @@ describe('a request that moves channels', () => {
         expect(secret).toMatchObject({ position: 9, parent_id: null });
     });
 
+    test("can use a category that the bot can't see, where it loses its permissions", async () => {
+        const server = new FakeServer();
+        const { guild, world } = server;
+        server.grant('ManageChannels');
+        const secret = world.addChannel(guild, 'secret', GuildCategory, overwrite(guild.id, 'deny', 'ViewChannel'));
+
+        await expect(move(server, { id: server.general, parent_id: secret.id })).resolves.toMatchObject({
+            status: 204
+        });
+        expect(world.permissionsIn(secret, world.bot.id)).toBe(0n);
+    });
+
+    test('needs ManageChannels in the server only when the category changes', async () => {
+        const server = new FakeServer();
+        const { guild, world } = server;
+        const managed = overwrite(server.botRole.id, 'allow', 'ManageChannels');
+        const ticket = world.addChannel(guild, 'ticket', GuildText, managed);
+
+        const renamed = server.call('PATCH', `/channels/${ticket.id}`, { name: 'closed' });
+        await expect(renamed).resolves.toMatchObject({ status: 200 });
+        expect(ticket.name).toBe('closed');
+    });
+
     test('needs ManageChannels in the channel and in its new category', async () => {
         const server = new FakeServer();
         const { guild, world } = server;
@@ -218,6 +241,10 @@ describe('a request that moves channels', () => {
             await expect(move(server, { id: ticket.id, parent_id: parent })).resolves.toMatchObject(refused);
         }
         await expect(move(server, { id: server.general, parent_id: mine.id })).resolves.toMatchObject(refused);
+        Object.assign(mine, { permission_overwrites: [] });
+        // discord.js sends parent_id each time a bot passes `parent` to edit(), even if it's the same category
+        const renamed = server.call('PATCH', `/channels/${ticket.id}`, { name: 'closed', parent_id: mine.id });
+        await expect(renamed).resolves.toMatchObject({ status: 200 });
         server.grant('ManageChannels');
         await expect(move(server, { id: ticket.id, parent_id: other.id })).resolves.toMatchObject({ status: 204 });
     });
@@ -262,6 +289,25 @@ test('the bot can list the webhooks and the active threads of a server', async (
         threads: [{ id: open.id }],
         members: [{ id: open.id }]
     });
+});
+
+test("a webhook's avatar only changes with a new picture", async () => {
+    const server = new FakeServer();
+    server.grant('ManageWebhooks');
+    const { id } = await server.call('POST', `/channels/${server.general}/webhooks`, { name: 'logs' });
+    const avatars: unknown[] = [];
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    for (const extraByte of [1, 2, 1]) {
+        const bytes = Buffer.concat([Buffer.from(png, 'base64'), Buffer.from([extraByte])]);
+        const avatar = `data:image/png;base64,${bytes.toString('base64')}`;
+        await server.call('PATCH', `/webhooks/${id}`, { avatar });
+        avatars.push(server.world.webhooks.get(id)?.avatar);
+    }
+    const [first, second, third] = avatars;
+    expect(first).toEqual(expect.any(String));
+    expect(second).toEqual(expect.any(String));
+    expect(second).not.toBe(first);
+    expect(third).toBe(first);
 });
 
 test('the bot needs ManageWebhooks to read a webhook without its token', async () => {

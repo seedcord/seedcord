@@ -15,8 +15,9 @@ import type { Views } from './Views';
  * What the bot answered after someone ran a command, used a component, or submitted a modal. You can use it like any
  * other message.
  *
- * If the bot deleted its deferred answer, this is the first follow-up. After `update()` or `deferUpdate()`, it's the
- * message that has the button or the select menu.
+ * After `update()` or `deferUpdate()`, this is the message that has the button or the select menu. If the bot deletes
+ * that message without an edit, or deletes its deferred answer, this is the first follow-up. To check that the bot
+ * deleted the message with the button, read `deleted` on the object that you clicked.
  *
  * If a click only makes the bot delete the message with the button, only `deleted` works. The other members throw a
  * {@link SeedcordError}. `getConfirmation()` deletes its message if you don't pass `onConfirm` or `onCancel`. Read the

@@ -1,5 +1,5 @@
 import { Snowflake } from '@sapphire/snowflake';
-import { ChannelType, GatewayDispatchEvents, MessageFlags, MessageType } from 'discord-api-types/v10';
+import { GatewayDispatchEvents, MessageFlags, MessageType } from 'discord-api-types/v10';
 import { omit } from 'es-toolkit/object/omit';
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject';
 
@@ -8,8 +8,9 @@ import { isForward, refuseStickers, requireForwardSource, requireOnlyForward, re
 import { UNKNOWN_EMOJI_HINT } from './emojis';
 import { linkFiles, listedFiles, withLinkedFiles } from './media';
 import { mentionsIn } from './mentions';
-import { emptyMessage, newPoll, referenceTo, richEmbeds, snapshotOf } from './messageParts';
+import { emptyMessage, newPoll, referenceTo, richEmbeds, snapshotOf, startsThread } from './messageParts';
 import { channelPayload, memberWithoutUser } from './payloads';
+import { isDm } from './permissions';
 import { Refusal } from './Refusal';
 import { isComponentsV2, messageBodies, OLD_FIELDS_HINT, withoutLegacyFields } from './schemas/message';
 import { validate } from './schemas/validate';
@@ -63,18 +64,19 @@ export class Messages {
 
     constructor(
         private readonly world: World,
-        private readonly threadMembers: ThreadMembers
+        private readonly threadMembers: ThreadMembers,
+        private readonly onComponents: (message: MessageState) => void
     ) {
         this.uploads = new Uploads(() => world.newId());
     }
 
     public post(sent: NewMessage): MessageState {
-        const { channel, author, visibleTo } = sent;
+        const { channel, author, body, visibleTo } = sent;
         const { data, files } = this.compose(sent, this.blank(channel, author));
         const message = this.store(channel, { data, files, visibleTo });
         // an interaction's reply is a webhook message too
         if (data.webhook_id === undefined) this.threadMembers.add(channel, [author.id]);
-        this.addMentioned(channel, message);
+        this.written(channel, message, body);
         return message;
     }
 
@@ -90,7 +92,7 @@ export class Messages {
         message.files = files;
         Object.assign(message.data, data);
         this.changed(message);
-        this.addMentioned(sent.channel, message);
+        this.written(sent.channel, message, sent.body);
         return message;
     }
 
@@ -171,6 +173,11 @@ export class Messages {
         this.requireKnownEmojis(components);
         linkFiles(components, files, () => this.world.newId());
         return components;
+    }
+
+    private written(channel: ChannelState, message: MessageState, { components }: MessageBody | MessageEdit): void {
+        if (components) this.onComponents(message);
+        this.addMentioned(channel, message);
     }
 
     // Discord also adds people to a thread when a message there pings them or one of their roles
@@ -257,7 +264,7 @@ export class Messages {
         const isShown = Object.keys(edited).some((field) => field !== 'flags');
         Object.assign(data, next, isShown && { edited_timestamp: new Date().toISOString() });
         this.changed(message);
-        this.addMentioned(this.world.channel(data.channel_id), message);
+        this.written(this.world.channel(data.channel_id), message, edited);
         return message;
     }
 
@@ -386,13 +393,4 @@ export class Messages {
 
 function ephemeralFlag(visibleTo: string | undefined): number {
     return visibleTo === undefined ? 0 : MessageFlags.Ephemeral;
-}
-
-// Discord leaves a thread's first message out of the thread's message count
-function startsThread({ id, channel_id: channelId, type }: APIMessage): boolean {
-    return type === MessageType.ThreadStarterMessage || id === channelId;
-}
-
-export function isDm(channel: ChannelState): boolean {
-    return channel.type === ChannelType.DM;
 }

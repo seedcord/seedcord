@@ -6,6 +6,7 @@ import { nextTurn } from '#src/nextTurn';
 import { setupProblem } from '#src/setupProblem';
 
 import { ApiRequest, decodeAt } from './ApiRequest';
+import { hasUsable } from './components';
 import { Interactions } from './Interactions';
 import { Logins } from './Logins';
 import { Messages } from './Messages';
@@ -42,6 +43,7 @@ import { World } from './World';
 import type { FetchInit, Method } from './ApiRequest';
 import type { Route } from './routes/Route';
 import type { Feature } from './routes/RouteContext';
+import type { MessageState } from './state';
 import type { APIUser } from 'discord-api-types/v10';
 
 export interface RefusedCall {
@@ -62,6 +64,7 @@ interface DiscordOptions {
     readonly publicKey: string;
     readonly clientSecret: string;
     onRefusal(call: RefusedCall): void;
+    onComponents(message: MessageState): void;
     // the bot called something that this fake can't answer
     onGap(error: Error): void;
 }
@@ -111,7 +114,7 @@ export class Discord {
     constructor(private readonly options: DiscordOptions) {
         this.world = new World(options.applicationId);
         const threadMembers = new ThreadMembers(this.world);
-        this.messages = new Messages(this.world, threadMembers);
+        this.messages = new Messages(this.world, threadMembers, (message) => options.onComponents(message));
         this.interactions = new Interactions(this.world, this.messages);
         const { world, messages, interactions } = this;
         const context = new RouteContext({
@@ -134,6 +137,10 @@ export class Discord {
 
     public get awaitsAnswer(): boolean {
         return this.interactions.awaitsAnswer;
+    }
+
+    public isUsable({ data }: MessageState): boolean {
+        return this.world.messages.has(data.id) && hasUsable(data.components ?? []);
     }
 
     public static serves(url: string): boolean {

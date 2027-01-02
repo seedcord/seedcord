@@ -77,13 +77,20 @@ We also don't check every wrong argument because TypeScript already rejects most
 
 - Slow code that blocks the bot counts toward Discord's 3 second limit, the same as in production.
 - `slash()` returns when the bot waits for a click, even if the bot is also doing other slow work.
+- It also returns when a handler shows a button and then sleeps for a second or longer. A test couldn't click Undo otherwise. The handler has to send that button itself, so a button from an older message doesn't count. The test fails if it ends before that timer runs because nothing has checked the code after the wait.
+- That check only covers a handler's first wait because some handlers update a message for as long as the bot runs. It also misses a handler that opens a collector and is still busy with slow work when the test ends. A wait inside a timer's callback or a scheduled task isn't checked either.
+- A test also fails if a handler waits for a click and has a separate timer open, like one that removes its buttons after an hour. The kit can't tell that timer from a sleep, and `discord.advance()` runs both.
+- The kit can't tell sleep from slow work while a timer is open, like a query with a time limit. Once the handler has shown a button, an action waits 250 ms for that work. `discord.advance()` only waits 25 ms for it, and so does the kit when a test ends.
+- `sleep()` from `node:timers/promises` also counts as a wait with `{ ref: false }`. If it didn't count, the test would fail with "still working" when a handler awaits it.
+- `process.hrtime()` and `process.uptime()` keep the real time after `discord.advance()`.
 - A cron job makes a long `discord.advance()` slow because the cron library checks the time every 30 seconds.
 - Vitest's `vi.advanceTimersByTime()` can make the bot send a request twice because the request times out during the jump. `discord.advance()` doesn't have this problem.
-- On Workers, background work can take 30 seconds after the response. Longer work is an error because Cloudflare would stop it.
+- On Workers, background work can take 30 seconds after the response. Longer work is an error because Cloudflare would stop it. Work that takes almost exactly 30 seconds can pass or fail because the clock also runs in real time.
 
 ### Bun and Workers
 
 - On Bun, the fake only answers `fetch()`. A bot gets an error if it calls Discord through `node:https`. The kit can't stop a bot that imports `undici` itself, so run that bot's tests on Node.
+- On Workers, `discord.advance()` can't skip `timers.promises.setTimeout()` because that object is read-only there. It skips the same function when a bot imports it from `node:timers/promises`.
 - Each variable in `.env.test` also has to be in the bot's Cloudflare config. The tests don't start otherwise.
 
 ### Code
@@ -94,8 +101,13 @@ We also don't check every wrong argument because TypeScript already rejects most
 
 ## What the fake doesn't do
 
-The last table in the guide's `testing-time.mdx` has the important ones. These are smaller:
+The last table in the guide's `testing-discord.mdx` has the important ones. These are smaller:
 
+- The urls of uploaded files don't expire.
+- The server doesn't have any boosts.
+- A login works with any redirect url. Discord only accepts the ones in the Developer Portal.
+- It doesn't send the bot a channel's threads when the bot gets access to that channel.
+- On Workers, a request can use a stream or a `/tmp` file that another request created. Cloudflare doesn't allow that.
 - It accepts any SKU on a premium button.
 - It refuses `flags` as text. Discord converts it to a number.
 - In a person's `rest` calls, the `me` of a reaction still describes the bot.
@@ -117,6 +129,9 @@ A bot can't test these on the real Discord. The rules come from the docs or from
 - the error for a reply without the `ReadMessageHistory` permission. The fake sends 50013, but the docs mention 160002
 - replies to an ephemeral message
 - ephemeral replies in an archived thread
+- a click by a timed out member, or on a message in a server that the bot left. The fake sends both to the bot
+- taking a channel out of its category when the bot only has `ManageChannels` in that channel. The fake refuses it
+- creating a channel in a category that the bot can't see. The fake allows it because Discord lets the bot move one there
 - a server's owner who leaves
 - what happens to the bot's role when the bot leaves
 - moving a webhook to another server

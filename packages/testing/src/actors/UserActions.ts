@@ -3,7 +3,7 @@ import { SeedcordError, SeedcordTypeError } from '@seedcord/errors/internal';
 import { ApplicationCommandType, InteractionType, MessageReferenceType, Routes } from 'discord-api-types/v10';
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject';
 
-import { outcomeOf, settleAnswer } from '#src/discord/answers';
+import { hasAnswer, settleAnswer } from '#src/discord/answers';
 import { isForum } from '#src/discord/channelRules';
 import { emojiKey } from '#src/discord/emojis';
 import { notInPrivateThread, threadBlocks } from '#src/discord/threadRules';
@@ -26,7 +26,6 @@ import { TestReply } from './TestReply';
 import { TestUser } from './TestUser';
 import { wrongArgument } from './wrongArgument';
 
-import type { Outcome } from '#src/discord/answers';
 import type { UserCall } from '#src/discord/Discord';
 import type { Choice, Interaction, NewInteraction } from '#src/discord/Interactions';
 import type { ChannelState, MessageState } from '#src/discord/state';
@@ -351,7 +350,7 @@ export class UserActions {
         const before = errors.count;
         const interaction = await this.session.interact(action, { ...details, user: this.user, channel, source });
         settleAnswer(world, interaction);
-        const isAnswered = (): boolean => !UNANSWERED.has(outcomeOf(world, interaction));
+        const isAnswered = (): boolean => hasAnswer(world, interaction);
         // a refused reply already counts as an error
         if (!isAnswered() && errors.count === before) {
             const got = describeAnswer(world, interaction);
@@ -363,7 +362,6 @@ export class UserActions {
 }
 
 const PICK_CHANNEL = 'To use another channel, call in(channel) first.';
-const UNANSWERED: ReadonlySet<Outcome> = new Set(['none', 'deferred']);
 
 interface LabeledCall extends UserCall {
     // the error shows this when the bot doesn't finish in time

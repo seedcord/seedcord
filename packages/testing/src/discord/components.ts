@@ -44,6 +44,12 @@ export function* walkComponents(components: readonly AnyComponent[]): Generator<
     }
 }
 
+export function hasUsable(components: readonly AnyComponent[]): boolean {
+    return walkComponents(components).some(
+        ({ component }) => 'custom_id' in component && !('disabled' in component && component.disabled)
+    );
+}
+
 export function componentText(components: readonly AnyComponent[]): string[] {
     return [...walkComponents(components)].flatMap(({ component }) => {
         if (component.type === ComponentType.TextDisplay) return component.content;
