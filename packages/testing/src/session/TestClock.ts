@@ -7,6 +7,8 @@ import { promisify } from 'node:util';
 import { delay } from 'es-toolkit/promise/delay';
 import { vi } from 'vitest';
 
+import { nextTurn } from '#src/nextTurn';
+
 import { BotTimer } from './BotTimer';
 
 import type { AnyFunction, EndTimeout } from './BotTimer';
@@ -227,11 +229,20 @@ type Wait = (ms: number, options?: WaitOptions) => Promise<void>;
 // this replaces setTimeout from node:timers/promises because Vitest's version rejects with the signal's own reason. it
 // runs on the test's clock because delay() calls the global setTimeout
 async function sleep<Value>(ms = 1, value?: Value, { signal }: WaitOptions = {}): Promise<Value | undefined> {
-    await delay(ms, signal && { signal }).catch(() => {
+    const stop = new AbortController();
+    // without bind(), the kit would only wait one second for the handler that this abort resumes
+    const abort = AsyncLocalStorage.bind(() => stop.abort());
+    if (signal?.aborted) abort();
+    signal?.addEventListener('abort', abort, { once: true });
+    try {
+        await delay(ms, { signal: stop.signal });
+        return value;
+    } catch {
         const error = new Error('The operation was aborted', { cause: signal?.reason });
         throw Object.assign(error, { name: 'AbortError', code: 'ABORT_ERR' });
-    });
-    return value;
+    } finally {
+        signal?.removeEventListener('abort', abort);
+    }
 }
 
 function workerWait(realWait: Wait): Wait {
@@ -251,9 +262,13 @@ function workerWait(realWait: Wait): Wait {
 // this replaces setInterval from node:timers/promises. a slow loop body doesn't move the next run, the same as in Node
 async function* every<Value>(ms = 1, value?: Value, options?: WaitOptions): AsyncGenerator<Value | undefined> {
     const everyMs = Math.max(1, ms);
+    let turn = nextTurn();
     for (let due = performance.now() + everyMs; ; due += everyMs) {
         const left = Math.round(due - performance.now());
         if (left > 0 || options?.signal?.aborted) await sleep(left, undefined, options);
+        else await turn;
+        // without this turn, other timers would never run if the loop's body doesn't wait for anything
+        turn = nextTurn();
         yield value;
     }
 }

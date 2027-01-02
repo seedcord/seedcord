@@ -292,7 +292,8 @@ export class TestDiscord {
      * @param data - The event's payload. For a person in it, pass `alice.account`, or `alice.data` for a `member`. For a
      *   server, pass `guild.data`.
      * @throws A {@link SeedcordError} if Discord doesn't have that event.
-     * @throws A {@link SeedcordError} if the payload has the `channel_id` of a server's channel but no `guild_id`.
+     * @throws A {@link SeedcordError} if the payload has the `channel_id` of a server's channel but no `guild_id`, unless
+     *   it's an ephemeral message.
      * @throws A {@link SeedcordError} if the bot runs on `@seedcord/http`, which doesn't receive gateway events.
      * @throws A {@link SeedcordError} if the payload has one of the test's own objects in it, like `alice`.
      */

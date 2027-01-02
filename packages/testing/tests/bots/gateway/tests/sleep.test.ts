@@ -135,7 +135,8 @@ describe('an action still waits for the handler', () => {
         onMessage(core, async (channel) => {
             const message = await channel.send({ content: 'Saving', components: [row(new EnterButton())] });
             const limit = new AbortController();
-            await Promise.race([query('slow'), sleep(MINUTE_MS, undefined, { signal: limit.signal })]);
+            // 100 ms because the kit only waits 250 ms for work with a time limit
+            await Promise.race([queryFor(100), sleep(MINUTE_MS, undefined, { signal: limit.signal })]);
             limit.abort();
             await message.edit('Saved');
         });
@@ -202,10 +203,10 @@ const restarted: Record<string, (done: () => void) => void> = {
             .ref()
 };
 
-test.for(Object.keys(restarted))('advance() can skip %s', async (name, { guild, core, discord }) => {
+test.for(Object.entries(restarted))('advance() can skip %s', async ([, start], { guild, core, discord }) => {
     onMessage(core, async (channel) => {
         const message = await channel.send({ content: 'Undo?', components: [row(new YesButton())] });
-        await new Promise<void>((resolve) => restarted[name]?.(resolve));
+        await new Promise<void>(start);
         await message.edit('Done');
     });
     await guild.member('alice').send('hi');
@@ -253,10 +254,11 @@ test('a test waits for the code that runs after an aborted sleep', async ({ guil
     const undo = new AbortController();
     onMessage(core, async (channel) => {
         const message = await channel.send({ content: 'Undo?', components: [row(new YesButton())] });
-        await sleep(MINUTE_MS, undefined, { signal: undo.signal }).catch(() => queryFor(400));
+        // both queries take longer than the kit's LOOSE_WORK_MS, otherwise the test would pass if the kit stopped
+        // waiting too early
+        await sleep(MINUTE_MS, undefined, { signal: undo.signal }).catch(() => queryFor(1200));
         await message.edit('Cancelled');
         await sleep(MINUTE_MS);
-        // longer than the kit's LOOSE_WORK_MS, otherwise the test would pass if the kit stopped waiting too early
         await queryFor(1200);
         await message.edit('Closed');
     });

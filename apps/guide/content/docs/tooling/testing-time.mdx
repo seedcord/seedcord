@@ -66,7 +66,7 @@ await discord.advance('10s');
 expect(ticket.deleted).toBe(false);
 ```
 
-Make sure to still move the clock past the wait, even after the click. Only then will you know that Undo really kept the channel. If you forget to, the test fails because your handler is still waiting. It can't tell you about a `setTimeout()` callback that never ran, so you have to remember those yourself.
+Make sure to still move the clock past the wait, even after the click. Only then will you know that Undo really kept the channel. If you forget to, the test fails because your handler is still waiting. That only works for the first wait in a handler though, so you have to remember any later ones yourself. You have to do that for `setTimeout()` callbacks as well.
 
 ## Catch a missing defer
 

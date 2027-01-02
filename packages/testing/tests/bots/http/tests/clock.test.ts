@@ -84,6 +84,22 @@ test('advance() runs a loop over setInterval() from node:timers/promises', async
     expect(ticks).toEqual([1, 3, 3.5, 4].map((minute) => ['tick', minute]));
 });
 
+test('a timer can stop a loop over setInterval() that blocks for longer than its interval', async ({ discord }) => {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), 100);
+    let runs = 0;
+    for await (const tick of every(1, 'tick')) {
+        expect(tick).toBe('tick');
+        const end = Date.now() + 5;
+        while (Date.now() < end);
+        runs += 1;
+        // without a limit, a broken loop would hang the whole test run
+        if (stop.signal.aborted || runs === 200) break;
+    }
+    expect(stop.signal.aborted).toBe(true);
+    expect(discord.errors).toEqual([]);
+});
+
 test('an abort stops a loop over setInterval() even if its body is slow', async ({ discord }) => {
     const stop = new AbortController();
     let runs = 0;

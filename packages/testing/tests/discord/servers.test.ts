@@ -305,6 +305,7 @@ test("a webhook's avatar only changes with a new picture", async () => {
     }
     const [first, second, third] = avatars;
     expect(first).toEqual(expect.any(String));
+    expect(second).toEqual(expect.any(String));
     expect(second).not.toBe(first);
     expect(third).toBe(first);
 });
