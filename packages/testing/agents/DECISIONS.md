@@ -101,8 +101,13 @@ We also don't check every wrong argument because TypeScript already rejects most
 
 ## What the fake doesn't do
 
-The last table in the guide's `testing-time.mdx` has the important ones. These are smaller:
+The last table in the guide's `testing-discord.mdx` has the important ones. These are smaller:
 
+- The urls of uploaded files don't expire.
+- The server doesn't have any boosts.
+- A login works with any redirect url. Discord only accepts the ones in the Developer Portal.
+- It doesn't send the bot a channel's threads when the bot gets access to that channel.
+- On Workers, a request can use a stream or a `/tmp` file that another request created. Cloudflare doesn't allow that.
 - It accepts any SKU on a premium button.
 - It refuses `flags` as text. Discord converts it to a number.
 - In a person's `rest` calls, the `me` of a reaction still describes the bot.

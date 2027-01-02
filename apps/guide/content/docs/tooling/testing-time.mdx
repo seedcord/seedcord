@@ -1,13 +1,13 @@
 ---
-title: Testing time and failures
-description: Control the clock and Discord's answers in a test to check what your bot does days later, after a restart, or while Discord is slow or down.
+title: Testing time and restarts
+description: Move the clock forward in a test to check what your bot does days later, after a restart, or when a slow request makes it miss Discord's limit.
 ---
 
-A bug can take days to show up, like a cooldown that never ends or a scheduled unban that a deploy loses. By hand, you'd have to wait for each of those to happen. With [`@seedcord/testing`](/tooling/testing), your bot runs on a fake Discord. You control its clock and its answers, so you can make those bugs happen in a few milliseconds.
+A bug can take days to show up, like a cooldown that never ends or a scheduled unban that a deploy loses. By hand, you'd have to wait for each of those to happen. With [`@seedcord/testing`](/tooling/testing), you control your bot's clock, so you can make those bugs happen in a few milliseconds.
 
 ## Skip the wait
 
-`discord.advance()` moves the clock forward. You can pass milliseconds, or a duration like the ones in [`Cooldown`](ref:core/Cooldown). Here's a test for a `/feed` command with [`Cooldown('30m')`](/checks/cooldown) on it:
+[`discord.advance()`](ref:testing/TestDiscord.advance) moves the clock forward. You can pass milliseconds or a duration like `'30m'` or `'1d'`. Here's a test for a `/feed` command with [`Cooldown('30m')`](/checks/cooldown) on it:
 
 ```ts twoslash title="tests/feed.test.ts"
 import { test } from '@seedcord/testing';
@@ -30,15 +30,13 @@ test('allows one meal every half hour', async ({
 });
 ```
 
-By the time `advance()` returns, your bot's timers from that half hour have run. That covers your own timers, collectors that time out, and [scheduled tasks](/plugins/tasks-scheduling). In a tempban test, you can jump a whole day and check that `guild.bans` is empty. It can't skip an `AbortSignal.timeout()` though.
+By the time `advance()` returns, your bot's timers from that half hour have run. That covers your own timers, collectors that time out, and [scheduled tasks](/plugins/tasks-scheduling). In a tempban test, you can move the clock a whole day and check that `guild.bans` is empty. `advance()` can't skip an `AbortSignal.timeout()` though.
 
-The clock also keeps running while your test does other things. Because of that, leave a second or so of room when you check that something hasn't happened yet.
+The clock also keeps running while your test does other things. To check that something hasn't happened yet, stop about a second before it should.
 
-Vitest's own `vi.advanceTimersByTime()` moves the clock as well, but it won't wait for your bot to finish what those timers started. A request can also time out in the middle of that jump, and your bot then sends it a second time.
+Vitest's own `vi.advanceTimersByTime()` moves the clock as well, but it won't wait for your bot to finish what those timers started.
 
-If your bot has a cron task, a jump of a week or more can take a few seconds because the task checks the clock every 30 seconds. Give that test a longer [`timeout`](https://vitest.dev/config/#testtimeout).
-
-To start a test on a certain date, call [`vi.setSystemTime()`](https://vitest.dev/api/vi#vi-setsystemtime) before you call `slash()` or anything else that uses your bot. Don't put `core` in that test's arguments because the bot would then start on today's date.
+To start a test on a certain date, call [`vi.setSystemTime()`](https://vitest.dev/api/vi#vi-setsystemtime) at the top of it, before you add anyone to the server. Don't put [`core`](/tooling/testing-setup#your-bots-own-code) in that test's arguments because the bot would then start on today's date.
 
 ### When a handler waits by itself
 
@@ -54,9 +52,9 @@ const reply = await counting;
 expect(reply.text).toBe('Liftoff!');
 ```
 
-Other people can do something while the handler waits, like `bob` does here.
+While the countdown waits, other people can still use your bot or write messages, like `bob` does here.
 
-You can `await` the command right away if the handler shows a button or a menu before it waits for a second or longer. For example, a `/close` command shows an Undo button, waits 10 seconds, and then deletes the channel. `slash()` returns as soon as that wait starts, so your test can click the button in time:
+You can `await` the command right away if the handler shows a button or a menu before it waits for a second or longer. For example, a `/close` command shows an Undo button, waits 10 seconds, and then deletes the channel. `slash()` returns as soon as that wait starts, so you can click the button in time:
 
 ```ts plain
 const prompt = await mod.in(ticket).slash('close');
@@ -66,11 +64,21 @@ await discord.advance('10s');
 expect(ticket.deleted).toBe(false);
 ```
 
-Make sure to still move the clock past the wait, even after the click. Only then will you know that Undo really kept the channel. If you forget to, the test fails because your handler is still waiting. That only works for the first wait in a handler though, so you have to remember any later ones yourself. You have to do that for `setTimeout()` callbacks as well.
+Make sure to move the clock past the wait even after the click. You only know that Undo really kept the channel once those 10 seconds are over. If you forget it, the test fails because your handler is still waiting. The test only checks that for the first wait in a handler though. Remember to move the clock past any later waits and `setTimeout()` callbacks yourself.
+
+### When your bot is still working
+
+Apart from those waits, `slash()` and the other actions wait for what your handlers `await` or pass to [`waitUntil()`](/built-ins/wait-until). They might not wait for work that you start without `await`, like a request in a collector's callback. Once your bot waits for a click, they also return before any other slow work is done. Check the result of that work inside `vi.waitFor()`, which tries again for up to a second:
+
+```ts plain
+await vi.waitFor(() => {
+    expect(guild.general.messages).toHaveLength(1);
+});
+```
 
 ## Catch a missing defer
 
-Discord gives your bot [three seconds](https://docs.discord.com/developers/interactions/receiving-and-responding) to answer a command. If you call Discord or a database before you reply and don't [`defer()`](/replying), your handler can work every time you try it. It then misses that limit once one of them is slow. This `/kick` has that problem:
+Discord gives your bot [three seconds](https://docs.discord.com/developers/interactions/receiving-and-responding) to answer a command. Say you call Discord or a database before you reply, without a [`defer()`](/replying). Your handler can work every time you try it and still miss that limit when one of them is slow. This `/kick` has that problem:
 
 ```ts twoslash title="src/handlers/Kick.ts"
 import { SlashHandler, SlashRoute } from '@seedcord/gateway';
@@ -88,11 +96,11 @@ export class Kick extends SlashHandler<'kick'> {
 
 <Callout type="transport" only="http">
 
-On http, kick the member with `this.api.guilds.removeMember()`. Everything else here works the same, including the test.
+On http, import `SlashHandler` and `SlashRoute` from `@seedcord/http`, and kick the member with `this.api.guilds.removeMember()`. You can test that handler with the same test.
 
 </Callout>
 
-The fake Discord has the same limit. To make this handler miss it, slow down the request that `members.kick()` sends with `discord.route()`. Then move the clock past the three seconds:
+The fake Discord in your tests has the same limit. To make this handler miss it, slow down the request that `members.kick()` sends with [`discord.route()`](/tooling/testing-discord). Then move the clock past the three seconds:
 
 ```ts twoslash title="tests/kick.test.ts"
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -136,159 +144,23 @@ To fix it, call `await this.defer()` at the top of `execute()` and change `reply
 
 You can test a slow database the same way. Use `vi.spyOn()` to mock the method that your handler calls, and put a `sleep()` in the mock.
 
-<Callout type="transport" only="edge">
-
-Cloudflare cancels work that's still running [30 seconds after the response](/built-ins/wait-until), so a test fails when your bot takes longer than that.
-
-</Callout>
-
 ## Restart the bot
 
-`discord.restart()` stops your bot and starts it again. After a restart, the server still has its messages and members. The bot has lost its timers though, along with any prompt that was waiting for a click. Use a restart to check that a tempban still ends when you deploy in the middle of it:
+[`discord.restart()`](ref:testing/TestDiscord.restart) stops your bot and starts it again. After a restart, the server still has its messages and members. The bot has lost its timers though, along with any prompt that was waiting for a click. Use a restart to check that a tempban still ends when you deploy in the middle of it:
 
 ```ts plain
 await mod.slash('tempban', { target: spammer });
+expect(guild.bans).toContain(spammer);
+
 await discord.restart();
 await discord.advance('1d');
-
 expect(guild.bans).toEqual([]);
 ```
 
-If the bot only keeps the unban in memory, it never runs and this test fails. That also happens with the tasks plugin until you [set a `kv` driver](/plugins/tasks-scheduling#keeping-jobs-through-a-restart). A test won't catch jobs in a `Map` at the top of a handler's file though. A restart in a test only runs your `bot.ts` again, so that `Map` [keeps its data](#what-only-happens-in-production).
+If the bot only schedules the unban with `setTimeout()`, the unban never runs and this test fails. That also happens with the tasks plugin until you [set a `kv` driver](/plugins/tasks-scheduling#keeping-jobs-through-a-restart).
 
-If the test also uses `core`, make sure to take the new one from `const next = await discord.restart()`. The old `core` belongs to the bot that stopped. If you schedule a job on it, the job never runs.
+<Callout type="warning">
 
-You can also test what your bot does when it starts, like posting to a log channel. The bot starts with the first action in a test, so create that channel first and then call `discord.start()`. If the test needs `core`, take it from what `discord.start()` returns. Don't add it to the test's arguments because the bot would then start before you create the channel.
+This test can still pass if your bot keeps the unbans in a `Map` at the top of a handler's file and schedules them again when it starts. A real restart clears that `Map`, but `discord.restart()` [only runs your `bot.ts` again](/tooling/testing-setup#settings-and-data).
 
-## Answer a request yourself
-
-You can also use `discord.route()` to answer a request yourself. With this route, your bot can't send any messages because Discord is down:
-
-```ts plain
-discord.route('POST', '/channels/:channel/messages', () => {
-    return new Response(null, { status: 503 });
-});
-```
-
-Make sure that such a route fails every time. Your bot tries a request again after a 503 (three times by default), so your code never gets the error if only the first one fails.
-
-The path is the part after `/api/v10`. Write `:channel` for an id like `{channel.id}` in Discord's docs, and the route will match any channel. To send JSON back, return an object. To also set the status, return a `Response` like the one above. If you forget the `return`, the test fails.
-
-Watch out for typos in the path. The test fails if your path isn't in Discord's docs and your bot never calls it.
-
-You'll need a route of your own when your bot calls something that the fake doesn't have. Until you add one, the test fails with an error that shows the route. For example, the fake doesn't have a server's vanity url:
-
-```ts plain
-discord.route('GET', '/guilds/:guild/vanity-url', () => ({
-    code: 'seedcord',
-    uses: 12
-}));
-```
-
-Your answer replaces the fake's own checks as well. If your bot doesn't have the permission for that request, the test won't notice.
-
-These are the parts of Discord that you have to answer yourself:
-
-{/* prettier-ignore-start */}
-
-| area | what the fake doesn't have |
-| --- | --- |
-| moderation | audit logs, AutoMod, pruning members |
-| server | scheduled events, onboarding, the welcome screen, vanity urls, changes to its pictures or owner |
-| messages | searching messages, the results of a poll, stickers, soundboards |
-| channels | stages, following an announcement channel |
-| your app | SKUs, creating or using up an entitlement, the permissions of a single command, changes to the bot's name or avatar |
-| webhooks | a webhook url from your settings because the fake only has webhooks that your bot made in the test |
-
-{/* prettier-ignore-end */}
-
-A route is also a way to check what your bot sends. Wrap its function in [`vi.fn()`](https://vitest.dev/api/vi#vi-fn), return `next()` from it, and look at its calls after the action. Each one has the request's `body` and `files`, the `reason` for the audit log, and the ids from the path in `params`, like `params.user` here:
-
-```ts plain
-import type { RouteCall } from '@seedcord/testing';
-
-const banned = vi.fn(({ next }: RouteCall) => next());
-discord.route('PUT', '/guilds/:guild/bans/:user', banned);
-
-await mod.click(prompt, 'Confirm');
-expect(banned.mock.lastCall?.[0].reason).toBe('spam');
-```
-
-## Send an event yourself
-
-Some events don't have their own method in `@seedcord/testing`, like someone typing or a new entry in the audit log. On a gateway bot, you can send one with `discord.dispatch()`. Use the name and the payload from Discord's docs:
-
-```ts plain
-await discord.dispatch('TYPING_START', {
-    guild_id: guild.id,
-    channel_id: guild.general.id,
-    user_id: alice.id,
-    member: alice.data,
-    timestamp: Math.floor(Date.now() / 1000)
-});
-```
-
-Make sure to add `member` if Discord's docs list it for your event. discord.js can ignore the event without it.
-
-For a [webhook event](/events/webhook-events), call `discord.webhookEvent()` with the event that your handler listens to. That works on both transports, and an [http bot](/gateway-or-http) doesn't get any other events. If a payload needs a whole user or server from your test, `alice.account` and `guild.data` have them:
-
-```ts plain
-await discord.webhookEvent(WebhookEvents.ApplicationAuthorized, {
-    user: alice.account,
-    scopes: [OAuth2Scopes.ApplicationsCommands]
-});
-```
-
-`dispatch()` and `webhookEvent()` don't change the server in the test, so your bot still gets the old data when it fetches something.
-
-Entitlements are the exception. You can send your bot one to test what someone gets after they pay. Until it ends, `interaction.entitlements` will have it whenever that person uses your bot:
-
-```ts plain
-// on gateway
-await discord.dispatch('ENTITLEMENT_CREATE', entitlement);
-
-// on http
-await discord.webhookEvent(
-    WebhookEvents.EntitlementCreate,
-    entitlement
-);
-```
-
-## Work that finishes later
-
-An action like `slash()` normally waits for everything that your handlers `await` or pass to [`waitUntil()`](/built-ins/wait-until). It returns early when a handler starts to wait for a click, even if that handler still has slow work to do. The same happens when a handler [shows a button and then waits on a timer](#when-a-handler-waits-by-itself). `slash()` also might not wait for work that you start and don't await. That includes a request that you send in a collector's callback or a plain `client.on()` listener, and a scheduled task that's stored in a remote database. Check the result of those inside `vi.waitFor()`, which tries again for up to a second:
-
-```ts plain
-await vi.waitFor(() => {
-    expect(guild.general.messages).toHaveLength(1);
-});
-```
-
-Watch out for a timer at the top of a file as well. Only your `bot.ts` runs again for each test, so a timer in another file only runs in the first test of a test file. To have it in every test, start it in a [plugin](/writing-plugins) or a handler.
-
-## What only happens in production
-
-The fake follows Discord's rules closely. Some things only happen in production though, and a passing test doesn't cover them:
-
-{/* prettier-ignore-start */}
-
-| what | in production | in a test |
-| --- | --- | --- |
-| rate limits | too many requests [get a 429](https://docs.discord.com/developers/topics/rate-limits) | nothing is rate limited |
-| slowmode | limits how often members can write | members can write as often as they like |
-| threads and polls | a quiet thread [archives itself](https://docs.discord.com/developers/topics/threads), and a poll ends | neither happens, even after `advance()` |
-| uploaded files | their urls expire | the urls always work |
-| restarts | every variable in your bot is cleared | only `bot.ts` runs again, so a `Map` in another file keeps its data |
-| web pages | your bot serves `client/` and `public/` | `visit()` gets a 404 for them because a test doesn't build them |
-| logins | only the redirect urls in the Developer Portal work | any redirect url works |
-| boosts | allow bigger uploads and higher voice quality | the server never has boosts |
-| user-installed commands | also work in group DMs and in DMs with other people | work in servers and in DMs with your bot |
-| new channel access | your bot gets the channel's threads | your bot has to fetch them |
-| Bun | your code can call Discord with `node:https` or its own `undici` import | only `fetch()` and discord.js use the fake, so run those tests on Node |
-| Workers: `waitUntil()` | Cloudflare can cancel work that you didn't pass to it | that work finishes |
-| Workers: isolates | each isolate has its own copy of a `Map` | every request uses the same `Map` |
-| Workers: requests | a stream or a `/tmp` file from another request doesn't work | it works |
-
-{/* prettier-ignore-end */}
-
-Your bot also can't open a voice connection in a test. You can mock `@discordjs/voice` with `vi.mock()` to test the code around them.
+</Callout>

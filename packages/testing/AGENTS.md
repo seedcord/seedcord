@@ -116,7 +116,7 @@ If a test only fails on a busy computer, don't spend hours on it. If it fails ag
 ## Where docs belong
 
 - **README:** what the kit is, how to install it, one test, and a link to the guide.
-- **Guide:** how to use the kit. The pages are `testing.mdx` and `testing-time.mdx` in `apps/guide/content/docs/tooling`. Load the `guide-voice` skill before you write, and look at the finished page in a browser.
+- **Guide:** how to use the kit. The pages are the `testing*.mdx` files in `apps/guide/content/docs/tooling`. Load the `guide-voice` skill before you write, and look at the finished page in a browser.
 - **TSDoc:** what one method does, when it throws, and an example.
 
 The kit works in servers and in DMs, with gateway bots and with http bots. Make sure the docs show that. Be careful with short lists of features too because readers think that the list is complete.
