@@ -16,6 +16,7 @@ export const seedcord = new Seedcord({
                 GatewayIntentBits.GuildMembers,
                 GatewayIntentBits.GuildExpressions,
                 GatewayIntentBits.GuildMessages,
+                GatewayIntentBits.GuildMessageTyping,
                 GatewayIntentBits.GuildVoiceStates,
                 GatewayIntentBits.MessageContent,
                 GatewayIntentBits.DirectMessages

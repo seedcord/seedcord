@@ -25,7 +25,8 @@ import type { Arrayable } from 'type-fest';
 
 /**
  * Someone who uses the bot. Every action returns once the bot has finished with it, or when a handler starts to
- * wait for a click or an answer.
+ * wait for a click or an answer. It also returns when a handler shows a button or a menu and then sleeps for a
+ * second or longer. Skip that wait with `discord.advance()`. The test fails if it ends before that wait is over.
  *
  * A user from `discord.user()` acts in their direct messages with the bot.
  */

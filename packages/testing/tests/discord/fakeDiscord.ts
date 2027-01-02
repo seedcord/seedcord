@@ -17,6 +17,7 @@ export function newDiscord(intents: number = PRIVILEGED): Discord {
         publicKey: '',
         clientSecret: '',
         onRefusal: () => undefined,
+        onComponents: () => undefined,
         onGap: (error) => {
             throw error;
         }

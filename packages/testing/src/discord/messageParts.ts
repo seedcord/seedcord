@@ -37,6 +37,11 @@ export function emptyMessage(id: string, channelId: string, author: APIUser): AP
     };
 }
 
+// Discord leaves a thread's first message out of the thread's message count
+export function startsThread({ id, channel_id: channelId, type }: APIMessage): boolean {
+    return type === MessageType.ThreadStarterMessage || id === channelId;
+}
+
 export function newPoll({
     question,
     answers,

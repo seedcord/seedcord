@@ -12,8 +12,7 @@ import { partition } from 'es-toolkit/array/partition';
 
 import { hasMessages } from '#src/discord/channelRules';
 import { installOwners } from '#src/discord/installOwners';
-import { isDm } from '#src/discord/Messages';
-import { describeMissing, hasAll, namesOf, NO_PERMISSIONS } from '#src/discord/permissions';
+import { describeMissing, hasAll, isDm, namesOf, NO_PERMISSIONS } from '#src/discord/permissions';
 import { isSubcommand } from '#src/discord/schemas/command';
 import { setupProblem } from '#src/setupProblem';
 

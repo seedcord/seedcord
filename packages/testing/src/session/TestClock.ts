@@ -7,32 +7,37 @@ import { promisify } from 'node:util';
 import { delay } from 'es-toolkit/promise/delay';
 import { vi } from 'vitest';
 
-import type { Scheduler } from 'node:timers/promises';
+import { BotTimer } from './BotTimer';
 
-type EndTimeout = () => void;
+import type { AnyFunction, EndTimeout } from './BotTimer';
 
 export interface TimerWatcher {
-    timeoutStarted(): EndTimeout;
+    timeoutStarted(ms: number): EndTimeout;
     runTimer(call: () => unknown): void;
 }
 
-type AnyFunction = (...args: unknown[]) => unknown;
-
 const GLOBALS = ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] as const;
 
-// sleep is the setTimeout from node:timers/promises
-type Timers = Readonly<Record<(typeof GLOBALS)[number] | 'sleep', AnyFunction>>;
+type Timers = Readonly<Record<(typeof GLOBALS)[number], AnyFunction>>;
 
 // how often Vitest moves the fake clock
 const TICK_MS = 20;
 
 const SHARED = Symbol.for('seedcord:testing:clock');
 
+// justified: only workerd has this global, and the types here are for Node
+const { scheduler: workerScheduler } = globalThis as { scheduler?: { wait: Wait } };
+
 // the globals are always the `forwarders` because a library like discord.js copies setTimeout only once, when it loads.
 // a forwarder calls the timers of the running test
 export class TestClock {
     public readonly real = currentTimers();
     private readonly forwarders = this.forwardingTimers();
+    private readonly globals = this.globalTimers();
+    private hasNumberTimers = false;
+    private readonly wait: Wait = workerScheduler
+        ? workerWait(workerScheduler.wait.bind(workerScheduler))
+        : (ms, options) => sleep(ms, undefined, options);
     private fake: Timers | undefined;
     private watcher: TimerWatcher | undefined;
 
@@ -52,32 +57,26 @@ export class TestClock {
 
     public install(): void {
         for (const name of GLOBALS) {
-            Reflect.set(globalThis, name, this.forwarders[name]);
+            Reflect.set(globalThis, name, this.globals[name]);
             Reflect.set(timers, name, this.forwarders[name]);
         }
-        const { sleep } = this.forwarders;
         Reflect.set(timersPromises, 'setTimeout', sleep);
-        // Vitest doesn't fake this one
-        const wait: Scheduler['wait'] = async (ms, options) => void (await sleep(ms, undefined, options));
-        Reflect.set(timersPromises.scheduler, 'wait', wait);
-        // justified: only workerd has this global, and the types here are for Node
-        const { scheduler } = globalThis as { scheduler?: object };
-        // delay() runs on the fake clock because it calls the global setTimeout
-        if (scheduler) Reflect.set(scheduler, 'wait', delay);
+        Reflect.set(timersPromises, 'setInterval', every);
+        Reflect.set(timersPromises.scheduler, 'wait', this.wait);
+        if (workerScheduler) Reflect.set(workerScheduler, 'wait', this.wait);
     }
 
     // timers still run on their own, and discord.advance() can skip ahead. vi.useRealTimers() stops it
     public startFaking(): void {
         this.watcher = undefined;
+        // workerd only allows a timer inside a test
+        this.hasNumberTimers = this.startsNumberTimers();
         vi.useFakeTimers({ shouldAdvanceTime: true, toFake: [...GLOBALS, 'Date', 'Temporal', 'performance'] });
-        const fake = currentTimers();
-        // Vitest can't fake this one in workerd
-        const canSleep = fake.sleep !== this.forwarders.sleep;
-        this.fake = this.watched(canSleep ? fake : { ...fake, sleep: this.real.sleep });
+        this.fake = this.watched(currentTimers());
         this.install();
         keepUpWithRealTime();
         // workerd throws for syncBuiltinESMExports()
-        if (canSleep) syncBuiltinESMExports();
+        if (!workerScheduler) syncBuiltinESMExports();
     }
 
     public get isFake(): boolean {
@@ -85,7 +84,7 @@ export class TestClock {
     }
 
     public get isReplaced(): boolean {
-        return this.isFake && currentTimers().setTimeout !== this.forwarders.setTimeout;
+        return this.isFake && currentTimers().setTimeout !== this.globals.setTimeout;
     }
 
     public watch(watcher: TimerWatcher): void {
@@ -109,50 +108,69 @@ export class TestClock {
             (...args) =>
                 Reflect.apply((vi.isFakeTimers() && this.fake ? this.fake : this.real)[name], globalThis, args);
         const setTimeout = follow('setTimeout');
-        const sleep = follow('sleep');
-        // promisify(setTimeout) reads this. workerd doesn't have it
-        if (promisify.custom in this.real.setTimeout) {
-            Object.defineProperty(setTimeout, promisify.custom, { value: sleep });
-        }
+        // promisify(setTimeout) reads this
+        Object.defineProperty(setTimeout, promisify.custom, { value: sleep });
         return {
             setTimeout,
             clearTimeout: follow('clearTimeout'),
             setInterval: follow('setInterval'),
-            clearInterval: follow('clearInterval'),
-            sleep
+            clearInterval: follow('clearInterval')
         };
     }
 
+    // workerd's global timers are numbers with a compatibility date before 2026-02-10. its node:timers still returns
+    // objects
+    private globalTimers(): Timers {
+        const numbered =
+            (start: AnyFunction): AnyFunction =>
+            (...args) => {
+                const timer = start(...args);
+                return this.hasNumberTimers ? Number(timer) : timer;
+            };
+        const setTimeout = numbered(this.forwarders.setTimeout);
+        Object.defineProperty(setTimeout, promisify.custom, { get: () => (this.hasNumberTimers ? undefined : sleep) });
+        return { ...this.forwarders, setTimeout, setInterval: numbered(this.forwarders.setInterval) };
+    }
+
+    private startsNumberTimers(): boolean {
+        const timer = Reflect.apply(this.real.setTimeout, globalThis, [() => undefined, 0]);
+        Reflect.apply(this.real.clearTimeout, globalThis, [timer]);
+        return typeof timer === 'number';
+    }
+
     private watched(fake: Timers): Timers {
-        const timeouts = new Map<unknown, EndTimeout | undefined>();
-        const end = (timer: unknown): void => {
-            timeouts.get(timer)?.();
-            timeouts.delete(timer);
-        };
+        const pending = new Map<number, BotTimer>();
         // the bot file can start a timer before watch()
         const runTimer = (call: () => unknown): void => void (this.watcher ? this.watcher.runTimer(call) : call());
-        return {
-            ...fake,
-            setTimeout: (callback, ...rest) => {
+        const starting =
+            (start: AnyFunction, clear: AnyFunction, repeats: boolean): AnyFunction =>
+            (callback, ms, ...rest) => {
                 const run = inContext(callback, (call) => {
-                    end(timer);
+                    timer.fired();
                     runTimer(call);
                 });
-                const timer = fake.setTimeout(run, ...rest);
-                timeouts.set(timer, this.watcher?.timeoutStarted());
-                onUnref(timer, () => end(timer));
+                const timer = new BotTimer({
+                    start: () => start(run, ms, ...rest),
+                    clear,
+                    repeats,
+                    canRestartClosed: workerScheduler !== undefined,
+                    pending,
+                    beginWait: () => this.watcher?.timeoutStarted(Number(ms))
+                });
                 return timer;
-            },
-            clearTimeout: (timer) => {
-                end(timer);
-                return fake.clearTimeout(timer);
-            },
-            setInterval: (callback, ...rest) => {
-                const run = inContext(callback, runTimer);
-                return fake.setInterval(run, ...rest);
-            },
-            // justified: this function always returns a promise
-            sleep: (...args) => (fake.sleep(...args) as Promise<unknown>).finally(this.watcher?.timeoutStarted())
+            };
+        const clearing =
+            (clear: AnyFunction): AnyFunction =>
+            (timer) => {
+                // a bot can clear a timer by its number. without this lookup, the test would still wait for that timer
+                const known = timer instanceof BotTimer ? timer : pending.get(Number(timer));
+                return void (known ? known.close() : clear(timer));
+            };
+        return {
+            setTimeout: starting(fake.setTimeout, fake.clearTimeout, false),
+            clearTimeout: clearing(fake.clearTimeout),
+            setInterval: starting(fake.setInterval, fake.clearInterval, true),
+            clearInterval: clearing(fake.clearInterval)
         };
     }
 }
@@ -200,6 +218,46 @@ function keepUpWithRealTime(): void {
     };
 }
 
+interface WaitOptions {
+    readonly signal?: AbortSignal | undefined;
+}
+
+type Wait = (ms: number, options?: WaitOptions) => Promise<void>;
+
+// this replaces setTimeout from node:timers/promises because Vitest's version rejects with the signal's own reason. it
+// runs on the test's clock because delay() calls the global setTimeout
+async function sleep<Value>(ms = 1, value?: Value, { signal }: WaitOptions = {}): Promise<Value | undefined> {
+    await delay(ms, signal && { signal }).catch(() => {
+        const error = new Error('The operation was aborted', { cause: signal?.reason });
+        throw Object.assign(error, { name: 'AbortError', code: 'ABORT_ERR' });
+    });
+    return value;
+}
+
+function workerWait(realWait: Wait): Wait {
+    return async (ms, { signal } = {}) => {
+        signal?.throwIfAborted();
+        await sleep(ms, undefined, { signal }).catch(() => {
+            const stop = new AbortController();
+            // if the abort comes during the wait, workerd rejects with a changed copy of the signal's reason. this call
+            // gets that copy from workerd
+            const rejected = realWait(1, stop);
+            stop.abort(signal?.reason);
+            return rejected;
+        });
+    };
+}
+
+// this replaces setInterval from node:timers/promises. a slow loop body doesn't move the next run, the same as in Node
+async function* every<Value>(ms = 1, value?: Value, options?: WaitOptions): AsyncGenerator<Value | undefined> {
+    const everyMs = Math.max(1, ms);
+    for (let due = performance.now() + everyMs; ; due += everyMs) {
+        const left = Math.round(due - performance.now());
+        if (left > 0 || options?.signal?.aborted) await sleep(left, undefined, options);
+        yield value;
+    }
+}
+
 function currentTimers(): Timers {
     // justified: this file only passes on arguments that its callers gave to the same function
     const read = (from: object, name: (typeof GLOBALS)[number]): AnyFunction => Reflect.get(from, name) as AnyFunction;
@@ -207,18 +265,7 @@ function currentTimers(): Timers {
         setTimeout: read(globalThis, 'setTimeout'),
         clearTimeout: read(globalThis, 'clearTimeout'),
         setInterval: read(globalThis, 'setInterval'),
-        clearInterval: read(globalThis, 'clearInterval'),
-        sleep: read(timersPromises, 'setTimeout')
-    };
-}
-
-// a handler with only an unref'd timer open is still working. core sets one for its slow answer warning
-function onUnref(timer: unknown, run: () => void): void {
-    // in workerd a timer is only a number
-    if (typeof timer !== 'object' || timer === null || !('unref' in timer)) return;
-    timer.unref = () => {
-        run();
-        return timer;
+        clearInterval: read(globalThis, 'clearInterval')
     };
 }
 
@@ -228,7 +275,6 @@ function inContext(callback: unknown, onRun: (call: () => unknown) => void): unk
     if (typeof callback !== 'function') return callback;
     const restore = AsyncLocalStorage.snapshot();
     return function run(this: unknown, ...args: unknown[]): void {
-        // justified: only a function gets here
-        restore(() => onRun(() => Reflect.apply(callback as AnyFunction, this, args)));
+        restore(() => onRun(() => Reflect.apply(callback, this, args)));
     };
 }

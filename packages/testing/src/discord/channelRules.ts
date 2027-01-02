@@ -1,7 +1,8 @@
 import { HttpStatus } from '@seedcord/utils/internal/http';
-import { ChannelFlags, ChannelType, RESTJSONErrorCodes } from 'discord-api-types/v10';
+import { ChannelFlags, ChannelType, PermissionFlagsBits, RESTJSONErrorCodes } from 'discord-api-types/v10';
 
 import { countCharacters, tooHigh, tooLong } from './limits';
+import { hasAll, withOverwrites } from './permissions';
 import { Refusal } from './Refusal';
 
 import type { ChannelState, GuildState } from './state';
@@ -70,8 +71,10 @@ export function requirePlace(world: World, guild: GuildState, channel: Parameter
         world.caller.requireInGuild(guild, 'ManageChannels');
         return;
     }
-    const missing = world.caller.missingIn(category, 'ManageChannels');
-    if (missing.length > 0) throw Refusal.forbidden(world.caller.explainInChannel(category, missing));
+    // Discord lets a bot move a channel into a category that it can't see
+    const held = withOverwrites(guild, world.caller.member(guild), category);
+    if (hasAll(held, PermissionFlagsBits.ManageChannels)) return;
+    throw Refusal.forbidden(world.caller.explainInChannel(category, ['ManageChannels']));
 }
 
 export function requireAtMost(field: string, value: number | null | undefined, max: number): void {

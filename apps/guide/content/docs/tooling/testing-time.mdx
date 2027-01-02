@@ -32,6 +32,8 @@ test('allows one meal every half hour', async ({
 
 By the time `advance()` returns, your bot's timers from that half hour have run. That covers your own timers, collectors that time out, and [scheduled tasks](/plugins/tasks-scheduling). In a tempban test, you can jump a whole day and check that `guild.bans` is empty. It can't skip an `AbortSignal.timeout()` though.
 
+The clock also keeps running while your test does other things. Because of that, leave a second or so of room when you check that something hasn't happened yet.
+
 Vitest's own `vi.advanceTimersByTime()` moves the clock as well, but it won't wait for your bot to finish what those timers started. A request can also time out in the middle of that jump, and your bot then sends it a second time.
 
 If your bot has a cron task, a jump of a week or more can take a few seconds because the task checks the clock every 30 seconds. Give that test a longer [`timeout`](https://vitest.dev/config/#testtimeout).
@@ -53,6 +55,18 @@ expect(reply.text).toBe('Liftoff!');
 ```
 
 Other people can do something while the handler waits, like `bob` does here.
+
+You can `await` the command right away if the handler shows a button or a menu before it waits for a second or longer. For example, a `/close` command shows an Undo button, waits 10 seconds, and then deletes the channel. `slash()` returns as soon as that wait starts, so your test can click the button in time:
+
+```ts plain
+const prompt = await mod.in(ticket).slash('close');
+await mod.in(ticket).click(prompt, 'Undo');
+await discord.advance('10s');
+
+expect(ticket.deleted).toBe(false);
+```
+
+Make sure to still move the clock past the wait, even after the click. Only then will you know that Undo really kept the channel. If you forget to, the test fails because your handler is still waiting. It can't tell you about a `setTimeout()` callback that never ran, so you have to remember those yourself.
 
 ## Catch a missing defer
 
@@ -124,13 +138,7 @@ You can test a slow database the same way. Use `vi.spyOn()` to mock the method t
 
 <Callout type="transport" only="edge">
 
-On Workers, `advance()` can't skip a `sleep()` from `node:timers/promises`. Use the Worker's own `scheduler.wait()` in your route or mock:
-
-```ts plain
-await scheduler.wait(4000);
-```
-
-Cloudflare also cancels work that's still running [30 seconds after the response](/built-ins/wait-until), so a test fails when your bot takes longer than that.
+Cloudflare cancels work that's still running [30 seconds after the response](/built-ins/wait-until), so a test fails when your bot takes longer than that.
 
 </Callout>
 
@@ -146,7 +154,7 @@ await discord.advance('1d');
 expect(guild.bans).toEqual([]);
 ```
 
-If the bot only keeps the unban in memory, it never runs and this test fails. That also happens with the tasks plugin until you [set a `kv` driver](/plugins/tasks-scheduling#keeping-jobs-through-a-restart).
+If the bot only keeps the unban in memory, it never runs and this test fails. That also happens with the tasks plugin until you [set a `kv` driver](/plugins/tasks-scheduling#keeping-jobs-through-a-restart). A test won't catch jobs in a `Map` at the top of a handler's file though. A restart in a test only runs your `bot.ts` again, so that `Map` [keeps its data](#what-only-happens-in-production).
 
 If the test also uses `core`, make sure to take the new one from `const next = await discord.restart()`. The old `core` belongs to the bot that stopped. If you schedule a job on it, the job never runs.
 
@@ -212,11 +220,15 @@ Some events don't have their own method in `@seedcord/testing`, like someone typ
 
 ```ts plain
 await discord.dispatch('TYPING_START', {
+    guild_id: guild.id,
     channel_id: guild.general.id,
     user_id: alice.id,
+    member: alice.data,
     timestamp: Math.floor(Date.now() / 1000)
 });
 ```
+
+Make sure to add `member` if Discord's docs list it for your event. discord.js can ignore the event without it.
 
 For a [webhook event](/events/webhook-events), call `discord.webhookEvent()` with the event that your handler listens to. That works on both transports, and an [http bot](/gateway-or-http) doesn't get any other events. If a payload needs a whole user or server from your test, `alice.account` and `guild.data` have them:
 
@@ -244,7 +256,7 @@ await discord.webhookEvent(
 
 ## Work that finishes later
 
-An action like `slash()` normally waits for everything that your handlers `await` or pass to [`waitUntil()`](/built-ins/wait-until). It returns early when a handler starts to wait for a click, even if that handler still has slow work to do. It also might not wait for work that you start and don't await. That includes a request that you send in a collector's callback or a plain `client.on()` listener, and a scheduled task that's stored in a remote database. Check the result of those inside `vi.waitFor()`, which tries again for up to a second:
+An action like `slash()` normally waits for everything that your handlers `await` or pass to [`waitUntil()`](/built-ins/wait-until). It returns early when a handler starts to wait for a click, even if that handler still has slow work to do. The same happens when a handler [shows a button and then waits on a timer](#when-a-handler-waits-by-itself). `slash()` also might not wait for work that you start and don't await. That includes a request that you send in a collector's callback or a plain `client.on()` listener, and a scheduled task that's stored in a remote database. Check the result of those inside `vi.waitFor()`, which tries again for up to a second:
 
 ```ts plain
 await vi.waitFor(() => {

@@ -1,7 +1,7 @@
 import { WEBHOOK_EVENT_TYPES } from '@seedcord/core/internal';
 import { paint, SeedcordErrorCode } from '@seedcord/errors';
 import { SeedcordError } from '@seedcord/errors/internal';
-import { ApplicationWebhookType, GatewayDispatchEvents } from 'discord-api-types/v10';
+import { ApplicationWebhookType, GatewayDispatchEvents, MessageFlags } from 'discord-api-types/v10';
 
 import { setupProblem } from '#src/setupProblem';
 
@@ -38,6 +38,12 @@ function requirePlain(data: object): void {
     });
 }
 
+interface ChannelEvent {
+    readonly channel_id?: string | null;
+    readonly guild_id?: string | null;
+    readonly flags?: number;
+}
+
 export class SentEvents {
     private webhookEvents = 0;
 
@@ -55,8 +61,20 @@ export class SentEvents {
             throw new SeedcordError(SeedcordErrorCode.TestingNotReceived, [event, reason]);
         }
         requirePlain(data);
+        this.requireGuildId(data);
         session.world.entitlements.record(event, data);
         await session.event(event, data);
+    }
+
+    // without it, the bot gets a DM event or doesn't get the event at all
+    private requireGuildId({ channel_id: id, guild_id: guildId, flags = 0 }: object & ChannelEvent): void {
+        const channel = this.session.world.channels.get(id ?? '');
+        if (guildId || channel?.guild_id === undefined) return;
+        // Discord sends an ephemeral message without guild_id
+        if ((flags & MessageFlags.Ephemeral) !== 0) return;
+        throw setupProblem(
+            `This payload is for ${paint.sky(`#${channel.name}`)}, which is in a server, but it doesn't have a ${paint.bold('guild_id')}. Add ${paint.bold('guild_id: guild.id')} to it. If Discord's docs list a ${paint.bold('member')} for this event, add that too, like ${paint.bold('member: alice.data')}.`
+        );
     }
 
     public async sendToWebhook<Name extends WebhookEventName>(

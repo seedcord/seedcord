@@ -12,6 +12,7 @@ declare module '@seedcord/http' {
     }
     interface SlashRegistry {
         appeal: { options: {}; cache: undefined };
+        close: { options: {}; cache: 'cached' };
         countdown: { options: { seconds: { kind: 'integer'; required: false } }; cache: 'cached' };
         pages: { options: {}; cache: 'cached' };
         servers: { options: {}; cache: 'cached' };

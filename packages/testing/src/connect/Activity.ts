@@ -6,6 +6,7 @@ import { SeedcordError } from '@seedcord/errors/internal';
 import { nextTurn } from '#src/nextTurn';
 
 import type { Discord } from '#src/discord/Discord';
+import type { MessageState } from '#src/discord/state';
 import type { WaitUntil } from './Connection';
 import type { requestScope } from '@seedcord/core/internal';
 
@@ -14,6 +15,10 @@ const QUIET_TURNS = 3;
 const WORK_GRACE_MS = 25;
 // an http bot first checks the request's signature on another thread. that can be slow on a busy machine
 const ANSWER_GRACE_MS = 1000;
+// if a handler runs a query while its timer is open, the action returns after 250 ms even if the query isn't done
+const CLICK_GRACE_MS = 250;
+// a user can click a button during a sleep of this length
+const LONG_SLEEP_MS = 1000;
 const LOOSE_WORK_MS = 1000; // stop waiting after this because a timer can start a loop that never ends
 
 // the real clock, saved before a test fakes it
@@ -27,10 +32,14 @@ interface Action {
     readonly running: Set<Promise<unknown>>;
     // client listeners that a handler added, like a collector that waits for a click
     waitingOn: number;
-    openTimeouts: number;
+    readonly openTimeouts: Set<{ readonly isLong: boolean; readonly isRepeat: boolean }>;
+    readonly sentWithComponents: Set<MessageState>;
+    readonly isAnswered: () => boolean;
     // true once its work is done. one of its timers can still run after that
     isOver: boolean;
-    readonly giveUpAt: number;
+    returnedEarly: boolean;
+    wasAdvanced: boolean;
+    giveUpAt: number;
 }
 
 const newAction = (label?: string, giveUpAt = Infinity): Action => ({
@@ -38,12 +47,22 @@ const newAction = (label?: string, giveUpAt = Infinity): Action => ({
     isUnsettled: false,
     running: new Set(),
     waitingOn: 0,
-    openTimeouts: 0,
+    openTimeouts: new Set(),
+    sentWithComponents: new Set(),
+    isAnswered: () => true,
     isOver: false,
+    returnedEarly: false,
+    wasAdvanced: false,
     giveUpAt
 });
 
-const isAsleep = ({ openTimeouts }: Action): boolean => openTimeouts > 0;
+const isAsleep = ({ running, openTimeouts }: Action): boolean => running.size > 0 && openTimeouts.size > 0;
+const sleepsLong = (action: Action): boolean =>
+    isAsleep(action) && action.openTimeouts.values().some(({ isLong }) => isLong);
+const isLeftAsleep = (action: Action): boolean => action.returnedEarly && sleepsLong(action);
+// a repeat doesn't count because some handlers never finish, like one that edits a message every minute
+const isUntested = (action: Action): boolean =>
+    isLeftAsleep(action) && action.openTimeouts.values().some(({ isLong, isRepeat }) => isLong && !isRepeat);
 
 export class Activity {
     private readonly current = new AsyncLocalStorage<Action>();
@@ -51,11 +70,12 @@ export class Activity {
     private readonly listeners = new Map<unknown, Action>();
     private readonly abandoned = new AbortController();
     private hasLooseWork = false;
+    private isJumping = false;
 
     constructor(
         // the bot's own copy. waitUntil() in a handler reads it
         private readonly scope: typeof requestScope,
-        private readonly discord: Pick<Discord, 'busy' | 'awaitsAnswer'>,
+        private readonly discord: Pick<Discord, 'busy' | 'awaitsAnswer' | 'isUsable'>,
         private readonly busyLimitMs: () => number
     ) {}
 
@@ -64,12 +84,17 @@ export class Activity {
         return this.current.getStore()?.label;
     }
 
-    public async run<Result>(label: string, start: (waitUntil: WaitUntil) => Result): Promise<Awaited<Result>> {
-        const action = newAction(label);
+    public async run<Result>(
+        label: string,
+        start: (waitUntil: WaitUntil) => Result,
+        options: Partial<Pick<Action, 'isAnswered'>> = {}
+    ): Promise<Awaited<Result>> {
+        const action = { ...newAction(label), ...options };
         // settle() also waits for this result. its time limit has to include a start() that never ends
         const result = this.begin(start, action);
         await this.settle(label, action);
         action.isOver = action.running.size === 0;
+        action.returnedEarly = !action.isOver;
         return await result;
     }
 
@@ -115,11 +140,28 @@ export class Activity {
         if (result instanceof Promise) void this.watch(result);
     }
 
-    public timeoutStarted(): () => void {
+    public timeoutStarted(ms: number): () => void {
         const action = this.current.getStore();
         if (!action) return () => undefined;
-        action.openTimeouts += 1;
-        return () => void (action.openTimeouts -= 1);
+        const timeout = { isLong: ms >= LONG_SLEEP_MS, isRepeat: action.wasAdvanced };
+        action.openTimeouts.add(timeout);
+        action.giveUpAt = Infinity;
+        return () => {
+            action.openTimeouts.delete(timeout);
+            action.wasAdvanced ||= this.isJumping;
+            // a handler never finishes if another one calls clearTimeout() on the timer that it awaits
+            if (this.current.getStore() !== action) action.giveUpAt = realNow() + LOOSE_WORK_MS;
+        };
+    }
+
+    public componentsShown(message: MessageState): void {
+        this.current.getStore()?.sentWithComponents.add(message);
+    }
+
+    // a test must be able to click Undo before the handler's timer runs
+    private awaitsClick(action: Action): boolean {
+        if (!sleepsLong(action) || !action.isAnswered()) return false;
+        return action.sentWithComponents.values().some((message) => this.discord.isUsable(message));
     }
 
     // returns when every handler has finished or waits for a user. with `own`, it doesn't wait for a sleeping handler of
@@ -127,7 +169,10 @@ export class Activity {
     public async settle(label: string, own?: Action): Promise<void> {
         const started = realNow();
         const limitMs = this.busyLimitMs();
-        const isIgnored = (action: Action): boolean => own !== undefined && action !== own && isAsleep(action);
+        const isIgnored = (action: Action): boolean => {
+            if (own === undefined) return isLeftAsleep(action);
+            return action === own ? this.awaitsClick(own) : isAsleep(action);
+        };
         do {
             let quiet = 0;
             while (quiet < QUIET_TURNS) {
@@ -137,9 +182,13 @@ export class Activity {
                     throw new SeedcordError(SeedcordErrorCode.TestingBotStillBusy, [label, limitMs]);
                 }
             }
-        } while (await this.continues(isIgnored));
+        } while (await this.continues(isIgnored, own));
         this.hasLooseWork = false;
         for (const action of this.actions) action.isUnsettled = false;
+    }
+
+    public findSleeper(): string | undefined {
+        return this.actions.values().find(isUntested)?.label;
     }
 
     // isBusy() can be false while the bot still works:
@@ -147,19 +196,34 @@ export class Activity {
     // - in a collector's callback because discord.js doesn't wait for it
     // - after a timer's callback starts work and doesn't return its promise
     // - in work with a timeout, like a query with a time limit
-    private async continues(isIgnored: (action: Action) => boolean): Promise<boolean> {
+    private async continues(isIgnored: (action: Action) => boolean, own: Action | undefined): Promise<boolean> {
         if (this.listeners.size === 0 && !this.hasLooseWork && !this.isBusy()) return false;
         const since = realNow();
-        while (realNow() - since < (this.discord.awaitsAnswer ? ANSWER_GRACE_MS : WORK_GRACE_MS)) {
+        while (realNow() - since < this.graceMs(own)) {
             await nextTurn();
             if (this.isBusy(isIgnored)) return true;
         }
         return false;
     }
 
+    private graceMs(own: Action | undefined): number {
+        if (this.discord.awaitsAnswer) return ANSWER_GRACE_MS;
+        return own && this.awaitsClick(own) ? CLICK_GRACE_MS : WORK_GRACE_MS;
+    }
+
     // without this, the bot's shutdown waits 5 seconds for a handler with an open prompt
     public abandon(): void {
         this.abandoned.abort();
+    }
+
+    public async jump(move: () => Promise<void>): Promise<void> {
+        await this.reachTimers();
+        this.isJumping = true;
+        try {
+            await move();
+        } finally {
+            this.isJumping = false;
+        }
     }
 
     // waits until every running handler sleeps. otherwise a test could move the clock past Discord's 3 seconds before

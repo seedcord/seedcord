@@ -80,6 +80,16 @@ test('the error for someone in a timeout shows the timeout', async ({ guild }) =
     await expect(alice.slash('ban', { target: guild.member('spammer') })).rejects.toThrow('timed out');
 });
 
+test("a bot in a timeout can't use the permissions of its role", async ({ guild, core, discord }) => {
+    guild.bot.grant('ManageChannels');
+    const body = { name: 'ticket' };
+    await core.rest.post(Routes.guildChannels(guild.id), { body });
+    await timeOut(guild, guild.bot);
+
+    await expect(core.rest.post(Routes.guildChannels(guild.id), { body })).rejects.toThrow('Missing Permissions');
+    discord.expectError('timed out');
+});
+
 test("a test's own route only answers the bot", async ({ guild, discord }) => {
     discord.route('POST', '/channels/:channel/messages', () => new Response(null, { status: 503 }));
     const alice = guild.member('alice');
@@ -149,6 +159,29 @@ describe('the error for a request that Discord refuses', () => {
         guild.general.allow(guild.bot, 'ManageChannels');
         await expect(move(tickets.id)).rejects.toThrow('Missing Permissions');
         discord.expectError('needs ManageChannels in #tickets.');
+    });
+
+    test('tells you to fix a bot that took away its own permission', async ({ guild, discord, core }) => {
+        guild.bot.grant('ManageRoles');
+        const general = await core.bot.client.channels.fetch(guild.general.id);
+        if (general?.type !== ChannelType.GuildText) throw new Error('general has to be a text channel');
+        await general.permissionOverwrites.edit(guild.id, { SendMessages: false });
+
+        await expect(general.send('This channel is locked.')).rejects.toThrow('Missing Permissions');
+        discord.expectError(/needs SendMessages in #general\..*it locked itself out.*channel\.allow\(/);
+    });
+
+    test('asks for Connect if the bot cannot join the voice channel that it posts in', async ({
+        guild,
+        discord,
+        core
+    }) => {
+        const lounge = guild.channel('lounge', { type: ChannelType.GuildVoice });
+        guild.everyone.revoke('Connect');
+
+        const body = { content: 'hi' };
+        await expect(core.bot.client.rest.post(Routes.channelMessages(lounge.id), { body })).rejects.toThrow();
+        discord.expectError(/needs Connect in #lounge\..*guild\.bot\.grant\('Connect'\)/);
     });
 
     test('explains that the old text is still in an edited message', async ({ guild, discord, core }) => {

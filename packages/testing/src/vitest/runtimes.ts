@@ -1,3 +1,5 @@
+import timers from 'node:timers';
+import timersPromises from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import { BAKED_IDS_KEY, IDS_FROM_DISCORD } from '@seedcord/core/internal';
@@ -34,13 +36,7 @@ export function nodeRuntime(project: TestProject): Runtime {
     const inline = ['envapt', ...project.inline.map(insideFolder)];
     return {
         plugins: [],
-        config: {
-            test: {
-                server: { deps: { inline } },
-                // discord.advance() can't skip a wait from node:timers/promises without this. workerd doesn't support it
-                fakeTimers: { fakeNodeBuiltins: true }
-            }
-        },
+        config: { test: { server: { deps: { inline } } } },
         prelude: 'export const platformEnv = process.env;',
         setupFiles: [entry('setup'), entry('nodeSetup')]
     };
@@ -61,6 +57,40 @@ const esmWrappers: Plugin = {
     }
 };
 
+// look up each timer on every call because `import { setTimeout } from 'node:timers'` keeps the real function in workerd,
+// even after the test clock replaced it
+function lookUpOnCall(name: string, builtin: object): string {
+    const exported = Object.entries(builtin).map(
+        ([key, value]) => `export const ${key} = ${typeof value === 'function' ? `lookUp('${key}')` : `timers.${key}`};`
+    );
+    return [
+        // don't import it here because the alias sends that import back to this module
+        `const timers = process.getBuiltinModule('${name}');`,
+        // a proxy of the real function would throw because its promisify property is read-only in workerd
+        'const lookUp = (key) => new Proxy(() => undefined, {',
+        '    apply: (_target, self, args) => Reflect.apply(timers[key], self, args),',
+        '    get: (_target, property) => timers[key][property]',
+        '});',
+        ...exported,
+        'export default timers;'
+    ].join('\n');
+}
+
+const VIRTUAL = 'virtual:seedcord-testing/';
+const TIMER_MODULES = new Map([
+    [`${VIRTUAL}timers`, lookUpOnCall('node:timers', timers)],
+    [`${VIRTUAL}timers/promises`, lookUpOnCall('node:timers/promises', timersPromises)]
+]);
+const fakeTimers: Plugin = {
+    name: 'seedcord:testing-fake-timers',
+    // Vite doesn't call resolveId for a module that's built into Node unless it has an alias
+    config: () => ({
+        resolve: { alias: [{ find: /^(?:node:)?(timers(?:\/promises)?)$/, replacement: `${VIRTUAL}$1` }] }
+    }),
+    resolveId: (id) => (TIMER_MODULES.has(id) ? id : undefined),
+    load: (id) => TIMER_MODULES.get(id)
+};
+
 export async function edgeRuntime(target: EdgeTarget, testEnv: NodeJS.Dict<string>): Promise<Runtime> {
     const { cloudflareTest } = await import('@cloudflare/vitest-plugin').catch((error: unknown) => {
         const why = `${paint.bold('@seedcord/testing')} runs an edge bot in Cloudflare's own runtime.`;
@@ -78,7 +108,7 @@ export async function edgeRuntime(target: EdgeTarget, testEnv: NodeJS.Dict<strin
         miniflare: { bindings: { ...testEnv, ...TEST_ENV } }
     });
     return {
-        plugins: [worker, esmWrappers],
+        plugins: [fakeTimers, worker, esmWrappers],
         config: {},
         prelude: [
             "export { env as platformEnv } from 'cloudflare:workers';",

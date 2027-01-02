@@ -300,11 +300,21 @@ test("can't ban without the permission", async ({
 });
 ```
 
-The moderator has `BanMembers` in this test and the bot doesn't, so the fake refuses the ban. `expectError()` accepts a Discord error code, a [`SeedcordErrorCode`](ref:errors/SeedcordErrorCode), an error class, or part of the message as text or a regular expression. Each call covers one error, so call it twice if your bot hits two.
+The moderator has `BanMembers` in this test and the bot doesn't, so the fake refuses the ban. `expectError()` accepts a Discord error code, a [`SeedcordErrorCode`](ref:errors/SeedcordErrorCode), an error class, or part of the message as text or a regular expression. Each call covers one error. Call it twice if your bot hits two.
 
 A [`Fault`](/replying/faults) also fails the test, and so does a [`Notice`](ref:core/Notice) with `report` turned on. An ordinary `Notice` is just an answer. You can check its text like any other reply.
 
 A click that your bot ignores also counts as an error, like someone else's click on a [public prompt](/components/confirm). Discord [shows that person an error](/components/actions), and you can expect it with `discord.expectError("didn't answer")`.
+
+Discord hides a command from people who lack its [default permissions](/commands/missing#nobody-can-see-it). In a test, `slash()` throws for those people. Make sure to check the message too, otherwise a typo in the command would pass the test. Here `/purge` needs `ManageMessages`:
+
+```ts plain
+const alice = guild.member('alice');
+
+await expect(alice.slash('purge')).rejects.toThrow(
+    "Discord doesn't show"
+);
+```
 
 The test also fails when your bot logs an error with `logger.error('It failed', error)`. Nobody gets a reply when a scheduled task or a plugin's web page crashes, so that log is how you find out about it. Make sure to pass the error itself. The test won't fail if you only log text.
 

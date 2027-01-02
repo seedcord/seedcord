@@ -27,6 +27,11 @@ export function outcomeOf({ messages, channels }: World, { answer }: Interaction
     return messages.has(id) && channels.has(channelId) ? 'deferred' : 'withdrawn';
 }
 
+export function hasAnswer(world: World, interaction: Interaction): boolean {
+    const outcome = outcomeOf(world, interaction);
+    return outcome !== 'none' && outcome !== 'deferred';
+}
+
 // call this once the click is over because a test can still read a message that the bot deletes later
 export function settleAnswer({ messages }: World, interaction: Interaction): void {
     const { answer } = interaction;

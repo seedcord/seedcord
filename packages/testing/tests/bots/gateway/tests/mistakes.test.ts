@@ -6,6 +6,7 @@ import {
     ApplicationCommandType,
     ChannelType,
     Events,
+    MessageFlags,
     PermissionFlagsBits,
     RESTJSONErrorCodes,
     Routes
@@ -153,6 +154,34 @@ describe('a value of the wrong type gets an error that shows what to pass', () =
         const added = { user: discord.user('carl'), guild, scopes: [] } as never;
         const sent = discord.webhookEvent(WebhookEvents.ApplicationAuthorized, added);
         await expect(sent).rejects.toThrow(setupError('TestUser'));
+    });
+
+    test('for an event from a server channel without guild_id', async ({ guild, core, discord }) => {
+        const alice = guild.member('alice');
+        const typing = { channel_id: guild.general.id, user_id: alice.id, timestamp: 0 };
+        await expect(discord.dispatch('TYPING_START', typing)).rejects.toThrow(setupError('guild_id'));
+
+        const typed: string[] = [];
+        core.bot.client.once(Events.TypingStart, ({ user }) => void typed.push(user.id));
+        await discord.dispatch('TYPING_START', { ...typing, guild_id: guild.id, member: alice.data });
+        expect(typed).toEqual([alice.id]);
+    });
+
+    test('but not for a DM or an ephemeral message because Discord sends those without guild_id', async ({
+        guild,
+        core,
+        discord
+    }) => {
+        const alice = guild.member('alice');
+        const dm = await alice.in(alice.dm).send('Hi in a DM');
+        const message = guild.general.message(guild.bot, 'Only you can see this');
+        const flags = MessageFlags.Ephemeral;
+        const seen: string[] = [];
+        core.bot.client.on(Events.MessageCreate, ({ content }) => void seen.push(content));
+        // discord.js ignores a message that it already has
+        await discord.dispatch('MESSAGE_CREATE', { ...dm.data, id: `${BigInt(dm.id) + 1n}` });
+        await discord.dispatch('MESSAGE_CREATE', { ...message.data, flags });
+        expect(seen).toEqual(['Hi in a DM', 'Only you can see this']);
     });
 
     test('for an option of a command', async ({ guild }) => {
